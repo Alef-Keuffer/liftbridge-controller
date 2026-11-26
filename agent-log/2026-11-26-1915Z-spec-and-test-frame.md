@@ -1,0 +1,8 @@
+# Frame SPEC.md and TEST.md with the decided sections
+
+- **Who:** Alef Keuffer, before roles were assigned
+- **Tools:** Claude Code (Claude Opus 5.5), skills `mattpocock-skills:implement` and `mattpocock-skills:code-review`
+- **Goal:** Issue #5: give SPEC.md and TEST.md every section already decided, so the behaviour slices only add to them.
+- **Context given:** the issue, the grilling record (Q3, Q7, Q9, Q10, Q15, Q26), the glossary, ADRs 0001–0005, the brief's "good enough when" list, and the airlock's `SPEC.md` and `TEST.md`.
+- **Prompt (summary):** `/implement 5`.
+- **Outcome:** accepted. [SPEC.md](../SPEC.md): context with each controller's sensors and actuators; constraints C1–C7, assumptions AS1–AS3 and exclusions X1–X9; decisions D1–D10, each linking its ADR or its airlock source; empty headings for the slices. [TEST.md](../TEST.md): criteria 1–4 from the brief; how the tests are built (scenario files, expected logs, tracecheck, the two safety checkers, 10 runs for races, expected logs before code, real threads, `SLACK`). Copied from the airlock and adapted: the section layout of both files; SPEC.md C1–C3 (its constraints) and D1, D4, D5, D8, D9 (its D1, D3, D4, D8, D9), reworded for three controllers and the span; TEST.md's criteria, its section 3.3 notation summary and section 3.4 (testing on real threads). The airlock gives its constraints, assumptions and exclusions no ids; the issue asked for "C, A, X", but A already means alternative flows, so assumptions are AS, and AGENTS.md now lists C, AS and X. The review added the alarm to the actuators and restored two airlock caveats dropped in the copy (timers logged before their deadline is set; why `SLACK` is 500 ms).

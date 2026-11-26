@@ -17,9 +17,9 @@ Their sensors and actuators:
 
 | Component | Sensors | Actuators |
 |---|---|---|
-| Road controller | the barriers' confirmation (up, down); the sensor that tells whether the span is clear of cars | the road light (green or red); the barriers (up or down) |
+| Road controller | the barriers' confirmation (up, down); the sensor that tells whether the span is clear of cars | the road light (green or red); the barriers (up or down); the alarm |
 | River controller | the approach sensor, which sees a boat waiting; the sensor that tells whether the channel is clear of boats | the boat signal (green or red) |
-| Span controller | the span's position sensors (down, raised) | the span motor (raise, lower) |
+| Span controller | the span's position sensors (down, raised) | the span motor (raise, lower); the alarm |
 
 A component that commanded a movement (the barriers or the span) and saw no confirmation in time enters a fault and raises the alarm (D6).
 
@@ -89,12 +89,12 @@ The structural diagram, the table of the messages, and how the span is requested
 
 ### 3.5 Summary of design decisions
 
-#### Table 1. Summary of design decisions and their rationale
+#### Summary of design decisions and their rationale
 
 | # | Decision | Rationale | Source |
 |---|---|---|---|
 | D1 | The controller is three active objects (road controller, river controller, span controller), each with its own thread and one bounded, blocking inbox that receives the messages of all its senders; they share no memory and only exchange messages. | no data races; each component can be understood and reviewed alone | the brief's reference architecture; the airlock's D1 |
-| D2 | The span controller drives the span: it alone commands the span motor and reads the span's position sensors. The road controller has the road light, the barriers and the span's car sensor; the river controller has the approach sensor, the boat signal and the channel sensor. | the brief gives the river controller only the boat signals, and the span to one component; "the span moves only while the road is closed and the span is clear" stays in one state machine | [ADR-0001](docs/adr/0001-span-controller-drives-the-span.md) |
+| D2 | The span controller drives the span: it alone commands the span motor and reads the span's position sensors. The road controller has the road light, the barriers and the sensor that tells whether the span is clear; the river controller has the approach sensor, the boat signal and the channel sensor. | the brief gives the river controller only the boat signals, and the span to one component; "the span moves only while the road is closed and the span is clear" stays in one state machine | [ADR-0001](docs/adr/0001-span-controller-drives-the-span.md) |
 | D3 | The road is the holder of the span at rest. When a boat waits, the river controller sends `Request`; the span controller sends `Revoke` to the road, which answers `Release` once it is closed and the span is clear; the span rises and `Granted` goes to the river. After the boat, the river sends `Release` once the channel is clear; the span lowers and `Granted` goes back to the road. | a real bridge keeps its road open at rest; one lock vocabulary (`Request`, `Granted`, `Release`, plus `Revoke`) for both sides, so one protocol to specify and review | [ADR-0002](docs/adr/0002-road-holds-the-span-by-default.md) |
 | D4 | The hardware is part of the system, faked by threads; the cars and boats talk only to it. | real devices replace the fake with no other change; the environment never decides for the controller | the airlock's D3 |
 | D5 | Each component decides in a function with no I/O, threads or clock; its thread does what was decided. | each decision function can be reviewed against its state machine line by line | the airlock's D4 |

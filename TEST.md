@@ -1,6 +1,6 @@
 # Lift bridge controller: test plan
 
-How the specification in [SPEC.md](SPEC.md) is verified: what is tested, and when it is enough (sections 1 and 2, independent of the language), and how the tests are built (section 3). Ids (J1, A1, E1, P1, T1, D1, S1, …) refer to SPEC.md and to the scenarios below. Each test is a scenario, run on the real threads: a text file saying what the cars and boats do and what goes wrong, and an expected log, the messages the system must log, written from the specification.
+How the specification in [SPEC.md](SPEC.md) is verified: what is tested, and when it is enough (sections 1 and 2, independent of the language), and how the tests are built (section 3). Ids refer to SPEC.md, whose introduction lists them, and to the scenarios below (S1, S2, …). Each test is a scenario, run on the real threads: a text file saying what the cars and boats do and what goes wrong, and an expected log, the messages the system must log, written from the specification.
 
 ## 1. Criteria
 
@@ -55,9 +55,9 @@ Everything runs on real threads and the real clock, `speed` times faster than re
 The operating system decides the schedule, and threads are late by up to a few tens of milliseconds, sometimes more. So:
 
 - No scenario depends on the order of two events less than half a second apart; where events happen together, the expected log lists every order allowed, with `or` or with a gap.
-- A `within` bound allows `SLACK` more than the requirement, since threads are late. An `after` bound allows nothing less: a correct timer never fires early.
+- A `within` bound allows `SLACK` more than the requirement, since threads are late. An `after` bound allows nothing less: a correct timer never fires early. That relies on the implementation logging the start of a timer before it sets its deadline.
 - The timing of a scenario differs between runs, so a failure may not repeat: run it again, and read its actual log. Every failure found by a test becomes a regression scenario.
 
 | Name | Value | Meaning |
 |---|---|---|
-| `SLACK` | 500 ms | how late a bounded line may be beyond its bound (`tracecheck --slack`, its default) |
+| `SLACK` | 500 ms | how late a bounded line may be beyond its bound (`tracecheck --slack`, its default): well above the threads' lateness at any `speed` the tests use |
