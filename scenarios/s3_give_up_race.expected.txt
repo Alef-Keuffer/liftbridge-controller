@@ -1,7 +1,7 @@
 # Expected log of S3: one line per message to or from a controller, in order.
 # Written from flow E1 and the state machines of SPEC.md, section 3.3; never
 # copied from the program's output. "..." stands for any number of messages:
-# here, the opening up to the boat signal turning green, as in S2. "or"
+# here, the opening from rest up to the boat signal turning green. "or"
 # separates the four alternatives: three outcomes, the last in two orders.
 # The log must match one of them, and the test reports how often each
 # happened (TEST.md, section 3.3). A boat passing the boat signal leaves the

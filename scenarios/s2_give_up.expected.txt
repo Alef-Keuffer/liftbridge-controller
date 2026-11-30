@@ -4,7 +4,7 @@
 # as sent (SPEC.md, section 3.1). "t1:" labels a line, and "after"/"within"
 # bound the time from it (TEST.md, section 3.1). The comment on each line
 # names its transition.
-# Verifies: J2, E1, P4, P6, P7, D14; T3, T4, T7 to T10, T13 to T18, T20. P1 to P3 and P7 are checked over the
+# Verifies: J2, E1, P4, P6, P7, D14, D17; T3, T4, T7 to T10, T13 to T18, T20. P1 to P3 and P7 are checked over the
 # whole log, which a gapless expected log also does (TEST.md, section 3.2).
 t1: In(River, ApproachOccupied)                         # T9: boat 1 at the approach
 Out(River, Request)
@@ -14,7 +14,7 @@ Out(Road, Barriers(Down))
 In(Road, BarriersDown)                                  # T4: the span is clear
 Out(Road, Release)
 Out(Span, Motor(Raise))                                 # T14
-In(River, ApproachClear)        after 10000 of t1       # ignored (D14): boat 1 turns back
+In(River, ApproachClear)                                # ignored (D14): boat 1 turns back (D17)
 In(Span, Raised)                                        # T15
 Out(Span, Granted(River))
 t2: Out(River, Signal(Green))   within 30000 of t1      # T10; P4: BOAT_WAIT_LIMIT
