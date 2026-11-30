@@ -38,7 +38,7 @@ The teachers' worked example is at `reference/airlock` (a submodule pinned at `5
 - An expected log is written from the specification, never from the program's output. If a test shows they differ, stop and say so: either the code or the specification is wrong.
 - Every actual log is also checked whole against the safety properties, by the shared Python checker and by each implementation's own check; the two must agree (ADR-0005).
 - Tests on threads keep wide margins: no scenario may depend on the order of two events less than half a second apart; where events happen together, the expected log lists every order allowed.
-- Traceability: every item in SPEC.md and TEST.md has an id (J journeys, A and E flows, P properties, T transitions, D decisions, S scenarios). Code that provides one carries `Implements: P1`, and a test that checks one carries `Verifies: P1`, in the language's comment syntax. Say which ids each change serves.
+- Traceability: every item in SPEC.md and TEST.md has an id (J journeys, A and E flows, P properties, C constraints, AS assumptions, X exclusions, T transitions, D decisions, S scenarios). Code that provides one carries `Implements: P1`, and a test that checks one carries `Verifies: P1`, in the language's comment syntax. Say which ids each change serves.
 - Name domain concepts with the glossary's terms in code, logs and docs, and none of the words it says to avoid.
 
 ## Forbidden, in any language
