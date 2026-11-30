@@ -19,7 +19,7 @@ The scenarios (S1, S2, …), in the order they are implemented, each with what h
 
 | # | Scenario | What happens | Inputs | Expected log | New transitions |
 |---|---|---|---|---|---|
-| S1 | Main scenario (J1, J2; P1 to P5) | A car crosses the bridge at rest and has left the span before a boat arrives. The boat gets an opening: the road closes, and gives the span back as soon as the barriers are down; the span rises, the boat signal turns green, then red as the boat enters the channel; once the boat has left it, the span lowers and the road reopens. | car 1 at 0; boat 1 at 10 000; `car_cross` 5 s, `boat_enter` 5 s, `boat_pass` 10 s | all of it, as in the sequence diagram of SPEC.md, section 3.2 ([`s1_main.expected.txt`](scenarios/s1_main.expected.txt)) | T1 to T4, T7 to T17 |
+| S1 | Main scenario (J1, J2; P1 to P5) | A car crosses the bridge at rest and has left the span before a boat arrives. The boat gets an opening: the road closes, and gives the span back as soon as the barriers are down; the span rises, the boat signal turns green, then red as the boat enters the channel; once the boat has left it, the span lowers and the road reopens. | car 1 at 0 s; boat 1 at 10 s; `car_cross` 5 s, `boat_enter` 5 s, `boat_pass` 10 s; default travel times | all of it, as in the sequence diagram of SPEC.md, section 3.2 ([`s1_main.expected.txt`](scenarios/s1_main.expected.txt)) | T1 to T4, T7 to T17 |
 
 Each transition of the state machines has an id in SPEC.md, section 3.3: T1 to T8 for the road controller, T9 to T12 for the river controller, T13 to T17 for the span controller. The last column of the table gives the transitions each scenario adds to those before it.
 
