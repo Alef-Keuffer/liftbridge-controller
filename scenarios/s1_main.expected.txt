@@ -4,11 +4,11 @@
 # between controllers appear once, as sent (SPEC.md, section 3.1). "t1:"
 # labels a line, and "within 30000 of t1" bounds the time from that line
 # (TEST.md, section 3.1). The comment on each line names its transition.
-# Verifies: J1, J2, P4, P5; T1 to T4, T7 to T17. P1 to P3 are checked over
+# Verifies: J1, J2, P4, P5, D14, D17; T1 to T4, T7 to T17. P1 to P3 are checked over
 # the whole log, which a gapless expected log also does (TEST.md, section 3.2).
 In(Road, SpanOccupied)                                  # T1: car 1 drives onto the span
 In(Road, SpanClear)                                     # T2: car 1 drives off it
-t1: In(River, BoatWaiting)                              # T9: boat 1 at the approach
+t1: In(River, ApproachOccupied)                         # T9: boat 1 at the approach
 Out(River, Request)
 Out(Span, Revoke)                                       # T13
 Out(Road, Light(Red))                                   # T3
@@ -20,6 +20,7 @@ In(Span, Raised)                                        # T15
 Out(Span, Granted(River))
 Out(River, Signal(Green))   within 30000 of t1          # T10; P4: BOAT_WAIT_LIMIT
 Out(River, StartTimer(20000))                           # BOAT_GIVE_UP
+In(River, ApproachClear)                                # ignored (D14): boat 1 passes the boat signal, before it enters the channel (D17)
 In(River, ChannelOccupied)                              # T11: boat 1 enters the channel
 Out(River, Signal(Red))
 Out(River, StopTimer)

@@ -4,10 +4,10 @@
 # controllers appear once, as sent (SPEC.md, section 3.1). "t1:" labels a
 # line, and "after"/"within" bound the time from it (TEST.md, section 3.1).
 # The comment on each line names its transition.
-# Verifies: J2, E1, AS6, P2, P4, P5, P6; T3, T4, T7 to T10, T12 to T19. P1 to
+# Verifies: J2, E1, AS6, P2, P4, P5, P6, D14, D17; T3, T4, T7 to T10, T12 to T19. P1 to
 # P3 and P7 are checked over the whole log, which a gapless expected log also
 # does (TEST.md, section 3.2).
-t1: In(River, BoatWaiting)                              # T9: boat 1 at the approach
+t1: In(River, ApproachOccupied)                         # T9: boat 1 at the approach
 Out(River, Request)
 Out(Span, Revoke)                                       # T13
 Out(Road, Light(Red))                                   # T3
@@ -19,6 +19,7 @@ In(Span, Raised)                                        # T15
 Out(Span, Granted(River))
 t2: Out(River, Signal(Green))   within 30000 of t1      # T10; P4: BOAT_WAIT_LIMIT
 Out(River, StartTimer(20000))                           # BOAT_GIVE_UP
+In(River, ApproachClear)                                # ignored (D14): boat 1 passes the boat signal, still green
 In(River, Timeout)              after 20000 of t2       # T18: boat 1 is past the signal, not yet seen
 t3: Out(River, Signal(Red))     within 20000 of t2      # P6: BOAT_GIVE_UP
 Out(River, StartTimer(5000))                            # CHANNEL_CLEARANCE
