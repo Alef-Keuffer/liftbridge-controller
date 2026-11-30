@@ -20,8 +20,11 @@ The scenarios (S1, S2, …), in the order they are implemented, each with what h
 | # | Scenario | What happens | Inputs | Expected log | New transitions |
 |---|---|---|---|---|---|
 | S1 | Main scenario (J1, J2; P1 to P5) | A car crosses the bridge at rest and has left the span before a boat arrives. The boat gets an opening: the road closes, and gives the span back as soon as the barriers are down; the span rises, the boat signal turns green, then red as the boat enters the channel; once the boat has left it, the span lowers and the road reopens. | car 1 at 0 s; boat 1 at 10 s; `car_cross` 5 s, `boat_enter` 5 s, `boat_pass` 10 s; default travel times | all of it, as in the sequence diagram of SPEC.md, section 3.2 ([`s1_main.expected.txt`](scenarios/s1_main.expected.txt)) | T1 to T4, T7 to T17 |
+| S2 | The give-up (E1; P4, P6, P7) | A boat waits at the bridge at rest and gets an opening, but would take 40 s to enter the channel: the give-up time ends first, so the boat signal turns red and the boat stays out, having lost its turn. The channel clearance time passes with the channel clear; then the span lowers and the road reopens. | boat 1 at 0 s; `boat_enter` 40 s; default travel times | all of it ([`s2_give_up.expected.txt`](scenarios/s2_give_up.expected.txt)) | T18, T20 |
+| S3 | The race at the give-up (J2, E1; P2, P5, P6, P7) | As S2, but the boat enters the channel just as the give-up time ends. Either it enters first and passes as in S1; or the give-up time ends first and the boat signal turns red, and then the boat either saw red and stays out (as in S2), or was passing the signal as it turned red and enters during the channel clearance time (AS6), so the span lowers only once it has left. | boat 1 at 0 s; `boat_enter` 20 s (`BOAT_GIVE_UP`), `boat_pass` 10 s; default travel times; run 10 times | from the boat signal turning green to the road reopening, in three alternatives; how often each happened is reported ([`s3_give_up_race.expected.txt`](scenarios/s3_give_up_race.expected.txt)) | T19, in the runs of the third alternative only (S4 takes it every time) |
+| S4 | A boat passing the signal as it turns red (E1; P2, P5, P6, P7) | As S2, but the boat passes the boat signal 19 s after it turns green, while it is still green, and reaches the channel sensor 3 s later: the give-up time ends between the two, so the signal turns red with the boat already past it. The boat is seen in the channel during the channel clearance time (AS6), so the span lowers only once it has left. | boat 1 at 0 s; `boat_enter` 19 s, `boat_reach` 3 s, `boat_pass` 10 s; default travel times | all of it ([`s4_passing_at_red.expected.txt`](scenarios/s4_passing_at_red.expected.txt)) | T19 |
 
-Each transition of the state machines has an id in SPEC.md, section 3.3: T1 to T8 for the road controller, T9 to T12 for the river controller, T13 to T17 for the span controller. The last column of the table gives the transitions each scenario adds to those before it.
+Each transition of the state machines has an id in SPEC.md, section 3.3: T1 to T8 for the road controller, T9 to T12 and T18 to T20 for the river controller, T13 to T17 for the span controller. The last column of the table gives the transitions each scenario adds to those before it.
 
 To test more, add a scenario file and its expected log: one test runs every file in the folder.
 
@@ -35,7 +38,8 @@ Every scenario has a scenario file and an expected log in `scenarios/`, shared b
 
 ```text
 car_cross = 5000         # a car drives off the span 5000 ms after driving onto it (default CAR_CROSS)
-boat_enter = 5000        # a boat enters the channel 5000 ms after the boat signal turns green (default BOAT_ENTER)
+boat_enter = 5000        # a boat passes the boat signal 5000 ms after it turns green (default BOAT_ENTER)
+boat_reach = 0           # the channel sensor sees a boat 0 ms after it passes the boat signal (default BOAT_REACH)
 boat_pass = 10000        # a boat leaves the channel 10000 ms after entering it (default BOAT_PASS)
 barrier_travel = 4000    # the barriers take 4000 ms to go down or up (default BARRIER_TRAVEL)
 span_travel = 15000      # the span takes 15000 ms to rise or lower (default SPAN_TRAVEL)
@@ -43,7 +47,7 @@ car 1 at 0               # car 1 reaches the road light at 0 ms
 boat 1 at 10000          # boat 1 reaches the approach at 10000 ms
 ```
 
-The test driver plays the cars and boats; they talk only to the fake hardware (SPEC.md, D4). A car that reaches the road light while it is green drives onto the span at once; while it is red, the car waits and drives on when it turns green (AS1). A boat that reaches the approach is seen there at once; when the boat signal turns green, the first boat waiting enters the channel `boat_enter` later (AS2). The fake hardware moves the barriers in `barrier_travel` and the span in `span_travel`, then confirms.
+The test driver plays the cars and boats; they talk only to the fake hardware (SPEC.md, D4). A car that reaches the road light while it is green drives onto the span at once; while it is red, the car waits and drives on when it turns green (AS1). A boat that reaches the approach is seen there at once; when the boat signal turns green, the first boat waiting passes the signal `boat_enter` later, and the channel sensor sees it `boat_reach` after that (AS2, AS6), unless it has seen the signal turn red before it passes it: it then stays out of the channel and does nothing more, having lost its turn (E1). The fake hardware moves the barriers in `barrier_travel` and the span in `span_travel`, then confirms.
 - Its expected log (`scenarios/<name>.expected.txt`) has one line per message to or from a component, in order, in the exact text of SPEC.md's table of the messages. A line `...` stands for any number of messages, a line `or` separates alternatives, and a label (`t1:`) lets a later line bound its time (`after <ms> of t1`, `within <ms> of t1`), with the required time of SPEC.md named in a comment. The full notation is in [tracecheck/README.md](tracecheck/README.md).
 
 The expected logs are written before any code, by oracle sessions that never see code, and approved by the oracles' owner: they are independent oracles by construction. Never copy an actual log into an expected log (criterion 2).
@@ -61,7 +65,7 @@ The two must agree on every log: a disagreement between them is itself a finding
 
 ### 3.3 Repeated runs
 
-A scenario whose expected log has alternatives runs 10 times, the others once. The required race scenario is a boat entering the channel just as its give-up time ends; its expected log allows both outcomes: the boat passes, or the boat signal turns red and the span lowers only once the channel is clear. The test reports how often each outcome happened.
+A scenario whose expected log has alternatives runs 10 times, the others once. The required race scenario, S3, is a boat entering the channel just as its give-up time ends; its expected log allows both outcomes: the boat passes, or the boat signal turns red and the span lowers only once the channel is clear (whether the boat then stays out or enters during the channel clearance time). The test reports how often each outcome happened.
 
 ### 3.4 Testing on real threads
 
@@ -76,7 +80,8 @@ The operating system decides the schedule, and threads are late by up to a few t
 | Name | Value | Meaning |
 |---|---|---|
 | `CAR_CROSS` | 5 000 ms | test driver: time a car stays on the span, unless the scenario file says otherwise; at most `CROSSING_TIME` (AS4) |
-| `BOAT_ENTER` | 5 000 ms | test driver: time a boat takes to enter the channel after the boat signal turns green, unless the scenario file says otherwise |
+| `BOAT_ENTER` | 5 000 ms | test driver: time a boat takes to pass the boat signal after it turns green, unless the scenario file says otherwise |
+| `BOAT_REACH` | 0 ms | test driver: time a boat takes from passing the boat signal to being seen by the channel sensor, unless the scenario file says otherwise; at most `CHANNEL_CLEARANCE` (AS6) |
 | `BOAT_PASS` | 10 000 ms | test driver: time a boat stays in the channel, unless the scenario file says otherwise |
 | `BARRIER_TRAVEL` | 4 000 ms | fake hardware: time the barriers take to go down or up, unless the scenario file says otherwise; less than `BARRIER_TIME` (AS5) |
 | `SPAN_TRAVEL` | 15 000 ms | fake hardware: time the span takes to rise or lower, unless the scenario file says otherwise; less than `SPAN_TIME` (AS5) |

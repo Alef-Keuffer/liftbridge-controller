@@ -1,0 +1,5 @@
+# S2, the give-up: a boat gets the boat signal green but does not enter the
+# channel, so it loses its turn (E1). It would take 40 s, longer than
+# BOAT_GIVE_UP: the signal turns red first, and the boat stays out (AS2).
+boat_enter = 40000
+boat 1 at 0

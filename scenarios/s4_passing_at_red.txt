@@ -1,0 +1,8 @@
+# S4, a boat passing the boat signal as it turns red: it passes the signal
+# 19 s after green, while it is still green, and the channel sensor sees it
+# 3 s later, after the give-up time has ended (AS6). It passes, and the span
+# lowers only once it has left (E1, T19).
+boat_enter = 19000
+boat_reach = 3000
+boat_pass = 10000
+boat 1 at 0
