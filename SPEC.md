@@ -30,13 +30,68 @@ The users are the cars on the road and the boats on the canal. They see the road
 
 ### 2.1 Functional requirements
 
-The users' journeys (J1, J2, …) and the alternative and exception flows that can happen in them (A1, E1, …), each with what the controller does.
+The users' journeys (J1, J2, …) and the alternative and exception flows that can happen in them (A1, E1, …), each with what the controller does. They say what happens; section 2.2 says within what limits.
+
+#### Users' journeys
+
+| # | Journey |
+|---|---|
+| J1 | A car crosses the bridge at rest: the road light is green and the barriers are up, and the car drives over the span. The controller does nothing but note that the span is occupied, then clear. |
+| J2 | A boat gets an opening: it waits at the approach; the road closes, the span rises and the boat signal turns green; the boat enters the channel, and the signal turns red behind it; once the boat has left the channel, the span lowers and the road reopens (Figure 1, section 2.3). |
+
+#### Alternative and exception flows
+
+| # | Flow | What the controller does |
+|---|---|---|
+| A1 | A car is still on the span when the barriers are down (J2). | The road controller gives the span back only once the span is clear. A car that stays on the span keeps the road from giving it back, and the boat waits as long as the car stays (P4). |
 
 ### 2.2 Non-functional requirements: temporal properties
 
-The temporal properties (P1, P2, …), each one sentence that can be checked on a log, with the hazard it guards against and its times as named values.
+The temporal properties (P1, P2, …), each one sentence that can be checked on a log, with the hazard it guards against and its times as named values. The log lines they name are those of section 3.1.
+
+#### Temporal properties
+
+| # | Kind | Property | Hazard if violated |
+|---|---|---|---|
+| P1 | safety | The span moves, or stays raised, only while the road is closed and the span is clear: from each `Out(Span, Motor(Raise))` to the next `In(Span, Down)`, the last road light command is `Out(Road, Light(Red))`, the barriers have been confirmed down (`In(Road, BarriersDown)`) with no `Out(Road, Barriers(Up))` since, and every `In(Road, SpanOccupied)` has been followed by an `In(Road, SpanClear)`. | a car is on a moving span, or drives onto a raised one (severe) |
+| P2 | safety | The span never lowers while a boat is in the channel: no `Out(Span, Motor(Lower))` comes after an `In(River, ChannelOccupied)` that has no `In(River, ChannelClear)` after it. | the span comes down on a boat (severe) |
+| P3 | safety | The boat signal is green only while the span is raised: every `Out(River, Signal(Green))` comes after an `In(Span, Raised)` with no `Out(Span, Motor(Lower))` between them, and is followed by an `Out(River, Signal(Red))` before the next `Out(Span, Motor(Lower))`. | a boat sails into a span that is down or lowering (severe) |
+| P4 | bounded response | A boat seen at the approach (`In(River, BoatWaiting)`) while the bridge is at rest (span down, road open, boat signal red) gets the boat signal green (`Out(River, Signal(Green))`) within `BOAT_WAIT_LIMIT` = 30 s, unless a car stays on the span longer than `CROSSING_TIME` (AS4, A1) or a fault occurs first (D6). The worst case: a car entered the span just before the road light turned red, so the road gives the span back once that car has left (`CROSSING_TIME`) or the barriers are down (`BARRIER_TIME`), whichever is later; then the span rises (`SPAN_TIME`). | a boat waits for ever at the approach (medium) |
+| P5 | bounded response | Once the boat has left the channel (`In(River, ChannelClear)`), the road is open again (`Out(Road, Light(Green))`) within `ROAD_REOPEN_LIMIT` = 25 s, unless a fault occurs first (D6): the span lowers (`SPAN_TIME`), then the barriers rise (`BARRIER_TIME`). | cars wait for ever at a closed road (medium) |
+
+The required times of P4 and P5, and the times they are built from, which are assumptions on the environment (AS4, AS5):
+
+| Name | Value | Meaning |
+|---|---|---|
+| `BARRIER_TIME` | 5 s | the most a working barrier pair takes to go down or up (AS5) |
+| `SPAN_TIME` | 20 s | the most a working span takes to rise or lower (AS5) |
+| `CROSSING_TIME` | 10 s | the most a car takes to cross the span once on it (AS4) |
+| `BOAT_WAIT_LIMIT` | 30 s | `max(BARRIER_TIME, CROSSING_TIME) + SPAN_TIME` (P4) |
+| `ROAD_REOPEN_LIMIT` | 25 s | `SPAN_TIME + BARRIER_TIME` (P5) |
+
+All are temporal properties: statements about the valid traces of events over time, checkable on the event logs. P1 to P3 are safety properties (nothing bad ever happens), checked over each whole log (D10); P4 and P5 are bounded responses (something good happens within a time limit). The time a message takes between threads is left out of the bounds: the tests allow for it (TEST.md, `SLACK`). P1 is stronger than the brief's "the span never moves while a barrier is open or a car is on it": it also forbids reopening the road while the span is raised. The protocol by which the span is shared, which makes P1 to P3 hold, is part of the design (section 3.1).
 
 ### 2.3 Main journey, as the users see it
+
+```mermaid
+sequenceDiagram
+    actor C as car
+    participant R as road light and barriers
+    participant S as boat signal
+    actor B as boat
+    Note over R,S: at rest: road open, span down, boat signal red
+    C->>R: crosses the span (J1)
+    B->>S: arrives at the approach
+    R->>C: red, barriers down
+    Note over R,S: the span rises (within BOAT_WAIT_LIMIT = 30 s, P4)
+    S->>B: green
+    B->>S: enters the channel
+    S->>B: red
+    B->>S: leaves the channel
+    Note over R,S: the span lowers (P2)
+    R->>C: barriers up, green (within ROAD_REOPEN_LIMIT = 25 s, P5)
+```
+**Figure 1.** *UML sequence diagram of the main journey, J1 then J2, as the users see it: a car crosses at rest, then a boat gets an opening. Section 3.2 adds the interactions inside the controller.*
 
 ### 2.4 Constraints, assumptions and exclusions
 
@@ -59,6 +114,8 @@ Assumptions, on the environment:
 | AS1 | Cars obey the road light: no car enters the span while the light is red. |
 | AS2 | Boats obey the boat signal: no boat enters the channel while the signal is red. |
 | AS3 | The system starts at rest: the span is down, the road is open, the boat signal is red, and no car or boat is on the span or in the channel. |
+| AS4 | A car on the span leaves it within `CROSSING_TIME` = 10 s. A car that stays longer (broken down, stopped) is allowed, but then no bound on a boat's wait holds (grilling record, Q14). |
+| AS5 | Working barriers go down or up within `BARRIER_TIME` = 5 s, and a working span rises or lowers within `SPAN_TIME` = 20 s. |
 
 Exclusions, left out of this model:
 
@@ -79,11 +136,188 @@ Exclusions, left out of this model:
 
 ### 3.1 Structure
 
-The structural diagram, the table of the messages, and how the span is requested, granted and released.
+The system at runtime is described by a communication diagram (Figure 2): each box is an active object (`name : Class`) with its own thread and inbox, sharing no memory with the others (D1); each line is a link between two objects, labelled with the messages it carries and their direction (↓ from the upper object to the lower one, ↑ the other way). A line is not a queue: each object has one inbox, one bounded queue that receives the messages of all its links, in the order they arrive. The dashed objects are the environment: the cars and the boats, played by the test driver. The order of the messages is in the sequence diagram of section 3.2 and in the state machines of section 3.3.
+
+```mermaid
+flowchart TB
+    car((car))
+    boat((boat))
+    hwRoad["road hardware : RoadHardware (fake)"]
+    hwRiver["river hardware : RiverHardware (fake)"]
+    road["road controller : RoadController"]
+    river["river controller : RiverController"]
+    span["span controller : SpanController"]
+    hwSpan["span hardware : SpanHardware (fake)"]
+    car ---|"Enter, Leave ↓\n↑ Green, Red"| hwRoad
+    boat ---|"Arrive, Enter, Leave ↓\n↑ Green, Red"| hwRiver
+    hwRoad ---|"SpanOccupied, SpanClear, BarriersDown, BarriersUp ↓\n↑ Light, Barriers"| road
+    hwRiver ---|"BoatWaiting, ChannelOccupied, ChannelClear ↓\n↑ Signal"| river
+    road ---|"Release ↓\n↑ Revoke, Granted"| span
+    river ---|"Request, Release ↓\n↑ Granted"| span
+    span ---|"Motor ↓\n↑ Raised, Down"| hwSpan
+    classDef env stroke-dasharray: 5 5
+    class car,boat env
+```
+**Figure 2.** *UML communication diagram (adapted) of the active objects at runtime and the messages they exchange, with each other and with the cars and boats.*
+
+The table below lists every message of the journeys and flows of section 2.1, with how it appears in the event log: the expected logs of TEST.md are written in this form. The log is written by the three controllers: each logs every message it receives (`In(<controller>, …)`) and every message it sends (`Out(<controller>, …)`), where `<controller>` is `Road`, `River` or `Span`. A message between the hardware and a controller is thus logged once. A message between two controllers is logged twice, by its sender and by its receiver; the actual log written for tracecheck keeps only the sent copy (`Out(River, Request)`, `Out(Span, Granted(River))`), and the received copies, marked "received copy" below, are left out of it, as in the airlock. A message is logged before it is sent and after it is received, so the log puts each message after its cause. Messages between the environment and the hardware are not logged: the log is the controller's view, and each has a counterpart in it (a car entering the span arrives as `SpanOccupied`; the lights are the controllers' commands).
+
+#### Messages
+
+| Message | From → to | Meaning | In the log |
+|---|---|---|---|
+| `Enter`, `Leave` | car → road hardware | a car drives onto the span; it drives off it | not logged |
+| `Green`, `Red` | road hardware → car | the road light turns green or red | not logged |
+| `Arrive` | boat → river hardware | a boat reaches the approach | not logged |
+| `Enter`, `Leave` | boat → river hardware | a boat enters the channel; it leaves it | not logged |
+| `Green`, `Red` | river hardware → boat | the boat signal turns green or red | not logged |
+| `SpanOccupied`, `SpanClear` | road hardware → road controller | the span's car sensor: the first car has driven onto the span; the last car has driven off it | `In(Road, SpanOccupied)`, `In(Road, SpanClear)` |
+| `BarriersDown`, `BarriersUp` | road hardware → road controller | the barriers' confirmation: down; up | `In(Road, BarriersDown)`, `In(Road, BarriersUp)` |
+| `Light(Red)`, `Light(Green)` | road controller → road hardware | set the road light | `Out(Road, Light(Red))`, `Out(Road, Light(Green))` |
+| `Barriers(Down)`, `Barriers(Up)` | road controller → road hardware | start moving the barriers | `Out(Road, Barriers(Down))`, `Out(Road, Barriers(Up))` |
+| `BoatWaiting` | river hardware → river controller | the approach sensor: a boat has arrived at the approach | `In(River, BoatWaiting)` |
+| `ChannelOccupied`, `ChannelClear` | river hardware → river controller | the channel sensor: a boat has entered the channel; the last boat has left it | `In(River, ChannelOccupied)`, `In(River, ChannelClear)` |
+| `Signal(Green)`, `Signal(Red)` | river controller → river hardware | set the boat signal | `Out(River, Signal(Green))`, `Out(River, Signal(Red))` |
+| `Motor(Raise)`, `Motor(Lower)` | span controller → span hardware | start moving the span | `Out(Span, Motor(Raise))`, `Out(Span, Motor(Lower))` |
+| `Raised`, `Down` | span hardware → span controller | the span's position sensors: raised; down | `In(Span, Raised)`, `In(Span, Down)` |
+| `Request` | river controller → span controller | the river asks for the span | `Out(River, Request)`; received copy `In(Span, Request)` |
+| `Revoke` | span controller → road controller | the span controller asks the road to give the span back | `Out(Span, Revoke)`; received copy `In(Road, Revoke)` |
+| `Release` | road or river controller → span controller | the holder gives the span back | `Out(Road, Release)`, `Out(River, Release)`; received copies `In(Span, Release(Road))`, `In(Span, Release(River))` |
+| `Granted` | span controller → road or river controller | that side now holds the span | `Out(Span, Granted(River))`, `Out(Span, Granted(Road))`; received copies `In(River, Granted)`, `In(Road, Granted)` |
+
+The three controllers make the controller. The shared resource is the span, owned by the span controller, which alone moves it (D2). The right to use it is held by one side at a time, the holder, through a lock protocol (D3):
+
+- **At rest** the road is the holder, with no message needed: the span is down, the road is open and the boat signal is red.
+- **Request.** When a boat waits, the river controller sends `Request`. The span controller sends `Revoke` to the road.
+- **Release by the road.** The road controller closes the road (road light red, barriers down) and sends `Release` once the barriers are confirmed down and the span is clear (D11). Only then does the span controller raise the span.
+- **Granted to the river.** Once the span is confirmed raised, the span controller sends `Granted` to the river controller, which turns the boat signal green. The signal turns red as soon as the boat enters the channel (D12).
+- **Release by the river.** The river controller sends `Release` once the channel is clear. Only then does the span controller lower the span.
+- **Granted to the road.** Once the span is confirmed down, the span controller sends `Granted` to the road controller, which raises the barriers and, once they are confirmed up, turns the road light green (D13).
+
+Each side uses the span only while it holds it, and gives it back only once its own side is safe: the road closed and the span clear, or the channel clear. The span moves only between a `Release` and the next `Granted`, so P1 to P3 hold as long as every component follows the protocol; the state machines (section 3.3) specify it in full, and the tests check it (TEST.md, criterion 4).
+
+Each side's hardware is part of the system (D4). Here it is a fake: one thread for each of the road, the river and the span, standing for both the device's software and the device itself. The software of real devices would replace it behind the same queues, and nothing else would change. The road hardware counts the cars on the span, so that its sensor says `SpanOccupied` when the first one enters and `SpanClear` when the last one leaves; the river hardware does the same for the channel.
 
 ### 3.2 Main scenario with internal interactions (S1)
 
+The main journey (Figure 1) with the interactions inside the controller: a car crosses at rest, then a boat gets an opening.
+
+```mermaid
+sequenceDiagram
+    actor C as car
+    participant HR as road hardware
+    participant R as road controller
+    participant S as span controller
+    participant HS as span hardware
+    participant V as river controller
+    participant HV as river hardware
+    actor B as boat
+    Note left of C: t = 0 ms
+    C->>HR: Enter
+    HR->>R: SpanOccupied
+    C->>HR: Leave
+    HR->>R: SpanClear
+    Note right of B: t = 10 000 ms
+    B->>HV: Arrive
+    HV->>V: BoatWaiting
+    V->>S: Request
+    S->>R: Revoke
+    R->>HR: Light(Red)
+    R->>HR: Barriers(Down)
+    HR->>C: Red
+    HR->>R: BarriersDown
+    Note over R: the span is clear
+    R->>S: Release
+    S->>HS: Motor(Raise)
+    HS->>S: Raised
+    S->>V: Granted
+    V->>HV: Signal(Green)
+    HV->>B: Green
+    B->>HV: Enter
+    HV->>V: ChannelOccupied
+    V->>HV: Signal(Red)
+    HV->>B: Red
+    B->>HV: Leave
+    HV->>V: ChannelClear
+    V->>S: Release
+    S->>HS: Motor(Lower)
+    HS->>S: Down
+    S->>R: Granted
+    R->>HR: Barriers(Up)
+    HR->>R: BarriersUp
+    R->>HR: Light(Green)
+    HR->>C: Green
+```
+**Figure 3.** *UML sequence diagram of the main scenario, S1, with the interactions inside the controller. The car has left the span before the boat arrives, so the road gives the span back as soon as the barriers are down. The expected log of S1 is written from this diagram (TEST.md, section 3.1).*
+
+Every arrow answers one received before it: the span rises because the road released it, and the boat signal turns red because the boat entered the channel. A note `t = …` beside the environment gives the time of its first action.
+
 ### 3.3 State machines
+
+Each controller decides with a state machine. In the code, each is a decision function: given the state and a message, it returns the next state and what to do, with no I/O, threads or clock; the controller's thread does what was decided (D5). The code can then be reviewed against the diagram, transition by transition. Each transition is labelled with its id, then `event [guard] / actions`; the actions are sent in the order listed. An arrow into a choice carries only the event; the transitions out of it carry the ids. A message with no transition in the current state is ignored (D14).
+
+**M1: Road controller**
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    state RoadController {
+        state released <<choice>>
+        [*] --> Open
+        Open --> Closing: T3 Revoke / Light(Red), Barriers(Down)
+        Closing --> released: BarriersDown
+        released --> Closed: T4 [clear] / Release
+        released --> WaitingClear: T5 [not clear]
+        WaitingClear --> Closed: T6 SpanClear / clear = true, Release
+        Closed --> Reopening: T7 Granted / Barriers(Up)
+        Reopening --> Open: T8 BarriersUp / Light(Green)
+    }
+```
+**Figure 4.** *UML state machine diagram M1, of the road controller: its transitions T1 to T8. `Open` is the road open; `Closed` is the road closed with the span given back. T1 and T2 are internal transitions, not drawn.*
+
+Variable: `clear`, whether the span is clear of cars, true at the start (AS3). Two internal transitions keep it, in every state but `WaitingClear`, with no output and no change of state:
+
+- T1: `SpanOccupied / clear = false`;
+- T2: `SpanClear / clear = true`.
+
+In `WaitingClear`, `SpanClear` takes T6 instead, and `SpanOccupied` is ignored. A car crossing at rest (J1) takes T1 then T2. The road gives the span back only once the barriers are down and the span is clear (T4 or T6, D11); a car that stays on the span keeps it in `WaitingClear` (A1).
+
+**M2: River controller**
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    state RiverController {
+        [*] --> Idle
+        Idle --> Waiting: T9 BoatWaiting / Request
+        Waiting --> Entering: T10 Granted / Signal(Green)
+        Entering --> Passing: T11 ChannelOccupied / Signal(Red)
+        Passing --> Idle: T12 ChannelClear / Release
+    }
+```
+**Figure 5.** *UML state machine diagram M2, of the river controller: its transitions T9 to T12. In `Idle` the boat signal is red and the river has not asked for the span; in `Entering` the signal is green and the boat has yet to enter the channel.*
+
+A boat seen at the approach while the river is not `Idle` is ignored (D14), and the boat signal turns red as soon as a boat enters the channel (T11), so one boat passes per opening (D7, D12).
+
+**M3: Span controller**
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    state SpanController {
+        [*] --> RoadHolds
+        RoadHolds --> Revoking: T13 Request / Revoke
+        Revoking --> Raising: T14 Release(Road) / Motor(Raise)
+        Raising --> RiverHolds: T15 Raised / Granted(River)
+        RiverHolds --> Lowering: T16 Release(River) / Motor(Lower)
+        Lowering --> RoadHolds: T17 Down / Granted(Road)
+    }
+```
+**Figure 6.** *UML state machine diagram M3, of the span controller: its transitions T13 to T17. The span is down in `RoadHolds` and `Revoking`, and raised in `RiverHolds`; it moves only in `Raising` and `Lowering` (D3).*
+
+The span controller holds no variable: the holder is part of the state. A `Request` when the road does not hold the span, and a `Release` from a side that does not hold it, are ignored (D14). Correct controllers never send them, but the span controller does not rely on it.
+
+**Limitation: a boat seen before the road has reopened.** The river controller is back in `Idle` as soon as it gives the span back (T12), while the span is still lowering and the road still closed. A boat seen then makes the river send `Request`, which the span controller ignores in `Lowering`; or, once the span is down, its `Revoke` reaches the road controller in `Reopening`, which ignores it. Either way the river waits for a `Granted` that never comes. These machines therefore specify one opening from rest only (P4); when a new opening may start after one ends, with the minimum time the road stays open (grilling record, Q21), is still to be specified.
 
 ### 3.4 Implementation modules
 
@@ -103,3 +337,7 @@ The structural diagram, the table of the messages, and how the span is requested
 | D8 | Every message is logged with its time, internal ones included, in the exact text this document fixes. | the tests check the whole system, the protocol between components included; every implementation shares the same expected logs | the airlock's D8; grilling record, Q10 |
 | D9 | The components' times are parameters, given when the system starts; the controller uses only the real clock. | the tests run faster by giving shorter times; the times can be calibrated without changing the code | the airlock's D9 |
 | D10 | Every actual log is checked whole against the safety properties twice: by a shared Python checker next to tracecheck, and by each implementation's own check; the two must agree. | a gap (`...`) in an expected log can hide a violation; a disagreement between the two checkers is itself a finding | [ADR-0005](docs/adr/0005-shared-safety-checker.md) |
+| D11 | The road controller gives the span back (`Release`) only once the barriers are confirmed down and the span is clear. It keeps whether the span is clear from its sensor's last event, in every state. | P1 is decided in one place, the road controller, which has the barriers and the car sensor; the span controller trusts a `Release` and needs no road sensor | issue #6 |
+| D12 | The boat signal turns red as soon as a boat enters the channel; the river controller gives the span back once the channel is clear. | one boat per opening (D7): a second boat never gets the green meant for the first; P2 is decided in one place, the river controller, which has the channel sensor | issue #6; grilling record, Q13, Q21 |
+| D13 | The road reopens in two steps: the barriers rise, and the road light turns green only once they are confirmed up. Closing, the light turns red and the barriers go down in the same step. | a car never drives at barriers that are still moving; "road open" (glossary) holds as soon as the light is green | issue #6 |
+| D14 | Messages with no transition in the current state are ignored, and still logged. | many arrive in normal operation because of timing (a boat seen during an opening); unexpected ones can be found in the logs | the airlock's D6 |
