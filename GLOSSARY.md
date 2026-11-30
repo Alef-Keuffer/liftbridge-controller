@@ -29,7 +29,7 @@ The stretch of canal before the bridge, where a boat waits for the boat signal. 
 _Avoid_: queue, waiting area
 
 **Clear**:
-Said of the span when no car is on it, and of the channel when no boat is in it.
+Said of the span when no car is on it, of the channel when no boat is in it, and of the approach when no boat waits at it.
 _Avoid_: empty, free
 
 **Barriers**:
@@ -73,7 +73,7 @@ The span controller's demand that the road give the span back so that a boat can
 _Avoid_: preempt, close request
 
 **Opening**:
-One full cycle for one boat: the road closes, the span rises, the boat passes, the span lowers, and the road reopens.
+One full cycle for one boat: the road closes, the span rises, the boat signal turns green, the span lowers, and the road reopens. The boat passes, unless the give-up time ends first.
 _Avoid_: lift, raise cycle, bridge opening
 
 **Clearance time**:
@@ -81,7 +81,7 @@ The wait after the road light turns red before the span is trusted to be clear, 
 _Avoid_: amber time, grace period
 
 **Give-up time**:
-The longest the boat signal stays green with no boat entering the channel. When it ends, the signal turns red and the boat loses its turn: the river asks for the span again only when the approach sensor next sees a boat.
+The longest the boat signal stays green with no boat entering the channel. When it ends, the signal turns red and the opening ends with no boat passing; a boat still waiting at the approach gets the next opening.
 _Avoid_: boat timeout, patience
 
 **Channel clearance time**:
