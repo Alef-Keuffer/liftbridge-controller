@@ -18,7 +18,7 @@ Their sensors and actuators:
 | Component | Sensors | Actuators |
 |---|---|---|
 | Road controller | the barriers' confirmation (up, down); the sensor that tells whether the span is clear of cars | the road light (green or red); the barriers (up or down); the alarm |
-| River controller | the approach sensor, which sees a boat waiting; the sensor that tells whether the channel is clear of boats | the boat signal (green or red) |
+| River controller | the approach sensor, which tells whether the approach is clear of boats; the sensor that tells whether the channel is clear of boats | the boat signal (green or red) |
 | Span controller | the span's position sensors (down, raised) | the span motor (raise, lower); the alarm |
 
 A component that commanded a movement (the barriers or the span) and saw no confirmation in time enters a fault and raises the alarm (D6).
@@ -44,7 +44,7 @@ The users' journeys (J1, J2, …) and the alternative and exception flows that c
 | # | Flow | What the controller does |
 |---|---|---|
 | A1 | A car is still on the span when the barriers are down (J2). | The road controller gives the span back only once the span is clear. A car that stays on the span keeps the road from giving it back, and the boat waits as long as the car stays (P4). |
-| E1 | No boat enters the channel within the give-up time, `BOAT_GIVE_UP`, after the boat signal turns green (J2). | The river controller turns the boat signal red, then waits the channel clearance time, `CHANNEL_CLEARANCE`, in case a boat was passing the signal as it turned red (AS6), and gives the span back once the channel is clear: at the end of that wait if no boat has entered, or once that boat has left (P6, P7). The span lowers and the road reopens. The boat has lost its turn: the river asks for the span again only when the approach sensor next sees a boat (`BoatWaiting`). |
+| E1 | No boat enters the channel within the give-up time, `BOAT_GIVE_UP`, after the boat signal turns green (J2): the boat is slow, or has turned back (`ApproachClear`, which the river ignores: D14). | The river controller turns the boat signal red, then waits the channel clearance time, `CHANNEL_CLEARANCE`, in case a boat was passing the signal as it turned red (AS6), and gives the span back once the channel is clear: at the end of that wait if no boat has entered, or once that boat has left (P6, P7). The span lowers and the road reopens: the opening ends with no boat passing. A boat still waiting at the approach gets the next opening, which the river does not ask for yet (issue #9; the limitation in section 3.3). |
 
 ### 2.2 Non-functional requirements: temporal properties
 
@@ -57,7 +57,7 @@ The temporal properties (P1, P2, …), each one sentence that can be checked on 
 | P1 | safety | The span moves, or stays raised, only while the road is closed and the span is clear: from each `Out(Span, Motor(Raise))` to the next `In(Span, Down)`, the last road light command is `Out(Road, Light(Red))`, the barriers have been confirmed down (`In(Road, BarriersDown)`) with no `Out(Road, Barriers(Up))` since, and every `In(Road, SpanOccupied)` has been followed by an `In(Road, SpanClear)`. | a car is on a moving span, or drives onto a raised one (severe) |
 | P2 | safety | The span never lowers while a boat is in the channel: no `Out(Span, Motor(Lower))` comes after an `In(River, ChannelOccupied)` that has no `In(River, ChannelClear)` after it. | the span comes down on a boat (severe) |
 | P3 | safety | The boat signal is green only while the span is raised: every `Out(River, Signal(Green))` comes after an `In(Span, Raised)` with no `Out(Span, Motor(Lower))` between them, and is followed by an `Out(River, Signal(Red))` before the next `Out(Span, Motor(Lower))`. | a boat sails into a span that is down or lowering (severe) |
-| P4 | bounded response | A boat seen at the approach (`In(River, BoatWaiting)`) while the bridge is at rest (span down, road open, boat signal red) gets the boat signal green (`Out(River, Signal(Green))`) within `BOAT_WAIT_LIMIT` = 30 s, unless a car stays on the span longer than `CROSSING_TIME` (AS4, A1) or a fault occurs first (D6). The worst case: a car entered the span just before the road light turned red, so the road gives the span back once that car has left (`CROSSING_TIME`) or the barriers are down (`BARRIER_TIME`), whichever is later; then the span rises (`SPAN_TIME`). | a boat waits for ever at the approach (medium) |
+| P4 | bounded response | A boat seen at the approach (`In(River, ApproachOccupied)`) while the bridge is at rest (span down, road open, boat signal red) gets the boat signal green (`Out(River, Signal(Green))`) within `BOAT_WAIT_LIMIT` = 30 s, even if it has turned back since (`In(River, ApproachClear)` is ignored, D14), unless a car stays on the span longer than `CROSSING_TIME` (AS4, A1) or a fault occurs first (D6). The worst case: a car entered the span just before the road light turned red, so the road gives the span back once that car has left (`CROSSING_TIME`) or the barriers are down (`BARRIER_TIME`), whichever is later; then the span rises (`SPAN_TIME`). | a boat waits for ever at the approach (medium) |
 | P5 | bounded response | Once the boat has left the channel (`In(River, ChannelClear)`), the road is open again (`Out(Road, Light(Green))`) within `ROAD_REOPEN_LIMIT` = 25 s, unless a fault occurs first (D6): the span lowers (`SPAN_TIME`), then the barriers rise (`BARRIER_TIME`). | cars wait for ever at a closed road (medium) |
 | P6 | bounded response | The boat signal stays green at most `BOAT_GIVE_UP` = 20 s: every `Out(River, Signal(Green))` is followed by an `Out(River, Signal(Red))` within `BOAT_GIVE_UP`. If no boat has entered the channel by then (E1), the road is open again (`Out(Road, Light(Green))`) within `GIVE_UP_REOPEN_LIMIT` = 30 s of that `Out(River, Signal(Red))`, unless a boat enters the channel during the channel clearance time (then P5 applies once it has left) or a fault occurs first (D6): the channel clearance time passes (`CHANNEL_CLEARANCE`), the span lowers (`SPAN_TIME`), then the barriers rise (`BARRIER_TIME`). | the road stays closed for ever for a boat that never enters the channel (medium) |
 | P7 | safety | After a give-up, the river gives the span back no sooner than the channel clearance time: when the boat signal turns red on the give-up timer (`In(River, Timeout)` then `Out(River, Signal(Red))`, E1), the next `Out(River, Release)` comes at least `CHANNEL_CLEARANCE` = 5 s after that `Out(River, Signal(Red))`, unless an `In(River, ChannelOccupied)` comes between them: the channel sensor has then seen the boat, and P2 keeps the span up until it has left. | the span comes down on a boat that passed the boat signal as it turned red, before the channel sensor saw it (severe) |
@@ -122,7 +122,7 @@ Assumptions, on the environment:
 | AS3 | The system starts at rest: the span is down, the road is open, the boat signal is red, and no car or boat is on the span or in the channel. |
 | AS4 | A car on the span leaves it within `CROSSING_TIME` = 10 s. A car that stays longer (broken down, stopped) is allowed, but then no bound on a boat's wait holds (grilling record, Q14). |
 | AS5 | Working barriers go down or up within `BARRIER_TIME` = 5 s, and a working span rises or lowers within `SPAN_TIME` = 20 s. |
-| AS6 | A boat that is passing the boat signal as it turns red cannot stop: it reaches the channel sensor within `CHANNEL_CLEARANCE` = 5 s. A boat that sees the signal turn red before it reaches it stays out of the channel (AS2). |
+| AS6 | A boat that is passing the boat signal as it turns red cannot stop: it reaches the channel sensor within `CHANNEL_CLEARANCE` = 5 s. A boat that sees the signal turn red before it reaches it stays at the approach, out of the channel (AS2). |
 
 Exclusions, left out of this model:
 
@@ -156,9 +156,9 @@ flowchart TB
     span["span controller : SpanController"]
     hwSpan["span hardware : SpanHardware (fake)"]
     car ---|"Enter, Leave ↓\n↑ Green, Red"| hwRoad
-    boat ---|"Arrive, Enter, Leave ↓\n↑ Green, Red"| hwRiver
+    boat ---|"Arrive, Depart, Enter, Leave ↓\n↑ Green, Red"| hwRiver
     hwRoad ---|"SpanOccupied, SpanClear, BarriersDown, BarriersUp ↓\n↑ Light, Barriers"| road
-    hwRiver ---|"BoatWaiting, ChannelOccupied, ChannelClear ↓\n↑ Signal"| river
+    hwRiver ---|"ApproachOccupied, ApproachClear, ChannelOccupied, ChannelClear ↓\n↑ Signal"| river
     road ---|"Release ↓\n↑ Revoke, Granted"| span
     river ---|"Request, Release ↓\n↑ Granted"| span
     span ---|"Motor ↓\n↑ Raised, Down"| hwSpan
@@ -175,14 +175,14 @@ The table below lists every message of the journeys and flows of section 2.1, wi
 |---|---|---|---|
 | `Enter`, `Leave` | car → road hardware | a car drives onto the span; it drives off it | not logged |
 | `Green`, `Red` | road hardware → car | the road light turns green or red | not logged |
-| `Arrive` | boat → river hardware | a boat reaches the approach | not logged |
+| `Arrive`, `Depart` | boat → river hardware | a boat reaches the approach; it leaves it, by passing the boat signal or by turning back | not logged |
 | `Enter`, `Leave` | boat → river hardware | a boat enters the channel; it leaves it | not logged |
 | `Green`, `Red` | river hardware → boat | the boat signal turns green or red | not logged |
 | `SpanOccupied`, `SpanClear` | road hardware → road controller | the span's car sensor: the first car has driven onto the span; the last car has driven off it | `In(Road, SpanOccupied)`, `In(Road, SpanClear)` |
 | `BarriersDown`, `BarriersUp` | road hardware → road controller | the barriers' confirmation: down; up | `In(Road, BarriersDown)`, `In(Road, BarriersUp)` |
 | `Light(Red)`, `Light(Green)` | road controller → road hardware | set the road light | `Out(Road, Light(Red))`, `Out(Road, Light(Green))` |
 | `Barriers(Down)`, `Barriers(Up)` | road controller → road hardware | start moving the barriers | `Out(Road, Barriers(Down))`, `Out(Road, Barriers(Up))` |
-| `BoatWaiting` | river hardware → river controller | the approach sensor: a boat has arrived at the approach | `In(River, BoatWaiting)` |
+| `ApproachOccupied`, `ApproachClear` | river hardware → river controller | the approach sensor: the first boat has arrived at the approach; the last boat has left it, by passing the boat signal or by turning back | `In(River, ApproachOccupied)`, `In(River, ApproachClear)` |
 | `ChannelOccupied`, `ChannelClear` | river hardware → river controller | the channel sensor: a boat has entered the channel; the last boat has left it | `In(River, ChannelOccupied)`, `In(River, ChannelClear)` |
 | `Signal(Green)`, `Signal(Red)` | river controller → river hardware | set the boat signal | `Out(River, Signal(Green))`, `Out(River, Signal(Red))` |
 | `Motor(Raise)`, `Motor(Lower)` | span controller → span hardware | start moving the span | `Out(Span, Motor(Raise))`, `Out(Span, Motor(Lower))` |
@@ -205,7 +205,7 @@ The three controllers make the controller. The shared resource is the span, owne
 
 Each side uses the span only while it holds it, and gives it back only once its own side is safe: the road closed and the span clear, or the channel clear. The span moves only between a `Release` and the next `Granted`, so P1 to P3 hold as long as every component follows the protocol; the state machines (section 3.3) specify it in full, and the tests check it (TEST.md, criterion 4).
 
-Each side's hardware is part of the system (D4). Here it is a fake: one thread for each of the road, the river and the span, standing for both the device's software and the device itself. The software of real devices would replace it behind the same queues, and nothing else would change. The road hardware counts the cars on the span, so that its sensor says `SpanOccupied` when the first one enters and `SpanClear` when the last one leaves; the river hardware does the same for the channel.
+Each side's hardware is part of the system (D4). Here it is a fake: one thread for each of the road, the river and the span, standing for both the device's software and the device itself. The software of real devices would replace it behind the same queues, and nothing else would change. The road hardware counts the cars on the span, so that its sensor says `SpanOccupied` when the first one enters and `SpanClear` when the last one leaves; the river hardware does the same for the approach and for the channel. The approach ends at the boat signal, so a boat passing the signal leaves the approach before it enters the channel: the river hardware sends `ApproachClear`, if no other boat waits, before that boat's `ChannelOccupied` (D17).
 
 ### 3.2 Main scenario with internal interactions (S1)
 
@@ -228,7 +228,7 @@ sequenceDiagram
     HR->>R: SpanClear
     Note right of B: t = 10 000 ms
     B->>HV: Arrive
-    HV->>V: BoatWaiting
+    HV->>V: ApproachOccupied
     V->>S: Request
     S->>R: Revoke
     R->>HR: Light(Red)
@@ -243,6 +243,8 @@ sequenceDiagram
     V->>HV: Signal(Green)
     V->>V: StartTimer(BOAT_GIVE_UP)
     HV->>B: Green
+    B->>HV: Depart
+    HV->>V: ApproachClear
     B->>HV: Enter
     HV->>V: ChannelOccupied
     V->>HV: Signal(Red)
@@ -261,7 +263,7 @@ sequenceDiagram
 ```
 **Figure 3.** *UML sequence diagram of the main scenario, S1, with the interactions inside the controller. The car has left the span before the boat arrives, so the road gives the span back as soon as the barriers are down. The expected log of S1 is written from this diagram (TEST.md, section 3.1).*
 
-Every arrow answers one received before it: the span rises because the road released it, and the boat signal turns red because the boat entered the channel. A note `t = …` beside the environment gives the time of its first action. Timers are self-messages, since the river controller keeps its own (D15).
+Every arrow answers one received before it: the span rises because the road released it, and the boat signal turns red because the boat entered the channel. The river ignores `ApproachClear` (D14), so no arrow answers it. A note `t = …` beside the environment gives the time of its first action. Timers are self-messages, since the river controller keeps its own (D15).
 
 ### 3.3 State machines
 
@@ -300,7 +302,7 @@ stateDiagram-v2
     direction LR
     state RiverController {
         [*] --> Idle
-        Idle --> Waiting: T9 BoatWaiting / Request
+        Idle --> Waiting: T9 ApproachOccupied / Request
         Waiting --> Entering: T10 Granted / Signal(Green), StartTimer(BOAT_GIVE_UP)
         Entering --> Passing: T11 ChannelOccupied / Signal(Red), StopTimer
         Passing --> Idle: T12 ChannelClear / Release
@@ -311,7 +313,7 @@ stateDiagram-v2
 ```
 **Figure 5.** *UML state machine diagram M2, of the river controller: its transitions T9 to T12 and T18 to T20. In `Idle` the boat signal is red and the river has not asked for the span; in `Entering` the signal is green and the boat has yet to enter the channel; in `GivenUp` the signal is red after the give-up time, and the river waits the channel clearance time before trusting the channel clear.*
 
-A boat seen at the approach while the river is not `Idle` is ignored (D14), and the boat signal turns red as soon as a boat enters the channel (T11), so one boat passes per opening (D7, D12).
+`ApproachOccupied` while the river is not `Idle`, and `ApproachClear` in every state, are ignored (D14): the river does not yet keep whether a boat waits at the approach (issue #9). The boat signal turns red as soon as a boat enters the channel (T11), so one boat passes per opening (D7, D12).
 
 If no boat enters the channel within `BOAT_GIVE_UP` of the signal turning green, the timer turns the signal red (T18, E1). A boat may have been passing the signal just then (AS6), and its `ChannelOccupied` may still be on its way, so the river does not trust the channel clear at once: it waits `CHANNEL_CLEARANCE` (D16). A boat seen in the channel in that time passes as in J2, and the river gives the span back once it has left (T19, then T12); otherwise the river gives the span back at the end of the wait (T20). The channel is clear in `Entering` and `GivenUp`, since no boat has entered it since the river was last `Idle`, so no variable is needed. A `Timeout` in any other state comes from no running timer and cannot happen (D15).
 
@@ -333,7 +335,7 @@ stateDiagram-v2
 
 The span controller holds no variable: the holder is part of the state. A `Request` when the road does not hold the span, and a `Release` from a side that does not hold it, are ignored (D14). Correct controllers never send them, but the span controller does not rely on it.
 
-**Limitation: a boat seen before the road has reopened.** The river controller is back in `Idle` as soon as it gives the span back (T12 or T20), while the span is still lowering and the road still closed. A boat seen then makes the river send `Request`, which the span controller ignores in `Lowering`; or, once the span is down, its `Revoke` reaches the road controller in `Reopening`, which ignores it. Either way the river waits for a `Granted` that never comes. These machines therefore specify one opening from rest only (P4); when a new opening may start after one ends, with the minimum time the road stays open (grilling record, Q21), is still to be specified.
+**Limitation: one opening from rest.** A boat still waiting at the approach when an opening ends, because it arrived during the opening or stayed after the give-up time, gets no second `Request`: the river ignores `ApproachClear`, and `ApproachOccupied` outside `Idle`, so it does not know that the boat is there. And the river controller is back in `Idle` as soon as it gives the span back (T12 or T20), while the span is still lowering and the road still closed. A boat seen then makes the river send `Request`, which the span controller ignores in `Lowering`; or, once the span is down, its `Revoke` reaches the road controller in `Reopening`, which ignores it. Either way the river waits for a `Granted` that never comes. These machines therefore specify one opening from rest only (P4). Issue #9 removes both limits: the river keeps whether a boat waits at the approach, and sends its next `Request` only once the road has been open its minimum time (grilling record, Q21; boat give-up, Q5, Q6).
 
 ### 3.4 Implementation modules
 
@@ -358,4 +360,5 @@ The span controller holds no variable: the holder is part of the state. A `Reque
 | D13 | The road reopens in two steps: the barriers rise, and the road light turns green only once they are confirmed up. Closing, the light turns red and the barriers go down in the same step. | a car never drives at barriers that are still moving; "road open" (glossary) holds as soon as the light is green | issue #6 |
 | D14 | Messages with no transition in the current state are ignored, and still logged. | many arrive in normal operation because of timing (a boat seen during an opening); unexpected ones can be found in the logs | the airlock's D6 |
 | D15 | A controller that waits for a time keeps one timer, a deadline that its own thread checks; starting a timer replaces the running one, and a stopped timer never fires. The timer is a self-message: `StartTimer` and `StopTimer` are logged when sent, and `Timeout` when received. | no timer thread, and no late timeout from an old timer; the timers' times are checked from the log | the airlock's D5 |
-| D16 | A boat that does not enter the channel within the give-up time loses its turn: the boat signal turns red, and the river gives the span back after the channel clearance time, or once a boat seen in that time has left. | the road is not closed for ever for a boat that never comes; the channel clearance time keeps the span from lowering on a boat that passed the signal as it turned red, whose `ChannelOccupied` the river has not yet received | grilling record, Q13, Q26; the channel clearance time, issue #8 |
+| D16 | When no boat enters the channel within the give-up time, the opening ends with no boat passing: the boat signal turns red, and the river gives the span back after the channel clearance time, or once a boat seen in that time has left. A boat still waiting at the approach gets the next opening. | the road is not closed for ever for a boat that never comes; the channel clearance time keeps the span from lowering on a boat that passed the signal as it turned red, whose `ChannelOccupied` the river has not yet received | grilling record, Q13, Q26; boat give-up, Q5, Q8, Q9 |
+| D17 | The approach sensor reports occupancy, as the span's car sensor does: `ApproachOccupied` when the first boat arrives at the approach, `ApproachClear` when the last one leaves it, by passing the boat signal or by turning back. The approach ends at the boat signal, so a boat passing it leaves the approach before it enters the channel. | an arrival-only sensor forgets a boat still waiting after an opening, and a latched arrival cannot learn that a boat turned back; occupancy lets the river know whether a boat waits when an opening ends (issue #9) | [ADR-0006](docs/adr/0006-approach-sensor-reports-occupancy.md); boat give-up, Q4, Q10, Q11 |
