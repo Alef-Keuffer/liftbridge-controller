@@ -80,6 +80,14 @@ _Avoid_: lift, raise cycle, bridge opening
 The wait after the road light turns red before the span is trusted to be clear, so that a car that just passed the light has reached the span.
 _Avoid_: amber time, grace period
 
+**Give-up time**:
+The longest the boat signal stays green with no boat entering the channel. When it ends, the signal turns red and the boat loses its turn: the river asks for the span again only when the approach sensor next sees a boat.
+_Avoid_: boat timeout, patience
+
+**Channel clearance time**:
+The wait after the boat signal turns red at the end of the give-up time before the channel is trusted to be clear, so that a boat that was passing the signal as it turned red has reached the channel.
+_Avoid_: grace period
+
 ### Faults
 
 **Fault**:

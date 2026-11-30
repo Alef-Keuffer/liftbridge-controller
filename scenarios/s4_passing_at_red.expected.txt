@@ -1,0 +1,34 @@
+# Expected log of S4: one line per message to or from a controller, in order.
+# Written from flow E1, assumption AS6 and the state machines of SPEC.md,
+# section 3.3; never copied from the program's output. Messages between
+# controllers appear once, as sent (SPEC.md, section 3.1). "t1:" labels a
+# line, and "after"/"within" bound the time from it (TEST.md, section 3.1).
+# The comment on each line names its transition.
+# Verifies: J2, E1, AS6, P2, P4, P5, P6; T3, T4, T7 to T10, T12 to T19. P1 to
+# P3 and P7 are checked over the whole log, which a gapless expected log also
+# does (TEST.md, section 3.2).
+t1: In(River, BoatWaiting)                              # T9: boat 1 at the approach
+Out(River, Request)
+Out(Span, Revoke)                                       # T13
+Out(Road, Light(Red))                                   # T3
+Out(Road, Barriers(Down))
+In(Road, BarriersDown)                                  # T4: the span is clear
+Out(Road, Release)
+Out(Span, Motor(Raise))                                 # T14
+In(Span, Raised)                                        # T15
+Out(Span, Granted(River))
+t2: Out(River, Signal(Green))   within 30000 of t1      # T10; P4: BOAT_WAIT_LIMIT
+Out(River, StartTimer(20000))                           # BOAT_GIVE_UP
+In(River, Timeout)              after 20000 of t2       # T18: boat 1 is past the signal, not yet seen
+t3: Out(River, Signal(Red))     within 20000 of t2      # P6: BOAT_GIVE_UP
+Out(River, StartTimer(5000))                            # CHANNEL_CLEARANCE
+In(River, ChannelOccupied)      within 5000 of t3       # T19: boat 1 enters the channel; AS6
+Out(River, StopTimer)
+t4: In(River, ChannelClear)                             # T12: boat 1 leaves it
+Out(River, Release)                                     # P2
+Out(Span, Motor(Lower))                                 # T16
+In(Span, Down)                                          # T17
+Out(Span, Granted(Road))
+Out(Road, Barriers(Up))                                 # T7
+In(Road, BarriersUp)                                    # T8
+Out(Road, Light(Green))         within 25000 of t4      # P5: ROAD_REOPEN_LIMIT

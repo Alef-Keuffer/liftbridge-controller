@@ -1,0 +1,59 @@
+# Expected log of S3: one line per message to or from a controller, in order.
+# Written from flow E1 and the state machines of SPEC.md, section 3.3; never
+# copied from the program's output. "..." stands for any number of messages:
+# here, the opening up to the boat signal turning green, as in S2. "or"
+# separates the three alternatives: the log must match one of them, and the
+# test reports how often each happened (TEST.md, section 3.3).
+# Verifies: J2, E1, P2, P5, P6, P7; T11, T12, T16 to T20 (T19 in the third
+# alternative only, and every time in S4).
+
+# The boat enters first: it passes (J2)
+...
+t1: Out(River, Signal(Green))                           # T10
+Out(River, StartTimer(20000))                           # BOAT_GIVE_UP
+In(River, ChannelOccupied)                              # T11: boat 1 enters the channel
+Out(River, Signal(Red))         within 20000 of t1      # P6: BOAT_GIVE_UP
+Out(River, StopTimer)
+t2: In(River, ChannelClear)                             # T12: boat 1 leaves it
+Out(River, Release)
+Out(Span, Motor(Lower))                                 # T16
+In(Span, Down)                                          # T17
+Out(Span, Granted(Road))
+Out(Road, Barriers(Up))                                 # T7
+In(Road, BarriersUp)                                    # T8
+Out(Road, Light(Green))         within 25000 of t2      # P5: ROAD_REOPEN_LIMIT
+or
+# The give-up time ends first, and the boat sees red: it stays out (E1)
+...
+t1: Out(River, Signal(Green))                           # T10
+Out(River, StartTimer(20000))                           # BOAT_GIVE_UP
+In(River, Timeout)              after 20000 of t1       # T18
+t3: Out(River, Signal(Red))     within 20000 of t1      # P6: BOAT_GIVE_UP
+Out(River, StartTimer(5000))                            # CHANNEL_CLEARANCE
+In(River, Timeout)              after 5000 of t3        # T20: the channel is clear
+Out(River, Release)             after 5000 of t3        # P7: CHANNEL_CLEARANCE
+Out(Span, Motor(Lower))                                 # T16
+In(Span, Down)                                          # T17
+Out(Span, Granted(Road))
+Out(Road, Barriers(Up))                                 # T7
+In(Road, BarriersUp)                                    # T8
+Out(Road, Light(Green))         within 30000 of t3      # P6: GIVE_UP_REOPEN_LIMIT
+or
+# The give-up time ends first, but the boat was passing the signal as it
+# turned red: it enters during the channel clearance time and passes (E1, AS6)
+...
+t1: Out(River, Signal(Green))                           # T10
+Out(River, StartTimer(20000))                           # BOAT_GIVE_UP
+In(River, Timeout)              after 20000 of t1       # T18
+t3: Out(River, Signal(Red))     within 20000 of t1      # P6: BOAT_GIVE_UP
+Out(River, StartTimer(5000))                            # CHANNEL_CLEARANCE
+In(River, ChannelOccupied)      within 5000 of t3       # T19: boat 1 enters the channel; AS6
+Out(River, StopTimer)
+t2: In(River, ChannelClear)                             # T12: boat 1 leaves it
+Out(River, Release)                                     # P2
+Out(Span, Motor(Lower))                                 # T16
+In(Span, Down)                                          # T17
+Out(Span, Granted(Road))
+Out(Road, Barriers(Up))                                 # T7
+In(Road, BarriersUp)                                    # T8
+Out(Road, Light(Green))         within 25000 of t2      # P5: ROAD_REOPEN_LIMIT

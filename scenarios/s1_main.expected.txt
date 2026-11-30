@@ -19,8 +19,10 @@ Out(Span, Motor(Raise))                                 # T14
 In(Span, Raised)                                        # T15
 Out(Span, Granted(River))
 Out(River, Signal(Green))   within 30000 of t1          # T10; P4: BOAT_WAIT_LIMIT
+Out(River, StartTimer(20000))                           # BOAT_GIVE_UP
 In(River, ChannelOccupied)                              # T11: boat 1 enters the channel
 Out(River, Signal(Red))
+Out(River, StopTimer)
 t2: In(River, ChannelClear)                             # T12: boat 1 leaves it
 Out(River, Release)
 Out(Span, Motor(Lower))                                 # T16
