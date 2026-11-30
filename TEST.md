@@ -19,6 +19,9 @@ The scenarios (S1, S2, …), in the order they are implemented, each with what h
 
 | # | Scenario | What happens | Inputs | Expected log | New transitions |
 |---|---|---|---|---|---|
+| S1 | Main scenario (J1, J2; P1 to P5) | A car crosses the bridge at rest and has left the span before a boat arrives. The boat gets an opening: the road closes, and gives the span back as soon as the barriers are down; the span rises, the boat signal turns green, then red as the boat enters the channel; once the boat has left it, the span lowers and the road reopens. | car 1 at 0; boat 1 at 10 000; `car_cross` 5 s, `boat_enter` 5 s, `boat_pass` 10 s | all of it, as in the sequence diagram of SPEC.md, section 3.2 ([`s1_main.expected.txt`](scenarios/s1_main.expected.txt)) | T1 to T4, T7 to T17 |
+
+Each transition of the state machines has an id in SPEC.md, section 3.3: T1 to T8 for the road controller, T9 to T12 for the river controller, T13 to T17 for the span controller. The last column of the table gives the transitions each scenario adds to those before it.
 
 To test more, add a scenario file and its expected log: one test runs every file in the folder.
 
@@ -28,7 +31,19 @@ To test more, add a scenario file and its expected log: one test runs every file
 
 Every scenario has a scenario file and an expected log in `scenarios/`, shared by every implementation, in the airlock's format (its TEST.md, section 3.3):
 
-- A scenario file (`scenarios/<name>.txt`) has one item per line, and text after `#` is a comment. Its parameters hold for the whole run; its other items say when each car and boat arrives, and which movement never gets its confirmation. The items for the cars and boats are fixed with S1.
+- A scenario file (`scenarios/<name>.txt`) has one item per line, and text after `#` is a comment. Its parameters hold for the whole run, wherever they are written; its other items say when each car and boat arrives, and which movement never gets its confirmation.
+
+```text
+car_cross = 5000         # a car drives off the span 5000 ms after driving onto it (default CAR_CROSS)
+boat_enter = 5000        # a boat enters the channel 5000 ms after the boat signal turns green (default BOAT_ENTER)
+boat_pass = 10000        # a boat leaves the channel 10000 ms after entering it (default BOAT_PASS)
+barrier_travel = 4000    # the barriers take 4000 ms to go down or up (default BARRIER_TRAVEL)
+span_travel = 15000      # the span takes 15000 ms to rise or lower (default SPAN_TRAVEL)
+car 1 at 0               # car 1 reaches the road light at 0 ms
+boat 1 at 10000          # boat 1 reaches the approach at 10000 ms
+```
+
+The test driver plays the cars and boats; they talk only to the fake hardware (SPEC.md, D4). A car that reaches the road light while it is green drives onto the span at once; while it is red, the car waits and drives on when it turns green (AS1). A boat that reaches the approach is seen there at once; when the boat signal turns green, the first boat waiting enters the channel `boat_enter` later (AS2). The fake hardware moves the barriers in `barrier_travel` and the span in `span_travel`, then confirms.
 - Its expected log (`scenarios/<name>.expected.txt`) has one line per message to or from a component, in order, in the exact text of SPEC.md's table of the messages. A line `...` stands for any number of messages, a line `or` separates alternatives, and a label (`t1:`) lets a later line bound its time (`after <ms> of t1`, `within <ms> of t1`), with the required time of SPEC.md named in a comment. The full notation is in [tracecheck/README.md](tracecheck/README.md).
 
 The expected logs are written before any code, by oracle sessions that never see code, and approved by the oracles' owner: they are independent oracles by construction. Never copy an actual log into an expected log (criterion 2).
@@ -60,4 +75,9 @@ The operating system decides the schedule, and threads are late by up to a few t
 
 | Name | Value | Meaning |
 |---|---|---|
+| `CAR_CROSS` | 5 000 ms | test driver: time a car stays on the span, unless the scenario file says otherwise; at most `CROSSING_TIME` (AS4) |
+| `BOAT_ENTER` | 5 000 ms | test driver: time a boat takes to enter the channel after the boat signal turns green, unless the scenario file says otherwise |
+| `BOAT_PASS` | 10 000 ms | test driver: time a boat stays in the channel, unless the scenario file says otherwise |
+| `BARRIER_TRAVEL` | 4 000 ms | fake hardware: time the barriers take to go down or up, unless the scenario file says otherwise; less than `BARRIER_TIME` (AS5) |
+| `SPAN_TRAVEL` | 15 000 ms | fake hardware: time the span takes to rise or lower, unless the scenario file says otherwise; less than `SPAN_TIME` (AS5) |
 | `SLACK` | 500 ms | how late a bounded line may be beyond its bound (`tracecheck --slack`, its default): well above the threads' lateness at any `speed` the tests use |
