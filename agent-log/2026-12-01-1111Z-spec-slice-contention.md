@@ -17,13 +17,13 @@
   - The limitation in section 3.3 is rewritten: the old deadlock is gone, and the remaining limit is that the river's wait is fixed and relies on AS5.
   - D13 amended, D14's rationale rewritten, and D18 added.
 
-  [GLOSSARY.md](../GLOSSARY.md) gains **minimum open time**. In [TEST.md](../TEST.md): a `car_reach` parameter (`CAR_REACH` = 0 ms); a rule for when a run ends (`QUIET_TIME` = 60 s); rows S5 to S10; and the transition id ranges.
+  [GLOSSARY.md](../GLOSSARY.md) gains **minimum open time**. In [TEST.md](../TEST.md): a `car_reach` parameter (`CAR_REACH` = 0 ms); a rule for when a run ends (`QUIET_TIME` = 60 s); rows S5 to S11; and the transition id ranges.
 
   Scenarios:
   - S1 to S4 gain the road's clearance timer, the river's wait between openings, and T23 in place of "ignored". In S3, a boat that saw red now turns back at 80 s, so that it asks for no second opening.
-  - New: [S5](../scenarios/s5_car_stays.expected.txt), a car stays (T5, T6); [S6](../scenarios/s6_clearance.expected.txt), a car passing the light as it turns red; [S7](../scenarios/s7_two_boats.expected.txt), two boats (T22, T24); [S8](../scenarios/s8_stays_after_give_up.expected.txt), a boat that stays after a give-up gets the next opening; [S9](../scenarios/s9_arrives_lowering.expected.txt), a boat arrives while the span lowers (the old deadlock); [S10](../scenarios/s10_turns_back_between.expected.txt), a boat turns back between openings.
+  - New: [S5](../scenarios/s5_car_stays.expected.txt), a car stays (T5, T6); [S6](../scenarios/s6_clearance.expected.txt), a car passing the light as it turns red; [S7](../scenarios/s7_two_boats.expected.txt), two boats (T22, T24); [S8](../scenarios/s8_stays_after_give_up.expected.txt), a boat that stays after a give-up gets the next opening; [S9](../scenarios/s9_arrives_lowering.expected.txt), a boat arrives while the span lowers (the old deadlock); [S10](../scenarios/s10_turns_back_between.expected.txt), a boat turns back between openings; [S11](../scenarios/s11_arrives_reopening.expected.txt), a boat arrives while the road reopens (the other half of the old deadlock), added at the owner's request after the review.
 
-  tracecheck accepts hand-timed logs of S1 to S10 and of each of S3's four alternatives. It rejects an S7 log whose second red comes 14 s after the green, an S6 log whose clearance `Timeout` comes 1 s after the red, and an S8 log with no second `Request`. These scratch files were not committed.
+  tracecheck accepts hand-timed logs of S1 to S11 and of each of S3's four alternatives. It rejects an S7 log whose second red comes 14 s after the green, an S6 log whose clearance `Timeout` comes 1 s after the red, and an S8 log with no second `Request`. These scratch files were not committed.
 
   Nothing was copied from the airlock. The run-end rule follows its TEST.md section 3.2, changed to "the log stays quiet for `QUIET_TIME`", since the river's timer outlives the last car or boat action.
 - **Where it was wrong:**
@@ -33,4 +33,4 @@
   - The M2 state was first named `RoadTurn`, which the prose never used.
   - Some id lists were incomplete (S3, the S6 row).
 - **Caught by:** the `mattpocock-skills:code-review` sub-agents, both axes. The spec sub-agent worked out every expected log independently from SPEC.md and TEST.md and found them identical.
-- **Harness fix:** none. Not done, and flagged for the owner: no scenario has a boat arrive while the road reopens (the same T22 in the same state as S9). ADR-0006 still says `ApproachClear` is "logged and ignored" until issue #9; that is history, so it was left unchanged.
+- **Harness fix:** none. ADR-0006 still says `ApproachClear` is "logged and ignored" until issue #9; that is history, so it was left unchanged.
