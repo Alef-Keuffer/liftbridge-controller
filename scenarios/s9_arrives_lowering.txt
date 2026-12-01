@@ -1,0 +1,7 @@
+# S9, a boat arriving while the span lowers: boat 2 arrives once boat 1 has
+# left the channel and the river has given the span back. The river notes it
+# and asks for the next opening once its wait between openings has ended
+# (A2, D18). Before issue #9 the river asked at once, the span controller
+# ignored the Request while lowering, and the river waited for ever.
+boat 1 at 0
+boat 2 at 45000

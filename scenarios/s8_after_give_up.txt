@@ -1,0 +1,6 @@
+# S8, a boat waiting after a give-up: boat 1's opening ends at the give-up
+# time with no boat passing, as in S2. Boat 2 arrives during the channel
+# clearance time, sees red, and is still waiting when the opening ends: it
+# gets the next opening (E1, A2; boat give-up, Q5).
+boat 1 at 0 turns back at 10000
+boat 2 at 45000
