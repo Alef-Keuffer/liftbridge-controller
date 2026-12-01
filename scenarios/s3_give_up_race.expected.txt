@@ -10,7 +10,7 @@
 # In the second alternative the boat stays at the approach, and turns back
 # during the river's wait between openings, so that it asks for no second
 # opening and the run ends (S8 serves a boat that stays).
-# Verifies: J2, E1, P2, P5, P6, P7, D17, D18; T11, T12, T16 to T20, T23, T25
+# Verifies: J2, E1, P2, P5, P6, P7, D17, D18; T7, T8, T10 to T12, T16 to T20, T23, T25
 # (T19 in the third and fourth alternatives only, and every time in S4).
 
 # The boat enters first: it passes (J2)

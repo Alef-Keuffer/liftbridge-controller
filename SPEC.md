@@ -321,21 +321,21 @@ The road light turns red at T3, and the barriers go down only once the clearance
 stateDiagram-v2
     direction LR
     state RiverController {
-        state next <<choice>>
+        state boatWaits <<choice>>
         [*] --> Idle
         Idle --> Waiting: T9 ApproachOccupied / waiting = true, Request
         Waiting --> Entering: T10 Granted / Signal(Green), StartTimer(BOAT_GIVE_UP)
         Entering --> Passing: T11 ChannelOccupied / Signal(Red), StopTimer
-        Passing --> RoadTurn: T12 ChannelClear / StartTimer(NEXT_OPENING_DELAY), Release
+        Passing --> BetweenOpenings: T12 ChannelClear / StartTimer(NEXT_OPENING_DELAY), Release
         Entering --> GivenUp: T18 Timeout / Signal(Red), StartTimer(CHANNEL_CLEARANCE)
         GivenUp --> Passing: T19 ChannelOccupied / StopTimer
-        GivenUp --> RoadTurn: T20 Timeout / StartTimer(NEXT_OPENING_DELAY), Release
-        RoadTurn --> next: Timeout
-        next --> Waiting: T24 [waiting] / Request
-        next --> Idle: T25 [not waiting]
+        GivenUp --> BetweenOpenings: T20 Timeout / StartTimer(NEXT_OPENING_DELAY), Release
+        BetweenOpenings --> boatWaits: Timeout
+        boatWaits --> Waiting: T24 [waiting] / Request
+        boatWaits --> Idle: T25 [not waiting]
     }
 ```
-**Figure 5.** *UML state machine diagram M2, of the river controller: its transitions T9 to T12, T18 to T20, T24 and T25. In `Idle` the boat signal is red and the river has not asked for the span; in `Entering` the signal is green and the boat has yet to enter the channel; in `GivenUp` the signal is red after the give-up time, and the river waits the channel clearance time before trusting the channel clear; in `RoadTurn` the river has given the span back and waits before it may ask again. T22 and T23 are internal transitions, not drawn.*
+**Figure 5.** *UML state machine diagram M2, of the river controller: its transitions T9 to T12, T18 to T20, T24 and T25. In `Idle` the boat signal is red and the river has not asked for the span; in `Entering` the signal is green and the boat has yet to enter the channel; in `GivenUp` the signal is red after the give-up time, and the river waits the channel clearance time before trusting the channel clear; in `BetweenOpenings` the river has given the span back and waits before it may ask again. T22 and T23 are internal transitions, not drawn.*
 
 Variable: `waiting`, whether a boat waits at the approach, false at the start (AS3). T9 sets it, and two internal transitions keep it, with no output and no change of state:
 
@@ -344,7 +344,7 @@ Variable: `waiting`, whether a boat waits at the approach, false at the start (A
 
 The boat signal turns red as soon as a boat enters the channel (T11), so one boat passes per opening (D7, D12). A boat that arrives during an opening is noted by T22, and waits for the next one (A2).
 
-When the river gives the span back (T12 or T20), it waits `NEXT_OPENING_DELAY` in `RoadTurn` before it may ask again (D18): by then the span is down and the road has been open at least `ROAD_MIN_OPEN` (P9). If a boat waits then, whether it arrived during the opening, stayed after a give-up, or arrived during the wait, the river asks for the next opening (T24, P8); otherwise it is idle again (T25). It starts that timer just before it sends `Release`, so that the log puts the start of the timer before the span controller's answer. A boat seen in `RoadTurn` waits for the end of it, even once the road has reopened. A boat that has left the approach by then, by turning back, gets no opening (T23); one that turns back after T9 or T24 has sent `Request` still gets one, which ends at the give-up time (E1), since nothing cancels a `Request`.
+When the river gives the span back (T12 or T20), it waits `NEXT_OPENING_DELAY` in `BetweenOpenings` before it may ask again (D18): by then the span is down and the road has been open at least `ROAD_MIN_OPEN` (P9). If a boat waits then, whether it arrived during the opening, stayed after a give-up, or arrived during the wait, the river asks for the next opening (T24, P8); otherwise it is idle again (T25). It starts that timer just before it sends `Release`, so that the log puts the start of the timer before the span controller's answer. A boat seen in `BetweenOpenings` waits for the end of it, even once the road has reopened. A boat that has left the approach by then, by turning back, gets no opening (T23); one that turns back after T9 or T24 has sent `Request` still gets one, which ends at the give-up time (E1), since nothing cancels a `Request`.
 
 If no boat enters the channel within `BOAT_GIVE_UP` of the signal turning green, the timer turns the signal red (T18, E1). A boat may have been passing the signal just then (AS6), and its `ChannelOccupied` may still be on its way, so the river does not trust the channel clear at once: it waits `CHANNEL_CLEARANCE` (D16). A boat seen in the channel in that time passes as in J2, and the river gives the span back once it has left (T19, then T12); otherwise the river gives the span back at the end of the wait (T20). The channel is clear in `Entering` and `GivenUp`, since no boat has entered it since the river last gave the span back, or since the start, so no variable is needed. A `Timeout` in `Idle`, `Waiting` or `Passing` comes from no running timer and cannot happen (D15).
 

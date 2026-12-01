@@ -4,7 +4,7 @@
 # controllers appear once, as sent (SPEC.md, section 3.1). "t1:" labels a
 # line, and "after"/"within" bound the time from it (TEST.md, section 3.1).
 # The comment on each line names its transition.
-# Verifies: J2, E1, AS6, P2, P4, P5, P6, D17, D18; T3, T4, T7 to T19, T21, T23, T25. P1 to
+# Verifies: J2, E1, AS6, P2, P4, P5, P6, D17, D18; T3, T4, T7 to T10, T12 to T19, T21, T23, T25. P1 to
 # P3, P7, P9 and P10 are checked over the whole log, which a gapless expected
 # log also does (TEST.md, section 3.2).
 t1: In(River, ApproachOccupied)                         # T9: boat 1 at the approach
