@@ -73,7 +73,7 @@ The span controller's demand that the road give the span back so that a boat can
 _Avoid_: preempt, close request
 
 **Opening**:
-One full cycle for one boat: the road closes, the span rises, the boat signal turns green, the span lowers, and the road reopens. The boat passes, unless the give-up time ends first.
+One full cycle for one boat: the road closes, the span rises, the boat signal turns green, the span lowers, and the road reopens. The boat passes, unless the give-up time ends before it reaches the boat signal.
 _Avoid_: lift, raise cycle, bridge opening
 
 **Clearance time**:
@@ -85,7 +85,7 @@ The least time the road stays open between two openings, so that cars still cros
 _Avoid_: green time, road slot
 
 **Give-up time**:
-The longest the boat signal stays green with no boat entering the channel. When it ends, the signal turns red and the opening ends with no boat passing; a boat still waiting at the approach gets the next opening.
+The longest the boat signal stays green with no boat entering the channel. When it ends, the signal turns red, and the opening ends with no boat passing, unless a boat was already passing the signal as it turned red; a boat still waiting at the approach gets the next opening.
 _Avoid_: boat timeout, patience
 
 **Channel clearance time**:
