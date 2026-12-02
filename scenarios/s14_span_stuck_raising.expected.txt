@@ -15,8 +15,8 @@ t1: Out(Road, Light(Red))                               # T3
 Out(Road, StartTimer(3000))                             # CLEARANCE_TIME
 In(Road, Timeout)               after 3000 of t1        # T21
 Out(Road, Barriers(Down))
-Out(Road, StartTimer(5000))                             # BARRIER_TIME
-In(Road, BarriersDown)                                  # T4: the span is clear
+t3: Out(Road, StartTimer(5000))                         # BARRIER_TIME
+In(Road, BarriersDown)          within 5000 of t3       # T4: the span is clear
 Out(Road, StopTimer)
 Out(Road, Release)
 Out(Span, Motor(Raise))                                 # T14

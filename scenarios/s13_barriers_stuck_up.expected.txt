@@ -5,7 +5,7 @@
 # bound the time from it (TEST.md, section 3.1). The comment on each line
 # names its transition. With no final "...", nothing may follow the last line:
 # the road sends nothing more once it is in Fault (P12).
-# Verifies: E2, D6, P11, P12; T3, T4, T7, T9 to T17, T21 to T24, T27. P5 and
+# Verifies: E2, D6, P4, P11, P12; T3, T4, T7, T9 to T17, T21 to T24, T27. P5 and
 # P8 do not hold here, as they allow: the alarm comes before the green. P1 to
 # P3, P9, P10 and P12 are checked over the whole log (TEST.md, section 3.2).
 t1: In(River, ApproachOccupied)                         # T9: boat 1 at the approach
