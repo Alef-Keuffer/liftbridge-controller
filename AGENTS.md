@@ -14,7 +14,8 @@ The teachers' worked example is at `reference/airlock` (a submodule pinned at `5
 
 ## Roles and sessions
 
-- Three roles, each with one human owner: **oracles** (scenarios and expected logs), **controller**, and **test driver**. Owners rotate once, when the main scenario passes.
+- Three roles: **oracles** (scenarios and expected logs), **controller**, and **test driver**. The oracles are shared, with one human owner. Each implementation has one owner, who holds its controller and test driver roles; owners do not rotate (ADR-0007).
+- One folder per implementation: `rust/`, `java/` and `ada/` (ADR-0007, which names each one's test framework and linter).
 - Each agent session works for one role only, and says which in its log entry.
 - Oracle sessions never see code. They write scenarios and expected logs from SPEC.md and TEST.md alone; do not open implementation folders in them.
 
@@ -47,7 +48,7 @@ The teachers' worked example is at `reference/airlock` (a submodule pinned at `5
 - unbounded queues
 - sleeping or reading the clock in a decision function
 - any library beyond the standard one and the test framework, without the teachers' approval
-- risky constructs: `unwrap()` or `expect()` outside tests in Rust, a bare `except:` in Python, a caught and ignored exception in any language, `null` as a message
+- risky constructs: `unwrap()` or `expect()` outside tests in Rust, a bare `except:` in Python, a caught and ignored exception in any language (`catch` with an empty body in Java, `when others => null` in Ada), `null` as a message, and in Ada `Unchecked_Conversion`, `Unchecked_Deallocation` or `pragma Suppress`
 
 ## Agent log
 
