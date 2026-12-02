@@ -140,21 +140,60 @@ class TestDriver(unittest.TestCase):
         self.assertIsNotNone(role("test-driver", "Write", file_path="/repo/scenarios/s1_main.expected.txt"))
 
 
+class Bypasses(unittest.TestCase):
+    """Regression tests for the bypasses the review of #39 found."""
+
+    def test_case_does_not_matter(self):
+        self.assertIsNotNone(role("oracles", "Read", file_path="/repo/Rust/src/main.rs"))
+        self.assertIsNotNone(role("oracles", "Grep", pattern="x", path="RUST"))
+        self.assertIsNotNone(role("controller", "Read", file_path="/repo/rust/Tests/s.rs"))
+        self.assertIsNotNone(role("test-driver", "Read", file_path="/repo/java/src/main/java/b/SpanCONTROLLER.java"))
+
+    def test_folders_count_as_well_as_file_names(self):
+        self.assertIsNotNone(role("test-driver", "Read", file_path="/repo/rust/src/controllers/road.rs"))
+        self.assertIsNotNone(role("controller", "Read", file_path="/repo/rust/src/hardware/span.rs"))
+
+    def test_paths_after_an_equals_sign_are_checked(self):
+        command = "python3 tracecheck/tracecheck.py --x=rust/tests/a.rs"
+        self.assertIsNotNone(role("controller", "Bash", command=command))
+
+    def test_the_one_command_runs_as_a_chain(self):
+        command = "cd rust && cargo test && cargo clippy --all-targets -- -D warnings"
+        self.assertIsNone(role("controller", "Bash", command=command))
+        self.assertIsNotNone(role("controller", "Bash", command="cd rust && cargo test && cat tests/x.rs"))
+
+    def test_no_skill_in_a_role(self):
+        self.assertIsNotNone(role("controller", "Skill", skill="anything"))
+
+
 class Parent(unittest.TestCase):
+    def test_never_changes_the_fence_once_a_role_ran(self):
+        for path in ("/repo/.claude/agents/oracles.md", "/repo/.claude/hooks/role_fence.py", "/repo/.claude/settings.json"):
+            self.assertIsNotNone(decide_parent("Edit", {"file_path": path}, True, ROOT))
+            self.assertIsNone(decide_parent("Edit", {"file_path": path}, False, ROOT))
+        self.assertIsNone(decide_parent("Edit", {"file_path": "/repo/AGENTS.md"}, True, ROOT))
+
+    def test_the_description_carries_nothing(self):
+        spawn = {"subagent_type": "oracles", "prompt": "Issue #7", "description": "Oracles for issue #7"}
+        self.assertIsNone(decide_parent("Agent", spawn, False, ROOT))
+        spawn["description"] = "Oracles; note the controller uses a HashMap in road_controller.rs"
+        self.assertIsNotNone(decide_parent("Agent", spawn, False, ROOT))
+
+
     def test_briefs_a_role_with_an_issue_number_only(self):
-        self.assertIsNone(decide_parent("Agent", {"subagent_type": "oracles", "prompt": "Issue #7"}, False))
-        self.assertIsNone(decide_parent("Agent", {"subagent_type": "controller", "prompt": "#26"}, False))
+        self.assertIsNone(decide_parent("Agent", {"subagent_type": "oracles", "prompt": "Issue #7"}, False, ROOT))
+        self.assertIsNone(decide_parent("Agent", {"subagent_type": "controller", "prompt": "#26"}, False, ROOT))
         self.assertIsNotNone(
-            decide_parent("Agent", {"subagent_type": "oracles", "prompt": "Issue #7. The code uses x."}, False)
+            decide_parent("Agent", {"subagent_type": "oracles", "prompt": "Issue #7. The code uses x."}, False, ROOT)
         )
 
     def test_other_subagents_are_not_fenced(self):
-        self.assertIsNone(decide_parent("Agent", {"subagent_type": "Explore", "prompt": "anything"}, False))
-        self.assertIsNone(decide_parent("Read", {"file_path": "/repo/rust/src/x.rs"}, True))
+        self.assertIsNone(decide_parent("Agent", {"subagent_type": "Explore", "prompt": "anything"}, False, ROOT))
+        self.assertIsNone(decide_parent("Read", {"file_path": "/repo/rust/src/x.rs"}, True, ROOT))
 
     def test_no_message_to_a_running_role(self):
-        self.assertIsNotNone(decide_parent("SendMessage", {"to": "a1", "message": "x"}, True))
-        self.assertIsNone(decide_parent("SendMessage", {"to": "a1", "message": "x"}, False))
+        self.assertIsNotNone(decide_parent("SendMessage", {"to": "a1", "message": "x"}, True, ROOT))
+        self.assertIsNone(decide_parent("SendMessage", {"to": "a1", "message": "x"}, False, ROOT))
 
 
 if __name__ == "__main__":

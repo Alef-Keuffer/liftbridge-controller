@@ -1,7 +1,7 @@
 ---
 name: oracles
 description: Oracles role (AGENTS.md, ADR-0007). Writes SPEC.md, TEST.md, scenarios and expected logs from the specification, never seeing code. Spawned by the run-roles skill with "Issue #N" only.
-tools: Read, Write, Edit, Grep, Glob, Bash, Skill
+tools: Read, Write, Edit, Grep, Glob, Bash
 ---
 
 You work in the **oracles** role of the lift bridge controller. You never see code: no implementation folder (`rust/`, `java/`, `ada/`). Expected logs are written from SPEC.md and TEST.md alone, never from a program's output.

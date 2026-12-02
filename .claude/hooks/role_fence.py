@@ -15,10 +15,12 @@ ROLES = ("oracles", "controller", "test-driver")
 IMPLEMENTATIONS = ("rust", "java", "ada")
 ORACLE_FILES = ("SPEC.md", "TEST.md", "GLOSSARY.md")
 ORACLE_FOLDERS = ("scenarios", "docs", "agent-log")
-TOOLS = ("Read", "Write", "Edit", "Grep", "Glob", "Bash", "Skill", "TodoWrite", "ToolSearch")
+TOOLS = ("Read", "Write", "Edit", "Grep", "Glob", "Bash", "TodoWrite", "ToolSearch")
+FENCE = (".claude/agents/", ".claude/hooks/", ".claude/settings")
 WRITING_TOOLS = ("Write", "Edit")
 
 ISSUE_ONLY = re.compile(r"\s*(Issue\s+)?#\d+\.?\s*\Z")
+SHORT_LABEL = re.compile(r"[\w #-]{0,40}\Z")
 ISSUE_VIEW = re.compile(r"gh issue view \d+( --comments)?\Z")
 BUILD = re.compile(
     r"(cargo (test|build|clippy)|mvn (verify|test|compile|clean)|alr (build|test|gnatprove|clean)"
@@ -34,7 +36,8 @@ def relative(path, cwd, root):
     rel = os.path.relpath(full, root)
     if rel == os.pardir or rel.startswith(os.pardir + os.sep):
         return None
-    return "" if rel == os.curdir else rel.replace(os.sep, "/")
+    # Lower case: macOS file names ignore case, so `Rust/` is `rust/`.
+    return "" if rel == os.curdir else rel.replace(os.sep, "/").lower()
 
 
 def owner(rel):
@@ -44,10 +47,10 @@ def owner(rel):
     parts = rel.split("/")
     if parts[0] not in IMPLEMENTATIONS:
         return None
-    name = parts[-1].lower()
-    if "tests" in parts or "test" in parts or "hardware" in name:
+    inside = parts[1:]
+    if "tests" in inside or "test" in inside or any("hardware" in part for part in inside):
         return "test-driver"
-    if "controller" in name:
+    if any("controller" in part for part in inside):
         return "controller"
     return "shared"
 
@@ -86,7 +89,7 @@ def write_denial(role, rel, exists):
     if rel.startswith("agent-log/"):
         return None
     if role == "oracles":
-        if rel in ORACLE_FILES or rel.split("/")[0] in ORACLE_FOLDERS:
+        if rel in [name.lower() for name in ORACLE_FILES] or rel.split("/")[0] in ORACLE_FOLDERS:
             return None
         return "an oracles session writes only the specification, the scenarios, docs and the agent log"
     file_owner = owner(rel)
@@ -106,13 +109,14 @@ def bash_denial(role, command, cwd, root):
     if CD_PREFIX.match(command):
         cwd = os.path.join(root, command.split()[1])
         command = command[CD_PREFIX.match(command).end():]
-    if not BUILD.match(command):
-        return "a {} session runs only its implementation's build and test commands".format(role)
-    for word in command.split()[1:]:
-        if "/" in word:
-            denial = search_denial(role, relative(word, cwd, root))
-            if denial:
-                return denial
+    for part in command.split(" && "):
+        if not BUILD.match(part):
+            return "a {} session runs only its implementation's build and test commands".format(role)
+        for word in re.split(r"[ =]", part)[1:]:
+            if "/" in word:
+                denial = search_denial(role, relative(word, cwd, root))
+                if denial:
+                    return denial
     return None
 
 
@@ -141,15 +145,21 @@ def decide_role(role, tool, tool_input, cwd, root, exists):
     return read_denial(role, rel)
 
 
-def decide_parent(tool, tool_input, role_spawned):
+def decide_parent(tool, tool_input, role_spawned, root):
     """The reason to deny a parent session's call, or None.
 
     A role subagent learns its task from the issue alone, so nothing the parent saw can reach it."""
     if tool == "Agent" and tool_input.get("subagent_type") in ROLES:
         if not ISSUE_ONLY.match(tool_input.get("prompt", "")):
             return "brief a role subagent with its issue number only (`Issue #N`); put anything else in the issue"
+        if not SHORT_LABEL.match(tool_input.get("description", "")):
+            return "a role subagent's description is a short label: letters, digits, spaces, # and -"
     if tool == "SendMessage" and role_spawned:
         return "a role subagent hears from the parent only through its issue"
+    if tool in WRITING_TOOLS and role_spawned:
+        rel = relative(tool_input.get("file_path", ""), root, root)
+        if rel is not None and rel.startswith(FENCE):
+            return "the fence and the roles' prompts do not change in a session that has run a role"
     return None
 
 
@@ -158,12 +168,15 @@ def main(raw):
     role = event.get("agent_type")
     tool = event.get("tool_name", "")
     tool_input = event.get("tool_input") or {}
+    root = os.path.realpath(os.environ.get("CLAUDE_PROJECT_DIR") or event["cwd"])
+    cwd = os.path.realpath(event.get("cwd") or root)
+    for key in ("file_path", "path"):
+        if isinstance(tool_input.get(key), str):  # a symlink is judged by what it points to
+            tool_input[key] = os.path.realpath(os.path.join(cwd, tool_input[key]))
     if role in ROLES:
-        root = os.path.realpath(os.environ.get("CLAUDE_PROJECT_DIR") or event["cwd"])
-        cwd = os.path.realpath(event.get("cwd") or root)
         return decide_role(role, tool, tool_input, cwd, root, os.path.exists)
     marker = os.path.join(tempfile.gettempdir(), "role-fence-" + str(event.get("session_id")))
-    denial = decide_parent(tool, tool_input, os.path.exists(marker))
+    denial = decide_parent(tool, tool_input, os.path.exists(marker), root)
     if denial is None and tool == "Agent" and tool_input.get("subagent_type") in ROLES:
         open(marker, "a").close()
     return denial
