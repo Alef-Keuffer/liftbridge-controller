@@ -86,6 +86,8 @@ python safetycheck/safetycheck.py <implementation>/target/scenarios/s1_main.actu
 
 Its own tests, `python -m unittest discover safetycheck`, check that every expected log with no gap passes, each line timed as early as its bounds and timers allow, and that hand-made logs breaking each property fail, naming it and the line.
 
+The linter is Ruff, pinned at 0.8.6 and set up in [`ruff.toml`](ruff.toml) for Python 3.8. It lints `safetycheck/`; `tracecheck/` is copied unchanged from the airlock, so it is compiled but not linted. Run it from the repo root with `pipx run ruff==0.8.6 check` (or `ruff check`, with that version installed). CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs the linter and the checker's tests on Python 3.8 for every pull request and every push to `main`, and fails on any finding or failed test.
+
 ### 3.3 Repeated runs
 
 A scenario whose expected log has alternatives runs 10 times, the others once. The required race scenario, S3, is a boat entering the channel just as its give-up time ends; its expected log allows both outcomes: the boat passes, or the boat signal turns red and the span lowers only once the channel is clear (whether the boat then stays at the approach, until it turns back, or enters during the channel clearance time, its `ApproachClear` before or after the give-up `Timeout`). The test reports how often each outcome happened.

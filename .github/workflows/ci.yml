@@ -1,0 +1,20 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    # The oldest Python the checker supports (TEST.md, 3.2).
+    container: python:3.8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Lint
+        run: pip install ruff==0.8.6 && ruff check
+      - name: Compile tracecheck (copied unchanged, so compiled but not linted)
+        run: python -m py_compile tracecheck/tracecheck.py
+      - name: Checker tests
+        run: python -m unittest discover safetycheck
