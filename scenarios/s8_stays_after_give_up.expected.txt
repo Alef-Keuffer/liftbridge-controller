@@ -5,7 +5,7 @@
 # "after"/"within" bound the time from it (TEST.md, section 3.1). The comment
 # on each line names its transition.
 # Verifies: E1, A2, D16, D18, P4, P6, P7, P8, P9; T3, T4, T7 to T10, T13 to T18, T20, T21, T23 to T25.
-# P1 to P3, P7, P9 and P10 are checked over the whole log (TEST.md, section 3.2).
+# P1 to P3, P7, P9, P10 and P12 are checked over the whole log (TEST.md, section 3.2).
 t1: In(River, ApproachOccupied)                         # T9: boat 1 at the approach; waiting
 Out(River, Request)
 Out(Span, Revoke)                                       # T13

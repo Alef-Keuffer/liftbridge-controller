@@ -6,7 +6,7 @@
 # names its transition.
 # Verifies: A1, AS4, P1, P5, P10, D11; T1, T3, T5 to T17, T21, T23, T25. P4 does not
 # bound the boat's wait here: the car stays longer than CROSSING_TIME. P1 to P3,
-# P9 and P10 are checked over the whole log (TEST.md, section 3.2).
+# P9, P10 and P12 are checked over the whole log (TEST.md, section 3.2).
 In(Road, SpanOccupied)                                  # T1: car 1 drives onto the span, and stays
 In(River, ApproachOccupied)                             # T9: boat 1 at the approach
 Out(River, Request)

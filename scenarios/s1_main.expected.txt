@@ -5,7 +5,7 @@
 # labels a line, and "after"/"within" bound the time from it (TEST.md,
 # section 3.1). The comment on each line names its transition.
 # Verifies: J1, J2, P4, P5, P10, P11, D13, D17, D18, D19; T1 to T4, T7 to T17, T21, T23, T25. P1 to P3,
-# P9 and P10 are checked over the whole log, which a gapless expected log also
+# P9, P10 and P12 are checked over the whole log, which a gapless expected log also
 # does (TEST.md, section 3.2).
 In(Road, SpanOccupied)                                  # T1: car 1 drives onto the span
 In(Road, SpanClear)                                     # T2: car 1 drives off it
