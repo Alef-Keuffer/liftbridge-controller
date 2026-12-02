@@ -1,6 +1,6 @@
 """Tests of safetycheck: the expected logs pass, and hand-made logs that break
 each safety property of SPEC.md, section 2.2, fail, naming the property and
-the line. Run: python3 -m unittest discover tracecheck
+the line. Run: python3 -m unittest discover safetycheck
 """
 
 import contextlib
@@ -10,7 +10,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-import safetycheck
+import safetycheck  # also puts tracecheck/ on the import path
 from tracecheck import read_expected
 
 SCENARIOS = Path(__file__).resolve().parent.parent / 'scenarios'

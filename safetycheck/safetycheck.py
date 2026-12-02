@@ -8,8 +8,9 @@ The first form checks the given logs; the second checks every `*.actual.txt`
 in ACTUALS. Each violation is reported with its property (SPEC.md, section
 2.2) and its line. The exit code is 0 if every log is safe, 1 if one is not,
 and 2 if a file cannot be read or holds a line that is not a message of
-SPEC.md's table. The log is in tracecheck's actual-log format (README.md, next
-to this file). Only the Python standard library is used.
+SPEC.md's table. The log is in tracecheck's actual-log format
+(tracecheck/README.md, in the folder next to this one). Only the Python
+standard library is used.
 """
 # Implements: D10
 
@@ -17,7 +18,9 @@ import re
 import sys
 from pathlib import Path
 
-from tracecheck import TIME
+# tracecheck/ is copied unchanged from the airlock, so it is imported from its sibling folder.
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'tracecheck'))
+from tracecheck import TIME  # noqa: E402
 
 # SPEC.md, section 2.2: the required times the safety properties name, in ms.
 CLEARANCE_TIME = 3000

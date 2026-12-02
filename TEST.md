@@ -72,19 +72,19 @@ The test writes each actual log to `<implementation>/target/scenarios/<name>.act
 
 Every actual log is also checked whole against the safety properties of SPEC.md, section 2.2, twice (SPEC.md, D10):
 
-- by a shared checker, in Python with its standard library only, next to tracecheck, which every implementation's tests run;
+- by a shared checker, in Python with its standard library only, in `safetycheck/`, next to tracecheck, which every implementation's tests run;
 - by each implementation's own check, in its language.
 
 The two must agree on every log: a disagreement between them is itself a finding, to be resolved against SPEC.md.
 
-The shared checker is [`tracecheck/safetycheck.py`](tracecheck/safetycheck.py). It reads actual logs in tracecheck's format, checks P1 to P3, P7, P9, P10 and P12 over each whole log, and names the property and the line of every violation. Its exit code is 0 if every log is safe, 1 if one is not, and 2 if a file cannot be read or holds a line that is not in SPEC.md's table of the messages, so a test can run it and fail when it does. It needs Python 3.8 or later, and nothing else:
+The shared checker is [`safetycheck/safetycheck.py`](safetycheck/safetycheck.py). It reads actual logs in tracecheck's format, checks P1 to P3, P7, P9, P10 and P12 over each whole log, and names the property and the line of every violation. Its exit code is 0 if every log is safe, 1 if one is not, and 2 if a file cannot be read or holds a line that is not in SPEC.md's table of the messages, so a test can run it and fail when it does. It needs Python 3.8 or later, and nothing else:
 
 ```
-python tracecheck/safetycheck.py --dir <implementation>/target/scenarios
-python tracecheck/safetycheck.py <implementation>/target/scenarios/s1_main.actual.txt
+python safetycheck/safetycheck.py --dir <implementation>/target/scenarios
+python safetycheck/safetycheck.py <implementation>/target/scenarios/s1_main.actual.txt
 ```
 
-Its own tests, `python -m unittest discover tracecheck`, check that every expected log with no gap passes, each line timed as early as its bounds and timers allow, and that hand-made logs breaking each property fail, naming it and the line.
+Its own tests, `python -m unittest discover safetycheck`, check that every expected log with no gap passes, each line timed as early as its bounds and timers allow, and that hand-made logs breaking each property fail, naming it and the line.
 
 ### 3.3 Repeated runs
 
