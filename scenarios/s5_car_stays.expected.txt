@@ -1,0 +1,39 @@
+# Expected log of S5: one line per message to or from a controller, in order.
+# Written from flow A1 and the state machines of SPEC.md, section 3.3; never
+# copied from the program's output. Messages between controllers appear once,
+# as sent (SPEC.md, section 3.1). "t1:" labels a line, and "after"/"within"
+# bound the time from it (TEST.md, section 3.1). The comment on each line
+# names its transition.
+# Verifies: A1, AS4, P1, P5, P10, D11; T1, T3, T5 to T17, T21, T23, T25. P4 does not
+# bound the boat's wait here: the car stays longer than CROSSING_TIME. P1 to P3,
+# P9 and P10 are checked over the whole log (TEST.md, section 3.2).
+In(Road, SpanOccupied)                                  # T1: car 1 drives onto the span, and stays
+In(River, ApproachOccupied)                             # T9: boat 1 at the approach
+Out(River, Request)
+Out(Span, Revoke)                                       # T13
+t1: Out(Road, Light(Red))                               # T3
+Out(Road, StartTimer(3000))                             # CLEARANCE_TIME
+In(Road, Timeout)               after 3000 of t1        # T21
+Out(Road, Barriers(Down))
+In(Road, BarriersDown)                                  # T5: car 1 is still on the span
+In(Road, SpanClear)                                     # T6: car 1 drives off it
+Out(Road, Release)              after 3000 of t1        # P1, P10
+Out(Span, Motor(Raise))                                 # T14
+In(Span, Raised)                                        # T15
+Out(Span, Granted(River))
+Out(River, Signal(Green))                               # T10
+Out(River, StartTimer(20000))                           # BOAT_GIVE_UP
+In(River, ApproachClear)                                # T23: boat 1 passes the boat signal
+In(River, ChannelOccupied)                              # T11: boat 1 enters the channel
+Out(River, Signal(Red))
+Out(River, StopTimer)
+t2: In(River, ChannelClear)                             # T12: boat 1 leaves it
+t3: Out(River, StartTimer(55000))                       # NEXT_OPENING_DELAY
+Out(River, Release)
+Out(Span, Motor(Lower))                                 # T16
+In(Span, Down)                                          # T17
+Out(Span, Granted(Road))
+Out(Road, Barriers(Up))                                 # T7
+In(Road, BarriersUp)                                    # T8
+Out(Road, Light(Green))         within 25000 of t2      # P5: ROAD_REOPEN_LIMIT
+In(River, Timeout)              after 55000 of t3       # T25: no boat waits (D18)

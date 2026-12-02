@@ -80,6 +80,10 @@ _Avoid_: lift, raise cycle, bridge opening
 The wait after the road light turns red before the span is trusted to be clear, so that a car that just passed the light has reached the span.
 _Avoid_: amber time, grace period
 
+**Minimum open time**:
+The least time the road stays open between two openings, so that cars still cross when boats keep coming.
+_Avoid_: green time, road slot
+
 **Give-up time**:
 The longest the boat signal stays green with no boat entering the channel. When it ends, the signal turns red and the opening ends with no boat passing; a boat still waiting at the approach gets the next opening.
 _Avoid_: boat timeout, patience
