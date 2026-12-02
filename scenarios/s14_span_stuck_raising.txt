@@ -1,0 +1,7 @@
+# S14, the span stuck rising: a boat waits at the bridge at rest, the road
+# closes and gives the span back, but the span never confirms that it is
+# raised. The span controller enters a fault, raises the alarm and keeps the
+# span: neither side is granted it, the road stays closed and the boat signal
+# red, and the boat waits until restart (E3; D6).
+stuck = span 1
+boat 1 at 0

@@ -4,7 +4,7 @@
 # between controllers appear once, as sent (SPEC.md, section 3.1). "t1:"
 # labels a line, and "after"/"within" bound the time from it (TEST.md,
 # section 3.1). The comment on each line names its transition.
-# Verifies: J1, J2, P4, P5, P10, D13, D17, D18; T1 to T4, T7 to T17, T21, T23, T25. P1 to P3,
+# Verifies: J1, J2, P4, P5, P10, P11, D13, D17, D18, D19; T1 to T4, T7 to T17, T21, T23, T25. P1 to P3,
 # P9 and P10 are checked over the whole log, which a gapless expected log also
 # does (TEST.md, section 3.2).
 In(Road, SpanOccupied)                                  # T1: car 1 drives onto the span
@@ -16,10 +16,14 @@ t3: Out(Road, Light(Red))                               # T3
 Out(Road, StartTimer(3000))                             # CLEARANCE_TIME
 In(Road, Timeout)               after 3000 of t3        # T21: the clearance time has passed
 Out(Road, Barriers(Down))
+Out(Road, StartTimer(5000))                             # BARRIER_TIME
 In(Road, BarriersDown)                                  # T4: the span is clear
+Out(Road, StopTimer)
 Out(Road, Release)              after 3000 of t3        # P10: CLEARANCE_TIME
 Out(Span, Motor(Raise))                                 # T14
+Out(Span, StartTimer(20000))                            # SPAN_TIME
 In(Span, Raised)                                        # T15
+Out(Span, StopTimer)
 Out(Span, Granted(River))
 Out(River, Signal(Green))       within 33000 of t1      # T10; P4: BOAT_WAIT_LIMIT
 Out(River, StartTimer(20000))                           # BOAT_GIVE_UP
@@ -31,9 +35,13 @@ t2: In(River, ChannelClear)                             # T12: boat 1 leaves it
 t4: Out(River, StartTimer(55000))                       # NEXT_OPENING_DELAY
 Out(River, Release)
 Out(Span, Motor(Lower))                                 # T16
+Out(Span, StartTimer(20000))                            # SPAN_TIME
 In(Span, Down)                                          # T17
+Out(Span, StopTimer)
 Out(Span, Granted(Road))
 Out(Road, Barriers(Up))                                 # T7
+Out(Road, StartTimer(5000))                             # BARRIER_TIME
 In(Road, BarriersUp)                                    # T8
+Out(Road, StopTimer)
 Out(Road, Light(Green))         within 25000 of t2      # P5: ROAD_REOPEN_LIMIT
 In(River, Timeout)              after 55000 of t4       # T25: no boat waits (D18)
