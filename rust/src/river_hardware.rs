@@ -1,8 +1,8 @@
 //! Fake hardware of the river side, on its own thread: the boat signal, the
-//! approach sensor and the channel sensor. It is part of the system, where a
-//! driver would be: it stands for the driver and for the devices (D4). On a
-//! real bridge, drivers for the real hardware would replace this module,
-//! behind the same channels.
+//! approach sensor and the channel sensor. It is part of the system, in place of
+//! the devices' software: it stands for that software and for the
+//! devices (D4). On a real bridge, the software of the real devices would
+//! replace this module, behind the same queues.
 
 use std::sync::mpsc::{Receiver, RecvTimeoutError, SyncSender};
 
@@ -29,29 +29,29 @@ pub fn run(inbox: Receiver<RiverHardwareIn>, controller: SyncSender<RiverIn>, bo
             Err(RecvTimeoutError::Disconnected) => return,
         };
         match input {
-            RiverHardwareIn::Signal(light) => send(&boats, Seen::BoatSignal(light)),
+            RiverHardwareIn::Signal(light) => send(&boats, Seen::BoatSignal(light), context),
             RiverHardwareIn::Arrive => {
                 at_approach += 1;
                 if at_approach == 1 {
-                    send(&controller, RiverIn::ApproachOccupied);
+                    send(&controller, RiverIn::ApproachOccupied, context);
                 }
             }
             RiverHardwareIn::Depart if at_approach > 0 => {
                 at_approach -= 1;
                 if at_approach == 0 {
-                    send(&controller, RiverIn::ApproachClear);
+                    send(&controller, RiverIn::ApproachClear, context);
                 }
             }
             RiverHardwareIn::Enter => {
                 in_channel += 1;
                 if in_channel == 1 {
-                    send(&controller, RiverIn::ChannelOccupied);
+                    send(&controller, RiverIn::ChannelOccupied, context);
                 }
             }
             RiverHardwareIn::Leave if in_channel > 0 => {
                 in_channel -= 1;
                 if in_channel == 0 {
-                    send(&controller, RiverIn::ChannelClear);
+                    send(&controller, RiverIn::ChannelClear, context);
                 }
             }
             // No boat there: the test driver never sends these.

@@ -206,6 +206,7 @@ mod tests {
     }
 
     /// Messages between controllers are kept once, as sent.
+    // Verifies: D8
     #[test]
     fn received_copies_are_the_messages_between_controllers() {
         assert!(Entry::SpanIn(SpanIn::Request).is_received_copy());

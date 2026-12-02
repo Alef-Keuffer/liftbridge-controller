@@ -37,6 +37,7 @@ const _: () = assert!(NEXT_BOAT_LIMIT == 88_000);
 /// The controllers' times, given when the bridge starts. A real bridge uses
 /// `Timing::SPEC`; a test driver may give shorter times, to run faster than
 /// real time (D9).
+// Implements: D9
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Timing {
     pub clearance_time: Millis,     // road controller: from the red to the barriers going down (T3, T21)

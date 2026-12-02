@@ -119,9 +119,14 @@ impl Scenario {
         Ok(scenario)
     }
 
-    /// The same scenario with every time divided by `speed`.
+    /// The same scenario with every time divided by `speed`. Every time must
+    /// be a multiple of `speed`, or the faster run would not be the same
+    /// scenario.
     fn faster(&self, speed: Millis) -> Scenario {
-        let scaled = |ms: Millis| ms / speed;
+        let scaled = |ms: Millis| {
+            assert!(ms.is_multiple_of(speed), "{ms} ms is not a multiple of the speed, {speed}: it cannot run that much faster");
+            ms / speed
+        };
         Scenario {
             cars: self.cars.iter().map(|c| Car { at: scaled(c.at) }).collect(),
             boats: self.boats.iter().map(|b| Boat { at: scaled(b.at), turns_back: b.turns_back.map(scaled) }).collect(),
@@ -220,8 +225,10 @@ enum Place {
 /// and does nothing more.
 ///
 /// At rest the road light is green and the boat signal red (AS3). Returns
-/// when the run ends: no action is planned, and the log has been quiet, with
-/// no action done, for `quiet`.
+/// when the run ends (TEST.md, section 3.1): no action is planned, and the
+/// log has been quiet for `quiet`. The last action counts as activity too:
+/// its sensor's message is logged a moment after it, so a run whose log was
+/// already quiet would otherwise end before that message.
 fn traffic(scenario: &Scenario, quiet: Millis, bridge: &Bridge, context: &RunContext) -> Millis {
     let mut road_green = true;
     let mut signal_green = false;
@@ -252,31 +259,31 @@ fn traffic(scenario: &Scenario, quiet: Millis, bridge: &Bridge, context: &RunCon
                 Action::CarAtLight(c) if road_green => todo.push((now + scenario.car_reach, Action::CarEnters(c))),
                 Action::CarAtLight(c) => at_red.push(c),
                 Action::CarEnters(c) => {
-                    send(&bridge.road, RoadHardwareIn::Enter);
+                    send(&bridge.road, RoadHardwareIn::Enter, context);
                     todo.push((now + scenario.car_cross, Action::CarLeaves(c)));
                 }
-                Action::CarLeaves(_) => send(&bridge.road, RoadHardwareIn::Leave),
+                Action::CarLeaves(_) => send(&bridge.road, RoadHardwareIn::Leave, context),
                 Action::BoatArrives(b) => {
                     places[b] = Place::Waiting;
                     approach.push(b);
-                    send(&bridge.river, RiverHardwareIn::Arrive);
+                    send(&bridge.river, RiverHardwareIn::Arrive, context);
                 }
                 Action::BoatPasses(b, green) if places[b] == Place::Waiting && signal_green && green == greens => {
                     places[b] = Place::Passed;
                     approach.retain(|&w| w != b);
-                    send(&bridge.river, RiverHardwareIn::Depart);
+                    send(&bridge.river, RiverHardwareIn::Depart, context);
                     todo.push((now + scenario.boat_reach, Action::BoatEnters(b)));
                 }
                 Action::BoatPasses(..) => {} // it saw the signal turn red, or turned back: it stays, or is gone
                 Action::BoatEnters(b) => {
-                    send(&bridge.river, RiverHardwareIn::Enter);
+                    send(&bridge.river, RiverHardwareIn::Enter, context);
                     todo.push((now + scenario.boat_pass, Action::BoatLeaves(b)));
                 }
-                Action::BoatLeaves(_) => send(&bridge.river, RiverHardwareIn::Leave),
+                Action::BoatLeaves(_) => send(&bridge.river, RiverHardwareIn::Leave, context),
                 Action::BoatTurnsBack(b) if places[b] == Place::Waiting => {
                     places[b] = Place::TurnedBack;
                     approach.retain(|&w| w != b);
-                    send(&bridge.river, RiverHardwareIn::Depart);
+                    send(&bridge.river, RiverHardwareIn::Depart, context);
                 }
                 Action::BoatTurnsBack(_) => {} // it has passed the boat signal: it goes on
             }

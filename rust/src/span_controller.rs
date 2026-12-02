@@ -26,7 +26,7 @@ impl SpanController {
     }
 }
 
-/// The span controller's thread. It is given its inbox, and the channels to
+/// The span controller's thread. It is given its inbox, and the queues to
 /// the road controller, the river controller and the span hardware, when it
 /// starts.
 pub fn run(
@@ -48,10 +48,10 @@ pub fn run(
         for out in machine.on_input(input) {
             context.log(Entry::SpanOut(out));
             match out {
-                SpanOut::Revoke => send(&road, RoadIn::Revoke),
-                SpanOut::Granted(Side::Road) => send(&road, RoadIn::Granted),
-                SpanOut::Granted(Side::River) => send(&river, RiverIn::Granted),
-                SpanOut::Motor(motion) => send(&hardware, SpanHardwareIn::Motor(motion)),
+                SpanOut::Revoke => send(&road, RoadIn::Revoke, context),
+                SpanOut::Granted(Side::Road) => send(&road, RoadIn::Granted, context),
+                SpanOut::Granted(Side::River) => send(&river, RiverIn::Granted, context),
+                SpanOut::Motor(motion) => send(&hardware, SpanHardwareIn::Motor(motion), context),
             }
         }
     }

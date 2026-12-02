@@ -4,7 +4,7 @@ The Rust implementation of the lift bridge controller. The specification, the te
 
 ## Run it
 
-Rust stable (1.81 or later). The tests run the provided checker, `../tracecheck/tracecheck.py`: they need Python 3.8 or later, as `python3` (or set `PYTHON`).
+Rust stable (1.87 or later). The tests run the provided checker, `../tracecheck/tracecheck.py`: they need Python 3.8 or later, as `python3` (or set `PYTHON`).
 
 ```
 cargo test                   # every check: the system test runs every scenario on real threads;

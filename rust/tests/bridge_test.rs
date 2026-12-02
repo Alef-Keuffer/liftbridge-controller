@@ -59,11 +59,14 @@ fn tracecheck(expected: &str, actual: &str) -> Result<(), String> {
     }
 }
 
-/// Every scenario in `scenarios/`, and any file added there, once each. A
+/// Every scenario in `scenarios/`, and any file added there, once each (repeated
+/// runs of scenarios with alternatives come with issue #30). A
 /// scenario file that cannot be read fails at once; the others run one
 /// after the other (many runs at once would delay each other's threads),
 /// and every failure is reported at the end, with where its actual log is.
 // Scenario: S1, S2, S3, S4, S5, S6, S7, S8, S9, S10, S11
+// Verifies: J1, J2, A1, A2, A3, E1, P1, P2, P4 to P10, through each expected log (its own Verifies: line).
+// P1 to P3, P7, P9 and P10 over each whole log come with issue #27.
 #[test]
 fn every_scenario_file() {
     let mut names: Vec<String> = fs::read_dir(SCENARIOS)
@@ -81,7 +84,8 @@ fn every_scenario_file() {
         let expected = format!("{SCENARIOS}/{name}.expected.txt");
         let log = scenario_runner::run(&scenario, SPEED);
         let actual = write_actual(name, &log);
-        let verdict = if fs::metadata(&expected).is_ok() { tracecheck(&expected, &actual) } else { Ok(()) };
+        // Every scenario has an expected log (TEST.md, section 3.1).
+        let verdict = if fs::metadata(&expected).is_ok() { tracecheck(&expected, &actual) } else { Err(format!("no {name}.expected.txt")) };
         match verdict {
             Ok(()) => println!("{name}: passed"),
             Err(why) => {

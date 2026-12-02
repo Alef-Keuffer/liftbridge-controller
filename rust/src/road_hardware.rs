@@ -1,8 +1,8 @@
 //! Fake hardware of the road side, on its own thread: the road light, the
 //! barriers with their confirmation, and the span's car sensor. It is part of
-//! the system, where a driver would be: it stands for the driver and for the
-//! devices (D4). On a real bridge, drivers for the real hardware would
-//! replace this module, behind the same channels.
+//! the system, in place of the devices' software: it stands for that software
+//! and for the devices (D4). On a real bridge, the software of the real
+//! devices would replace this module, behind the same queues.
 
 use std::sync::mpsc::{Receiver, RecvTimeoutError, SyncSender};
 
@@ -33,7 +33,7 @@ pub fn run(
         let now = context.now();
         due.retain(|&(t, event)| {
             if t <= now {
-                send(&controller, event);
+                send(&controller, event, context);
             }
             t > now
         });
@@ -43,7 +43,7 @@ pub fn run(
             Err(RecvTimeoutError::Disconnected) => return,
         };
         match input {
-            RoadHardwareIn::Light(light) => send(&cars, Seen::RoadLight(light)),
+            RoadHardwareIn::Light(light) => send(&cars, Seen::RoadLight(light), context),
             RoadHardwareIn::Barriers(barriers) => {
                 let confirmation = match barriers {
                     Barriers::Down => RoadIn::BarriersDown,
@@ -54,13 +54,13 @@ pub fn run(
             RoadHardwareIn::Enter => {
                 on_span += 1;
                 if on_span == 1 {
-                    send(&controller, RoadIn::SpanOccupied);
+                    send(&controller, RoadIn::SpanOccupied, context);
                 }
             }
             RoadHardwareIn::Leave if on_span > 0 => {
                 on_span -= 1;
                 if on_span == 0 {
-                    send(&controller, RoadIn::SpanClear);
+                    send(&controller, RoadIn::SpanClear, context);
                 }
             }
             RoadHardwareIn::Leave => {} // no car on the span: the test driver never sends this

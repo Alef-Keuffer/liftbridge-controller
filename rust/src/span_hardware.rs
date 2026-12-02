@@ -1,8 +1,8 @@
 //! Fake hardware of the span, on its own thread: the span motor and the
-//! span's position sensors. It is part of the system, where a driver would
-//! be: it stands for the driver and for the span (D4). On a real bridge, a
-//! driver for the real span would replace this module, behind the same
-//! channels.
+//! span's position sensors. It is part of the system, in place of the
+//! span's software: it stands for that software and for the span (D4). On a
+//! real bridge, the software of the real span would replace this module,
+//! behind the same queues.
 
 use std::sync::mpsc::{Receiver, RecvTimeoutError, SyncSender};
 
@@ -23,7 +23,7 @@ pub fn run(span_travel: Millis, inbox: Receiver<SpanHardwareIn>, controller: Syn
         let now = context.now();
         due.retain(|&(t, event)| {
             if t <= now {
-                send(&controller, event);
+                send(&controller, event, context);
             }
             t > now
         });

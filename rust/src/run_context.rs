@@ -112,6 +112,7 @@ pub enum Next<T> {
 /// Waits at most `POLL` for a message in `inbox`, or for `deadline`, the
 /// controller's one timer (D15). A timer that runs out is stopped, so it
 /// fires once; `None` is a stopped timer, which never fires.
+// Implements: D15
 pub fn next<T>(inbox: &Receiver<T>, deadline: &mut Option<Instant>) -> Next<T> {
     let wait = deadline.map_or(POLL, |d| d.saturating_duration_since(Instant::now()).min(POLL));
     match inbox.recv_timeout(wait) {
@@ -132,11 +133,15 @@ pub fn deadline_in(ms: Millis) -> Option<Instant> {
     Some(Instant::now() + Duration::from_millis(ms))
 }
 
-/// Sends `msg` on a channel. If the channel is full, this waits until there
-/// is room. A send fails only once the receiver has stopped, at the end of a
-/// run, so the error is ignored.
-pub fn send<T>(to: &SyncSender<T>, msg: T) {
-    let _ = to.send(msg);
+/// Sends `msg` to another object's inbox. If the inbox is full, this waits
+/// until there is room. A send fails only when the receiving thread has
+/// returned. At the end of a run that is expected, and the message is no
+/// longer needed; before it, the receiver has panicked, so this panics too,
+/// and the test fails.
+pub fn send<T>(to: &SyncSender<T>, msg: T, context: &RunContext) {
+    if to.send(msg).is_err() && !context.stopped() {
+        panic!("a receiving thread returned before the end of the run");
+    }
 }
 
 /// Starts a thread that runs `body` with its own reference to `context`.

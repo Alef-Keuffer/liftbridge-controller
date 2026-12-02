@@ -29,7 +29,7 @@ impl RoadController {
     }
 }
 
-/// The road controller's thread. It is given its inbox, and the channels to
+/// The road controller's thread. It is given its inbox, and the queues to
 /// the span controller and to the road hardware, when it starts.
 pub fn run(
     timing: Timing,
@@ -51,9 +51,9 @@ pub fn run(
         for out in machine.on_input(input) {
             context.log(Entry::RoadOut(out));
             match out {
-                RoadOut::Light(light) => send(&hardware, RoadHardwareIn::Light(light)),
-                RoadOut::Barriers(barriers) => send(&hardware, RoadHardwareIn::Barriers(barriers)),
-                RoadOut::Release => send(&span, SpanIn::Release(Side::Road)),
+                RoadOut::Light(light) => send(&hardware, RoadHardwareIn::Light(light), context),
+                RoadOut::Barriers(barriers) => send(&hardware, RoadHardwareIn::Barriers(barriers), context),
+                RoadOut::Release => send(&span, SpanIn::Release(Side::Road), context),
                 RoadOut::StartTimer(ms) => deadline = deadline_in(ms),
                 RoadOut::StopTimer => deadline = None,
             }

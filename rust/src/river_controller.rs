@@ -29,7 +29,7 @@ impl RiverController {
     }
 }
 
-/// The river controller's thread. It is given its inbox, and the channels to
+/// The river controller's thread. It is given its inbox, and the queues to
 /// the span controller and to the river hardware, when it starts.
 pub fn run(
     timing: Timing,
@@ -51,9 +51,9 @@ pub fn run(
         for out in machine.on_input(input) {
             context.log(Entry::RiverOut(out));
             match out {
-                RiverOut::Signal(light) => send(&hardware, RiverHardwareIn::Signal(light)),
-                RiverOut::Request => send(&span, SpanIn::Request),
-                RiverOut::Release => send(&span, SpanIn::Release(Side::River)),
+                RiverOut::Signal(light) => send(&hardware, RiverHardwareIn::Signal(light), context),
+                RiverOut::Request => send(&span, SpanIn::Request, context),
+                RiverOut::Release => send(&span, SpanIn::Release(Side::River), context),
                 RiverOut::StartTimer(ms) => deadline = deadline_in(ms),
                 RiverOut::StopTimer => deadline = None,
             }
