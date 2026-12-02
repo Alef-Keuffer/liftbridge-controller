@@ -1,0 +1,225 @@
+"""Tests of safetycheck: the expected logs pass, and hand-made logs that break
+each safety property of SPEC.md, section 2.2, fail, naming the property and
+the line. Run: python3 -m unittest discover tracecheck
+"""
+
+import contextlib
+import io
+import re
+import tempfile
+import unittest
+from pathlib import Path
+
+import safetycheck
+from tracecheck import read_expected
+
+SCENARIOS = Path(__file__).resolve().parent.parent / 'scenarios'
+TIMER = re.compile(r'^(?:Out|In)\((\w+), (StartTimer|Timeout)\(?(\d*)\)?\)$')
+
+
+def timed(expected):
+    """An actual log made from one gapless alternative of an expected log: each
+    line at the earliest time its `after` bounds allow, and each timer's
+    `Timeout` no sooner than its `StartTimer` set it (D15), so that the
+    `within` bounds hold too. The times come from the specification, not a
+    program."""
+    at, times, timers, lines = 0, {}, {}, []
+    for line in expected:
+        for after, ms, of in line.bounds:
+            if after:
+                at = max(at, times[of] + ms)
+        m = TIMER.match(line.text)
+        if m and m.group(2) == 'StartTimer':
+            timers[m.group(1)] = at + int(m.group(3))
+        elif m and m.group(2) == 'Timeout':
+            at = max(at, timers[m.group(1)])
+        if line.label:
+            times[line.label] = at
+        lines.append(f'{line.text}  # {at} ms')
+    return '\n'.join(lines) + '\n'
+
+
+def check_text(text):
+    with tempfile.TemporaryDirectory() as d:
+        path = Path(d) / 'log.actual.txt'
+        path.write_text(text, encoding='utf-8')
+        return safetycheck.check(path)
+
+
+# Lines 1 to 5: the road closes as SPEC.md, section 3.2, has it.
+ROAD_CLOSED = ('Out(Road, Light(Red))  # 0 ms\n'
+               'In(Road, Timeout)  # 3000 ms\n'
+               'Out(Road, Barriers(Down))  # 3000 ms\n'
+               'In(Road, BarriersDown)  # 7000 ms\n'
+               'Out(Road, Release)  # 7000 ms\n')
+# Line 6, after ROAD_CLOSED.
+RAISING = 'Out(Span, Motor(Raise))  # 7000 ms\n'
+
+
+def found_at(found):
+    return [(v.prop, v.line) for v in found]
+
+
+
+# Verifies: P1, P2, P3, P7, P9, P10, P12
+class ExpectedLogsPass(unittest.TestCase):
+    def test_every_gapless_expected_log_is_safe(self):
+        for path in sorted(SCENARIOS.glob('*.expected.txt')):
+            for n, alternative in enumerate(read_expected(path), 1):
+                if any(line.text == '...' for line in alternative):
+                    continue  # a gap hides messages: no whole log to check
+                with self.subTest(scenario=path.name, alternative=n):
+                    self.assertEqual(check_text(timed(alternative)), [])
+
+    def test_s1_is_checked(self):
+        self.assertEqual(check_text(timed(read_expected(SCENARIOS / 's1_main.expected.txt')[0])), [])
+
+
+# Verifies: P1
+class P1(unittest.TestCase):
+    def test_span_raised_with_the_road_open(self):
+        found = check_text(
+            'Out(Span, Motor(Raise))  # 0 ms\n')
+        self.assertEqual(found_at(found), [('P1', 1)])
+
+    def test_car_drives_onto_a_moving_span(self):
+        found = check_text(ROAD_CLOSED + RAISING + 'In(Road, SpanOccupied)  # 9000 ms\n')
+        self.assertEqual(found_at(found), [('P1', 7)])
+
+    def test_road_light_green_while_the_span_is_raised(self):
+        found = check_text(ROAD_CLOSED + RAISING + 'In(Span, Raised)  # 20000 ms\n'
+                           'Out(Road, Light(Green))  # 21000 ms\n')
+        self.assertEqual(found_at(found), [('P1', 8)])
+
+    def test_barriers_up_before_the_span_is_down(self):
+        found = check_text(ROAD_CLOSED + RAISING + 'In(Span, Raised)  # 20000 ms\n'
+                           'Out(Span, Motor(Lower))  # 30000 ms\n'
+                           'Out(Road, Barriers(Up))  # 31000 ms\n'
+                           'In(Span, Down)  # 45000 ms\n')
+        self.assertEqual(found_at(found), [('P1', 9)])
+
+    def test_car_waits_until_the_span_is_down(self):
+        found = check_text('In(Road, SpanOccupied)  # 0 ms\n' + ROAD_CLOSED.replace(
+                               'Out(Road, Release)', 'In(Road, SpanClear)  # 7000 ms\nOut(Road, Release)')
+                           + RAISING + 'In(Span, Raised)  # 20000 ms\n'
+                           'Out(Span, Motor(Lower))  # 30000 ms\nIn(Span, Down)  # 45000 ms\n'
+                           'Out(Road, Barriers(Up))  # 46000 ms\nIn(Road, BarriersUp)  # 50000 ms\n'
+                           'Out(Road, Light(Green))  # 50000 ms\n')
+        self.assertEqual(found, [])
+
+
+# Verifies: P2
+class P2(unittest.TestCase):
+    def test_span_lowers_on_a_boat(self):
+        found = check_text(ROAD_CLOSED + RAISING + 'In(Span, Raised)  # 20000 ms\n'
+                           'In(River, ChannelOccupied)  # 25000 ms\n'
+                           'Out(Span, Motor(Lower))  # 30000 ms\n')
+        self.assertEqual(found_at(found), [('P2', 9)])
+
+    def test_span_lowers_once_the_boat_has_left(self):
+        found = check_text(ROAD_CLOSED + RAISING + 'In(Span, Raised)  # 20000 ms\n'
+                           'In(River, ChannelOccupied)  # 25000 ms\n'
+                           'In(River, ChannelClear)  # 35000 ms\n'
+                           'Out(Span, Motor(Lower))  # 35000 ms\n')
+        self.assertEqual(found, [])
+
+
+# Verifies: P3
+class P3(unittest.TestCase):
+    def test_boat_signal_green_before_the_span_is_raised(self):
+        found = check_text(ROAD_CLOSED + RAISING + 'Out(River, Signal(Green))  # 8000 ms\n')
+        self.assertEqual(found_at(found), [('P3', 7)])
+
+    def test_span_lowers_with_the_boat_signal_green(self):
+        found = check_text(ROAD_CLOSED + RAISING + 'In(Span, Raised)  # 20000 ms\n'
+                           'Out(River, Signal(Green))  # 20000 ms\n'
+                           'Out(Span, Motor(Lower))  # 30000 ms\n')
+        self.assertEqual(found_at(found), [('P3', 9)])
+
+    def test_boat_signal_green_again_after_the_span_lowered(self):
+        found = check_text(ROAD_CLOSED + RAISING + 'In(Span, Raised)  # 20000 ms\n'
+                           'Out(Span, Motor(Lower))  # 30000 ms\n'
+                           'Out(River, Signal(Green))  # 31000 ms\n')
+        self.assertEqual(found_at(found), [('P3', 9)])
+
+
+# Verifies: P7
+class P7(unittest.TestCase):
+    GIVE_UP = (ROAD_CLOSED + RAISING + 'In(Span, Raised)  # 20000 ms\n'
+               'Out(River, Signal(Green))  # 20000 ms\n'
+               'Out(River, StartTimer(20000))  # 20000 ms\n'
+               'In(River, Timeout)  # 40000 ms\n'
+               'Out(River, Signal(Red))  # 40000 ms\n'
+               'Out(River, StartTimer(5000))  # 40000 ms\n')  # lines 7 to 12
+
+    def test_river_releases_before_the_channel_clearance_time(self):
+        found = check_text(self.GIVE_UP + 'In(River, Timeout)  # 42000 ms\nOut(River, Release)  # 42000 ms\n')
+        self.assertEqual(found_at(found), [('P7', 14)])
+
+    def test_river_releases_after_the_channel_clearance_time(self):
+        found = check_text(self.GIVE_UP + 'In(River, Timeout)  # 45000 ms\nOut(River, Release)  # 45000 ms\n')
+        self.assertEqual(found, [])
+
+    def test_boat_seen_during_the_channel_clearance_time(self):
+        found = check_text(self.GIVE_UP + 'In(River, ChannelOccupied)  # 41000 ms\n'
+                           'In(River, ChannelClear)  # 42000 ms\nOut(River, Release)  # 42000 ms\n')
+        self.assertEqual(found, [])
+
+
+# Verifies: P9
+class P9(unittest.TestCase):
+    def test_road_closes_before_its_minimum_open_time(self):
+        found = check_text('Out(Road, Light(Green))  # 0 ms\nOut(Road, Light(Red))  # 29000 ms\n')
+        self.assertEqual(found_at(found), [('P9', 2)])
+
+    def test_road_closes_after_its_minimum_open_time(self):
+        found = check_text('Out(Road, Light(Green))  # 0 ms\nOut(Road, Light(Red))  # 30000 ms\n')
+        self.assertEqual(found, [])
+
+
+# Verifies: P10
+class P10(unittest.TestCase):
+    def test_road_releases_before_the_clearance_time(self):
+        found = check_text('Out(Road, Light(Red))  # 0 ms\nIn(Road, BarriersDown)  # 2000 ms\n'
+                           'Out(Road, Release)  # 2999 ms\n')
+        self.assertEqual(found_at(found), [('P10', 3)])
+
+    def test_road_releases_with_the_road_light_never_red(self):
+        found = check_text('Out(Road, Release)  # 5000 ms\n')
+        self.assertEqual(found_at(found), [('P10', 1)])
+
+
+# Verifies: P12
+class P12(unittest.TestCase):
+    def test_road_controller_sends_after_its_alarm(self):
+        found = check_text('Out(Road, Alarm)  # 0 ms\nIn(Road, BarriersDown)  # 1000 ms\n'
+                           'Out(Road, StopTimer)  # 1000 ms\nOut(Span, Revoke)  # 2000 ms\n')
+        self.assertEqual(found_at(found), [('P12', 3)])
+
+    def test_span_controller_sends_after_its_alarm(self):
+        found = check_text('Out(Span, Alarm)  # 0 ms\nIn(Span, Raised)  # 1000 ms\n'
+                           'Out(Span, Granted(River))  # 1000 ms\nOut(Road, Light(Red))  # 2000 ms\n')
+        self.assertEqual(found_at(found), [('P12', 3)])
+
+
+class Reading(unittest.TestCase):
+    def test_line_not_in_the_message_table(self):
+        with self.assertRaisesRegex(ValueError, 'line 2: "Out\\(Span, Motor\\(Rise\\)\\)" is not a message'):
+            check_text('Out(Road, Light(Red))  # 0 ms\nOut(Span, Motor(Rise))  # 7000 ms\n')
+
+    def test_exit_codes(self):
+        with tempfile.TemporaryDirectory() as d:
+            safe, unsafe, bad = (Path(d) / f'{n}.actual.txt' for n in ('safe', 'unsafe', 'bad'))
+            safe.write_text(ROAD_CLOSED, encoding='utf-8')
+            unsafe.write_text(RAISING, encoding='utf-8')
+            bad.write_text('Out(Road, Light(Red))\n', encoding='utf-8')  # no time
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                self.assertEqual(safetycheck.main([str(safe)]), 0)
+                self.assertEqual(safetycheck.main([str(safe), str(unsafe)]), 1)
+                self.assertEqual(safetycheck.main([str(bad)]), 2)
+                self.assertEqual(safetycheck.main(['--dir', d]), 2)
+            self.assertIn('P1 broken at line 1', out.getvalue())
+
+
+if __name__ == '__main__':
+    unittest.main()

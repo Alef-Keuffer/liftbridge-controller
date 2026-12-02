@@ -77,6 +77,15 @@ Every actual log is also checked whole against the safety properties of SPEC.md,
 
 The two must agree on every log: a disagreement between them is itself a finding, to be resolved against SPEC.md.
 
+The shared checker is [`tracecheck/safetycheck.py`](tracecheck/safetycheck.py). It reads actual logs in tracecheck's format, checks P1 to P3, P7, P9, P10 and P12 over each whole log, and names the property and the line of every violation. Its exit code is 0 if every log is safe, 1 if one is not, and 2 if a file cannot be read or holds a line that is not in SPEC.md's table of the messages, so a test can run it and fail when it does. It needs Python 3.8 or later, and nothing else:
+
+```
+python tracecheck/safetycheck.py --dir <implementation>/target/scenarios
+python tracecheck/safetycheck.py <implementation>/target/scenarios/s1_main.actual.txt
+```
+
+Its own tests, `python -m unittest discover tracecheck`, check that every expected log with no gap passes, each line timed as early as its bounds and timers allow, and that hand-made logs breaking each property fail, naming it and the line.
+
 ### 3.3 Repeated runs
 
 A scenario whose expected log has alternatives runs 10 times, the others once. The required race scenario, S3, is a boat entering the channel just as its give-up time ends; its expected log allows both outcomes: the boat passes, or the boat signal turns red and the span lowers only once the channel is clear (whether the boat then stays at the approach, until it turns back, or enters during the channel clearance time, its `ApproachClear` before or after the give-up `Timeout`). The test reports how often each outcome happened.
