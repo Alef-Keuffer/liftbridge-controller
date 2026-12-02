@@ -98,6 +98,13 @@ class P1(unittest.TestCase):
                            'In(Span, Down)  # 45000 ms\n')
         self.assertEqual(found_at(found), [('P1', 9)])
 
+    def test_multiple_violations_while_the_span_is_not_down(self):
+        found = check_text(ROAD_CLOSED + RAISING + 'In(Span, Raised)  # 20000 ms\n'
+                           'Out(Road, Barriers(Up))  # 21000 ms\n'
+                           'Out(Road, Light(Green))  # 22000 ms\n'
+                           'In(Road, SpanOccupied)  # 23000 ms\n')
+        self.assertEqual(found_at(found), [('P1', 8), ('P1', 9), ('P1', 10)])
+
     def test_car_waits_until_the_span_is_down(self):
         found = check_text('In(Road, SpanOccupied)  # 0 ms\n' + ROAD_CLOSED.replace(
                                'Out(Road, Release)', 'In(Road, SpanClear)  # 7000 ms\nOut(Road, Release)')
@@ -145,49 +152,61 @@ class P3(unittest.TestCase):
 
 # Verifies: P7
 class P7(unittest.TestCase):
+    GIVE_UP_AT = 40000
     GIVE_UP = (ROAD_CLOSED + RAISING + 'In(Span, Raised)  # 20000 ms\n'
                'Out(River, Signal(Green))  # 20000 ms\n'
                'Out(River, StartTimer(20000))  # 20000 ms\n'
-               'In(River, Timeout)  # 40000 ms\n'
-               'Out(River, Signal(Red))  # 40000 ms\n'
-               'Out(River, StartTimer(5000))  # 40000 ms\n')  # lines 7 to 12
+               f'In(River, Timeout)  # {GIVE_UP_AT} ms\n'
+               f'Out(River, Signal(Red))  # {GIVE_UP_AT} ms\n'
+               f'Out(River, StartTimer({safetycheck.CHANNEL_CLEARANCE}))  # {GIVE_UP_AT} ms\n')  # lines 7 to 12
 
     def test_river_releases_before_the_channel_clearance_time(self):
-        found = check_text(self.GIVE_UP + 'In(River, Timeout)  # 42000 ms\nOut(River, Release)  # 42000 ms\n')
+        early = self.GIVE_UP_AT + safetycheck.CHANNEL_CLEARANCE - 3000
+        found = check_text(self.GIVE_UP + f'In(River, Timeout)  # {early} ms\nOut(River, Release)  # {early} ms\n')
         self.assertEqual(found_at(found), [('P7', 14)])
 
     def test_river_releases_after_the_channel_clearance_time(self):
-        found = check_text(self.GIVE_UP + 'In(River, Timeout)  # 45000 ms\nOut(River, Release)  # 45000 ms\n')
+        on_time = self.GIVE_UP_AT + safetycheck.CHANNEL_CLEARANCE
+        found = check_text(self.GIVE_UP + f'In(River, Timeout)  # {on_time} ms\nOut(River, Release)  # {on_time} ms\n')
         self.assertEqual(found, [])
 
     def test_boat_seen_during_the_channel_clearance_time(self):
-        found = check_text(self.GIVE_UP + 'In(River, ChannelOccupied)  # 41000 ms\n'
-                           'In(River, ChannelClear)  # 42000 ms\nOut(River, Release)  # 42000 ms\n')
+        found = check_text(self.GIVE_UP + f'In(River, ChannelOccupied)  # {self.GIVE_UP_AT + 1000} ms\n'
+                           f'In(River, ChannelClear)  # {self.GIVE_UP_AT + 2000} ms\n'
+                           f'Out(River, Release)  # {self.GIVE_UP_AT + 2000} ms\n')
         self.assertEqual(found, [])
 
 
 # Verifies: P9
 class P9(unittest.TestCase):
     def test_road_closes_before_its_minimum_open_time(self):
-        found = check_text('Out(Road, Light(Green))  # 0 ms\nOut(Road, Light(Red))  # 29000 ms\n')
+        early = safetycheck.ROAD_MIN_OPEN - 1000
+        found = check_text(f'Out(Road, Light(Green))  # 0 ms\nOut(Road, Light(Red))  # {early} ms\n')
         self.assertEqual(found_at(found), [('P9', 2)])
 
     def test_road_closes_after_its_minimum_open_time(self):
-        found = check_text('Out(Road, Light(Green))  # 0 ms\nOut(Road, Light(Red))  # 30000 ms\n')
+        on_time = safetycheck.ROAD_MIN_OPEN
+        found = check_text(f'Out(Road, Light(Green))  # 0 ms\nOut(Road, Light(Red))  # {on_time} ms\n')
         self.assertEqual(found, [])
 
 
 # Verifies: P10
 class P10(unittest.TestCase):
     def test_road_releases_before_the_clearance_time(self):
+        early = safetycheck.CLEARANCE_TIME - 1
         found = check_text('Out(Road, Light(Red))  # 0 ms\nIn(Road, BarriersDown)  # 2000 ms\n'
-                           'Out(Road, Release)  # 2999 ms\n')
+                           f'Out(Road, Release)  # {early} ms\n')
         self.assertEqual(found_at(found), [('P10', 3)])
 
     def test_road_releases_after_the_clearance_time(self):
+        on_time = safetycheck.CLEARANCE_TIME
         found = check_text('Out(Road, Light(Red))  # 0 ms\nIn(Road, BarriersDown)  # 2000 ms\n'
-                           'Out(Road, Release)  # 3000 ms\n')
+                           f'Out(Road, Release)  # {on_time} ms\n')
         self.assertEqual(found, [])
+
+    def test_road_releases_without_turning_light_red(self):
+        found = check_text('Out(Road, Release)  # 5000 ms\n')
+        self.assertEqual(found_at(found), [('P10', 1)])
 
 
 # Verifies: P12
@@ -203,6 +222,7 @@ class P12(unittest.TestCase):
         self.assertEqual(found_at(found), [('P12', 3)])
 
 
+# Verifies: D10
 class Reading(unittest.TestCase):
     def test_line_not_in_the_message_table(self):
         with self.assertRaisesRegex(ValueError, 'line 2: "Out\\(Span, Motor\\(Rise\\)\\)" is not a message'):
@@ -213,18 +233,22 @@ class Reading(unittest.TestCase):
             check_text('In(Span, Request)  # 0 ms\n')
 
     def test_exit_codes(self):
-        with tempfile.TemporaryDirectory() as d:
+        with tempfile.TemporaryDirectory() as d, tempfile.TemporaryDirectory() as empty:
             safe, unsafe, bad = (Path(d) / f'{n}.actual.txt' for n in ('safe', 'unsafe', 'bad'))
             safe.write_text(ROAD_CLOSED, encoding='utf-8')
             unsafe.write_text(RAISING, encoding='utf-8')
             bad.write_text('Out(Road, Light(Red))\n', encoding='utf-8')  # no time
-            with contextlib.redirect_stdout(io.StringIO()) as out:
+            with contextlib.redirect_stdout(io.StringIO()) as out, contextlib.redirect_stderr(io.StringIO()) as err:
                 self.assertEqual(safetycheck.main([str(safe)]), 0)
                 self.assertEqual(safetycheck.main([str(safe), str(unsafe)]), 1)
                 self.assertEqual(safetycheck.main([str(bad)]), 2)
                 self.assertEqual(safetycheck.main(['--dir', d]), 2)
+                self.assertEqual(safetycheck.main(['--dir', empty]), 2)
+                self.assertEqual(safetycheck.main(['--dir', str(Path(d) / 'missing')]), 2)
             self.assertIn('FAIL  unsafe.actual.txt', out.getvalue().split('ERROR bad.actual.txt')[-1])
             self.assertIn('P1 broken at line 1', out.getvalue())
+            self.assertIn('no *.actual.txt files found', err.getvalue())
+            self.assertIn('not a directory', err.getvalue())
 
 
 if __name__ == '__main__':
