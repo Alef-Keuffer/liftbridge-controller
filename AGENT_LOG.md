@@ -20,8 +20,13 @@ No entries: the grilling session ran through both weeks and ended in week 3, whe
 | 11-26 | Alef Keuffer | Claude Code, Opus 5.5 | `mattpocock-skills:implement`, `mattpocock-skills:code-review` | #4: AGENTS.md and this log | accepted | [entry](agent-log/2026-11-26-1210Z-agents-md-and-log.md) |
 | 11-26 | Alef Keuffer | Claude Code, Opus 5.5 | `mattpocock-skills:implement`, `mattpocock-skills:code-review` | #5: SPEC and TEST frame | accepted | [entry](agent-log/2026-11-26-1915Z-spec-and-test-frame.md) |
 | 11-30 | Alef Keuffer | Claude Code, Opus 5.5 | `mattpocock-skills:implement`, `mattpocock-skills:code-review` | #6: spec slice, one opening | accepted | [entry](agent-log/2026-11-30-1737Z-spec-slice-one-opening.md) |
+| 11-30 | Alef Keuffer | Claude Code, Opus 5.5 | `mattpocock-skills:implement`, `mattpocock-skills:code-review` | #7: oracle, main scenario S1 and its expected log | accepted | [entry](agent-log/2026-11-30-1757Z-oracle-s1-main-scenario.md) |
+| 11-30 | Alef Keuffer | Claude Code, Opus 5.5 | `mattpocock-skills:implement`, `mattpocock-skills:code-review`, `mattpocock-skills:grill-with-docs` (with `mattpocock-skills:grilling`, `mattpocock-skills:domain-modeling`) | #8: spec slice, boat give-up and the race scenario | corrected | [entry](agent-log/2026-11-30-1830Z-spec-slice-boat-give-up.md) |
+| 11-30 | Alef Keuffer | Claude Code, Opus 5.5 | `mattpocock-skills:implement`, `mattpocock-skills:code-review` | #19: rework the give-up for an approach sensor that reports occupancy | accepted | [entry](agent-log/2026-11-30-1910Z-approach-occupancy-rework.md) |
+| 12-01 | Alef Keuffer | Claude Code, Opus 5.5 | `mattpocock-skills:implement`, `mattpocock-skills:code-review` | #9: spec slice, contention, road priority and clearance | accepted | [entry](agent-log/2026-12-01-1111Z-spec-slice-contention.md) |
+| 12-02 | Luís Arruda | Claude Code, Opus 5.5 | none | Bring this week's overview up to date | accepted | [entry](agent-log/2026-12-02-0803Z-agent-log-week-3.md) |
 
-The ticket draft sliced the spec by document section, kept the S1 expected log inside a spec slice, and had a ticket for work already done; the human's review caught all three before the tickets were created.
+The ticket draft sliced the spec by document section, kept the S1 expected log inside a spec slice, and had a ticket for work already done; the human's review caught all three before the tickets were created. The #8 draft left a boat that stayed at the approach after the give-up time never served, which the owner's question caught and a grilling turned into ADR-0006 and the rework in #19. In the spec slices and scenarios, the `mattpocock-skills:code-review` sub-agents caught incomplete `Verifies:` lines and id lists, a time bound between two events both timed by the test driver (S2), a transition covered only in a window of a few milliseconds (T19, now covered every time by S4), and an S8 that no implementation resetting `waiting` would fail. In #7, #19 and #9 a review sub-agent derived the expected logs on its own from SPEC.md and TEST.md and found them identical. No harness fix was made this week.
 
 ## Corrected and rejected, by student
 
@@ -30,6 +35,7 @@ The brief asks for at least two per student.
 ### Alef Keuffer
 
 - 2026-11-26, corrected: [ticket slicing](agent-log/2026-11-26-1152Z-tickets-created.md)
+- 2026-11-30, corrected: [boat give-up](agent-log/2026-11-30-1830Z-spec-slice-boat-give-up.md)
 
 ### Luís Arruda
 
