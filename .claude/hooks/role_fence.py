@@ -146,9 +146,10 @@ def decide_role(role, tool, tool_input, cwd, root, exists):
 
 
 def decide_parent(tool, tool_input, role_spawned, root):
-    """The reason to deny a parent session's call, or None.
+    """The reason to deny a call outside a role subagent, or None.
 
-    A role subagent learns its task from the issue alone, so nothing the parent saw can reach it."""
+    Only role subagents write implementations and scenarios, and a role subagent learns its task
+    from the issue alone, so nothing the parent saw can reach it."""
     if tool == "Agent" and tool_input.get("subagent_type") in ROLES:
         if not ISSUE_ONLY.match(tool_input.get("prompt", "")):
             return "brief a role subagent with its issue number only (`Issue #N`); put anything else in the issue"
@@ -156,9 +157,11 @@ def decide_parent(tool, tool_input, role_spawned, root):
             return "a role subagent's description is a short label: letters, digits, spaces, # and -"
     if tool == "SendMessage" and role_spawned:
         return "a role subagent hears from the parent only through its issue"
-    if tool in WRITING_TOOLS and role_spawned:
+    if tool in WRITING_TOOLS:
         rel = relative(tool_input.get("file_path", ""), root, root)
-        if rel is not None and rel.startswith(FENCE):
+        if rel is not None and rel.split("/")[0] in IMPLEMENTATIONS + ("scenarios",):
+            return "implementation code and scenarios are written only by role subagents: run the ticket with the run-roles skill"
+        if role_spawned and rel is not None and rel.startswith(FENCE):
             return "the fence and the roles' prompts do not change in a session that has run a role"
     return None
 

@@ -173,6 +173,13 @@ class Parent(unittest.TestCase):
             self.assertIsNone(decide_parent("Edit", {"file_path": path}, False, ROOT))
         self.assertIsNone(decide_parent("Edit", {"file_path": "/repo/AGENTS.md"}, True, ROOT))
 
+    def test_writes_no_role_work_itself(self):
+        for path in ("/repo/rust/src/road_controller.rs", "/repo/Java/pom.xml", "/repo/scenarios/s1_main.expected.txt"):
+            self.assertIn("run-roles", decide_parent("Write", {"file_path": path}, False, ROOT))
+            self.assertIsNotNone(decide_parent("Edit", {"file_path": path}, False, ROOT))
+        self.assertIsNone(decide_parent("Edit", {"file_path": "/repo/SPEC.md"}, False, ROOT))
+        self.assertIsNone(decide_parent("Write", {"file_path": "/repo/agent-log/x.md"}, False, ROOT))
+
     def test_the_description_carries_nothing(self):
         spawn = {"subagent_type": "oracles", "prompt": "Issue #7", "description": "Oracles for issue #7"}
         self.assertIsNone(decide_parent("Agent", spawn, False, ROOT))

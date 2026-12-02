@@ -20,6 +20,7 @@ The teachers' worked example is at `reference/airlock` (a submodule pinned at `5
 - The role is set when the session starts: each ticket names its role, and the prompt repeats it (`/implement #25 as controller`). A session given no role asks for one before any work, and refuses work outside its role.
 - Oracle sessions never see code. They write scenarios and expected logs from SPEC.md and TEST.md alone; do not open implementation folders in them.
 - In an implementation, the controller's files and folders are named `*controller*`, and the test driver's are the `tests/` and `test/` folders and the files and folders named `*hardware*`; every other file is shared. Neither role opens the other's files. In Claude Code, the `run-roles` skill runs each ticket as a subagent of its role, and a hook enforces these rules (ADR-0008).
+- In Claude Code, `/implement` of a ticket that names a role follows the `run-roles` skill: the session is the parent, and writes no implementation file or scenario itself (the hook denies it). A ticket with no role (tooling, the agent log) is implemented in the session.
 
 ## Architecture, in any language
 
