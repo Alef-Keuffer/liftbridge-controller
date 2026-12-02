@@ -28,7 +28,7 @@ GitHub shares one number space across issues and PRs, so a bare `#42` may be eit
 
 ## When a skill says "publish to the issue tracker"
 
-Create a GitHub issue.
+Create a GitHub issue. A ticket for the bridge serves one role (AGENTS.md, "Roles and sessions"), and its body opens with that role, under "What to build": `Role: **oracles**.`, `Role: **controller**.` or `Role: **test driver**.`. Work that needs two roles is two tickets, the oracles' first.
 
 ## When a skill says "fetch the relevant ticket"
 
