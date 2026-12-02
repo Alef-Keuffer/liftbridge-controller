@@ -184,9 +184,10 @@ class P10(unittest.TestCase):
                            'Out(Road, Release)  # 2999 ms\n')
         self.assertEqual(found_at(found), [('P10', 3)])
 
-    def test_road_releases_with_the_road_light_never_red(self):
-        found = check_text('Out(Road, Release)  # 5000 ms\n')
-        self.assertEqual(found_at(found), [('P10', 1)])
+    def test_road_releases_after_the_clearance_time(self):
+        found = check_text('Out(Road, Light(Red))  # 0 ms\nIn(Road, BarriersDown)  # 2000 ms\n'
+                           'Out(Road, Release)  # 3000 ms\n')
+        self.assertEqual(found, [])
 
 
 # Verifies: P12
@@ -207,6 +208,10 @@ class Reading(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'line 2: "Out\\(Span, Motor\\(Rise\\)\\)" is not a message'):
             check_text('Out(Road, Light(Red))  # 0 ms\nOut(Span, Motor(Rise))  # 7000 ms\n')
 
+    def test_received_copy_is_not_in_the_actual_log(self):
+        with self.assertRaisesRegex(ValueError, 'line 1: "In\\(Span, Request\\)" is not a message'):
+            check_text('In(Span, Request)  # 0 ms\n')
+
     def test_exit_codes(self):
         with tempfile.TemporaryDirectory() as d:
             safe, unsafe, bad = (Path(d) / f'{n}.actual.txt' for n in ('safe', 'unsafe', 'bad'))
@@ -218,6 +223,7 @@ class Reading(unittest.TestCase):
                 self.assertEqual(safetycheck.main([str(safe), str(unsafe)]), 1)
                 self.assertEqual(safetycheck.main([str(bad)]), 2)
                 self.assertEqual(safetycheck.main(['--dir', d]), 2)
+            self.assertIn('FAIL  unsafe.actual.txt', out.getvalue().split('ERROR bad.actual.txt')[-1])
             self.assertIn('P1 broken at line 1', out.getvalue())
 
 

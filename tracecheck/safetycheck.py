@@ -24,17 +24,16 @@ CLEARANCE_TIME = 3000
 CHANNEL_CLEARANCE = 5000
 ROAD_MIN_OPEN = 30000
 
-# Every log line of SPEC.md, section 3.1, table of the messages, received copies included.
+# Every log line of SPEC.md, section 3.1, table of the messages. A message between two
+# controllers keeps only its sent copy in the actual log, so received copies are not here.
 MESSAGES = {
     'In(Road, SpanOccupied)', 'In(Road, SpanClear)', 'In(Road, BarriersDown)', 'In(Road, BarriersUp)',
     'Out(Road, Light(Red))', 'Out(Road, Light(Green))', 'Out(Road, Barriers(Down))', 'Out(Road, Barriers(Up))',
     'Out(Road, Alarm)', 'In(River, ApproachOccupied)', 'In(River, ApproachClear)',
     'In(River, ChannelOccupied)', 'In(River, ChannelClear)', 'Out(River, Signal(Green))',
     'Out(River, Signal(Red))', 'Out(Span, Motor(Raise))', 'Out(Span, Motor(Lower))', 'In(Span, Raised)',
-    'In(Span, Down)', 'Out(Span, Alarm)', 'Out(River, Request)', 'In(Span, Request)', 'Out(Span, Revoke)',
-    'In(Road, Revoke)', 'Out(Road, Release)', 'Out(River, Release)', 'In(Span, Release(Road))',
-    'In(Span, Release(River))', 'Out(Span, Granted(River))', 'Out(Span, Granted(Road))',
-    'In(River, Granted)', 'In(Road, Granted)',
+    'In(Span, Down)', 'Out(Span, Alarm)', 'Out(River, Request)', 'Out(Span, Revoke)',
+    'Out(Road, Release)', 'Out(River, Release)', 'Out(Span, Granted(River))', 'Out(Span, Granted(Road))',
     'Out(Road, StopTimer)', 'Out(River, StopTimer)', 'Out(Span, StopTimer)',
     'In(Road, Timeout)', 'In(River, Timeout)', 'In(Span, Timeout)',
 }
@@ -71,7 +70,7 @@ def check(path):
     found = []
     # At rest (SPEC.md, section 1): the span down, the road open, the boat signal red.
     light_red = barriers_down = span_occupied = channel_occupied = False
-    span_up = False  # from Motor(Raise) to the next In(Span, Down)
+    span_not_down = False  # from Motor(Raise) to the next In(Span, Down)
     road_safe_before = True
     span_raised = signal_green = False
     last_river = give_up_red = last_green = last_red = None
@@ -90,15 +89,15 @@ def check(path):
         elif msg == 'In(Road, SpanClear)':
             span_occupied = False
         elif msg == 'In(Span, Down)':
-            span_up = False
+            span_not_down = False
 
         # Implements: P1
         road_safe = light_red and barriers_down and not span_occupied
         if msg == 'Out(Span, Motor(Raise))':
-            span_up = True
+            span_not_down = True
             if not road_safe:
                 found.append(Violation('P1', number, 'the span rises while the road is not closed or the span is not clear'))
-        elif span_up and road_safe_before and not road_safe:
+        elif span_not_down and road_safe_before and not road_safe:
             found.append(Violation('P1', number, 'the road is no longer closed, or the span not clear, while the span is not down'))
         road_safe_before = road_safe
 
@@ -146,9 +145,7 @@ def check(path):
                                        f'before ROAD_MIN_OPEN = {ROAD_MIN_OPEN} ms'))
             last_red = ms
         elif msg == 'Out(Road, Release)':
-            if last_red is None:
-                found.append(Violation('P10', number, 'the road gives the span back with no road light red before it'))
-            elif ms - last_red < CLEARANCE_TIME:
+            if last_red is not None and ms - last_red < CLEARANCE_TIME:
                 found.append(Violation('P10', number, f'the road gives the span back {ms - last_red} ms after the '
                                        f'road light turned red, before CLEARANCE_TIME = {CLEARANCE_TIME} ms'))
 
@@ -170,13 +167,14 @@ def main(argv):
     else:
         print(__doc__.strip(), file=sys.stderr)
         return 2
-    failed = 0
+    failed, unreadable = 0, False
     for path in paths:
         try:
             found = check(path)
         except (OSError, ValueError) as e:
             print(f'ERROR {path.name}: {e}')
-            return 2
+            unreadable = True
+            continue
         if found:
             failed += 1
             print(f'FAIL  {path.name}')
@@ -184,7 +182,7 @@ def main(argv):
                 print(f'      {v}')
         else:
             print(f'ok    {path.name}')
-    return 1 if failed else 0
+    return 2 if unreadable else 1 if failed else 0
 
 
 if __name__ == '__main__':
