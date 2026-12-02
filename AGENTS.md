@@ -15,9 +15,9 @@ The teachers' worked example is at `reference/airlock` (a submodule pinned at `5
 ## Roles and sessions
 
 - Three roles: **oracles** (scenarios and expected logs), **controller**, and **test driver**. The oracles are shared by every member. Each implementation has one owner, who holds its controller and test driver roles. The roles rotate once, by phase: oracles in the documentation phase, then controller and test driver of one's own implementation (ADR-0007).
-- One folder per implementation: `rust/`, `java/` and `ada/` (ADR-0007). Each folder's own `AGENTS.md` adds its language's forbidden constructs.
+- One folder per implementation: `rust/`, `java/` and `ada/` (ADR-0007).
 - Each agent session works for one role only, and says which in its log entry.
-- The role is set when the session starts: each ticket names its role, and the prompt repeats it (`/implement #25 as controller`). A session given no role asks for one before any work, and refuses work outside its role.
+- Each bridge ticket names its role. In a direct session, the prompt repeats it (`/implement #25 as controller`); a session given no role for a bridge ticket asks for one before any work, and refuses work outside its role.
 - Oracle sessions never see code. They write scenarios and expected logs from SPEC.md and TEST.md alone; do not open implementation folders in them.
 
 ## Architecture, in any language
