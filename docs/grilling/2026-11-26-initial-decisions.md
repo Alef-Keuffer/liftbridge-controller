@@ -61,5 +61,5 @@ Started 2026-11-12 and closed 2026-11-26 with `/grill-with-docs` in Claude Code 
 
 ## Open outside this record
 
-- Choose the language or languages, and get the teachers' approval for Ada/SPARK.
+- ~~Choose the language or languages, and get the teachers' approval for Ada/SPARK.~~ Done: Rust, Java and Ada/SPARK, one owner each, Ada/SPARK approved ([ADR-0007](../adr/0007-three-implementations-one-owner-each.md), issue #12).
 - Check that the teachers and every member are collaborators on the repository, and that the link is in the Groups sheet; neither was the case on 2026-11-12.

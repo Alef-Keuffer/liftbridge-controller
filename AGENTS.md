@@ -14,8 +14,10 @@ The teachers' worked example is at `reference/airlock` (a submodule pinned at `5
 
 ## Roles and sessions
 
-- Three roles, each with one human owner: **oracles** (scenarios and expected logs), **controller**, and **test driver**. Owners rotate once, when the main scenario passes.
+- Three roles: **oracles** (scenarios and expected logs), **controller**, and **test driver**. The oracles are shared by every member. Each implementation has one owner, who holds its controller and test driver roles. The roles rotate once, by phase: oracles in the documentation phase, then controller and test driver of one's own implementation (ADR-0007).
+- One folder per implementation: `rust/`, `java/` and `ada/` (ADR-0007).
 - Each agent session works for one role only, and says which in its log entry.
+- Each bridge ticket names its role. In a direct session, the prompt repeats it (`/implement #25 as controller`); a session given no role for a bridge ticket asks for one before any work, and refuses work outside its role.
 - Oracle sessions never see code. They write scenarios and expected logs from SPEC.md and TEST.md alone; do not open implementation folders in them.
 
 ## Architecture, in any language
@@ -27,7 +29,7 @@ The teachers' worked example is at `reference/airlock` (a submodule pinned at `5
 - The environment (cars and boats, played by the test driver) talks only to the fake hardware. Neither decides for the controller.
 - Only the queues and the run context (the clock, the event log and the stop flag) are shared. Every message is logged, in the exact format SPEC.md fixes for the expected logs.
 - `scenarios/`: scenario files and expected logs (`*.expected.txt`), read by every implementation. One test runs every file there.
-- The expected logs come from oracle sessions, approved by the oracles' owner. Other sessions propose changes, but do not edit them unless asked.
+- The expected logs come from oracle sessions, approved in review by a member other than their author. Other sessions propose changes, but do not edit them unless asked.
 
 ## Conventions
 

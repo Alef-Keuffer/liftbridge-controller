@@ -1,6 +1,6 @@
 # Lift bridge controller: specification
 
-This document specifies the context, requirements and design of a lift bridge controller, independently of the programming language. A test plan is provided in [TEST.md](TEST.md). The vocabulary is in [GLOSSARY.md](GLOSSARY.md), and the history of the decisions in [docs/adr/](docs/adr/) and [docs/grilling/](docs/grilling/); this document always shows the current state. To facilitate cross reference and traceability (including from code), every item has an id: J journeys, A and E flows, P properties, C constraints, AS assumptions, X exclusions, T transitions, D decisions; TEST.md adds S scenarios.
+This document specifies the context, requirements and design of a lift bridge controller, independently of the programming language. A test plan is provided in [TEST.md](TEST.md). Three implementations share them, in Rust, Java and Ada/SPARK ([ADR-0007](docs/adr/0007-three-implementations-one-owner-each.md)). The vocabulary is in [GLOSSARY.md](GLOSSARY.md), and the history of the decisions in [docs/adr/](docs/adr/) and [docs/grilling/](docs/grilling/); this document always shows the current state. To facilitate cross reference and traceability (including from code), every item has an id: J journeys, A and E flows, P properties, C constraints, AS assumptions, X exclusions, T transitions, D decisions; TEST.md adds S scenarios.
 
 
 ## 1. Context
