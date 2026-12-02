@@ -6,7 +6,7 @@ on:
     branches: [main]
 
 jobs:
-  python:
+  safetycheck:
     runs-on: ubuntu-latest
     # The oldest Python the checker supports (TEST.md, 3.2).
     container: python:3.8
