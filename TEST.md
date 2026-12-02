@@ -86,7 +86,13 @@ python safetycheck/safetycheck.py <implementation>/target/scenarios/s1_main.actu
 
 Its own tests, `python -m unittest discover safetycheck`, check that every expected log with no gap passes, each line timed as early as its bounds and timers allow, and that hand-made logs breaking each property fail, naming it and the line.
 
-The linter is Ruff, pinned at 0.8.6 and set up in [`ruff.toml`](ruff.toml) for Python 3.8. It lints `safetycheck/`; `tracecheck/` is copied unchanged from the airlock, so it is compiled but not linted. Run it from the repo root with `pipx run ruff==0.8.6 check` (or `ruff check`, with that version installed). CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs the linter and the checker's tests on Python 3.8 for every pull request and every push to `main`, and fails on any finding or failed test. Each implementation adds its own linter and tests to that workflow once its folder exists.
+The linter is Ruff, pinned at 0.8.6 and set up in [`ruff.toml`](ruff.toml) for Python 3.8. It lints `safetycheck/`; `tracecheck/` is copied unchanged from the airlock, so it is compiled but not linted. Run it from the repo root with `pipx run ruff==0.8.6 check` (or `ruff check`, with that version installed). CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs the linter and the checker's tests on Python 3.8 for every pull request and every push to `main`, and fails on any finding or failed test. Each implementation adds its own linter and tests to that workflow once its folder exists. Each runs every test and its linter with one command, from its folder, and fails on any warning ([ADR-0007](docs/adr/0007-three-implementations-one-owner-each.md)):
+
+| Folder | One command |
+|---|---|
+| `rust/` | `cargo test && cargo clippy --all-targets -- -D warnings` |
+| `java/` | `mvn verify`: JUnit 5, compiler warnings as errors, then SpotBugs (threshold `Low`), which fails the build on any finding |
+| `ada/` | `alr test` (Alire 2), with AUnit as an Alire dependency and the GNAT warnings as errors (`-gnatwa -gnatwe`), then `alr gnatprove` on the decision functions |
 
 ### 3.3 Repeated runs
 

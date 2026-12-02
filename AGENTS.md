@@ -14,8 +14,8 @@ The teachers' worked example is at `reference/airlock` (a submodule pinned at `5
 
 ## Roles and sessions
 
-- Three roles: **oracles** (scenarios and expected logs), **controller**, and **test driver**. The oracles are shared, with one human owner. Each implementation has one owner, who holds its controller and test driver roles; owners do not rotate (ADR-0007).
-- One folder per implementation: `rust/`, `java/` and `ada/` (ADR-0007, which names each one's test framework and linter).
+- Three roles: **oracles** (scenarios and expected logs), **controller**, and **test driver**. The oracles are shared by every member. Each implementation has one owner, who holds its controller and test driver roles. The roles rotate once, by phase: oracles in the documentation phase, then controller and test driver of one's own implementation (ADR-0007).
+- One folder per implementation: `rust/`, `java/` and `ada/` (ADR-0007). Each folder's own `AGENTS.md` adds its language's forbidden constructs.
 - Each agent session works for one role only, and says which in its log entry.
 - Oracle sessions never see code. They write scenarios and expected logs from SPEC.md and TEST.md alone; do not open implementation folders in them.
 
@@ -28,7 +28,7 @@ The teachers' worked example is at `reference/airlock` (a submodule pinned at `5
 - The environment (cars and boats, played by the test driver) talks only to the fake hardware. Neither decides for the controller.
 - Only the queues and the run context (the clock, the event log and the stop flag) are shared. Every message is logged, in the exact format SPEC.md fixes for the expected logs.
 - `scenarios/`: scenario files and expected logs (`*.expected.txt`), read by every implementation. One test runs every file there.
-- The expected logs come from oracle sessions, approved by the oracles' owner. Other sessions propose changes, but do not edit them unless asked.
+- The expected logs come from oracle sessions, approved in review by a member other than their author. Other sessions propose changes, but do not edit them unless asked.
 
 ## Conventions
 
@@ -48,7 +48,7 @@ The teachers' worked example is at `reference/airlock` (a submodule pinned at `5
 - unbounded queues
 - sleeping or reading the clock in a decision function
 - any library beyond the standard one and the test framework, without the teachers' approval
-- risky constructs: `unwrap()` or `expect()` outside tests in Rust, a bare `except:` in Python, a caught and ignored exception in any language (`catch` with an empty body in Java, `when others => null` in Ada), `null` as a message, and in Ada `Unchecked_Conversion`, `Unchecked_Deallocation` or `pragma Suppress`
+- risky constructs: `unwrap()` or `expect()` outside tests in Rust, a bare `except:` in Python, a caught and ignored exception in any language, `null` as a message
 
 ## Agent log
 
