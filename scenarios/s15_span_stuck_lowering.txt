@@ -1,0 +1,9 @@
+# S15, the span stuck lowering: as S7, boat 1 gets an opening and boat 2
+# arrives while boat 1 is in the channel. Once boat 1 has left, the span never
+# confirms that it is down. The span controller enters a fault, raises the
+# alarm and keeps the span: the road stays closed. The river asks for the
+# next opening once its wait between openings has ended, but the span
+# controller ignores the Request, so boat 2 waits until restart (E3; D6).
+stuck = span 2
+boat 1 at 0
+boat 2 at 30000

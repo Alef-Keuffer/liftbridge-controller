@@ -1,0 +1,22 @@
+# Expected log of S12: one line per message to or from a controller, in order.
+# Written from flow E2 and the state machines of SPEC.md, section 3.3; never
+# copied from the program's output. Messages between controllers appear once,
+# as sent (SPEC.md, section 3.1). "t1:" labels a line, and "after"/"within"
+# bound the time from it (TEST.md, section 3.1). The comment on each line
+# names its transition. With no final "...", nothing may follow the last line:
+# the road sends nothing more once it is in Fault (P12).
+# Verifies: E2, D6, D19, P11, P12; T1, T3, T9, T13, T21, T26. P4 does not hold
+# here, as it allows: the alarm comes before the green. P1 to P3, P9, P10 and
+# P12 are checked over the whole log (TEST.md, section 3.2).
+In(Road, SpanOccupied)                                  # T1: car 1 drives onto the span
+In(River, ApproachOccupied)                             # T9: boat 1 at the approach
+Out(River, Request)
+Out(Span, Revoke)                                       # T13
+t1: Out(Road, Light(Red))                               # T3
+Out(Road, StartTimer(3000))                             # CLEARANCE_TIME
+In(Road, Timeout)               after 3000 of t1        # T21
+Out(Road, Barriers(Down))
+t2: Out(Road, StartTimer(5000))                         # BARRIER_TIME
+In(Road, Timeout)               after 5000 of t2  within 5000 of t2    # T26; P11: BARRIER_TIME
+Out(Road, Alarm)
+In(Road, SpanClear)                                     # car 1 drives off the span: ignored in Fault (D6)

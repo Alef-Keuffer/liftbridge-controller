@@ -25,10 +25,14 @@ t2: In(River, ChannelClear)                             # T12: boat 1 leaves it
 t4: Out(River, StartTimer(55000))                       # NEXT_OPENING_DELAY
 Out(River, Release)
 Out(Span, Motor(Lower))                                 # T16
+Out(Span, StartTimer(20000))                            # SPAN_TIME
 In(Span, Down)                                          # T17
+Out(Span, StopTimer)
 Out(Span, Granted(Road))
 Out(Road, Barriers(Up))                                 # T7
+Out(Road, StartTimer(5000))                             # BARRIER_TIME
 In(Road, BarriersUp)                                    # T8
+Out(Road, StopTimer)
 Out(Road, Light(Green))         within 25000 of t2      # P5: ROAD_REOPEN_LIMIT
 In(River, Timeout)              after 55000 of t4       # T25: no boat waits (D18)
 or
@@ -45,10 +49,14 @@ In(River, Timeout)              after 5000 of t3        # T20: the channel is cl
 t4: Out(River, StartTimer(55000))                       # NEXT_OPENING_DELAY
 Out(River, Release)             after 5000 of t3        # P7: CHANNEL_CLEARANCE
 Out(Span, Motor(Lower))                                 # T16
+Out(Span, StartTimer(20000))                            # SPAN_TIME
 In(Span, Down)                                          # T17
+Out(Span, StopTimer)
 Out(Span, Granted(Road))
 Out(Road, Barriers(Up))                                 # T7
+Out(Road, StartTimer(5000))                             # BARRIER_TIME
 In(Road, BarriersUp)                                    # T8
+Out(Road, StopTimer)
 Out(Road, Light(Green))         within 30000 of t3      # P6: GIVE_UP_REOPEN_LIMIT
 In(River, ApproachClear)                                # T23: boat 1 turns back
 In(River, Timeout)              after 55000 of t4       # T25: no boat waits (D18)
@@ -69,10 +77,14 @@ t2: In(River, ChannelClear)                             # T12: boat 1 leaves it
 t4: Out(River, StartTimer(55000))                       # NEXT_OPENING_DELAY
 Out(River, Release)                                     # P2
 Out(Span, Motor(Lower))                                 # T16
+Out(Span, StartTimer(20000))                            # SPAN_TIME
 In(Span, Down)                                          # T17
+Out(Span, StopTimer)
 Out(Span, Granted(Road))
 Out(Road, Barriers(Up))                                 # T7
+Out(Road, StartTimer(5000))                             # BARRIER_TIME
 In(Road, BarriersUp)                                    # T8
+Out(Road, StopTimer)
 Out(Road, Light(Green))         within 25000 of t2      # P5: ROAD_REOPEN_LIMIT
 In(River, Timeout)              after 55000 of t4       # T25: no boat waits (D18)
 or
@@ -91,9 +103,13 @@ t2: In(River, ChannelClear)                             # T12: boat 1 leaves it
 t4: Out(River, StartTimer(55000))                       # NEXT_OPENING_DELAY
 Out(River, Release)                                     # P2
 Out(Span, Motor(Lower))                                 # T16
+Out(Span, StartTimer(20000))                            # SPAN_TIME
 In(Span, Down)                                          # T17
+Out(Span, StopTimer)
 Out(Span, Granted(Road))
 Out(Road, Barriers(Up))                                 # T7
+Out(Road, StartTimer(5000))                             # BARRIER_TIME
 In(Road, BarriersUp)                                    # T8
+Out(Road, StopTimer)
 Out(Road, Light(Green))         within 25000 of t2      # P5: ROAD_REOPEN_LIMIT
 In(River, Timeout)              after 55000 of t4       # T25: no boat waits (D18)

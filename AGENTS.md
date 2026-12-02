@@ -31,7 +31,7 @@ The teachers' worked example is at `reference/airlock` (a submodule pinned at `5
 
 ## Conventions
 
-- One small task at a time. Run every test and the linter before reporting a task as finished, and report any failure as it is.
+- One small task at a time. Run every test and the linter before reporting a task as finished, and report any failure as it is. CI runs the linters and the tests on every pull request and every push to `main`; TEST.md, section 3.2, names the commands.
 - Every timing value is a named constant that matches SPEC.md (required times) or TEST.md (test and implementation values).
 - Test first: each task starts from a scenario that fails (its file and expected log, from the specification). Implement just enough for it to pass, then refactor with every scenario passing. Never edit an expected log to make a test pass.
 - Every failure found by a test becomes a regression scenario.
