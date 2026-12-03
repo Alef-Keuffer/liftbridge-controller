@@ -5,7 +5,7 @@
 # bound the time from it (TEST.md, section 3.1). The comment on each line
 # names its transition. With no final "...", nothing may follow the last line:
 # the road sends nothing more once it is in Fault (P12).
-# Verifies: E2, D6, D19, P4, P11, P12; T3, T4, T7, T9 to T17, T22 to T24, T27. P5 and
+# Verifies: E2, D6, D19, P4, P11, P12; T3, T4, T7, T9 to T17, T23, T25, T27. P5 and
 # P8 do not hold here, as they allow: the alarm comes before the green. P1 to
 # P3, P9 and P12 are checked over the whole log (TEST.md, section 3.2).
 t1: In(River, ApproachOccupied)                         # T9: boat 1 at the approach
@@ -29,18 +29,16 @@ In(River, ChannelOccupied)                              # T11: boat 1 enters the
 Out(River, Signal(Red))
 Out(River, StopTimer)
 In(River, ChannelClear)                                 # T12: boat 1 leaves it
-t4: Out(River, StartTimer(55000))                       # NEXT_OPENING_DELAY
-Out(River, Release)
+Out(River, Release)                                     # T25: no boat waits, so the river is idle (D18)
 Out(Span, Motor(Lower))                                 # T16
 t7: Out(Span, StartTimer(20000))                        # SPAN_TIME
-In(Span, Down)                  within 20000 of t7      # T17
+In(Span, Down)                  within 20000 of t7      # T17: no Request came while the span lowered
 Out(Span, StopTimer)
 Out(Span, Granted(Road))
 Out(Road, Barriers(Up))                                 # T7
 t2: Out(Road, StartTimer(5000))                         # BARRIER_TIME
 In(Road, Timeout)               after 5000 of t2  within 5000 of t2    # T27; P11: BARRIER_TIME
 Out(Road, Alarm)
-In(River, ApproachOccupied)                             # T22: boat 2 arrives; it waits
-In(River, Timeout)              after 55000 of t4       # T24: boat 2 waits (D18)
+In(River, ApproachOccupied)                             # T9: boat 2 arrives; the river asks at once (D18)
 Out(River, Request)
 Out(Span, Revoke)                                       # T13: the road, in Fault, ignores it (D6)
