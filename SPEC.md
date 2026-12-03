@@ -52,7 +52,7 @@ The users' journeys (J1, J2, …) and the alternative and exception flows that c
 
 ### 2.2 Non-functional requirements: temporal properties
 
-The temporal properties (P1, P2, …), each one sentence that can be checked on a log, with the hazard it guards against and its times as named values. The log lines they name are those of section 3.1. P1 and P3 read the span's position from the log: down at rest, then set by each span message, rising after `Out(Span, Motor(Raise))`, raised after `In(Span, Raised)`, lowering after `Out(Span, Motor(Lower))` and down after `In(Span, Down)`, whatever the position before it.
+The temporal properties (P1, P2, …), each one sentence that can be checked on a log, with the hazard it guards against and its times as named values. The log lines they name are those of section 3.1. P1 and P3 read the span's position from the log: down at rest, then set by each of the four span messages, whatever the position before it: rising after `Out(Span, Motor(Raise))`, raised after `In(Span, Raised)`, lowering after `Out(Span, Motor(Lower))` and down after `In(Span, Down)`. No other message, `Out(Span, Alarm)` included, changes it.
 
 #### Temporal properties
 
