@@ -5,3 +5,5 @@ The road light, the barriers and the start of the span sensor's zone sit on one 
 This reverses the clearance time of the initial decisions (Q22) and of issue #9. The river keeps its channel clearance time (`CHANNEL_CLEARANCE`, boat give-up, Q9), and the asymmetry is deliberate: the river gives the span back on its own give-up `Timeout`, which has no order with the channel sensor's messages, whereas the road waits for a message from the same thread as its car sensor.
 
 We rejected lowering the barriers only once the span is clear: a `SpanOccupied` still on its way leaves the same race, only shorter, and the road's state machine would be reordered for nothing. The barriers may therefore start down while a car that passed the light just before the red is under them; real barriers stop on an obstruction, and that is excluded from the model (X10), as cars breaking through the barriers are (X7).
+
+The river's half of this decision is superseded by [ADR-0011](0011-channel-starts-at-boat-signal.md): the channel now starts at the boat signal, and the river waits for the signal's red as the road waits for `BarriersDown`.
