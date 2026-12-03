@@ -43,6 +43,11 @@ def check_text(text):
     return safetycheck.check_lines(text.splitlines(), 'log')
 
 
+def span_after(text):
+    """The span's position after the last message of a log."""
+    return safetycheck.replay(safetycheck.read_lines(text.splitlines(), 'log'))[-1].span
+
+
 # Lines 1 to 5: the road closes as SPEC.md, section 3.2, has it.
 ROAD_CLOSED = ('Out(Road, Light(Red))  # 0 ms\n'
                'In(Road, Timeout)  # 3000 ms\n'
@@ -51,11 +56,37 @@ ROAD_CLOSED = ('Out(Road, Light(Red))  # 0 ms\n'
                'Out(Road, Release)  # 7000 ms\n')
 # Line 6, after ROAD_CLOSED.
 RAISING = 'Out(Span, Motor(Raise))  # 7000 ms\n'
+# Line 7, after RAISING.
+RAISED = 'In(Span, Raised)  # 20000 ms\n'
 
 
 def found_at(found):
     return [(v.prop, v.line) for v in found]
 
+
+
+# Verifies: P1, P3
+class Replay(unittest.TestCase):
+    def test_span_at_rest_is_down(self):
+        self.assertEqual(safetycheck.replay([])[-1].span, 'down')
+
+    def test_span_rising_after_the_motor_raises_it(self):
+        self.assertEqual(span_after(ROAD_CLOSED + RAISING), 'rising')
+
+    def test_span_raised_once_the_sensor_says_so(self):
+        self.assertEqual(span_after(ROAD_CLOSED + RAISING + RAISED), 'raised')
+
+    def test_span_lowering_after_the_motor_lowers_it(self):
+        self.assertEqual(span_after(ROAD_CLOSED + RAISING + RAISED +
+                                    'Out(Span, Motor(Lower))  # 30000 ms\n'), 'lowering')
+
+    def test_span_down_again_once_the_sensor_says_so(self):
+        self.assertEqual(span_after(ROAD_CLOSED + RAISING + RAISED +
+                                    'Out(Span, Motor(Lower))  # 30000 ms\nIn(Span, Down)  # 45000 ms\n'), 'down')
+
+    def test_one_state_before_and_after_each_message(self):
+        entries = safetycheck.read_lines(ROAD_CLOSED.splitlines(), 'log')
+        self.assertEqual(len(safetycheck.replay(entries)), len(entries) + 1)
 
 
 # Verifies: P1, P2, P3, P7, P9, P12
@@ -72,43 +103,6 @@ class ExpectedLogsPass(unittest.TestCase):
         self.assertEqual(check_text(timed(read_expected(SCENARIOS / 's1_main.expected.txt')[0])), [])
 
 
-# Verifies: P1, P3
-class Replay(unittest.TestCase):
-    def positions(self, text):
-        """The span's position after each line of `text`."""
-        return [after.span for _, _, after in safetycheck.replay(safetycheck.read_log(text.splitlines(), 'log'))]
-
-    def test_span_is_down_at_rest(self):
-        self.assertEqual(safetycheck.AT_REST.span, 'down')
-
-    def test_span_rises_on_the_motor(self):
-        self.assertEqual(self.positions(RAISING), ['rising'])
-
-    def test_span_is_raised_when_the_span_says_so(self):
-        self.assertEqual(self.positions(RAISING + 'In(Span, Raised)  # 20000 ms\n'), ['rising', 'raised'])
-
-    def test_span_lowers_on_the_motor(self):
-        self.assertEqual(self.positions(RAISING + 'In(Span, Raised)  # 20000 ms\n'
-                                        'Out(Span, Motor(Lower))  # 30000 ms\n'),
-                         ['rising', 'raised', 'lowering'])
-
-    def test_span_is_down_again_when_the_span_says_so(self):
-        self.assertEqual(self.positions(RAISING + 'In(Span, Raised)  # 20000 ms\n'
-                                        'Out(Span, Motor(Lower))  # 30000 ms\nIn(Span, Down)  # 45000 ms\n'),
-                         ['rising', 'raised', 'lowering', 'down'])
-
-    def test_lowering_the_span_while_down_leaves_it_down(self):
-        self.assertEqual(self.positions('Out(Span, Motor(Lower))  # 0 ms\n'), ['down'])
-
-    def test_raising_the_span_while_raised_leaves_it_raised(self):
-        self.assertEqual(self.positions(RAISING + 'In(Span, Raised)  # 20000 ms\n'
-                                        'Out(Span, Motor(Raise))  # 21000 ms\n'),
-                         ['rising', 'raised', 'raised'])
-
-    def test_other_messages_leave_the_span_where_it_is(self):
-        self.assertEqual(self.positions(ROAD_CLOSED), ['down'] * 5)
-
-
 # Verifies: P1
 class P1(unittest.TestCase):
     def test_span_raised_with_the_road_open(self):
@@ -121,50 +115,55 @@ class P1(unittest.TestCase):
         self.assertEqual(found_at(found), [('P1', 7)])
 
     def test_road_light_green_while_the_span_is_raised(self):
-        found = check_text(ROAD_CLOSED + RAISING + 'In(Span, Raised)  # 20000 ms\n'
+        found = check_text(ROAD_CLOSED + RAISING + RAISED +
                            'Out(Road, Light(Green))  # 21000 ms\n')
         self.assertEqual(found_at(found), [('P1', 8)])
 
     def test_barriers_up_before_the_span_is_down(self):
-        found = check_text(ROAD_CLOSED + RAISING + 'In(Span, Raised)  # 20000 ms\n'
+        found = check_text(ROAD_CLOSED + RAISING + RAISED +
                            'Out(Span, Motor(Lower))  # 30000 ms\n'
                            'Out(Road, Barriers(Up))  # 31000 ms\n'
                            'In(Span, Down)  # 45000 ms\n')
         self.assertEqual(found_at(found), [('P1', 9)])
 
     def test_multiple_violations_while_the_span_is_not_down(self):
-        found = check_text(ROAD_CLOSED + RAISING + 'In(Span, Raised)  # 20000 ms\n'
+        found = check_text(ROAD_CLOSED + RAISING + RAISED +
                            'Out(Road, Barriers(Up))  # 21000 ms\n'
                            'Out(Road, Light(Green))  # 22000 ms\n'
                            'In(Road, SpanOccupied)  # 23000 ms\n')
         self.assertEqual(found_at(found), [('P1', 8), ('P1', 9), ('P1', 10)])
 
-    def test_span_lowered_while_down(self):
-        # P1 runs from a Motor(Raise) to the next In(Span, Down): a Motor(Lower) at rest starts no such stretch.
-        found = check_text('Out(Road, Light(Red))  # 0 ms\nOut(Span, Motor(Lower))  # 1000 ms\n'
-                           'Out(Road, Light(Green))  # 2000 ms\n')
-        self.assertEqual(found_at(found), [])
-
     def test_car_waits_until_the_span_is_down(self):
         found = check_text('In(Road, SpanOccupied)  # 0 ms\n' + ROAD_CLOSED.replace(
                                'Out(Road, Release)', 'In(Road, SpanClear)  # 7000 ms\nOut(Road, Release)')
-                           + RAISING + 'In(Span, Raised)  # 20000 ms\n'
+                           + RAISING + RAISED +
                            'Out(Span, Motor(Lower))  # 30000 ms\nIn(Span, Down)  # 45000 ms\n'
                            'Out(Road, Barriers(Up))  # 46000 ms\nIn(Road, BarriersUp)  # 50000 ms\n'
                            'Out(Road, Light(Green))  # 50000 ms\n')
         self.assertEqual(found, [])
 
+    # Regression: the span's one position is stricter than P1's window in SPEC.md, which opens only on Motor(Raise).
+    def test_road_light_green_with_the_span_raised_unasked(self):
+        found = check_text('In(Span, Raised)  # 0 ms\nOut(Road, Light(Green))  # 1000 ms\n')
+        self.assertEqual(found_at(found), [('P1', 2)])
+
+    # Regression: as above, with the span lowered from rest; main's MOVES (e6e84b1) left it down.
+    def test_road_light_green_with_the_span_lowered_from_rest(self):
+        found = check_text('Out(Road, Light(Red))  # 0 ms\nOut(Span, Motor(Lower))  # 1000 ms\n'
+                           'Out(Road, Light(Green))  # 2000 ms\n')
+        self.assertEqual(found_at(found), [('P1', 3)])
+
 
 # Verifies: P2
 class P2(unittest.TestCase):
     def test_span_lowers_on_a_boat(self):
-        found = check_text(ROAD_CLOSED + RAISING + 'In(Span, Raised)  # 20000 ms\n'
+        found = check_text(ROAD_CLOSED + RAISING + RAISED +
                            'In(River, ChannelOccupied)  # 25000 ms\n'
                            'Out(Span, Motor(Lower))  # 30000 ms\n')
         self.assertEqual(found_at(found), [('P2', 9)])
 
     def test_span_lowers_once_the_boat_has_left(self):
-        found = check_text(ROAD_CLOSED + RAISING + 'In(Span, Raised)  # 20000 ms\n'
+        found = check_text(ROAD_CLOSED + RAISING + RAISED +
                            'In(River, ChannelOccupied)  # 25000 ms\n'
                            'In(River, ChannelClear)  # 35000 ms\n'
                            'Out(Span, Motor(Lower))  # 35000 ms\n')
@@ -178,29 +177,36 @@ class P3(unittest.TestCase):
         self.assertEqual(found_at(found), [('P3', 7)])
 
     def test_span_lowers_with_the_boat_signal_green(self):
-        found = check_text(ROAD_CLOSED + RAISING + 'In(Span, Raised)  # 20000 ms\n'
+        found = check_text(ROAD_CLOSED + RAISING + RAISED +
                            'Out(River, Signal(Green))  # 20000 ms\n'
                            'Out(Span, Motor(Lower))  # 30000 ms\n')
         self.assertEqual(found_at(found), [('P3', 9)])
 
-    def test_span_raised_again_while_raised(self):
-        # P3: green after an In(Span, Raised) with no Out(Span, Motor(Lower)) between them.
-        found = check_text(ROAD_CLOSED + RAISING + 'In(Span, Raised)  # 20000 ms\n'
-                           'Out(Span, Motor(Raise))  # 21000 ms\n'
-                           'Out(River, Signal(Green))  # 22000 ms\n')
-        self.assertEqual(found_at(found), [])
-
     def test_boat_signal_green_again_after_the_span_lowered(self):
-        found = check_text(ROAD_CLOSED + RAISING + 'In(Span, Raised)  # 20000 ms\n'
+        found = check_text(ROAD_CLOSED + RAISING + RAISED +
                            'Out(Span, Motor(Lower))  # 30000 ms\n'
                            'Out(River, Signal(Green))  # 31000 ms\n')
+        self.assertEqual(found_at(found), [('P3', 9)])
+
+    # Regression: the span's one position is stricter than P3's window in SPEC.md, which closes only on Motor(Lower).
+    def test_boat_signal_green_after_a_second_raise(self):
+        found = check_text(ROAD_CLOSED + RAISING + RAISED +
+                           'Out(Span, Motor(Raise))  # 21000 ms\n'
+                           'Out(River, Signal(Green))  # 22000 ms\n')
+        self.assertEqual(found_at(found), [('P3', 9)])
+
+    # Regression: as above, with the span down again and no Motor(Lower).
+    def test_boat_signal_green_after_the_span_is_down_unasked(self):
+        found = check_text(ROAD_CLOSED + RAISING + RAISED +
+                           'In(Span, Down)  # 21000 ms\n'
+                           'Out(River, Signal(Green))  # 22000 ms\n')
         self.assertEqual(found_at(found), [('P3', 9)])
 
 
 # Verifies: P7
 class P7(unittest.TestCase):
     GIVE_UP_AT = 40000
-    GIVE_UP = (ROAD_CLOSED + RAISING + 'In(Span, Raised)  # 20000 ms\n'
+    GIVE_UP = (ROAD_CLOSED + RAISING + RAISED +
                'Out(River, Signal(Green))  # 20000 ms\n'
                'Out(River, StartTimer(20000))  # 20000 ms\n'
                f'In(River, Timeout)  # {GIVE_UP_AT} ms\n'
