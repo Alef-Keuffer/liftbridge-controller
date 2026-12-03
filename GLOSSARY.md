@@ -25,7 +25,7 @@ Where the span is: down, rising, raised or lowering. On a log, it is set by the 
 _Avoid_: span state, span status
 
 **Channel**:
-The stretch of canal under the span.
+The stretch of canal from the boat signal to past the span. A boat that passes the boat signal is in the channel.
 _Avoid_: fairway, passage, waterway
 
 **Approach**:
@@ -49,7 +49,7 @@ The road light is green and the barriers are up. **Road closed**: the road light
 _Avoid_: bridge open, bridge closed
 
 **Boat signal**:
-The light that lets a boat pass under the span: green or red.
+The light that lets a boat pass under the span: green or red. It stands at the start of the channel, so a boat that passes it is in the channel.
 _Avoid_: river light, boat light
 
 ### Controllers
@@ -85,12 +85,8 @@ The least time the road stays open between two openings, so that cars still cros
 _Avoid_: green time, road slot
 
 **Give-up time**:
-The longest the boat signal stays green with no boat entering the channel. When it ends, the signal turns red, and the opening ends with no boat passing, unless a boat was already passing the signal as it turned red; a boat still waiting at the approach gets the next opening.
+The longest the boat signal stays green with no boat entering the channel. When it ends, the signal turns red, and the opening ends with no boat passing, unless a boat passed the signal before it turned red; a boat still waiting at the approach gets the next opening.
 _Avoid_: boat timeout, patience
-
-**Channel clearance time**:
-The wait after the boat signal turns red at the end of the give-up time before the channel is trusted to be clear, so that a boat that was passing the signal as it turned red has reached the channel.
-_Avoid_: grace period
 
 ### Faults
 
