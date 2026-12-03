@@ -295,6 +295,7 @@ class P12(unittest.TestCase):
         self.assertEqual(found_at(found), [('P12', 3)])
 
     def test_span_controller_sends_after_its_alarm(self):
+        # In(Span, Down) at rest, not In(Span, Raised), which would break P1 with the road open.
         found = check_text('Out(Span, Alarm)  # 0 ms\nIn(Span, Down)  # 1000 ms\n'
                            'Out(Span, Granted(River))  # 1000 ms\nOut(Road, Light(Red))  # 2000 ms\n')
         self.assertEqual(found_at(found), [('P12', 3)])
