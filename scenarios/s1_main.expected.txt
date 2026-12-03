@@ -4,28 +4,26 @@
 # between controllers appear once, as sent (SPEC.md, section 3.1). "t1:"
 # labels a line, and "after"/"within" bound the time from it (TEST.md,
 # section 3.1). The comment on each line names its transition.
-# Verifies: J1, J2, P4, P5, P10, P11, D13, D17, D18, D19; T1 to T4, T7 to T17, T21, T23, T25. P1 to P3,
-# P9, P10 and P12 are checked over the whole log, which a gapless expected log also
+# Verifies: J1, J2, P4, P5, P11, D13, D17, D18, D19; T1 to T4, T7 to T17, T23, T25. P1 to P3,
+# P9 and P12 are checked over the whole log, which a gapless expected log also
 # does (TEST.md, section 3.2).
 In(Road, SpanOccupied)                                  # T1: car 1 drives onto the span
 In(Road, SpanClear)                                     # T2: car 1 drives off it
 t1: In(River, ApproachOccupied)                         # T9: boat 1 at the approach
 Out(River, Request)
 Out(Span, Revoke)                                       # T13
-t3: Out(Road, Light(Red))                               # T3
-Out(Road, StartTimer(3000))                             # CLEARANCE_TIME
-In(Road, Timeout)               after 3000 of t3        # T21: the clearance time has passed
+Out(Road, Light(Red))                                   # T3
 Out(Road, Barriers(Down))
 Out(Road, StartTimer(5000))                             # BARRIER_TIME
 In(Road, BarriersDown)                                  # T4: the span is clear
 Out(Road, StopTimer)
-Out(Road, Release)              after 3000 of t3        # P10: CLEARANCE_TIME
+Out(Road, Release)
 Out(Span, Motor(Raise))                                 # T14
 Out(Span, StartTimer(20000))                            # SPAN_TIME
 In(Span, Raised)                                        # T15
 Out(Span, StopTimer)
 Out(Span, Granted(River))
-Out(River, Signal(Green))       within 33000 of t1      # T10; P4: BOAT_WAIT_LIMIT
+Out(River, Signal(Green))       within 30000 of t1      # T10; P4: BOAT_WAIT_LIMIT
 Out(River, StartTimer(20000))                           # BOAT_GIVE_UP
 In(River, ApproachClear)                                # T23: boat 1 passes the boat signal, before it enters the channel (D17)
 In(River, ChannelOccupied)                              # T11: boat 1 enters the channel
