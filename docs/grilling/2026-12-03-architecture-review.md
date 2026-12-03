@@ -14,7 +14,7 @@ Reopened during the session: whether each language should have its own safety ch
 
 | # | Decision | Notes |
 | :- | :- | :- |
-| Q1 | safetycheck replays the log once into bridge states, with one span position: `down`, `rising`, `raised` or `lowering`. P1's "not down" and P3's "raised" both come from it. | A. What the checker reports does not change. |
+| Q1 | safetycheck replays the log once into bridge states, with one span position: `down`, `rising`, `raised` or `lowering`. P1's "not down" and P3's "raised" both come from it. | A. What the checker reports does not change. Reversed: each span message now sets the position, whatever it was before ([checker bug fixes](2026-12-03-checker-bug-fixes.md), Q1). |
 | Q2 | Each property is a rule over (state before, message) that returns a violation or nothing. The replay owns every piece of state, the times P7, P9 and P10 need and the controllers that have raised an alarm (P12) included. | A. The give-up keeps SPEC.md's own definition (P7): `In(River, Timeout)` then `Out(River, Signal(Red))`. |
 | Q3 | The main check takes the log's lines and a name for its errors; `check(path)` stays as a short function that reads the file. `main` and TEST.md 3.2's commands do not change. | C. Tests stop writing temporary files. |
 | Q4 | The languages' checks would not have to copy safetycheck's design. | Made moot by Q12. |
