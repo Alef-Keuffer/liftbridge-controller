@@ -6,7 +6,7 @@ on:
     branches: [main]
 
 jobs:
-  safetycheck:
+  propertycheck:
     runs-on: ubuntu-latest
     # The oldest Python the checker supports (TEST.md, 3.2).
     container: python:3.8
@@ -17,6 +17,6 @@ jobs:
       - name: Compile tracecheck (copied unchanged, so compiled but not linted)
         run: python -m py_compile tracecheck/tracecheck.py
       - name: Checker tests
-        run: python -m unittest discover safetycheck
+        run: python -m unittest discover propertycheck
       - name: scenariocheck tests
         run: python -m unittest discover scenariocheck

@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
-"""safetycheck: checks an actual log, whole, against the safety properties.
+"""propertycheck: checks an actual log, whole, against the properties.
 
-    python safetycheck.py ACTUAL...
-    python safetycheck.py --dir ACTUALS
+    python propertycheck.py ACTUAL...
+    python propertycheck.py --dir ACTUALS
 
 The first form checks the given logs; the second checks every `*.actual.txt`
-in ACTUALS. Each violation is reported with its property (SPEC.md, section
-2.2) and its line. The exit code is 0 if every log is safe, 1 if one is not,
-and 2 if a file cannot be read or holds a line that is not in SPEC.md's table
+in ACTUALS against every property of SPEC.md, section 2.2: the safety
+properties, the bounded responses and the robustness property. Each violation
+is reported with its property and its line. The exit code is 0 if every log
+holds every property, 1 if one does not, and 2 if a file cannot be read or holds a line that is not in SPEC.md's table
 of the messages, if a folder is missing or is not a directory, if `--dir`
 finds no `*.actual.txt`, or if the arguments are wrong (TEST.md, section 3.2).
 A run that checks no log never passes. The log is in tracecheck's actual-log
@@ -25,9 +26,20 @@ from typing import FrozenSet, NamedTuple, Optional
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'tracecheck'))
 from tracecheck import TIME  # noqa: E402
 
-# SPEC.md, section 2.2: the required times the safety properties name, in ms.
+# SPEC.md, section 2.2: the required times the properties name, in ms.
+BARRIER_TIME = 5000
+SPAN_TIME = 20000
+CROSSING_TIME = 10000
+BOAT_WAIT_LIMIT = 30000
+ROAD_REOPEN_LIMIT = 25000
+BOAT_GIVE_UP = 20000
 CHANNEL_CLEARANCE = 5000
+GIVE_UP_REOPEN_LIMIT = 30000
 ROAD_MIN_OPEN = 30000
+NEXT_BOAT_LIMIT = 85000
+# TEST.md, section 3.4: how late a line may be beyond a `within` bound, threads being late
+# (tracecheck's default). An `after` bound allows nothing less.
+SLACK = 500
 
 # Every log line of SPEC.md, section 3.1, table of the messages. A message between two
 # controllers keeps only its sent copy in the actual log, so received copies are not here.
@@ -89,6 +101,7 @@ class Bridge(NamedTuple):
     span_occupied: bool = False
     signal_green: bool = False
     channel_occupied: bool = False
+    approach_occupied: bool = False
     last_river: Optional[str] = None  # the river controller's last message, to see the give-up
     give_up_ms: Optional[int] = None  # the give-up (P7), until the river releases or a boat is seen
     green_ms: Optional[int] = None  # the last time the road light turned green
@@ -111,6 +124,8 @@ SETS = {
     'Out(River, Signal(Red))': {'signal_green': False},
     'In(River, ChannelOccupied)': {'channel_occupied': True},
     'In(River, ChannelClear)': {'channel_occupied': False},
+    'In(River, ApproachOccupied)': {'approach_occupied': True},
+    'In(River, ApproachClear)': {'approach_occupied': False},
 }
 
 
@@ -195,20 +210,156 @@ RULES = {
 }
 
 
+# The bounded responses and the robustness property look ahead, so each rule takes the whole
+# replay, a list of (before, message, after), and yields (line, why) for each violation. An
+# obligation still open at the end of the log is a violation, even when its deadline falls after
+# the last line: a run ends only after QUIET_TIME with nothing planned (grilling record, Q11).
+
+def first_after(steps, i, text):
+    """The index of the first message `text` after step i, or None."""
+    return next((j for j in range(i + 1, len(steps)) if steps[j][1].text == text), None)
+
+
+def car_stays(steps, start, deadline):
+    """Whether a car is on the span between `start` and `deadline`, in ms, and stays on it longer
+    than CROSSING_TIME (AS4, A1; grilling record, Q12): a car already on it at `start` counts."""
+    for k, (_, e, _) in enumerate(steps):
+        if e.text == 'In(Road, SpanOccupied)' and e.ms <= deadline:
+            m = first_after(steps, k, 'In(Road, SpanClear)')
+            leaves = steps[m][1].ms if m is not None else None
+            if (leaves is None or leaves >= start) and (leaves is None or leaves - e.ms > CROSSING_TIME):
+                return True
+    return False
+
+
+def late(steps, i, response, limit, name, car=False):
+    """Why the message `response` does not follow step i within `limit` ms plus SLACK, or None.
+    An alarm before the response excuses it (Q13); with `car`, so does a car that stays (Q12)."""
+    t = steps[i][1]
+    j = first_after(steps, i, response)
+    if (steps[j][0] if j is not None else steps[-1][2]).alarms:
+        return None
+    if car and car_stays(steps, t.ms, t.ms + limit):
+        return None
+    if j is None:
+        return f'no "{response}" follows, within {name} = {limit} ms'
+    gap = steps[j][1].ms - t.ms
+    if gap > limit + SLACK:
+        return f'"{response}" comes {gap} ms later, more than {name} = {limit} ms (+ SLACK = {SLACK} ms)'
+    return None
+
+
+# Implements: P4
+def boat_waits(steps):
+    for i, (b, e, _) in enumerate(steps):
+        open_long = not b.light_red and (b.green_ms is None or e.ms - b.green_ms >= ROAD_MIN_OPEN)
+        if e.text == 'In(River, ApproachOccupied)' and open_long:
+            why = late(steps, i, 'Out(River, Signal(Green))', BOAT_WAIT_LIMIT, 'BOAT_WAIT_LIMIT', car=True)
+            if why:
+                yield e.line, f'a boat is seen at the approach, and {why}'
+
+
+# Implements: P5
+def road_stays_closed(steps):
+    for i, (_, e, _) in enumerate(steps):
+        if e.text == 'In(River, ChannelClear)':
+            why = late(steps, i, 'Out(Road, Light(Green))', ROAD_REOPEN_LIMIT, 'ROAD_REOPEN_LIMIT')
+            if why:
+                yield e.line, f'the boat has left the channel, and {why}'
+
+
+# Implements: P6
+def signal_stays_green(steps):
+    for i, (b, e, _) in enumerate(steps):
+        if e.text == 'Out(River, Signal(Green))':
+            why = late(steps, i, 'Out(River, Signal(Red))', BOAT_GIVE_UP, 'BOAT_GIVE_UP')
+            if why:
+                yield e.line, f'the boat signal turns green, and {why}'
+        elif e.text == 'Out(River, Signal(Red))' and b.last_river == 'In(River, Timeout)':
+            r = first_after(steps, i, 'Out(River, Release)')
+            clearance = steps[i + 1:r if r is not None else len(steps)]
+            if any(x.text == 'In(River, ChannelOccupied)' for _, x, _ in clearance):
+                continue  # a boat entered during the channel clearance time: P5 applies once it has left
+            why = late(steps, i, 'Out(Road, Light(Green))', GIVE_UP_REOPEN_LIMIT, 'GIVE_UP_REOPEN_LIMIT')
+            if why:
+                yield e.line, f'the boat signal turns red at the give-up, and {why}'
+
+
+# Implements: P8
+def next_boat_waits(steps):
+    for i, (b, e, _) in enumerate(steps):
+        if e.text != 'Out(River, Release)':
+            continue
+        g = first_after(steps, i, 'Out(Road, Light(Green))')
+        window_ends = steps[g][1].ms + ROAD_MIN_OPEN if g is not None else float('inf')
+        arrives = any(x.text == 'In(River, ApproachOccupied)' and x.ms < window_ends for _, x, _ in steps[i + 1:])
+        if b.approach_occupied or arrives:
+            why = late(steps, i, 'Out(River, Signal(Green))', NEXT_BOAT_LIMIT, 'NEXT_BOAT_LIMIT', car=True)
+            if why:
+                yield e.line, f'a boat waits for the next opening, and {why}'
+
+
+# Each controller's movements: its commands, their confirmations, and its timeout (SPEC.md, D19).
+MOVEMENTS = {
+    'Road': (('Out(Road, Barriers(Down))', 'Out(Road, Barriers(Up))'),
+             ('In(Road, BarriersDown)', 'In(Road, BarriersUp)'), BARRIER_TIME, 'BARRIER_TIME'),
+    'Span': (('Out(Span, Motor(Raise))', 'Out(Span, Motor(Lower))'),
+             ('In(Span, Raised)', 'In(Span, Down)'), SPAN_TIME, 'SPAN_TIME'),
+}
+
+
+# Implements: P11
+def alarms_due(steps):
+    """A movement confirmed within its time allows no alarm; one not confirmed within that time
+    plus SLACK needs an alarm between its time and that plus SLACK after its command; in between,
+    either is right (grilling record, Q14). Every alarm must be due."""
+    entries = [e for _, e, _ in steps]
+    for component, (commands, confirmations, limit, name) in MOVEMENTS.items():
+        alarm, windows = f'Out({component}, Alarm)', []
+        for i, c in enumerate(entries):
+            if c.text not in commands:
+                continue
+            confirmed = next((e.ms - c.ms for e in entries[i + 1:] if e.text in confirmations), None)
+            if confirmed is not None and confirmed <= limit:
+                continue
+            window = (c.ms + limit, c.ms + limit + SLACK)
+            windows.append(window)
+            if confirmed is not None and confirmed <= limit + SLACK:
+                continue
+            if not any(e.text == alarm and window[0] <= e.ms <= window[1] for e in entries[i + 1:]):
+                yield c.line, (f'the movement is not confirmed within {name} = {limit} ms, and no alarm '
+                               f'comes {limit} ms after it (+ SLACK = {SLACK} ms)')
+        for e in entries:
+            if e.text == alarm and not any(start <= e.ms <= end for start, end in windows):
+                yield e.line, f'the alarm comes {name} = {limit} ms after no unconfirmed movement'
+
+
+RESPONSES = {
+    'P4': boat_waits,
+    'P5': road_stays_closed,
+    'P6': signal_stays_green,
+    'P8': next_boat_waits,
+    'P11': alarms_due,
+}
+
+
 def check_lines(lines, name):
-    """Every violation of a safety property in the actual log given as its lines, in order.
-    `name` names the log in the errors."""
+    """Every violation of a property in the actual log given as its lines, in the order of their
+    lines. `name` names the log in the errors."""
+    steps = list(replay(read_lines(lines, name)))
     found = []
-    for before, e, after in replay(read_lines(lines, name)):
+    for before, e, after in steps:
         for prop, rule in RULES.items():
             why = rule(before, e, after)
             if why:
                 found.append(Violation(prop, e.line, why))
-    return found
+    for prop, rule in RESPONSES.items():
+        found.extend(Violation(prop, line, why) for line, why in rule(steps))
+    return sorted(found, key=lambda v: v.line)
 
 
 def check(path):
-    """Every violation of a safety property in the actual log at `path`, in order."""
+    """Every violation of a property in the actual log at `path`, in the order of their lines."""
     return check_lines(Path(path).read_text(encoding='utf-8').splitlines(), path)
 
 

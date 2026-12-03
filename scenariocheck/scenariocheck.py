@@ -6,7 +6,7 @@
 Pairs each `<name>.expected.txt` in SCENARIOS with `<name>.actual.txt` in
 ACTUALS or, if the expected log has alternatives, with its 10 runs
 `<name>.run<k>.actual.txt`, k from 1 to 10 (TEST.md, section 3.3). Runs
-tracecheck and the safety checker on each actual log, and reports how often
+tracecheck and the property checker on each actual log, and reports how often
 each alternative matched. Fails on a scenario with alternatives that has fewer
 than 10 runs, on an expected log with no actual log, and on an actual log with
 no expected log. The exit code is 0 if every log passes, 1 if one fails, and
@@ -20,10 +20,10 @@ passes. Only the Python standard library is used.
 import sys
 from pathlib import Path
 
-# tracecheck/ and safetycheck/ are imported from their sibling folders; tracecheck is copied unchanged.
+# tracecheck/ and propertycheck/ are imported from their sibling folders; tracecheck is copied unchanged.
 ROOT = Path(__file__).resolve().parent.parent
-sys.path[:0] = [str(ROOT / 'tracecheck'), str(ROOT / 'safetycheck')]
-import safetycheck  # noqa: E402
+sys.path[:0] = [str(ROOT / 'tracecheck'), str(ROOT / 'propertycheck')]
+import propertycheck  # noqa: E402
 import tracecheck  # noqa: E402
 
 RUNS = 10  # TEST.md, section 3.3: runs of a scenario whose expected log has alternatives
@@ -32,9 +32,9 @@ ACTUAL = '.actual.txt'
 
 
 def check_log(expected, actual):
-    """(alternative matched or None, problems): tracecheck's, then the safety checker's."""
+    """(alternative matched or None, problems): tracecheck's, then the property checker's."""
     matched, problems = tracecheck.check(expected, actual, tracecheck.DEFAULT_SLACK)
-    return matched, (problems or []) + [str(v) for v in safetycheck.check(actual)]
+    return matched, (problems or []) + [str(v) for v in propertycheck.check(actual)]
 
 
 def main(argv):
