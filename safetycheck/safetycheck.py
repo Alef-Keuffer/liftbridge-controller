@@ -7,9 +7,11 @@
 The first form checks the given logs; the second checks every `*.actual.txt`
 in ACTUALS. Each violation is reported with its property (SPEC.md, section
 2.2) and its line. The exit code is 0 if every log is safe, 1 if one is not,
-and 2 if a file cannot be read or holds a line that is not a message of
-SPEC.md's table. The log is in tracecheck's actual-log format
-(tracecheck/README.md, in the folder next to this one). Only the Python
+and 2 if a file cannot be read or holds a line that is not in SPEC.md's table
+of the messages, if a folder is missing or is not a directory, if `--dir`
+finds no `*.actual.txt`, or if the arguments are wrong (TEST.md, section 3.2).
+A run that checks no log never passes. The log is in tracecheck's actual-log
+format (tracecheck/README.md, in the folder next to this one). Only the Python
 standard library is used.
 """
 # Implements: D10
