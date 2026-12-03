@@ -41,6 +41,8 @@ To test more, add a scenario file and its expected log: one test runs every file
 
 ## 3. Test implementation
 
+Three terms of the test tooling, defined here: an **actual log** is the event log of one run, written by an implementation's test driver in tracecheck's format; a **run** is one execution of a scenario, from the start of the system until the test driver stops it, and a scenario whose expected log has alternatives has 10 (section 3.3); a **violation log** is a hand-made log that breaks a safety property, used by the safety checker's own tests.
+
 ### 3.1 Scenario files and expected logs
 
 Every scenario has a scenario file and an expected log in `scenarios/`, shared by every implementation, in the airlock's format (its TEST.md, section 3.3):
@@ -66,16 +68,11 @@ The test driver plays the cars and boats; they talk only to the fake hardware (S
 
 The expected logs are written before any code, by oracle sessions that never see code, and approved in review by a member other than their author: they are independent oracles by construction. Never copy an actual log into an expected log (criterion 2).
 
-The test writes each actual log to `<implementation>/target/scenarios/<name>.actual.txt`, and [`tracecheck`](tracecheck/README.md), copied unchanged from the airlock, compares it with its expected log, in order and within the time bounds. It can also be run by hand: `python tracecheck/tracecheck.py --dir scenarios <implementation>/target/scenarios`.
+The test driver only runs the scenarios and writes each actual log to `<implementation>/target/scenarios/<name>.actual.txt`, or one file per run for a scenario with alternatives (section 3.3). [`tracecheck`](tracecheck/README.md), copied unchanged from the airlock, compares each with its expected log, in order and within the time bounds; scenariocheck runs it on every actual log (section 3.2). It can also be run by hand: `python tracecheck/tracecheck.py --dir scenarios <implementation>/target/scenarios`.
 
-### 3.2 Safety over the whole log
+### 3.2 Safety over the whole log, and the one checking step
 
-Every actual log is also checked whole against the safety properties of SPEC.md, section 2.2, twice (SPEC.md, D10):
-
-- by a shared checker, in Python with its standard library only, in `safetycheck/`, next to tracecheck, which every implementation's tests run;
-- by each implementation's own check, in its language.
-
-The two must agree on every log: a disagreement between them is itself a finding, to be resolved against SPEC.md.
+Every actual log is also checked whole against the safety properties of SPEC.md, section 2.2, by one shared checker, in Python with its standard library only, in `safetycheck/`, next to tracecheck (SPEC.md, D10; [ADR-0008](docs/adr/0008-one-python-step-checks-every-implementation.md)). No implementation has a safety check of its own.
 
 The shared checker is [`safetycheck/safetycheck.py`](safetycheck/safetycheck.py). It reads actual logs in tracecheck's format, checks P1 to P3, P7, P9, P10 and P12 over each whole log, and names the property and the line of every violation. Its exit code is 0 if every log is safe, 1 if one is not, and 2 if a file cannot be read or holds a line that is not in SPEC.md's table of the messages, so a test can run it and fail when it does. It needs Python 3.8 or later, and nothing else:
 
@@ -84,9 +81,18 @@ python safetycheck/safetycheck.py --dir <implementation>/target/scenarios
 python safetycheck/safetycheck.py <implementation>/target/scenarios/s1_main.actual.txt
 ```
 
-Its own tests, `python -m unittest discover safetycheck`, check that every expected log with no gap passes, each line timed as early as its bounds and timers allow, and that hand-made logs breaking each property fail, naming it and the line.
+Its own tests, `python -m unittest discover safetycheck`, check that every expected log with no gap passes, each line timed as early as its bounds and timers allow, and that the violation logs of each property fail, naming it and the line.
 
-The linter is Ruff, pinned at 0.8.6 and set up in [`ruff.toml`](ruff.toml) for Python 3.8. It lints `safetycheck/`; `tracecheck/` is copied unchanged from the airlock, so it is compiled but not linted. Run it from the repo root with `pipx run ruff==0.8.6 check` (or `ruff check`, with that version installed). CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs the linter and the checker's tests on Python 3.8 for every pull request and every push to `main`, and fails on any finding or failed test. Each implementation adds its own linter and tests to that workflow once its folder exists. Each runs every test and its linter with one command, from its folder, and fails on any warning ([ADR-0007](docs/adr/0007-three-implementations-one-owner-each.md)):
+One shared Python step, `scenariocheck/`, next to `tracecheck/` and `safetycheck/`, checks an implementation's whole folder of actual logs ([ADR-0008](docs/adr/0008-one-python-step-checks-every-implementation.md)):
+
+```
+python scenariocheck/scenariocheck.py SCENARIOS ACTUALS
+python scenariocheck/scenariocheck.py scenarios <implementation>/target/scenarios
+```
+
+It pairs each expected log `<name>.expected.txt` in SCENARIOS with its actual log `<name>.actual.txt` in ACTUALS or, for a scenario with alternatives, with its run files `<name>.run<k>.actual.txt`, k from 1 to 10 (section 3.3). It runs tracecheck and the safety checker on each actual log, and reports how often each alternative matched. It fails on a scenario with alternatives that has fewer than 10 runs, on an expected log with no actual log, and on an actual log with no expected log, so that a scenario that did not run cannot pass. Its exit code is 0 if every log passes, 1 if one fails, and 2 if a file cannot be read, like the tools it calls. It needs Python 3.8 or later and its standard library only. tracecheck stays unchanged.
+
+The linter is Ruff, pinned at 0.8.6 and set up in [`ruff.toml`](ruff.toml) for Python 3.8. It lints `safetycheck/` and `scenariocheck/`; `tracecheck/` is copied unchanged from the airlock, so it is compiled but not linted. Run it from the repo root with `pipx run ruff==0.8.6 check` (or `ruff check`, with that version installed). CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs the linter and the tests of `safetycheck/` and `scenariocheck/` on Python 3.8 for every pull request and every push to `main`, and fails on any finding or failed test. Each implementation adds its own linter and tests to that workflow once its folder exists. Each runs every test and its linter with one command, from its folder, and fails on any warning ([ADR-0007](docs/adr/0007-three-implementations-one-owner-each.md)). That command runs scenariocheck as its last test, on the actual logs its tests have just written, and fails when it fails, so a local run fails as CI does ([ADR-0008](docs/adr/0008-one-python-step-checks-every-implementation.md)):
 
 | Folder | One command |
 |---|---|
@@ -96,7 +102,7 @@ The linter is Ruff, pinned at 0.8.6 and set up in [`ruff.toml`](ruff.toml) for P
 
 ### 3.3 Repeated runs
 
-A scenario whose expected log has alternatives runs 10 times, the others once. The required race scenario, S3, is a boat entering the channel just as its give-up time ends; its expected log allows both outcomes: the boat passes, or the boat signal turns red and the span lowers only once the channel is clear (whether the boat then stays at the approach, until it turns back, or enters during the channel clearance time, its `ApproachClear` before or after the give-up `Timeout`). The test reports how often each outcome happened.
+A scenario whose expected log has alternatives runs 10 times, the others once. The required race scenario, S3, is a boat entering the channel just as its give-up time ends; its expected log allows both outcomes: the boat passes, or the boat signal turns red and the span lowers only once the channel is clear (whether the boat then stays at the approach, until it turns back, or enters during the channel clearance time, its `ApproachClear` before or after the give-up `Timeout`). The test driver writes each run's actual log to `<name>.run<k>.actual.txt`, k from 1 to 10; scenariocheck checks every run against the expected log, reports how often each alternative matched, and fails on fewer than 10 runs (section 3.2).
 
 ### 3.4 Testing on real threads
 
