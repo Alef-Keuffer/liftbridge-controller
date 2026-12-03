@@ -67,7 +67,7 @@ class ScenarioCheck(unittest.TestCase):
         self.assertIn('FAIL  s1.actual.txt', out)
         self.assertIn('but the log has ended', out)
 
-    # Verifies: P1
+    # Verifies: P1, D10
     def test_safety_violation_in_a_gap(self):
         self.f.expected('s1', '...\n')
         self.f.actual('s1', 'Out(Span, Motor(Raise))  # 0 ms\n')
@@ -126,6 +126,14 @@ class ScenarioCheck(unittest.TestCase):
         self.f.actual('s1', 'In(Road, Nonsense)  # 0 ms\n')
         code, out = self.f.check()
         self.assertEqual(code, 2, out)
+        self.assertIn('ERROR s1.actual.txt', out)
+
+    def test_actual_log_that_cannot_be_opened(self):
+        self.f.expected('s1', CROSSING)
+        (self.f.actuals / 's1.actual.txt').mkdir()
+        code, out = self.f.check()
+        self.assertEqual(code, 2, out)
+        self.assertIn('ERROR s1.actual.txt', out)
 
     def test_unreadable_expected_log(self):
         self.f.expected('s1', 'In(Road, SpanClear)  within 100 of t9\n')
@@ -133,6 +141,7 @@ class ScenarioCheck(unittest.TestCase):
         code, out = self.f.check()
         self.assertEqual(code, 2, out)
         self.assertIn('ERROR s1.expected.txt', out)
+        self.assertNotIn('no expected log', out)
 
     def test_folders_that_cannot_be_read(self):
         out = io.StringIO()

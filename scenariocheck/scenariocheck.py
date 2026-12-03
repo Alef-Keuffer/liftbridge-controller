@@ -41,23 +41,25 @@ def main(argv):
     scenarios, actuals = Path(argv[0]), Path(argv[1])
     for folder in (scenarios, actuals):
         if not folder.is_dir():
-            print(f'ERROR {folder}: not a directory')
+            print(f'ERROR {folder}: not a directory', file=sys.stderr)
             return 2
     expected_logs = sorted(scenarios.glob('*' + EXPECTED))
     if not expected_logs:
-        print(f'ERROR {scenarios}: no *{EXPECTED} files found')
+        print(f'ERROR {scenarios}: no *{EXPECTED} files found', file=sys.stderr)
         return 2
     strays = {p.name for p in actuals.glob('*' + ACTUAL)}
     failed = unreadable = False
     for expected in expected_logs:
         name = expected.name[:-len(EXPECTED)]
+        runs = [f'{name}.run{k}{ACTUAL}' for k in range(1, RUNS + 1)]
         try:
             count = len(tracecheck.read_expected(expected))
         except (OSError, ValueError) as e:
             print(f'ERROR {expected.name}: {e}')
             unreadable = True
+            strays -= set(runs) | {name + ACTUAL}  # not strays: their expected log is unreadable
             continue
-        wanted = [f'{name}.run{k}{ACTUAL}' for k in range(1, RUNS + 1)] if count > 1 else [name + ACTUAL]
+        wanted = runs if count > 1 else [name + ACTUAL]
         present = [f for f in wanted if f in strays]
         strays -= set(wanted)
         if count == 1 and not present:
