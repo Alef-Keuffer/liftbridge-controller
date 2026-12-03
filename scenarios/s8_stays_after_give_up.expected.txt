@@ -4,10 +4,9 @@
 # once, as sent (SPEC.md, section 3.1). "t1:" labels a line, and
 # "after"/"within" bound the time from it (TEST.md, section 3.1). The comment
 # on each line names its transition.
-# Verifies: E1, A2, D16, D18, P4, P6, P7, P8, P9; T3, T4, T7 to T10, T13 to T18,
-# T20, T23 to T25, T30 to T34. P1 to P3, P7, P9 and P12 are checked over the
-# whole log (TEST.md, section 3.2). Where two controllers log at the same
-# moment, a "..." lets their lines come in any order (TEST.md, section 3.4).
+# Verifies: E1, A2, D16, D18, D20, P4, P6, P7, P8, P9; T3, T4, T7 to T10, T13 to T18,
+# T20, T23 to T25, T30 (in RiverHolds), T31 (in Closed), T32 to T34. P1 to
+# P3, P7, P9 and P12 are checked over the whole log (TEST.md, section 3.2).
 t1: In(River, ApproachOccupied)                         # T9: boat 1 at the approach; waiting
 Out(River, Request)
 Out(Span, Revoke)                                       # T13
@@ -28,16 +27,16 @@ In(River, Timeout)              after 20000 of t2       # T18: boat 1 has not pa
 t3: Out(River, Signal(Red))     within 20000 of t2      # P6: BOAT_GIVE_UP; boat 1 sees red and stays
 Out(River, StartTimer(5000))                            # CHANNEL_CLEARANCE
 In(River, Timeout)              after 5000 of t3        # T20: the channel is clear
-t5: Out(River, Release)         after 5000 of t3        # boat 1 still waits, so T24 follows at once (D18); P7: CHANNEL_CLEARANCE
-...                                                     # T16: Out(Span, Motor(Lower)), Out(Span, StartTimer(20000)), before or after the Request
-Out(River, Request)                                     # T24; the span controller keeps it while the span lowers (T30)
-...                                                     # the rest of T16, if the Request came first
-In(Span, Down)                                          # T34: a Request came while the span lowered
+Out(River, Request)                                     # T24: boat 1 still waits, so the river asks at once (D18, D20); the span controller keeps it (T30)
+t5: Out(River, Release)         after 5000 of t3        # P7: CHANNEL_CLEARANCE
+Out(Span, Motor(Lower))                                 # T16
+Out(Span, StartTimer(20000))                            # SPAN_TIME
+In(Span, Down)                                          # T34: a Request was kept (D20)
 Out(Span, StopTimer)
+Out(Span, Revoke)                                       # the road, closed, keeps it (T31)
 Out(Span, Granted(Road))
-...                                                     # T7: Out(Road, Barriers(Up)), Out(Road, StartTimer(5000)), before or after the Revoke
-Out(Span, Revoke)                                       # T34; the road, reopening, keeps it (T31)
-...                                                     # the rest of T7, if the Revoke came first
+Out(Road, Barriers(Up))                                 # T7
+Out(Road, StartTimer(5000))                             # BARRIER_TIME
 In(Road, BarriersUp)                                    # T8
 Out(Road, StopTimer)
 t6: Out(Road, Light(Green))     within 30000 of t3      # P6: GIVE_UP_REOPEN_LIMIT

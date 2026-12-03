@@ -4,10 +4,9 @@
 # as sent (SPEC.md, section 3.1). "t1:" labels a line, and "after"/"within"
 # bound the time from it (TEST.md, section 3.1). The comment on each line
 # names its transition.
-# Verifies: A2, D18, P4, P5, P8, P9; T3, T4, T7 to T17, T23, T25, T30 to T34.
-# P1 to P3, P9 and P12 are checked over the whole log (TEST.md, section 3.2).
-# Where two controllers log at the same moment, a "..." lets their lines
-# come in any order (TEST.md, section 3.4).
+# Verifies: A2, D18, D20, P4, P5, P8, P9; T3, T4, T7 to T17, T23, T25,
+# T30 (in Lowering), T31 (in Closed), T32 to T34. P1 to P3, P9 and P12 are
+# checked over the whole log (TEST.md, section 3.2).
 t1: In(River, ApproachOccupied)                         # T9: boat 1 at the approach
 Out(River, Request)
 Out(Span, Revoke)                                       # T13
@@ -34,12 +33,12 @@ Out(Span, Motor(Lower))                                 # T16
 Out(Span, StartTimer(20000))                            # SPAN_TIME
 In(River, ApproachOccupied)                             # T9: boat 2 arrives while the span lowers; the river asks at once (D18)
 Out(River, Request)                                     # the span controller keeps it while the span lowers (T30)
-In(Span, Down)                                          # T34: a Request came while the span lowered
+In(Span, Down)                                          # T34: a Request was kept (D20)
 Out(Span, StopTimer)
+Out(Span, Revoke)                                       # the road, closed, keeps it (T31)
 Out(Span, Granted(Road))
-...                                                     # T7: Out(Road, Barriers(Up)), Out(Road, StartTimer(5000)), before or after the Revoke
-Out(Span, Revoke)                                       # T34; the road, reopening, keeps it (T31)
-...                                                     # the rest of T7, if the Revoke came first
+Out(Road, Barriers(Up))                                 # T7
+Out(Road, StartTimer(5000))                             # BARRIER_TIME
 In(Road, BarriersUp)                                    # T8
 Out(Road, StopTimer)
 t6: Out(Road, Light(Green))     within 25000 of t2      # P5: ROAD_REOPEN_LIMIT
