@@ -17,7 +17,7 @@ standard library is used.
 import re
 import sys
 from pathlib import Path
-from typing import NamedTuple
+from typing import FrozenSet, NamedTuple, Optional
 
 # tracecheck/ is copied unchanged from the airlock, so it is imported from its sibling folder.
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'tracecheck'))
@@ -60,142 +60,157 @@ class Violation:
         return f'{self.prop} broken at line {self.line}: {self.why}'
 
 
-def read_log(path):
-    """Parsed entries for each message of an actual log."""
+def read_log(lines, name):
+    """Parsed entries for each message of an actual log's `lines`; errors name the log `name`."""
     log = []
-    for number, raw in enumerate(Path(path).read_text(encoding='utf-8').splitlines(), 1):
+    for number, raw in enumerate(lines, 1):
         text, _, comment = raw.partition('#')
         text = ' '.join(text.split())
         if not text:
             continue
         m = TIME.search('#' + comment)
         if not m:
-            raise ValueError(f'{path}, line {number}: no time ("# <ms> ms") after "{text}"')
+            raise ValueError(f'{name}, line {number}: no time ("# <ms> ms") after "{text}"')
         if text not in MESSAGES and not START_TIMER.match(text):
-            raise ValueError(f'{path}, line {number}: "{text}" is not a message of SPEC.md, section 3.1')
+            raise ValueError(f'{name}, line {number}: "{text}" is not a message of SPEC.md, section 3.1')
         head = MESSAGE_HEAD.match(text)
         log.append(Entry(number, int(m.group(1)), head.group(1), head.group(2), text))
     return log
 
 
-# Implements: P1
-def _check_p1(entries):
-    found = []
-    # At rest (SPEC.md, section 1): the span down, the road open.
-    light_red = barriers_down = span_occupied = span_not_down = False
-    for e in entries:
-        if e.text == 'Out(Road, Light(Red))':
-            light_red = True
-        elif e.text == 'Out(Road, Light(Green))':
-            light_red = False
-        elif e.text == 'In(Road, BarriersDown)':
-            barriers_down = True
-        elif e.text == 'Out(Road, Barriers(Up))':
-            barriers_down = False
-        elif e.text == 'In(Road, SpanOccupied)':
-            span_occupied = True
-        elif e.text == 'In(Road, SpanClear)':
-            span_occupied = False
-        elif e.text == 'In(Span, Down)':
-            span_not_down = False
+# Implements: P1, P2, P3, P7, P9, P12
+class Bridge(NamedTuple):
+    """The bridge as the log has it so far: everything a safety property looks at."""
+    span: str = 'down'  # 'down', 'rising', 'raised' or 'lowering'
+    light_red: bool = False
+    barriers_down: bool = False
+    span_occupied: bool = False
+    signal_green: bool = False
+    channel_occupied: bool = False
+    last_river: Optional[str] = None  # the river's last message, to see a give-up (P7)
+    give_up_ms: Optional[int] = None  # the give-up's Out(River, Signal(Red)), until the next Release (P7)
+    green_ms: Optional[int] = None  # the last Out(Road, Light(Green)) (P9)
+    alarmed: FrozenSet[str] = frozenset()  # the controllers that have raised an alarm (P12)
 
-        if e.text == 'Out(Span, Motor(Raise))':
-            span_not_down = True
-            if not (light_red and barriers_down and not span_occupied):
-                found.append(Violation('P1', e.line, 'the span rises while the road is not closed or the span is not clear'))
-        elif span_not_down and e.text in ('Out(Road, Light(Green))', 'Out(Road, Barriers(Up))', 'In(Road, SpanOccupied)'):
-            found.append(Violation('P1', e.line, 'the road is no longer closed, or the span not clear, while the span is not down'))
-    return found
+
+# At rest (SPEC.md, section 1): the span down, the road open.
+AT_REST = Bridge()
+
+# A motor command moves the span only from the position it starts from: P1 runs from a
+# Motor(Raise) to the next In(Span, Down), and P3 from an In(Span, Raised) to the next Motor(Lower).
+MOVES = {
+    ('down', 'Out(Span, Motor(Raise))'): 'rising',
+    ('raised', 'Out(Span, Motor(Lower))'): 'lowering',
+}
+
+# The message that sets each field, by its new value.
+SETS = {
+    'In(Span, Raised)': {'span': 'raised'},
+    'In(Span, Down)': {'span': 'down'},
+    'Out(Road, Light(Red))': {'light_red': True},
+    'Out(Road, Light(Green))': {'light_red': False},
+    'In(Road, BarriersDown)': {'barriers_down': True},
+    'Out(Road, Barriers(Up))': {'barriers_down': False},
+    'In(Road, SpanOccupied)': {'span_occupied': True},
+    'In(Road, SpanClear)': {'span_occupied': False},
+    'Out(River, Signal(Green))': {'signal_green': True},
+    'Out(River, Signal(Red))': {'signal_green': False},
+    'In(River, ChannelOccupied)': {'channel_occupied': True, 'give_up_ms': None},
+    'In(River, ChannelClear)': {'channel_occupied': False},
+    'Out(River, Release)': {'give_up_ms': None},
+}
+
+
+def step(bridge, e):
+    """The bridge after entry `e`."""
+    bridge = bridge._replace(span=MOVES.get((bridge.span, e.text), bridge.span))._replace(**SETS.get(e.text, {}))
+    if e.text == 'Out(River, Signal(Red))' and bridge.last_river == 'In(River, Timeout)':
+        bridge = bridge._replace(give_up_ms=e.ms)  # the boat signal turns red on the give-up timer
+    if e.text == 'Out(Road, Light(Green))':
+        bridge = bridge._replace(green_ms=e.ms)
+    if e.text in ('Out(Road, Alarm)', 'Out(Span, Alarm)'):
+        bridge = bridge._replace(alarmed=bridge.alarmed | {e.component})
+    if e.component == 'River':
+        bridge = bridge._replace(last_river=e.text)
+    return bridge
+
+
+def replay(entries):
+    """Each entry with the bridge before and after it, in order."""
+    bridge = AT_REST
+    for e in entries:
+        after = step(bridge, e)
+        yield bridge, e, after
+        bridge = after
+
+
+# Each rule looks at the bridge before an entry and the entry, and returns its violation or None.
+
+# Implements: P1
+def _p1(b, e):
+    if e.text == 'Out(Span, Motor(Raise))' and not (b.light_red and b.barriers_down and not b.span_occupied):
+        return 'the span rises while the road is not closed or the span is not clear'
+    if b.span != 'down' and e.text in ('Out(Road, Light(Green))', 'Out(Road, Barriers(Up))', 'In(Road, SpanOccupied)'):
+        return 'the road is no longer closed, or the span not clear, while the span is not down'
+    return None
 
 
 # Implements: P2
-def _check_p2(entries):
-    found = []
-    channel_occupied = False
-    for e in entries:
-        if e.text == 'In(River, ChannelOccupied)':
-            channel_occupied = True
-        elif e.text == 'In(River, ChannelClear)':
-            channel_occupied = False
-        elif e.text == 'Out(Span, Motor(Lower))' and channel_occupied:
-            found.append(Violation('P2', e.line, 'the span lowers while a boat is in the channel'))
-    return found
+def _p2(b, e):
+    if e.text == 'Out(Span, Motor(Lower))' and b.channel_occupied:
+        return 'the span lowers while a boat is in the channel'
+    return None
 
 
 # Implements: P3
-def _check_p3(entries):
-    found = []
-    span_raised = signal_green = False
-    for e in entries:
-        if e.text == 'In(Span, Raised)':
-            span_raised = True
-        elif e.text == 'Out(River, Signal(Green))':
-            signal_green = True
-            if not span_raised:
-                found.append(Violation('P3', e.line, 'the boat signal turns green while the span is not raised'))
-        elif e.text == 'Out(River, Signal(Red))':
-            signal_green = False
-        elif e.text == 'Out(Span, Motor(Lower))':
-            span_raised = False
-            if signal_green:
-                found.append(Violation('P3', e.line, 'the span lowers while the boat signal is green'))
-    return found
+def _p3(b, e):
+    if e.text == 'Out(River, Signal(Green))' and b.span != 'raised':
+        return 'the boat signal turns green while the span is not raised'
+    if e.text == 'Out(Span, Motor(Lower))' and b.signal_green:
+        return 'the span lowers while the boat signal is green'
+    return None
 
 
 # Implements: P7
-def _check_p7(entries):
-    found = []
-    last_river = give_up_red = None
-    for e in entries:
-        if e.text == 'Out(River, Signal(Red))' and last_river == 'In(River, Timeout)':
-            give_up_red = e.ms  # the boat signal turns red on the give-up timer
-        elif e.text == 'In(River, ChannelOccupied)':
-            give_up_red = None
-        elif e.text == 'Out(River, Release)' and give_up_red is not None:
-            if e.ms - give_up_red < CHANNEL_CLEARANCE:
-                found.append(Violation('P7', e.line, f'the river gives the span back {e.ms - give_up_red} ms after '
-                                       f'the give-up, before CHANNEL_CLEARANCE = {CHANNEL_CLEARANCE} ms'))
-            give_up_red = None
-        if e.component == 'River':
-            last_river = e.text
-    return found
+def _p7(b, e):
+    if e.text == 'Out(River, Release)' and b.give_up_ms is not None and e.ms - b.give_up_ms < CHANNEL_CLEARANCE:
+        return (f'the river gives the span back {e.ms - b.give_up_ms} ms after '
+                f'the give-up, before CHANNEL_CLEARANCE = {CHANNEL_CLEARANCE} ms')
+    return None
 
 
 # Implements: P9
-def _check_p9(entries):
-    found = []
-    last_green = None
-    for e in entries:
-        if e.text == 'Out(Road, Light(Green))':
-            last_green = e.ms
-        elif e.text == 'Out(Road, Light(Red))':
-            if last_green is not None and e.ms - last_green < ROAD_MIN_OPEN:
-                found.append(Violation('P9', e.line, f'the road closes {e.ms - last_green} ms after it opened, '
-                                       f'before ROAD_MIN_OPEN = {ROAD_MIN_OPEN} ms'))
-    return found
+def _p9(b, e):
+    if e.text == 'Out(Road, Light(Red))' and b.green_ms is not None and e.ms - b.green_ms < ROAD_MIN_OPEN:
+        return (f'the road closes {e.ms - b.green_ms} ms after it opened, '
+                f'before ROAD_MIN_OPEN = {ROAD_MIN_OPEN} ms')
+    return None
 
 
 # Implements: P12
-def _check_p12(entries):
+def _p12(b, e):
+    if e.direction == 'Out' and e.component in b.alarmed:
+        return f'the {e.component.lower()} controller sends after its alarm'
+    return None
+
+
+RULES = (('P1', _p1), ('P2', _p2), ('P3', _p3), ('P7', _p7), ('P9', _p9), ('P12', _p12))
+
+
+def check_lines(lines, name):
+    """Every violation of a safety property in an actual log's `lines`, in order; errors name the log `name`."""
     found = []
-    faulted = set()
-    for e in entries:
-        if e.direction == 'Out' and e.component in faulted:
-            found.append(Violation('P12', e.line, f'the {e.component.lower()} controller sends after its alarm'))
-        if e.text in ('Out(Road, Alarm)', 'Out(Span, Alarm)'):
-            faulted.add(e.component)
+    for before, e, _ in replay(read_log(lines, name)):
+        for prop, rule in RULES:
+            why = rule(before, e)
+            if why:
+                found.append(Violation(prop, e.line, why))
     return found
-
-
-CHECKERS = (_check_p1, _check_p2, _check_p3, _check_p7, _check_p9, _check_p12)
 
 
 def check(path):
     """Every violation of a safety property in the actual log at `path`, in order."""
-    entries = read_log(path)
-    found = [v for checker in CHECKERS for v in checker(entries)]
-    found.sort(key=lambda v: (v.line, int(v.prop[1:])))
-    return found
+    return check_lines(Path(path).read_text(encoding='utf-8').splitlines(), path)
 
 
 def main(argv):

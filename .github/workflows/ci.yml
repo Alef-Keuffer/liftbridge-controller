@@ -18,3 +18,5 @@ jobs:
         run: python -m py_compile tracecheck/tracecheck.py
       - name: Checker tests
         run: python -m unittest discover safetycheck
+      - name: scenariocheck tests
+        run: python -m unittest discover scenariocheck
