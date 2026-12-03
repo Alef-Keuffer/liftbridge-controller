@@ -33,7 +33,7 @@ Out(Span, Motor(Lower))                                 # T16
 Out(Span, StartTimer(20000))                            # SPAN_TIME
 In(Span, Down)                                          # T34: a Request was kept (D20)
 Out(Span, StopTimer)
-Out(Span, Revoke)                                       # the road, closed, keeps it (T31)
+Out(Span, Revoke)                                       # T34; the road, closed, keeps it (T31)
 Out(Span, Granted(Road))
 Out(Road, Barriers(Up))                                 # T7
 Out(Road, StartTimer(5000))                             # BARRIER_TIME
