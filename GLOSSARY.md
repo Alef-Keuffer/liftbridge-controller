@@ -20,6 +20,10 @@ _Avoid_: ship, vessel, skipper
 The movable part of the bridge that carries the road. It is down, raised, or moving between the two.
 _Avoid_: deck, leaf, "open" or "closed" for the span (ambiguous: an open bridge is closed to cars)
 
+**Span position**:
+Where the span is: down, rising, raised or lowering. On a log, it is set by the last span message (SPEC.md, section 2.2).
+_Avoid_: span state, span status
+
 **Channel**:
 The stretch of canal under the span.
 _Avoid_: fairway, passage, waterway
