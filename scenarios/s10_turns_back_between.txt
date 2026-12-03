@@ -1,5 +1,0 @@
-# S10, a boat turning back between openings: as S9, but boat 2 turns back
-# after the road has reopened, before the river's wait between openings ends.
-# The river asks for no opening (A2, D17, D18).
-boat 1 at 0
-boat 2 at 45000 turns back at 70000

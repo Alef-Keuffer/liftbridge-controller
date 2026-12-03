@@ -4,8 +4,9 @@
 # as sent (SPEC.md, section 3.1). "t1:" labels a line, and "after"/"within"
 # bound the time from it (TEST.md, section 3.1). The comment on each line
 # names its transition.
-# Verifies: A2, D18, P4, P5, P8, P9; T3, T4, T7 to T17, T22 to T25. P1 to P3,
-# P9 and P12 are checked over the whole log (TEST.md, section 3.2).
+# Verifies: A2, D18, P4, P5, P8, P9; T3, T4, T7 to T17, T23, T25, T31 (in
+# Reopening), T32, T33. P1 to P3, P9 and P12 are checked over the whole log
+# (TEST.md, section 3.2).
 t1: In(River, ApproachOccupied)                         # T9: boat 1 at the approach
 Out(River, Request)
 Out(Span, Revoke)                                       # T13
@@ -27,23 +28,23 @@ In(River, ChannelOccupied)                              # T11: boat 1 enters the
 Out(River, Signal(Red))
 Out(River, StopTimer)
 t2: In(River, ChannelClear)                             # T12: boat 1 leaves the channel
-t4: Out(River, StartTimer(55000))                       # NEXT_OPENING_DELAY
-t5: Out(River, Release)
+t5: Out(River, Release)                                 # T25: no boat waits yet, so the river is idle (D18)
 Out(Span, Motor(Lower))                                 # T16
 Out(Span, StartTimer(20000))                            # SPAN_TIME
-In(Span, Down)                                          # T17
+In(Span, Down)                                          # T17: no Request came while the span lowered
 Out(Span, StopTimer)
 Out(Span, Granted(Road))
 Out(Road, Barriers(Up))                                 # T7
 Out(Road, StartTimer(5000))                             # BARRIER_TIME
-In(River, ApproachOccupied)                             # T22: boat 2 arrives while the road reopens
+In(River, ApproachOccupied)                             # T9: boat 2 arrives while the road reopens; the river asks at once (D18)
+Out(River, Request)
+Out(Span, Revoke)                                       # T13; the road, reopening, keeps it (T31)
 In(Road, BarriersUp)                                    # T8
 Out(Road, StopTimer)
 t6: Out(Road, Light(Green))     within 25000 of t2      # P5: ROAD_REOPEN_LIMIT
-In(River, Timeout)              after 55000 of t4       # T24: boat 2 waits (D18)
-Out(River, Request)
-Out(Span, Revoke)                                       # T13
-Out(Road, Light(Red))           after 30000 of t6       # T3; P9: ROAD_MIN_OPEN
+t3: Out(Road, StartTimer(30000))                        # ROAD_MIN_OPEN
+In(Road, Timeout)               after 30000 of t3       # T32: the Revoke was kept (D18)
+Out(Road, Light(Red))           after 30000 of t6       # P9: ROAD_MIN_OPEN
 Out(Road, Barriers(Down))
 Out(Road, StartTimer(5000))                             # BARRIER_TIME
 In(Road, BarriersDown)                                  # T4: the span is clear
@@ -61,11 +62,10 @@ In(River, ChannelOccupied)                              # T11: boat 2 enters the
 Out(River, Signal(Red))
 Out(River, StopTimer)
 t7: In(River, ChannelClear)                             # T12: boat 2 leaves it
-t8: Out(River, StartTimer(55000))                       # NEXT_OPENING_DELAY
-Out(River, Release)
+Out(River, Release)                                     # T25: no boat waits, so the river is idle (D18)
 Out(Span, Motor(Lower))                                 # T16
 Out(Span, StartTimer(20000))                            # SPAN_TIME
-In(Span, Down)                                          # T17
+In(Span, Down)                                          # T17: no Request came while the span lowered
 Out(Span, StopTimer)
 Out(Span, Granted(Road))
 Out(Road, Barriers(Up))                                 # T7
@@ -73,4 +73,5 @@ Out(Road, StartTimer(5000))                             # BARRIER_TIME
 In(Road, BarriersUp)                                    # T8
 Out(Road, StopTimer)
 Out(Road, Light(Green))         within 25000 of t7      # P5: ROAD_REOPEN_LIMIT
-In(River, Timeout)              after 55000 of t8       # T25: no boat waits (D18)
+t8: Out(Road, StartTimer(30000))                        # ROAD_MIN_OPEN
+In(Road, Timeout)               after 30000 of t8       # T33: no Revoke kept, so the road stays open (D18)

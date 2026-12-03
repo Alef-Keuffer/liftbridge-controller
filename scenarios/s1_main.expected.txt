@@ -4,7 +4,7 @@
 # between controllers appear once, as sent (SPEC.md, section 3.1). "t1:"
 # labels a line, and "after"/"within" bound the time from it (TEST.md,
 # section 3.1). The comment on each line names its transition.
-# Verifies: J1, J2, P4, P5, P11, D13, D17, D18, D19; T1 to T4, T7 to T17, T23, T25. P1 to P3,
+# Verifies: J1, J2, P4, P5, P11, D13, D17, D18, D19; T1 to T4, T7 to T17, T23, T25, T33. P1 to P3,
 # P9 and P12 are checked over the whole log, which a gapless expected log also
 # does (TEST.md, section 3.2).
 In(Road, SpanOccupied)                                  # T1: car 1 drives onto the span
@@ -30,11 +30,10 @@ In(River, ChannelOccupied)                              # T11: boat 1 enters the
 Out(River, Signal(Red))
 Out(River, StopTimer)
 t2: In(River, ChannelClear)                             # T12: boat 1 leaves it
-t4: Out(River, StartTimer(55000))                       # NEXT_OPENING_DELAY
-Out(River, Release)
+Out(River, Release)                                     # T25: no boat waits, so the river is idle (D18)
 Out(Span, Motor(Lower))                                 # T16
 Out(Span, StartTimer(20000))                            # SPAN_TIME
-In(Span, Down)                                          # T17
+In(Span, Down)                                          # T17: no Request came while the span lowered
 Out(Span, StopTimer)
 Out(Span, Granted(Road))
 Out(Road, Barriers(Up))                                 # T7
@@ -42,4 +41,5 @@ Out(Road, StartTimer(5000))                             # BARRIER_TIME
 In(Road, BarriersUp)                                    # T8
 Out(Road, StopTimer)
 Out(Road, Light(Green))         within 25000 of t2      # P5: ROAD_REOPEN_LIMIT
-In(River, Timeout)              after 55000 of t4       # T25: no boat waits (D18)
+t4: Out(Road, StartTimer(30000))                        # ROAD_MIN_OPEN
+In(Road, Timeout)               after 30000 of t4       # T33: no Revoke kept, so the road stays open (D18)
