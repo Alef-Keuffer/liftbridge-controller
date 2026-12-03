@@ -40,10 +40,7 @@ def timed(expected):
 
 
 def check_text(text):
-    with tempfile.TemporaryDirectory() as d:
-        path = Path(d) / 'log.actual.txt'
-        path.write_text(text, encoding='utf-8')
-        return safetycheck.check(path)
+    return safetycheck.check_lines(text.splitlines(), 'log')
 
 
 # Lines 1 to 5: the road closes as SPEC.md, section 3.2, has it.
@@ -73,6 +70,35 @@ class ExpectedLogsPass(unittest.TestCase):
 
     def test_s1_is_checked(self):
         self.assertEqual(check_text(timed(read_expected(SCENARIOS / 's1_main.expected.txt')[0])), [])
+
+
+# Verifies: P1, P3
+class Replay(unittest.TestCase):
+    def positions(self, text):
+        """The span's position after each line of `text`."""
+        return [after.span for _, _, after in safetycheck.replay(safetycheck.read_log(text.splitlines(), 'log'))]
+
+    def test_span_is_down_at_rest(self):
+        self.assertEqual(safetycheck.AT_REST.span, 'down')
+
+    def test_span_rises_on_the_motor(self):
+        self.assertEqual(self.positions(RAISING), ['rising'])
+
+    def test_span_is_raised_when_the_span_says_so(self):
+        self.assertEqual(self.positions(RAISING + 'In(Span, Raised)  # 20000 ms\n'), ['rising', 'raised'])
+
+    def test_span_lowers_on_the_motor(self):
+        self.assertEqual(self.positions(RAISING + 'In(Span, Raised)  # 20000 ms\n'
+                                        'Out(Span, Motor(Lower))  # 30000 ms\n'),
+                         ['rising', 'raised', 'lowering'])
+
+    def test_span_is_down_again_when_the_span_says_so(self):
+        self.assertEqual(self.positions(RAISING + 'In(Span, Raised)  # 20000 ms\n'
+                                        'Out(Span, Motor(Lower))  # 30000 ms\nIn(Span, Down)  # 45000 ms\n'),
+                         ['rising', 'raised', 'lowering', 'down'])
+
+    def test_other_messages_leave_the_span_where_it_is(self):
+        self.assertEqual(self.positions(ROAD_CLOSED), ['down'] * 5)
 
 
 # Verifies: P1
