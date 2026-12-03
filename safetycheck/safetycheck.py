@@ -78,6 +78,7 @@ def read_log(lines, name):
     return log
 
 
+# Implements: P1, P2, P3, P7, P9, P12
 class Bridge(NamedTuple):
     """The bridge as the log has it so far: everything a safety property looks at."""
     span: str = 'down'  # 'down', 'rising', 'raised' or 'lowering'
@@ -95,11 +96,16 @@ class Bridge(NamedTuple):
 # At rest (SPEC.md, section 1): the span down, the road open.
 AT_REST = Bridge()
 
+# A motor command moves the span only from the position it starts from: P1 runs from a
+# Motor(Raise) to the next In(Span, Down), and P3 from an In(Span, Raised) to the next Motor(Lower).
+MOVES = {
+    ('down', 'Out(Span, Motor(Raise))'): 'rising',
+    ('raised', 'Out(Span, Motor(Lower))'): 'lowering',
+}
+
 # The message that sets each field, by its new value.
 SETS = {
-    'Out(Span, Motor(Raise))': {'span': 'rising'},
     'In(Span, Raised)': {'span': 'raised'},
-    'Out(Span, Motor(Lower))': {'span': 'lowering'},
     'In(Span, Down)': {'span': 'down'},
     'Out(Road, Light(Red))': {'light_red': True},
     'Out(Road, Light(Green))': {'light_red': False},
@@ -117,7 +123,7 @@ SETS = {
 
 def step(bridge, e):
     """The bridge after entry `e`."""
-    bridge = bridge._replace(**SETS.get(e.text, {}))
+    bridge = bridge._replace(span=MOVES.get((bridge.span, e.text), bridge.span))._replace(**SETS.get(e.text, {}))
     if e.text == 'Out(River, Signal(Red))' and bridge.last_river == 'In(River, Timeout)':
         bridge = bridge._replace(give_up_ms=e.ms)  # the boat signal turns red on the give-up timer
     if e.text == 'Out(Road, Light(Green))':

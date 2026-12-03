@@ -97,6 +97,14 @@ class Replay(unittest.TestCase):
                                         'Out(Span, Motor(Lower))  # 30000 ms\nIn(Span, Down)  # 45000 ms\n'),
                          ['rising', 'raised', 'lowering', 'down'])
 
+    def test_lowering_the_span_while_down_leaves_it_down(self):
+        self.assertEqual(self.positions('Out(Span, Motor(Lower))  # 0 ms\n'), ['down'])
+
+    def test_raising_the_span_while_raised_leaves_it_raised(self):
+        self.assertEqual(self.positions(RAISING + 'In(Span, Raised)  # 20000 ms\n'
+                                        'Out(Span, Motor(Raise))  # 21000 ms\n'),
+                         ['rising', 'raised', 'raised'])
+
     def test_other_messages_leave_the_span_where_it_is(self):
         self.assertEqual(self.positions(ROAD_CLOSED), ['down'] * 5)
 
@@ -130,6 +138,12 @@ class P1(unittest.TestCase):
                            'Out(Road, Light(Green))  # 22000 ms\n'
                            'In(Road, SpanOccupied)  # 23000 ms\n')
         self.assertEqual(found_at(found), [('P1', 8), ('P1', 9), ('P1', 10)])
+
+    def test_span_lowered_while_down(self):
+        # P1 runs from a Motor(Raise) to the next In(Span, Down): a Motor(Lower) at rest starts no such stretch.
+        found = check_text('Out(Road, Light(Red))  # 0 ms\nOut(Span, Motor(Lower))  # 1000 ms\n'
+                           'Out(Road, Light(Green))  # 2000 ms\n')
+        self.assertEqual(found_at(found), [])
 
     def test_car_waits_until_the_span_is_down(self):
         found = check_text('In(Road, SpanOccupied)  # 0 ms\n' + ROAD_CLOSED.replace(
@@ -168,6 +182,13 @@ class P3(unittest.TestCase):
                            'Out(River, Signal(Green))  # 20000 ms\n'
                            'Out(Span, Motor(Lower))  # 30000 ms\n')
         self.assertEqual(found_at(found), [('P3', 9)])
+
+    def test_span_raised_again_while_raised(self):
+        # P3: green after an In(Span, Raised) with no Out(Span, Motor(Lower)) between them.
+        found = check_text(ROAD_CLOSED + RAISING + 'In(Span, Raised)  # 20000 ms\n'
+                           'Out(Span, Motor(Raise))  # 21000 ms\n'
+                           'Out(River, Signal(Green))  # 22000 ms\n')
+        self.assertEqual(found_at(found), [])
 
     def test_boat_signal_green_again_after_the_span_lowered(self):
         found = check_text(ROAD_CLOSED + RAISING + 'In(Span, Raised)  # 20000 ms\n'
