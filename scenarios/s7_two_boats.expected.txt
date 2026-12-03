@@ -30,7 +30,7 @@ Out(River, Signal(Red))
 Out(River, StopTimer)
 In(River, ApproachOccupied)                             # T22: boat 2 arrives during the opening; it waits
 t2: In(River, ChannelClear)                             # T12: boat 1 leaves the channel
-t5: Out(River, Release)                                 # T24: boat 2 waits, so the river asks again at once (D18)
+t5: Out(River, Release)                                 # boat 2 waits, so T24 follows at once (D18)
 ...                                                     # T16: Out(Span, Motor(Lower)), Out(Span, StartTimer(20000)), before or after the Request
 Out(River, Request)                                     # T24; the span controller keeps it while the span lowers (T30)
 ...                                                     # the rest of T16, if the Request came first

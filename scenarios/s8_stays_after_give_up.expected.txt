@@ -28,7 +28,7 @@ In(River, Timeout)              after 20000 of t2       # T18: boat 1 has not pa
 t3: Out(River, Signal(Red))     within 20000 of t2      # P6: BOAT_GIVE_UP; boat 1 sees red and stays
 Out(River, StartTimer(5000))                            # CHANNEL_CLEARANCE
 In(River, Timeout)              after 5000 of t3        # T20: the channel is clear
-t5: Out(River, Release)         after 5000 of t3        # P7: CHANNEL_CLEARANCE; T24: boat 1 still waits, so the river asks again at once (D18)
+t5: Out(River, Release)         after 5000 of t3        # boat 1 still waits, so T24 follows at once (D18); P7: CHANNEL_CLEARANCE
 ...                                                     # T16: Out(Span, Motor(Lower)), Out(Span, StartTimer(20000)), before or after the Request
 Out(River, Request)                                     # T24; the span controller keeps it while the span lowers (T30)
 ...                                                     # the rest of T16, if the Request came first
@@ -61,7 +61,7 @@ In(River, Timeout)              after 20000 of t7       # T18: no boat has enter
 t8: Out(River, Signal(Red))     within 20000 of t7      # P6: BOAT_GIVE_UP
 Out(River, StartTimer(5000))                            # CHANNEL_CLEARANCE
 In(River, Timeout)              after 5000 of t8        # T20: the channel is clear
-Out(River, Release)             after 5000 of t8        # P7: CHANNEL_CLEARANCE; T25: no boat waits, so the river is idle (D18)
+Out(River, Release)             after 5000 of t8        # T25: no boat waits, so the river is idle (D18); P7: CHANNEL_CLEARANCE
 Out(Span, Motor(Lower))                                 # T16
 Out(Span, StartTimer(20000))                            # SPAN_TIME
 In(Span, Down)                                          # T17: no Request came while the span lowered

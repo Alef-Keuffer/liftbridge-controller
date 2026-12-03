@@ -5,12 +5,13 @@
 # bound the time from it (TEST.md, section 3.1). The comment on each line
 # names its transition. With no final "...", nothing may follow the last line:
 # the span controller sends nothing more once it is in Fault (P12).
-# Verifies: E3, D6, D19, P4, P11, P12; T3, T4, T9 to T16, T22 to T24, T29, T30. P5
+# Verifies: E3, D6, D18, D19, P4, P11, P12; T3, T4, T9 to T16, T22 to T24, T29, T30. P5
 # and P8 do not hold here, as they allow: the alarm comes before the green. P1
 # to P3, P9 and P12 are checked over the whole log (TEST.md, section 3.2).
 # Where two controllers log at the same moment, a "..." lets their lines come
 # in any order (TEST.md, section 3.4); the span's timeout is then bounded from
-# the river's Release, which comes just before the span's StartTimer.
+# the river's Release, which comes just before the span's StartTimer. T16's
+# lines sit in those gaps, so they are not checked by name here; S1 checks them.
 t1: In(River, ApproachOccupied)                         # T9: boat 1 at the approach
 Out(River, Request)
 Out(Span, Revoke)                                       # T13
@@ -33,7 +34,7 @@ Out(River, Signal(Red))
 Out(River, StopTimer)
 In(River, ApproachOccupied)                             # T22: boat 2 arrives during the opening; it waits
 In(River, ChannelClear)                                 # T12: boat 1 leaves the channel
-t2: Out(River, Release)                                 # T24: boat 2 waits, so the river asks again at once (D18)
+t2: Out(River, Release)                                 # boat 2 waits, so T24 follows at once (D18)
 ...                                                     # T16: Out(Span, Motor(Lower)), Out(Span, StartTimer(20000)), before or after the Request
 Out(River, Request)                                     # T24; the span controller keeps it while the span lowers (T30)
 ...                                                     # the rest of T16, if the Request came first
