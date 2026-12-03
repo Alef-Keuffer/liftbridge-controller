@@ -61,7 +61,7 @@ def found_at(found):
 
 
 
-# Verifies: P1, P2, P3, P7, P9, P10, P12
+# Verifies: P1, P2, P3, P7, P9, P12
 class ExpectedLogsPass(unittest.TestCase):
     def test_every_gapless_expected_log_is_safe(self):
         for path in sorted(SCENARIOS.glob('*.expected.txt')):
@@ -188,25 +188,6 @@ class P9(unittest.TestCase):
         on_time = safetycheck.ROAD_MIN_OPEN
         found = check_text(f'Out(Road, Light(Green))  # 0 ms\nOut(Road, Light(Red))  # {on_time} ms\n')
         self.assertEqual(found, [])
-
-
-# Verifies: P10
-class P10(unittest.TestCase):
-    def test_road_releases_before_the_clearance_time(self):
-        early = safetycheck.CLEARANCE_TIME - 1
-        found = check_text('Out(Road, Light(Red))  # 0 ms\nIn(Road, BarriersDown)  # 2000 ms\n'
-                           f'Out(Road, Release)  # {early} ms\n')
-        self.assertEqual(found_at(found), [('P10', 3)])
-
-    def test_road_releases_after_the_clearance_time(self):
-        on_time = safetycheck.CLEARANCE_TIME
-        found = check_text('Out(Road, Light(Red))  # 0 ms\nIn(Road, BarriersDown)  # 2000 ms\n'
-                           f'Out(Road, Release)  # {on_time} ms\n')
-        self.assertEqual(found, [])
-
-    def test_road_releases_without_turning_light_red(self):
-        found = check_text('Out(Road, Release)  # 5000 ms\n')
-        self.assertEqual(found_at(found), [('P10', 1)])
 
 
 # Verifies: P12

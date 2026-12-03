@@ -5,15 +5,13 @@
 # bound the time from it (TEST.md, section 3.1). The comment on each line
 # names its transition. With no final "...", nothing may follow the last line:
 # the span controller sends nothing more once it is in Fault (P12).
-# Verifies: E3, D6, D19, P11, P12; T3, T4, T9, T13, T14, T21, T28. P4 does not
-# hold here, as it allows: the alarm comes before the green. P1 to P3, P9,
-# P10 and P12 are checked over the whole log (TEST.md, section 3.2).
+# Verifies: E3, D6, D19, P11, P12; T3, T4, T9, T13, T14, T28. P4 does not
+# hold here, as it allows: the alarm comes before the green. P1 to P3, P9
+# and P12 are checked over the whole log (TEST.md, section 3.2).
 In(River, ApproachOccupied)                             # T9: boat 1 at the approach
 Out(River, Request)
 Out(Span, Revoke)                                       # T13
-t1: Out(Road, Light(Red))                               # T3
-Out(Road, StartTimer(3000))                             # CLEARANCE_TIME
-In(Road, Timeout)               after 3000 of t1        # T21
+Out(Road, Light(Red))                                   # T3
 Out(Road, Barriers(Down))
 t3: Out(Road, StartTimer(5000))                         # BARRIER_TIME
 In(Road, BarriersDown)          within 5000 of t3       # T4: the span is clear

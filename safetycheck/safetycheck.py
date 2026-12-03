@@ -24,7 +24,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'tracecheck'))
 from tracecheck import TIME  # noqa: E402
 
 # SPEC.md, section 2.2: the required times the safety properties name, in ms.
-CLEARANCE_TIME = 3000
 CHANNEL_CLEARANCE = 5000
 ROAD_MIN_OPEN = 30000
 
@@ -176,22 +175,6 @@ def _check_p9(entries):
     return found
 
 
-# Implements: P10
-def _check_p10(entries):
-    found = []
-    last_red = None
-    for e in entries:
-        if e.text == 'Out(Road, Light(Red))':
-            last_red = e.ms
-        elif e.text == 'Out(Road, Release)':
-            if last_red is None:
-                found.append(Violation('P10', e.line, 'the road gives the span back without turning the road light red'))
-            elif e.ms - last_red < CLEARANCE_TIME:
-                found.append(Violation('P10', e.line, f'the road gives the span back {e.ms - last_red} ms after the '
-                                       f'road light turned red, before CLEARANCE_TIME = {CLEARANCE_TIME} ms'))
-    return found
-
-
 # Implements: P12
 def _check_p12(entries):
     found = []
@@ -204,7 +187,7 @@ def _check_p12(entries):
     return found
 
 
-CHECKERS = (_check_p1, _check_p2, _check_p3, _check_p7, _check_p9, _check_p10, _check_p12)
+CHECKERS = (_check_p1, _check_p2, _check_p3, _check_p7, _check_p9, _check_p12)
 
 
 def check(path):

@@ -4,4 +4,4 @@
 # Before issue #9 the river asked at once, the road controller ignored the
 # Revoke while reopening, and the river waited for ever.
 boat 1 at 0
-boat 2 at 54000
+boat 2 at 51000

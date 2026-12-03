@@ -1,0 +1,8 @@
+# The expected logs rewritten without the clearance time
+
+- **Who:** Alef Keuffer; oracles
+- **Tools:** T3 Code (Claude Code), Claude Opus 5.5; `mattpocock-skills:implement`, `mattpocock-skills:code-review`
+- **Goal:** rewrite the expected logs from the SPEC.md that has no clearance time, issue #53
+- **Context given:** issue #53, [ADR-0009](../docs/adr/0009-span-sensor-starts-at-road-light.md), SPEC.md, TEST.md, GLOSSARY.md, `tracecheck/README.md` and `scenarios/`; no implementation folder, no checker code; stacked on PR #56 (issue #52), itself on PR #55 (issue #51)
+- **Prompt (summary):** `/implement #53 as oracles`, with the PR stacked on top of PR #55.
+- **Outcome:** accepted. Every expected log loses the road's `StartTimer(3000)` and its `Timeout`, so `Barriers(Down)` follows `Light(Red)` in T3; the `after 3000` bounds on the road's `Release` go, with the labels only they used; P4's bound is now `BOAT_WAIT_LIMIT` = 30 s and P8's `NEXT_BOAT_LIMIT` = 85 s; the headers no longer cite T21 or P10. `s6_clearance.*` is deleted (S6 withdrawn), so no scenario file holds `car_reach`. S11's second boat moves from 54 s to 51 s, as TEST.md now says, so that it still arrives while the barriers rise (49 s to 53 s). Every other scenario's inputs were re-timed from SPEC.md and TEST.md's defaults and still give the situation TEST.md describes, with no two ordered events under 1 s apart. The checker's 23 tests pass on every gapless expected log, and Ruff 0.8.6 passes. Reviewed with `mattpocock-skills:code-review` (standards and spec): no findings; two judgement calls left as they are, the header sentence copying TEST.md's property list into every log, and gaps in the label numbering after labels were dropped.
