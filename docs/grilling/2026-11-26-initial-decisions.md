@@ -3,7 +3,7 @@
 Started 2026-11-12 and closed 2026-11-26 with `/grill-with-docs` in Claude Code (Opus 5.5). This is the input for `/to-spec` and `/to-tickets`. The vocabulary is in [GLOSSARY.md](../../GLOSSARY.md), and the decisions that are hard to reverse are in [docs/adr/](../adr/).
 
 **Sources:**
-- the brief: [TACS_202627_Assignment2.docx.md](../assignment/TACS_202627_Assignment2.docx.md);
+- the brief: [brief.md](../assignment/brief.md);
 - the kickoff slides;
 - the airlock worked example, studied at commit `51eb571`;
 - research on agent-log practice: the course book, Böckeler and Morris on martinfowler.com, and the AI policies of open-source projects.
