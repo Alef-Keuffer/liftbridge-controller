@@ -1,8 +1,9 @@
 # S8, a boat that stays after a give-up: boat 1 is slow, and would pass the
 # boat signal 25 s after it turns green, so it sees the signal turn red at the
 # give-up time and stays at the approach (E1, AS6). The river still knows it
-# waits, and asks for the next opening once its wait between openings has
-# ended (A2; boat give-up, Q5). Boat 1 is as slow again, and turns back
+# waits, and asks for the next opening as soon as it gives the span back;
+# the road keeps its minimum open time before it closes for it (A2, D18;
+# boat give-up, Q5). Boat 1 is as slow again, and turns back
 # during that second green, so that the run ends: that opening also ends at
 # the give-up time, and the river is idle again.
 boat_enter = 25000

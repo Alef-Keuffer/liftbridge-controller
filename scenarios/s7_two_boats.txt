@@ -1,6 +1,6 @@
 # S7, two boats, one per opening: boat 2 arrives while boat 1 is in the
 # channel, with the boat signal red. It waits for the next opening, which the
-# river asks for once its wait between openings has ended, the road having
-# been open its minimum time (A2; grilling record, Q21).
+# river asks for as soon as it gives the span back; the road keeps its
+# minimum open time before it closes for it (A2, D18; grilling record, Q21).
 boat 1 at 0
 boat 2 at 30000

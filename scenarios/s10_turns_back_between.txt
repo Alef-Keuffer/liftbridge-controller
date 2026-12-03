@@ -1,5 +1,6 @@
-# S10, a boat turning back between openings: as S9, but boat 2 turns back
-# after the road has reopened, before the river's wait between openings ends.
-# The river asks for no opening (A2, D17, D18).
+# S10, a boat arriving during the minimum open time: as S9, but boat 2
+# arrives once the road has reopened. The river asks at once, and the road
+# keeps the span controller's Revoke until it has been open ROAD_MIN_OPEN
+# (A2, P9, D18).
 boat 1 at 0
-boat 2 at 45000 turns back at 70000
+boat 2 at 60000

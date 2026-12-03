@@ -1,0 +1,10 @@
+# SPEC.md and TEST.md: the road keeps its minimum open time, the river asks again at once
+
+- **Who:** Alef Keuffer, oracles (documentation phase)
+- **Tools:** T3 Code with Claude Code (Claude Opus 5.5); skills `mattpocock-skills:implement` and `mattpocock-skills:code-review` (two review sub-agents, standards and spec)
+- **Goal:** Issue #74, the first ticket of the [grilling record on the span controller's wait](../docs/grilling/2026-12-03-span-controller-wait.md)
+- **Context given:** issue #74; `AGENTS.md`, `GLOSSARY.md`, `SPEC.md`, `TEST.md`; the grilling record and [ADR-0010](../docs/adr/0010-road-keeps-its-minimum-open-time.md); the scenario files. No implementation folder was opened.
+- **Prompt (summary):** `/implement #74 as oracles`.
+- **Outcome:** Accepted, pending review by another member. SPEC.md: M1 gains `revoked`, `MinOpen`, T31 to T33, and T8 starts `ROAD_MIN_OPEN`; M2 loses `BetweenOpenings`, T12 and T20 lead into T24 and T25; M3 gains `requested`, T30 and T34; section 3.3's sentence on choices covers actions on an arrow into a choice; P4 and P8 reworded (Q8), P9's justification; `NEXT_OPENING_DELAY` deleted, `NEXT_BOAT_LIMIT` = `ROAD_REOPEN_LIMIT` + `ROAD_MIN_OPEN` + `BOAT_WAIT_LIMIT`; A2, D3's protocol bullets, D18, D19 and Figure 3 rewritten; the "Limitation" paragraph deleted. TEST.md: S1, S3, S7 to S11, S13 and S15's text and transitions, the transition list, `QUIET_TIME`'s meaning. Scenario files: comments updated; S3's boat turns back at 42 s and S10's boat 2 arrives at 60 s. Expected logs left to #75.
+- **Where it was wrong:** Q10 did not cover S3 and S8, which relied on the river's wait; the agent asked, and the owner chose S3's turn-back at 42 s (no second opening) and a text-only change to S8. The review found a garbled S15 sentence, a stale citation in M3 (T17 no longer stops the timer), an unclear referent in P8, and a wrong "first by" in the transition list; all fixed.
+- **Caught by:** the agent, rereading TEST.md against Q10; the two review sub-agents.

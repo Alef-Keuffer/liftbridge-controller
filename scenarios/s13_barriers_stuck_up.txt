@@ -2,9 +2,8 @@
 # the span is down the barriers never confirm that they are up. The road
 # controller enters a fault, raises the alarm and keeps the span: the road
 # light stays red. A second boat arrives after the fault; the river asks for
-# the next opening once its wait between openings has ended, but the road
-# never answers the span controller's Revoke, so the boat waits until restart
-# (E2; D6).
+# the next opening at once, but the road never answers the span controller's
+# Revoke, so the boat waits until restart (E2; D6).
 stuck = barriers 2
 boat 1 at 0
 boat 2 at 60000
