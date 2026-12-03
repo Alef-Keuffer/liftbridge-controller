@@ -123,7 +123,7 @@ class ExpectedLogsPass(unittest.TestCase):
 
     def test_late_timing_moves_a_bounded_line_to_its_bound(self):
         s1 = timed(read_expected(SCENARIOS / 's1_main.expected.txt')[0], late=True)
-        self.assertIn(f'Out(River, Signal(Green))  # {30000 + propertycheck.SLACK} ms', s1)
+        self.assertIn(f'Out(River, Signal(Green))  # {propertycheck.BOAT_WAIT_LIMIT + propertycheck.SLACK} ms', s1)
 
     def test_s1_is_checked(self):
         self.assertEqual(check_text(timed(read_expected(SCENARIOS / 's1_main.expected.txt')[0])), [])
@@ -310,6 +310,9 @@ class P4(unittest.TestCase):
     # As S5: the car was on the span before the boat came.
     def test_car_already_on_the_span_stays(self):
         self.assertEqual(self.p4((ON, 0), (ARRIVES, 5000), (OFF, 40000), (GREEN, 60000)), [])
+
+    def test_car_already_on_the_span_that_leaves_soon_after_is_no_excuse(self):
+        self.assertEqual(self.p4((ON, 0), (ARRIVES, 50000), (OFF, 51000)), [('P4', 2)])
 
     def test_car_that_crosses_in_time_is_no_excuse(self):
         crosses = propertycheck.CROSSING_TIME

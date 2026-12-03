@@ -24,7 +24,7 @@ from typing import FrozenSet, NamedTuple, Optional
 
 # tracecheck/ is copied unchanged from the airlock, so it is imported from its sibling folder.
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'tracecheck'))
-from tracecheck import TIME  # noqa: E402
+from tracecheck import DEFAULT_SLACK, TIME  # noqa: E402
 
 # SPEC.md, section 2.2: the required times the properties name, in ms.
 BARRIER_TIME = 5000
@@ -38,8 +38,8 @@ GIVE_UP_REOPEN_LIMIT = 30000
 ROAD_MIN_OPEN = 30000
 NEXT_BOAT_LIMIT = 85000
 # TEST.md, section 3.4: how late a line may be beyond a `within` bound, threads being late
-# (tracecheck's default). An `after` bound allows nothing less.
-SLACK = 500
+# (tracecheck's default, 500 ms). An `after` bound allows nothing less.
+SLACK = DEFAULT_SLACK
 
 # Every log line of SPEC.md, section 3.1, table of the messages. A message between two
 # controllers keeps only its sent copy in the actual log, so received copies are not here.
@@ -92,7 +92,7 @@ def read_lines(lines, name):
     return log
 
 
-# Implements: P1, P2, P3, P7, P9, P12 (the state each rule reads)
+# Implements: P1 to P9, P11, P12 (the state each rule reads)
 class Bridge(NamedTuple):
     """The bridge as the log has told it so far. The defaults are at rest (SPEC.md, section 1)."""
     span: str = 'down'  # down, rising, raised or lowering
@@ -222,12 +222,13 @@ def first_after(steps, i, text):
 
 def car_stays(steps, start, deadline):
     """Whether a car is on the span between `start` and `deadline`, in ms, and stays on it longer
-    than CROSSING_TIME (AS4, A1; grilling record, Q12): a car already on it at `start` counts."""
+    than CROSSING_TIME from `start` or from when it came, the later (AS4, A1; grilling record,
+    Q12). A car already on it at `start` counts, as in S5, if it stays that long after `start`."""
     for k, (_, e, _) in enumerate(steps):
         if e.text == 'In(Road, SpanOccupied)' and e.ms <= deadline:
             m = first_after(steps, k, 'In(Road, SpanClear)')
             leaves = steps[m][1].ms if m is not None else None
-            if (leaves is None or leaves >= start) and (leaves is None or leaves - e.ms > CROSSING_TIME):
+            if leaves is None or leaves - max(e.ms, start) > CROSSING_TIME:
                 return True
     return False
 
