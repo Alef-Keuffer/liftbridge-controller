@@ -9,8 +9,11 @@ ACTUALS or, if the expected log has alternatives, with its 10 runs
 tracecheck and the safety checker on each actual log, and reports how often
 each alternative matched. Fails on a scenario with alternatives that has fewer
 than 10 runs, on an expected log with no actual log, and on an actual log with
-no expected log. The exit code is 0 if every log passes, 1 if one fails, and 2
-if a file cannot be read. Only the Python standard library is used.
+no expected log. The exit code is 0 if every log passes, 1 if one fails, and
+2, like the tools it calls, if a file cannot be read, if a folder is missing
+or is not a directory, if SCENARIOS holds no `*.expected.txt`, or if the
+arguments are wrong (TEST.md, section 3.2). A run that checks no log never
+passes. Only the Python standard library is used.
 """
 # Implements: D10
 
