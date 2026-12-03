@@ -37,7 +37,7 @@ The road gates at both ends of the span. They move and are confirmed together, a
 _Avoid_: gates, booms
 
 **Road light**:
-The traffic light that lets cars onto the span: green or red only.
+The traffic light that lets cars onto the span: green or red only. It stands at the span's edge, on the line of the barriers, so a car that passes it is on the span.
 _Avoid_: traffic light, road signal
 
 **Road open**:
@@ -75,10 +75,6 @@ _Avoid_: preempt, close request
 **Opening**:
 One full cycle for one boat: the road closes, the span rises, the boat signal turns green, the span lowers, and the road reopens. The boat passes, unless the give-up time ends before it reaches the boat signal.
 _Avoid_: lift, raise cycle, bridge opening
-
-**Clearance time**:
-The wait after the road light turns red before the span is trusted to be clear, so that a car that just passed the light has reached the span.
-_Avoid_: amber time, grace period
 
 **Minimum open time**:
 The least time the road stays open between two openings, so that cars still cross when boats keep coming.
