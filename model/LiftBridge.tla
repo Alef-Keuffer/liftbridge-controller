@@ -10,8 +10,9 @@
  *   - Nondeterministic timers (D15, D18, D19), cars (AS1), boats (AS2), and
  *     movement faults (E2, E3, D6).
  *
- * Verifies: P1, P2, P3, P9, P12, P13, P14, deadlock-freedom outside Fault,
- * temporal liveness under weak fairness, and 100% transition coverage.
+ * Verifies: P1, P2, P3, P9, P12, P13, P14, C1 bounded-queue headroom,
+ * deadlock-freedom outside Fault, temporal liveness under weak fairness,
+ * and 100% transition coverage.
  *
  * Run locally (requires Java 11+ and tla2tools.jar v1.7.4):
  *   java -XX:+UseParallelGC -cp tla2tools.jar tlc2.TLC \
@@ -25,12 +26,14 @@ CONSTANTS
     MaxCars,        \* Maximum simultaneous cars on the span
     MaxBoats,       \* Maximum simultaneous boats at approach + channel
     EnvRoadCap,     \* Max roadInbox length allowing a new car entry
-    EnvRiverCap     \* Max riverInbox length allowing a new boat arrival
+    EnvRiverCap,    \* Max riverInbox length allowing a new boat arrival
+    QueueCap        \* Bounded inbox capacity verified across all 6 inboxes (C1, >= 16)
 
 ASSUME MaxCars \in Nat /\ MaxCars >= 1
 ASSUME MaxBoats \in Nat /\ MaxBoats >= 2
 ASSUME EnvRoadCap \in Nat /\ EnvRoadCap >= 1
 ASSUME EnvRiverCap \in Nat /\ EnvRiverCap >= 1
+ASSUME QueueCap \in Nat /\ QueueCap >= 16
 
 VARIABLES
     \* M1: Road controller
@@ -128,7 +131,8 @@ Init ==
     /\ requested = FALSE
     /\ spanTimer = FALSE
     /\ spanInbox = <<>>
-    \* Hardware at rest (AS3)
+    \* Hardware at rest (AS3: road light starts Green, boat signal starts Red,
+    \* with no initial light message sent)
     /\ hwRoadLight = "Green"
     /\ hwBarriers = "Up"
     /\ hwRoadInbox = <<>>
@@ -395,7 +399,8 @@ T33_RoadMinOpenDone ==
                    logChannelOccupied, logBoatSignal, logRoadAlarmed, logSpanAlarmed,
                    logP12Broken, logSignalRedState, logP13Broken>>
 
-\* Implements: D6, D14 (every message in Fault is ignored, and still logged)
+\* Implements: D6, D14, C1 (in Fault, the road controller thread stays alive,
+\* drains and logs every incoming message, and ignores it until stop)
 RoadFaultIgnore ==
     /\ roadInbox /= <<>>
     /\ roadCtrl = "Fault"
@@ -830,7 +835,8 @@ T30b_SpanRequestLowering ==
     /\ requested' = TRUE
     /\ UNCHANGED <<spanCtrl, spanTimer, roadVars, riverVars, hwVars, envVars, logVars>>
 
-\* Implements: D6, D14 (every message in Fault is ignored, and still logged)
+\* Implements: D6, D14, C1 (in Fault, the span controller thread stays alive,
+\* drains and logs every incoming message, and ignores it until stop)
 SpanFaultIgnore ==
     /\ spanInbox /= <<>>
     /\ spanCtrl = "Fault"
@@ -1173,6 +1179,18 @@ Inv_Timers ==
     /\ roadTimer <=> (roadCtrl \in {"Closing", "Reopening", "MinOpen"})
     /\ riverTimer <=> (riverCtrl = "Entering")
     /\ spanTimer <=> (spanCtrl \in {"Raising", "Lowering"})
+
+\* Verifies: C1 (bounded inbox capacity)
+\* All six bounded inboxes stay within QueueCap (>= 16, matching airlock's QUEUE = 16;
+\* transitions T3/T32, T24, and T34 enqueue 2 messages to one peer in one step,
+\* so capacity 1 could deadlock cyclic pairs).
+Inv_QueueBounds ==
+    /\ Len(roadInbox) <= QueueCap
+    /\ Len(riverInbox) <= QueueCap
+    /\ Len(spanInbox) <= QueueCap
+    /\ Len(hwRoadInbox) <= QueueCap
+    /\ Len(hwRiverInbox) <= QueueCap
+    /\ Len(hwSpanInbox) <= QueueCap
 
 \*===========================================================================
 \* TEMPORAL LIVENESS & LATCHING PROPERTIES
