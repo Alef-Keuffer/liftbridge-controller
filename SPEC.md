@@ -169,8 +169,8 @@ flowchart TB
     river["river controller : RiverController"]
     span["span controller : SpanController"]
     hwSpan["span hardware : SpanHardware (fake)"]
-    car ---|"Enter, Leave ↓\n↑ Green, Red"| hwRoad
-    boat ---|"Arrive, Depart, Enter, Leave ↓\n↑ Green, Red"| hwRiver
+    car ---|"Enter, Leave ↓\n↑ Green, Red, Entered, Stopped"| hwRoad
+    boat ---|"Arrive, Pass, TurnBack, Leave ↓\n↑ Green, Red, Passed, Stopped"| hwRiver
     hwRoad ---|"SpanOccupied, SpanClear, BarriersDown, BarriersUp ↓\n↑ Light, Barriers, Alarm"| road
     hwRiver ---|"ApproachOccupied, ApproachClear, ChannelOccupied, ChannelClear ↓\n↑ Signal"| river
     road ---|"Release ↓\n↑ Revoke, Granted"| span
@@ -187,11 +187,13 @@ The table below lists every message of the journeys and flows of section 2.1, wi
 
 | Message | From → to | Meaning | In the log |
 |---|---|---|---|
-| `Enter`, `Leave` | car → road hardware | a car drives onto the span; it drives off it | not logged |
+| `Enter`, `Leave` | car → road hardware | a car tries to drive onto the span (accepted only while the road light is green, AS1); it drives off the span | not logged |
 | `Green`, `Red` | road hardware → car | the road light turns green or red | not logged |
-| `Arrive`, `Depart` | boat → river hardware | a boat reaches the approach; it leaves it, by passing the boat signal or by turning back | not logged |
-| `Enter`, `Leave` | boat → river hardware | a boat enters the channel; it leaves it | not logged |
+| `Entered`, `Stopped` | road hardware → car | outcome of an `Enter`: the car entered the span (road light was green), or stopped at a red road light | not logged |
+| `Arrive`, `TurnBack` | boat → river hardware | a boat reaches the approach; a boat at the approach turns back (valid regardless of the boat signal) | not logged |
+| `Pass`, `Leave` | boat → river hardware | a boat at the approach tries to pass the boat signal (accepted only while the signal is green, AS2, leaving the approach and entering the channel in one step); it leaves the channel | not logged |
 | `Green`, `Red` | river hardware → boat | the boat signal turns green or red | not logged |
+| `Passed`, `Stopped` | river hardware → boat | outcome of a `Pass`: the boat passed the boat signal (signal was green), or stopped at a red boat signal | not logged |
 | `SpanOccupied`, `SpanClear` | road hardware → road controller | the span's car sensor: the first car has driven onto the span; the last car has driven off it | `In(Road, SpanOccupied)`, `In(Road, SpanClear)` |
 | `BarriersDown`, `BarriersUp` | road hardware → road controller | the barriers' confirmation: down; up | `In(Road, BarriersDown)`, `In(Road, BarriersUp)` |
 | `Light(Red)`, `Light(Green)` | road controller → road hardware | set the road light | `Out(Road, Light(Red))`, `Out(Road, Light(Green))` |
@@ -222,7 +224,7 @@ The three controllers make the controller. The shared resource is the span, owne
 
 Each side uses the span only while it holds it, and gives it back only once its own side is safe: the road closed and the span clear, or the channel clear. The span moves only between a `Release` and the next `Granted`, so P1 to P3 hold as long as every component follows the protocol; the state machines (section 3.3) specify it in full, and the tests check it (TEST.md, criterion 4).
 
-Each side's hardware is part of the system (D4). Here it is a fake: one thread for each of the road, the river and the span, standing for both the device's software and the device itself. The software of real devices would replace it behind the same queues, and nothing else would change. The road hardware counts the cars on the span, so that its sensor says `SpanOccupied` when the first one enters and `SpanClear` when the last one leaves. It is one thread with one queue to the road controller, so its messages reach the road in the order it sends them: a car seen on the span before the barriers are down is reported (`SpanOccupied`) before `BarriersDown` (A3, [ADR-0009](docs/adr/0009-span-sensor-starts-at-road-light.md)). The river hardware does the same for the approach and for the channel. The approach ends at the boat signal, so a boat passing the signal leaves the approach before it enters the channel: the river hardware sends `ApproachClear`, if no other boat waits, before that boat's `ChannelOccupied` (D17). The alarm sounds at the bridge; the cars and boats do not react to it, since they obey only the road light and the boat signal (AS1, AS2).
+Each side's hardware is part of the system (D4). Here it is a fake: one thread for each of the road, the river and the span, standing for both the device's software and the device itself. The software of real devices would replace it behind the same queues, and nothing else would change. The road hardware counts the cars on the span, so that its sensor says `SpanOccupied` when the first one enters and `SpanClear` when the last one leaves. It is one thread with one inbox and one queue to the road controller, so its messages reach the road in the order it sends them: a car seen on the span before the barriers are down is reported (`SpanOccupied`) before `BarriersDown` (A3, [ADR-0009](docs/adr/0009-span-sensor-starts-at-road-light.md)). On `Enter`, it checks its own road light state (AS1): if the road light is green, it increments the span car count (sending `SpanOccupied` if it was 0) and replies `Entered`; if the road light is red, it leaves the count unchanged, sends nothing to the road controller, and replies `Stopped`. The river hardware counts the boats at the approach and in the channel in the same way. The approach ends at the boat signal, so on `Pass` it checks its own boat signal state (AS2): if the boat signal is green, it decrements the approach count (sending `ApproachClear` if it reaches 0), increments the channel count (sending `ChannelOccupied` if it was 0), and replies `Passed` in one step — so `ApproachClear`, if no other boat waits, is always sent before `ChannelOccupied` (D17); if the boat signal is red, it leaves both counts unchanged, sends nothing to the river controller, and replies `Stopped`. On `TurnBack`, it decrements the approach count (sending `ApproachClear` if it reaches 0) regardless of the boat signal. Because each hardware object is one thread with one FIFO inbox, `Enter` and `Pass` are ordered atomically against `Light(Red)` and `Signal(Red)`, and their replies (`Entered`/`Stopped`, `Passed`/`Stopped`, in FIFO order) keep the environment in sync with the hardware whenever an attempt races with `Red` (TEST.md, section 3.1). The alarm sounds at the bridge; the cars and boats do not react to it, since they obey only the road light and the boat signal (AS1, AS2).
 
 ### 3.2 Main scenario with internal interactions (S1)
 
@@ -241,6 +243,7 @@ sequenceDiagram
     Note left of C: t = 0 ms
     C->>HR: Enter
     HR->>R: SpanOccupied
+    HR->>C: Entered
     C->>HR: Leave
     HR->>R: SpanClear
     Note right of B: t = 10 000 ms
@@ -264,10 +267,10 @@ sequenceDiagram
     V->>HV: Signal(Green)
     V->>V: StartTimer(BOAT_GIVE_UP)
     HV->>B: Green
-    B->>HV: Depart
+    B->>HV: Pass
     HV->>V: ApproachClear
-    B->>HV: Enter
     HV->>V: ChannelOccupied
+    HV->>B: Passed
     V->>HV: Signal(Red)
     V->>V: StopTimer
     HV->>B: Red

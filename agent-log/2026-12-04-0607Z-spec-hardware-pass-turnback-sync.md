@@ -1,0 +1,11 @@
+# SPEC.md and TEST.md: atomic `Pass`/`TurnBack` and hardware–test-driver sync
+
+- **Who:** Alef Keuffer, oracles (documentation phase)
+- **Tools:** T3 Code with Antigravity (Gemini 4 Neon, Medium); no skills invoked
+- **Goal:** Apply the PR #94 review finding closing the test-driver ↔ fake-hardware concurrency race on `hwRiver` and `hwRoad` (blocking `#88`–`#91` and implementations)
+- **Context given:** PR #94 review comment on the `Depart` + `Enter` split and `Enter`/`Pass`-vs-`Red` race; `AGENTS.md`, `GLOSSARY.md`, `SPEC.md`, `TEST.md`, `docs/adr/0011-channel-starts-at-boat-signal.md`, `docs/adr/0012-tla-model-and-safety-only-checker.md`, issue `#88`, `model/LiftBridge.tla` on PR #94 (`t3-alef/fd14be34`), and `reference/airlock/rust/src/door_hardware.rs` + `messages.rs`. No implementation folder was opened.
+- **Prompt (summary):** Apply the fix from the PR #94 review comment: replace the split `Depart` + `Enter` on `hwRiver` with atomic `Pass` (gated on `hwBoatSignal == Green`) and `TurnBack` (valid anytime), and specify how fake hardware and the test driver stay in sync when `Pass` or `Enter` loses the race to `Red`.
+- **Outcome:** Applied on branch `t3-alef/fix-hardware-race-pass-turnback`.
+  - [SPEC.md](../SPEC.md): Figure 2, the Messages table (section 3.1), the hardware paragraph (section 3.1), and Figure 3 (section 3.2) replace `Depart` + `Enter` on `hwRiver` with `Pass` (atomic, gated on green boat signal, AS2, D17) and `TurnBack` (valid regardless of boat signal); gate `Enter` on `hwRoad` on green road light (AS1); and add explicit FIFO outcome replies (`Entered`/`Stopped` from road hardware to car, `Passed`/`Stopped` from river hardware to boat) so the environment stays in sync whenever an attempt races with `Light(Red)` or `Signal(Red)`.
+  - [TEST.md](../TEST.md): section 3.1 specifies how the test driver handles `Entered`/`Stopped` and `Passed`/`Stopped` (scheduling `Leave` only on `Entered`/`Passed`, keeping `TurnBack` and retrying on the next `Green` on `Stopped`, and waiting for an in-flight `Pass` outcome before sending `TurnBack`).
+  - Nothing copied from `reference/airlock`. Verified with `python3 -m py_compile tracecheck/tracecheck.py`, `python3 -m unittest discover safetycheck` (39 tests), `python3 -m unittest discover scenariocheck` (13 tests), and `pipx run ruff==0.8.6 check` (all passed).
