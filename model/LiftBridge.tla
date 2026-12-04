@@ -507,12 +507,13 @@ T12_T24_RiverChannelClearWaiting ==
     /\ spanInbox' = spanInbox \o <<"Request", "ReleaseRiver">>
     /\ logChannelOccupied' = FALSE
     /\ logP13Broken' = (logP13Broken \/ (logSignalRedState /= "RedConfirmed"))
+    /\ logSignalRedState' = "Init"
     /\ UNCHANGED <<waiting, confirmed, riverTimer, roadVars,
                    spanCtrl, requested, spanTimer,
                    hwVars, envVars,
                    logSpanPos, logRoadLight, logBarriersDown, logBarriersUp, logSpanClear,
                    logBoatSignal, logMinOpenElapsed, logRoadAlarmed, logSpanAlarmed,
-                   logP12Broken, logSignalRedState>>
+                   logP12Broken>>
 
 \* Implements: T12 + T25 (Passing -> Idle: ChannelClear [confirmed /\ not waiting] / Release)
 T12_T25_RiverChannelClearIdle ==
@@ -526,12 +527,13 @@ T12_T25_RiverChannelClearIdle ==
     /\ spanInbox' = Append(spanInbox, "ReleaseRiver")
     /\ logChannelOccupied' = FALSE
     /\ logP13Broken' = (logP13Broken \/ (logSignalRedState /= "RedConfirmed"))
+    /\ logSignalRedState' = "Init"
     /\ UNCHANGED <<waiting, confirmed, riverTimer, roadVars,
                    spanCtrl, requested, spanTimer,
                    hwVars, envVars,
                    logSpanPos, logRoadLight, logBarriersDown, logBarriersUp, logSpanClear,
                    logBoatSignal, logMinOpenElapsed, logRoadAlarmed, logSpanAlarmed,
-                   logP12Broken, logSignalRedState>>
+                   logP12Broken>>
 
 \* Implements: T35 (Passing -> Confirming: ChannelClear [not confirmed])
 T35_RiverChannelClearUnconfirmed ==
@@ -601,8 +603,8 @@ T20_T24_RiverSignalRedWaiting ==
     /\ confirmed' = TRUE
     /\ spanInbox' = spanInbox \o <<"Request", "ReleaseRiver">>
     /\ LET nextSig == IF logSignalRedState = "RedCmd" THEN "RedConfirmed" ELSE logSignalRedState IN
-       /\ logSignalRedState' = nextSig
        /\ logP13Broken' = (logP13Broken \/ (nextSig /= "RedConfirmed"))
+       /\ logSignalRedState' = "Init"
     /\ UNCHANGED <<waiting, riverTimer, roadVars,
                    spanCtrl, requested, spanTimer,
                    hwVars, envVars,
@@ -621,8 +623,8 @@ T20_T25_RiverSignalRedIdle ==
     /\ confirmed' = TRUE
     /\ spanInbox' = Append(spanInbox, "ReleaseRiver")
     /\ LET nextSig == IF logSignalRedState = "RedCmd" THEN "RedConfirmed" ELSE logSignalRedState IN
-       /\ logSignalRedState' = nextSig
        /\ logP13Broken' = (logP13Broken \/ (nextSig /= "RedConfirmed"))
+       /\ logSignalRedState' = "Init"
     /\ UNCHANGED <<waiting, riverTimer, roadVars,
                    spanCtrl, requested, spanTimer,
                    hwVars, envVars,
@@ -1118,9 +1120,9 @@ Inv_P1 ==
         (logRoadLight = "Red" /\ logBarriersDown /\ logSpanClear)
 
 \* Verifies: P2 (log-level)
-\* The span never lowers while a boat is in the channel.
+\* Whenever the channel is occupied, the span's position is raised.
 Inv_P2 ==
-    (logSpanPos = "Lowering") => (~logChannelOccupied)
+    logChannelOccupied => (logSpanPos = "Raised")
 
 \* Verifies: P3 (log-level)
 \* The boat signal is green only while the span is raised.
@@ -1142,7 +1144,8 @@ Inv_P12 ==
     /\ logSpanAlarmed => (spanCtrl = "Fault")
 
 \* Verifies: P13 (log-level, ADR-0011)
-\* Every Out(River, Release) follows an In(River, SignalRed) after the last Out(River, Signal(Red)).
+\* Every Out(River, Release) follows an In(River, SignalRed) after an Out(River, Signal(Red))
+\* since the last Out(River, Signal(Green)) or Out(River, Release).
 Inv_P13 ==
     ~logP13Broken
 
