@@ -929,7 +929,8 @@ HwSpanFinish ==
 \* ENVIRONMENT: CARS AND BOATS (AS1, AS2, D17, ADR-0009, ADR-0011)
 \*===========================================================================
 
-\* Implements: AS1 (car passes road light only while it is green; seen on span at once)
+\* Implements: AS1 (car Enter accepted only while road light is green; seen on span at once;
+\* a losing Enter -> Stopped leaves hardware counts and controller inputs unchanged)
 CarEnter ==
     /\ hwRoadLight = "Green"
     /\ spanCars < MaxCars
@@ -954,6 +955,7 @@ BoatArrive ==
     /\ UNCHANGED <<roadVars, riverCtrl, waiting, confirmed, riverTimer, spanVars,
                    hwVars, spanCars, channelBoats, logVars>>
 
+\* Implements: SPEC.md section 3.1 (boat TurnBack is valid regardless of the boat signal)
 BoatTurnBack ==
     /\ approachBoats > 0
     /\ approachBoats' = approachBoats - 1
@@ -961,8 +963,9 @@ BoatTurnBack ==
     /\ UNCHANGED <<roadVars, riverCtrl, waiting, confirmed, riverTimer, spanVars,
                    hwVars, spanCars, channelBoats, logVars>>
 
-\* Implements: AS2, D17, ADR-0011 (boat passes signal only while green; leaves approach before entering channel)
-BoatEnterChannel ==
+\* Implements: AS2, D17, ADR-0011 (boat Pass accepted only while signal is green;
+\* leaves approach and enters channel in one step; a losing Pass -> Stopped is a stutter step)
+BoatPass ==
     /\ approachBoats > 0
     /\ hwBoatSignal = "Green"
     /\ approachBoats' = approachBoats - 1
@@ -973,7 +976,7 @@ BoatEnterChannel ==
     /\ UNCHANGED <<roadVars, riverCtrl, waiting, confirmed, riverTimer, spanVars,
                    hwVars, spanCars, logVars>>
 
-BoatLeaveChannel ==
+BoatLeave ==
     /\ channelBoats > 0
     /\ channelBoats' = channelBoats - 1
     /\ riverInbox' = IF channelBoats = 1 THEN Append(riverInbox, "ChannelClear") ELSE riverInbox
@@ -1060,8 +1063,8 @@ Next ==
     \/ CarLeave
     \/ BoatArrive
     \/ BoatTurnBack
-    \/ BoatEnterChannel
-    \/ BoatLeaveChannel
+    \/ BoatPass
+    \/ BoatLeave
     \/ FaultStutter
 
 Fairness ==
