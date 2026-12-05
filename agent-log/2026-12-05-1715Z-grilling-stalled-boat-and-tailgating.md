@@ -1,0 +1,8 @@
+# Grilling on a stalled boat at the approach and a second boat tailgating
+
+- **Who:** Alef, oracles
+- **Tools:** T3 Code (Antigravity, Gemini 4 Neon, handed off to Cursor, Claude Opus 5.5); `mattpocock-skills:grill-with-docs`
+- **Goal:** Settle two river-side edge cases before the spec freeze (`#88`, `#96`, PR #94)
+- **Context given:** `AGENTS.md`, `GLOSSARY.md`, `SPEC.md`, `TEST.md`, `docs/adr/0006-approach-sensor-reports-occupancy.md`, `docs/adr/0011-channel-starts-at-boat-signal.md`, `docs/adr/0012-tla-model-and-safety-only-checker.md`, PR #94 (`model/LiftBridge.tla`), `scenarios/s8_stays_after_give_up.txt`, issues `#88` and `#96`
+- **Prompt (summary):** Grill, one question at a time, whether a boat that stays at the approach should keep getting openings (E1, T24, S8), and whether D7/D12's "one boat per opening" holds when a second boat passes before `Signal(Red)` reaches the river hardware; record the grilling entry, update `#88`/`#96`, and write the agent-log entry.
+- **Outcome:** Accepted. Recorded Q1–Q3 in [docs/grilling/2026-12-05-stalled-boat-and-tailgating.md](../docs/grilling/2026-12-05-stalled-boat-and-tailgating.md) and commented on `#88` ([comment](https://github.com/Alef-Keuffer/liftbridge-controller/issues/88#issuecomment-7441922561)): (Q1) a `Scope: liveness` assumption that a boat at the approach eventually passes or turns back, with no `M2` change; (Q2) D7, D12, A2 and sections 3.1 and 3.3 reworded so one boat per opening is not guaranteed and P2 rests on the river hardware's channel count; (Q3) no new scenario, since the two-boats-in-the-channel window is a millisecond race, and a mandatory river-hardware unit test in `TEST.md` Criterion 1 instead. `M2`, `model/LiftBridge.tla` and `#96` unchanged, so no TLC run was needed.
