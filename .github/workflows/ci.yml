@@ -20,3 +20,104 @@ jobs:
         run: python -m unittest discover safetycheck
       - name: scenariocheck tests
         run: python -m unittest discover scenariocheck
+
+  tlc:
+    runs-on: ubuntu-latest
+    env:
+      TLA_VERSION: v1.7.4
+      TLA_SHA256: 936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88
+      TLA_CACHE_DIR: /home/runner/.cache/tla2tools
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Cache tla2tools.jar
+        id: cache-tla
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.TLA_CACHE_DIR }}/${{ env.TLA_VERSION }}
+          key: tla2tools-${{ env.TLA_VERSION }}
+      - name: Download tla2tools.jar
+        if: steps.cache-tla.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p "${TLA_CACHE_DIR}/${TLA_VERSION}"
+          curl -fsSL -o "${TLA_CACHE_DIR}/${TLA_VERSION}/tla2tools.jar" \
+            "https://github.com/tlaplus/tlaplus/releases/download/${TLA_VERSION}/tla2tools.jar"
+      - name: Verify tla2tools.jar checksum
+        run: |
+          echo "${TLA_SHA256}  ${TLA_CACHE_DIR}/${TLA_VERSION}/tla2tools.jar" | sha256sum -c -
+      - name: Run TLC model checker and verify 100% transition coverage
+        shell: bash
+        run: |
+          set -euo pipefail
+          java -XX:+UseParallelGC \
+            -cp "${TLA_CACHE_DIR}/${TLA_VERSION}/tla2tools.jar" \
+            tlc2.TLC -workers auto -coverage 1 -cleanup \
+            -config model/LiftBridge.cfg model/LiftBridge.tla | tee tlc.log
+          python3 - << 'EOF'
+          import re, sys
+
+          with open("tlc.log") as f:
+              log = f.read()
+
+          hits = {}
+          for m in re.finditer(r"^<([A-Za-z0-9_]+) line \d+.*?>:\s*(\d+):(\d+)", log, re.M):
+              hits[m.group(1)] = int(m.group(3))
+
+          required = [
+              "T1_RoadSpanOccupied",
+              "T2_RoadSpanClear",
+              "T3_RoadRevokeOpen",
+              "T4_RoadBarriersDownClear",
+              "T5_RoadBarriersDownOccupied",
+              "T6_RoadSpanClearWaiting",
+              "T7_RoadGranted",
+              "T8_RoadBarriersUp",
+              "T9_RiverApproachIdle",
+              "T10_RiverGranted",
+              "T11_RiverChannelOccupiedEntering",
+              "T12_T24_RiverChannelClearWaiting",
+              "T12_T25_RiverChannelClearIdle",
+              "T13_SpanRequestRoadHolds",
+              "T14_SpanReleaseRoad",
+              "T15_SpanRaised",
+              "T16_SpanReleaseRiver",
+              "T17_SpanDownNotRequested",
+              "T18_RiverTimeoutGiveUp",
+              "T19_RiverChannelOccupiedConfirming",
+              "T20_T24_RiverSignalRedWaiting",
+              "T20_T25_RiverSignalRedIdle",
+              "T22_RiverApproachOccupied",
+              "T23_RiverApproachClear",
+              "T26_RoadTimeoutClosing",
+              "T27_RoadTimeoutReopening",
+              "T28_SpanTimeoutRaising",
+              "T29_SpanTimeoutLowering",
+              "T30a_SpanRequestRiverHolds",
+              "T30b_SpanRequestLowering",
+              "T31a_RoadRevokeClosed",
+              "T31b_RoadRevokeReopening",
+              "T31c_RoadRevokeMinOpen",
+              "T32_RoadMinOpenRevoked",
+              "T33_RoadMinOpenDone",
+              "T34_SpanDownRequested",
+              "T35_RiverChannelClearUnconfirmed",
+              "T36_RiverSignalRedPassing",
+          ]
+          missing = [name for name in required if hits.get(name, 0) == 0]
+          if missing:
+              print("FAIL: 0-hit transitions:", ", ".join(missing), file=sys.stderr)
+              sys.exit(1)
+
+          unexpected = [
+              name for name in ("RoadUnexpectedIgnore", "RiverIgnore", "SpanUnexpectedIgnore")
+              if hits.get(name, 0) != 0
+          ]
+          if unexpected:
+              print("FAIL: unexpected messages outside Fault:", ", ".join(unexpected), file=sys.stderr)
+              sys.exit(1)
+
+          print(f"OK: all {len(required)} transitions covered (T1-T36, excluding withdrawn T21), 0 unexpected messages outside Fault.")
+          EOF
