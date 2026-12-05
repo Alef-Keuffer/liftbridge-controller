@@ -1,0 +1,26 @@
+# Grilling record: physical and fault-model assumptions before freeze
+
+Held on 2026-12-05 in T3 Code (Antigravity, Gemini 4 Neon) as **oracles**, reviewing four physical and fault-model assumptions before the spec freeze (`#88`). Cite its questions as "physical and fault model, Q1". The vocabulary is in [GLOSSARY.md](../../GLOSSARY.md), and the pre-freeze rules are in [ADR-0012](../adr/0012-tla-model-and-safety-only-checker.md).
+
+**The problem.** Before freezing `SPEC.md`, `GLOSSARY.md`, and `TEST.md` in `#88`, four physical and fault-model assumptions had unstated or contradictory wording:
+
+1. `GLOSSARY.md` and `C4` describe the barriers as closing at both ends of the span as one, while `A1`, `S5`, and `S16` expect a car already on the span to drive off freely while the barriers are down, without breaking through them (`X7`).
+2. `SPEC.md` and `TEST.md` do not say whether `hwRoad`/`hwSpan` cancel an in-flight movement on `Alarm` or let it finish. Both `model/LiftBridge.tla` (`HwRoadProcess`, `HwSpanProcess`) and `#96`'s `S18`/`S19` rely on `Alarm` being warning-only so late confirmations still arrive and are logged and ignored (`P11`, `D14`), whereas a real bridge cuts motor power on fault.
+3. Restarting after a mid-raise, mid-lower, or stuck-barrier fault (`X9`) assumes the bridge is back at rest (`AS3`) even though `X1` excludes an operator or manual mode; and only stuck barrier/span movements (`E2`, `E3`) raise `Alarm`, while an unconfirmed boat signal (`X11`), sensor/light/message faults, or a stalled car (`AS4`) / boat freeze the bridge safely with no alarm.
+4. `C5` (no amber), `T3`/`T32` (instant `Barriers(Down)` after `Light(Red)`, [ADR-0009](../adr/0009-span-sensor-starts-at-road-light.md)), `AS1` (cars obey red), and `X10` (barriers striking a car excluded) form a stacked physical simplification that should be stated together clearly.
+
+None of the four decisions changes the state machines (`M1`–`M3`), `model/LiftBridge.tla` (PR #94), or the scenarios (`#90`, `#96`). All four are documentation and contract clarifications folded into `#88`.
+
+## Decisions
+
+| # | Decision | Notes |
+| :- | :- | :- |
+| Q1 | Clarify **Barriers** in `GLOSSARY.md` and `C4` in `SPEC.md` as **entry-side half-barriers** at both ends of the span—blocking each entry lane while leaving each exit lane open—commanded and confirmed together as one logical pair. A car already on the span can therefore drive off while the barriers are down without breaking through them (`A1`, `S5`, `S16`, `X7`). | `#88`; no change to `M1`, `model/LiftBridge.tla`, or scenarios |
+| Q2 | Keep `Alarm` warning-only: explicitly state in `SPEC.md`, section 3.1, and `TEST.md`, section 3.1, that `hwRoad` and `hwSpan` do not cancel an in-flight movement on `Alarm` (so late confirmations still arrive and are logged and ignored per `P11`, `P12`, `D14`). Add a 1-line exclusion in `SPEC.md`, section 2.4, leaving out motor and barrier emergency-stop (power cut / hardware safety interlock) on fault. Within `P1`–`P3`, `P9`, `P12`–`P14`, letting an in-flight movement finish after `Fault` is safe because the faulted controller latches and never grants or reopens; real-bridge motor burnout/obstruction cutoff lives in a hardware interlock layer outside this model, as in `X10`. | `#88`; preserves `P11`, `S18`/`S19` (`#96`), `model/LiftBridge.tla`, and airlock `D7` |
+| Q3 | Keep the fault-restart and fault-asymmetry boundaries unchanged, and make both explicit in `SPEC.md`, section 2.4: clarify in `X9`/`AS3` that offline physical restoration to the rest state (`AS3`) before restart is outside the controller's model (while `X1` excludes an operator or manual mode during operation), and keep the fault asymmetry explicitly scoped via `X11` (unconfirmed boat signal, [ADR-0011](../adr/0011-channel-starts-at-boat-signal.md)), PR #94's sensor/light/message-fault exclusion, and the `Scope: liveness` assumptions for a car leaving the span (`AS4`) and a boat leaving the channel (safe hold, no alarm). | `#88`; consistent with [ADR-0003](../adr/0003-faults-latch-and-keep-the-span.md), [ADR-0011](../adr/0011-channel-starts-at-boat-signal.md), [ADR-0012](../adr/0012-tla-model-and-safety-only-checker.md) |
+| Q4 | Keep the stacked road-closing simplification (`C5` no amber + `T3`/`T32` instant `Barriers(Down)` per [ADR-0009](../adr/0009-span-sensor-starts-at-road-light.md) + `AS1` cars stop at red + `X10` barrier strike/obstruction excluded) unchanged, and add a brief rationale note in `SPEC.md`, section 2.4, tying the four together and noting that `P1` still holds unconditionally because any car that passed just before red delays `Release` (`A3`, `A1`, `D11`). | `#88`; no change to `M1`, `model/LiftBridge.tla`, or scenarios |
+
+## For the tickets
+
+- **Update `#88`:** fold Q1–Q4 into the pre-freeze pass on `GLOSSARY.md`, `SPEC.md`, and `TEST.md` (entry-side half-barriers in `GLOSSARY.md` and `C4`; warning-only `Alarm` hardware contract in `SPEC.md` §3.1 and `TEST.md` §3.1 plus motor/barrier emergency-stop exclusion in `SPEC.md` §2.4; offline restoration to `AS3` before restart in `X9`/`AS3` and explicit fault-asymmetry scope in `SPEC.md` §2.4; concise rationale note linking `C5`, `AS1`, `X10`, and `ADR-0009` in `SPEC.md` §2.4).
+- **No change to `#96` or PR #94 (`model/LiftBridge.tla`):** `S16`–`S21` and the TLA+ model already match Q1–Q4.
