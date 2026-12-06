@@ -1,0 +1,8 @@
+# Grilling on runtime, hardware, and test-driver contracts before freeze
+
+- **Who:** Alef, oracles
+- **Tools:** T3 Code (Cursor, Grok 4.7); `mattpocock-skills:grilling`, `mattpocock-skills:domain-modeling`
+- **Goal:** Pin the remaining runtime, hardware, and test-driver contracts so the three implementations cannot diverge once the spec freezes (`#88`)
+- **Context given:** `AGENTS.md`, `GLOSSARY.md`, `SPEC.md`, `TEST.md`, `reference/airlock/TEST.md`, `reference/airlock/SPEC.md` section 3.4, `docs/grilling/2026-12-05-boat-arrives-at-green.md`, `docs/grilling/2026-12-05-physical-and-fault-model-assumptions.md`, PR #94 (Finding 8 and `model/LiftBridge.tla`), issue `#88` and its comments
+- **Prompt (summary):** Audit and pin the single-thread test driver and FIFO correlation, bidirectional queue draining, monotonic log timestamps and integer `speed` scaling, hardware threads observing the stop flag, the already-decided warning-only `Alarm`, and two SPEC.md wording fixes (AS3, T8). Post one checklist on `#88`. Do not edit `SPEC.md` or `TEST.md` unless PR #94 has merged.
+- **Outcome:** Accepted. Recorded Q1–Q8 in [docs/grilling/2026-12-05-runtime-and-test-driver-contracts.md](../docs/grilling/2026-12-05-runtime-and-test-driver-contracts.md) and posted the consolidated pre-freeze checklist on `#88` ([comment](https://github.com/Alef-Keuffer/liftbridge-controller/issues/88#issuecomment-7445112989)). PR #94 is open, so `SPEC.md`, `TEST.md`, the glossary and the model were not edited. No ADR: the bridge has no boat identity, so "first boat waiting" stays a test-driver rule and not a glossary term. Q6 only repeats physical and fault model, Q2.
