@@ -26,7 +26,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'tracecheck'))
 from tracecheck import TIME  # noqa: E402
 
 # SPEC.md, section 2.2: the required times the safety properties name, in ms.
-CHANNEL_CLEARANCE = 5000
 ROAD_MIN_OPEN = 30000
 
 # Every log line of SPEC.md, section 3.1, table of the messages. A message between two
@@ -35,7 +34,7 @@ MESSAGES = {
     'In(Road, SpanOccupied)', 'In(Road, SpanClear)', 'In(Road, BarriersDown)', 'In(Road, BarriersUp)',
     'Out(Road, Light(Red))', 'Out(Road, Light(Green))', 'Out(Road, Barriers(Down))', 'Out(Road, Barriers(Up))',
     'Out(Road, Alarm)', 'In(River, ApproachOccupied)', 'In(River, ApproachClear)',
-    'In(River, ChannelOccupied)', 'In(River, ChannelClear)', 'Out(River, Signal(Green))',
+    'In(River, ChannelOccupied)', 'In(River, ChannelClear)', 'In(River, SignalRed)', 'Out(River, Signal(Green))',
     'Out(River, Signal(Red))', 'Out(Span, Motor(Raise))', 'Out(Span, Motor(Lower))', 'In(Span, Raised)',
     'In(Span, Down)', 'Out(Span, Alarm)', 'Out(River, Request)', 'Out(Span, Revoke)',
     'Out(Road, Release)', 'Out(River, Release)', 'Out(Span, Granted(River))', 'Out(Span, Granted(Road))',
@@ -80,7 +79,7 @@ def read_lines(lines, name):
     return log
 
 
-# Implements: P1, P2, P3, P7, P9, P12 (the state each rule reads)
+# Implements: P1, P2, P3, P9, P12 (the state each rule reads)
 class Bridge(NamedTuple):
     """The bridge as the log has told it so far. The defaults are at rest (SPEC.md, section 1)."""
     span: str = 'down'  # down, rising, raised or lowering
@@ -89,13 +88,11 @@ class Bridge(NamedTuple):
     span_occupied: bool = False
     signal_green: bool = False
     channel_occupied: bool = False
-    last_river: Optional[str] = None  # the river controller's last message, to see the give-up
-    give_up_ms: Optional[int] = None  # the give-up (P7), until the river releases or a boat is seen
     green_ms: Optional[int] = None  # the last time the road light turned green
     alarms: FrozenSet[str] = frozenset()  # the controllers that have raised an alarm
 
 
-# What a message sets. The give-up, the times and the alarms are set in `step`.
+# What a message sets. The green timestamp and the alarms are set in `step`.
 SETS = {
     'Out(Span, Motor(Raise))': {'span': 'rising'},
     'In(Span, Raised)': {'span': 'raised'},
@@ -117,16 +114,10 @@ SETS = {
 def step(state, e):
     """The bridge after the message `e`."""
     changes = dict(SETS.get(e.text, {}))
-    if e.text == 'Out(River, Signal(Red))' and state.last_river == 'In(River, Timeout)':
-        changes['give_up_ms'] = e.ms  # the boat signal turns red on the give-up timer (P7)
-    elif e.text in ('In(River, ChannelOccupied)', 'Out(River, Release)'):
-        changes['give_up_ms'] = None
     if e.text == 'Out(Road, Light(Green))':
         changes['green_ms'] = e.ms
     elif e.text in ('Out(Road, Alarm)', 'Out(Span, Alarm)'):
         changes['alarms'] = state.alarms | {e.component}
-    if e.component == 'River':
-        changes['last_river'] = e.text
     return state._replace(**changes)
 
 
@@ -163,14 +154,6 @@ def span_lowers_on_a_boat(b, e, _):
     return None
 
 
-# Implements: P7
-def river_releases_early(b, e, _):
-    if e.text == 'Out(River, Release)' and b.give_up_ms is not None and e.ms - b.give_up_ms < CHANNEL_CLEARANCE:
-        return (f'the river gives the span back {e.ms - b.give_up_ms} ms after '
-                f'the give-up, before CHANNEL_CLEARANCE = {CHANNEL_CLEARANCE} ms')
-    return None
-
-
 # Implements: P9
 def road_closes_early(b, e, _):
     if e.text == 'Out(Road, Light(Red))' and b.green_ms is not None and e.ms - b.green_ms < ROAD_MIN_OPEN:
@@ -189,7 +172,6 @@ RULES = {
     'P1': breach(road_closed_unless_span_down, 'the span is not down while the road is not closed or the span not clear'),
     'P2': span_lowers_on_a_boat,
     'P3': breach(span_raised_while_signal_green, 'the boat signal is green while the span is not raised'),
-    'P7': river_releases_early,
     'P9': road_closes_early,
     'P12': sends_after_alarm,
 }

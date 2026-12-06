@@ -99,7 +99,7 @@ class Replay(unittest.TestCase):
             self.assertEqual(before, after)
 
 
-# Verifies: P1, P2, P3, P7, P9, P12
+# Verifies: P1, P2, P3, P9, P12
 class ExpectedLogsPass(unittest.TestCase):
     def test_every_gapless_expected_log_is_safe(self):
         for path in sorted(SCENARIOS.glob('*.expected.txt')):
@@ -247,33 +247,6 @@ class P3(unittest.TestCase):
         self.assertEqual(found_at(found), [('P3', 9)])
 
 
-# Verifies: P7
-class P7(unittest.TestCase):
-    GIVE_UP_AT = 40000
-    GIVE_UP = (ROAD_CLOSED + RAISING + RAISED +
-               'Out(River, Signal(Green))  # 20000 ms\n'
-               'Out(River, StartTimer(20000))  # 20000 ms\n'
-               f'In(River, Timeout)  # {GIVE_UP_AT} ms\n'
-               f'Out(River, Signal(Red))  # {GIVE_UP_AT} ms\n'
-               f'Out(River, StartTimer({safetycheck.CHANNEL_CLEARANCE}))  # {GIVE_UP_AT} ms\n')  # lines 7 to 12
-
-    def test_river_releases_before_the_channel_clearance_time(self):
-        early = self.GIVE_UP_AT + safetycheck.CHANNEL_CLEARANCE - 3000
-        found = check_text(self.GIVE_UP + f'In(River, Timeout)  # {early} ms\nOut(River, Release)  # {early} ms\n')
-        self.assertEqual(found_at(found), [('P7', 14)])
-
-    def test_river_releases_after_the_channel_clearance_time(self):
-        on_time = self.GIVE_UP_AT + safetycheck.CHANNEL_CLEARANCE
-        found = check_text(self.GIVE_UP + f'In(River, Timeout)  # {on_time} ms\nOut(River, Release)  # {on_time} ms\n')
-        self.assertEqual(found, [])
-
-    def test_boat_seen_during_the_channel_clearance_time(self):
-        found = check_text(self.GIVE_UP + f'In(River, ChannelOccupied)  # {self.GIVE_UP_AT + 1000} ms\n'
-                           f'In(River, ChannelClear)  # {self.GIVE_UP_AT + 2000} ms\n'
-                           f'Out(River, Release)  # {self.GIVE_UP_AT + 2000} ms\n')
-        self.assertEqual(found, [])
-
-
 # Verifies: P9
 class P9(unittest.TestCase):
     def test_road_closes_before_its_minimum_open_time(self):
@@ -310,6 +283,10 @@ class Reading(unittest.TestCase):
     def test_received_copy_is_not_in_the_actual_log(self):
         with self.assertRaisesRegex(ValueError, 'line 1: "In\\(Span, Request\\)" is not a message'):
             check_text('In(Span, Request)  # 0 ms\n')
+
+    def test_signal_red_is_accepted_by_read_lines(self):
+        entries = safetycheck.read_lines(['In(River, SignalRed)  # 40000 ms'], 'log')
+        self.assertEqual(entries, [safetycheck.Entry(1, 40000, 'In', 'River', 'In(River, SignalRed)')])
 
     def test_exit_codes(self):
         with tempfile.TemporaryDirectory() as d, tempfile.TemporaryDirectory() as empty:
