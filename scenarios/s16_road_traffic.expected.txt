@@ -26,11 +26,11 @@ Out(Span, Granted(River))
 Out(River, Signal(Green))       within 30000 of t1      # T10; P4: BOAT_WAIT_LIMIT
 Out(River, StartTimer(20000))                           # BOAT_GIVE_UP
 In(River, ApproachClear)                                # T23: boat 1 passes the boat signal
-In(River, ChannelOccupied)                              # T11: boat 1 enters the channel (car 3 waits at the red road light)
+In(River, ChannelOccupied)                              # T11: boat 1 enters the channel
 Out(River, Signal(Red))
 Out(River, StopTimer)
-In(River, SignalRed)                                      # T36: the boat signal confirms red
-t2: In(River, ChannelClear)                             # T12: boat 1 leaves the channel
+In(River, SignalRed)                                    # T36: the boat signal confirms red
+t2: In(River, ChannelClear)                             # T12: boat 1 leaves the channel (car 3 waits at the red road light)
 Out(River, Release)                                     # T25: no boat waits, so the river is idle (D18); P13
 Out(Span, Motor(Lower))                                 # T16
 Out(Span, StartTimer(20000))                            # SPAN_TIME
