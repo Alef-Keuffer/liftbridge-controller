@@ -79,20 +79,22 @@ def read_lines(lines, name):
     return log
 
 
-# Implements: P1, P2, P3, P9, P12 (the state each rule reads)
+# Implements: P1, P2, P3, P9, P12, P13, P14 (the state each rule reads)
 class Bridge(NamedTuple):
     """The bridge as the log has told it so far. The defaults are at rest (SPEC.md, section 1)."""
     span: str = 'down'  # down, rising, raised or lowering
     light_red: bool = False
     barriers_down: bool = False
+    barriers_up: bool = True
     span_occupied: bool = False
     signal_green: bool = False
     channel_occupied: bool = False
+    signal_red: str = 'init'  # init, green, red_cmd or red_confirmed
     green_ms: Optional[int] = None  # the last time the road light turned green
     alarms: FrozenSet[str] = frozenset()  # the controllers that have raised an alarm
 
 
-# What a message sets. The green timestamp and the alarms are set in `step`.
+# What a message sets. The green timestamp, SignalRed confirmation, and the alarms are set in `step`.
 SETS = {
     'Out(Span, Motor(Raise))': {'span': 'rising'},
     'In(Span, Raised)': {'span': 'raised'},
@@ -101,11 +103,14 @@ SETS = {
     'Out(Road, Light(Red))': {'light_red': True},
     'Out(Road, Light(Green))': {'light_red': False},
     'In(Road, BarriersDown)': {'barriers_down': True},
-    'Out(Road, Barriers(Up))': {'barriers_down': False},
+    'Out(Road, Barriers(Down))': {'barriers_up': False},
+    'Out(Road, Barriers(Up))': {'barriers_down': False, 'barriers_up': False},
+    'In(Road, BarriersUp)': {'barriers_up': True},
     'In(Road, SpanOccupied)': {'span_occupied': True},
     'In(Road, SpanClear)': {'span_occupied': False},
-    'Out(River, Signal(Green))': {'signal_green': True},
-    'Out(River, Signal(Red))': {'signal_green': False},
+    'Out(River, Signal(Green))': {'signal_green': True, 'signal_red': 'green'},
+    'Out(River, Signal(Red))': {'signal_green': False, 'signal_red': 'red_cmd'},
+    'Out(River, Release)': {'signal_red': 'init'},
     'In(River, ChannelOccupied)': {'channel_occupied': True},
     'In(River, ChannelClear)': {'channel_occupied': False},
 }
@@ -114,7 +119,9 @@ SETS = {
 def step(state, e):
     """The bridge after the message `e`."""
     changes = dict(SETS.get(e.text, {}))
-    if e.text == 'Out(Road, Light(Green))':
+    if e.text == 'In(River, SignalRed)' and state.signal_red == 'red_cmd':
+        changes['signal_red'] = 'red_confirmed'
+    elif e.text == 'Out(Road, Light(Green))':
         changes['green_ms'] = e.ms
     elif e.text in ('Out(Road, Alarm)', 'Out(Span, Alarm)'):
         changes['alarms'] = state.alarms | {e.component}
@@ -142,16 +149,14 @@ def road_closed_unless_span_down(b):
     return b.span == 'down' or (b.light_red and b.barriers_down and not b.span_occupied)
 
 
+# Implements: P2
+def span_raised_while_channel_occupied(b):
+    return not b.channel_occupied or b.span == 'raised'
+
+
 # Implements: P3
 def span_raised_while_signal_green(b):
     return not b.signal_green or b.span == 'raised'
-
-
-# Implements: P2
-def span_lowers_on_a_boat(b, e, _):
-    if e.text == 'Out(Span, Motor(Lower))' and b.channel_occupied:
-        return 'the span lowers while a boat is in the channel'
-    return None
 
 
 # Implements: P9
@@ -168,12 +173,26 @@ def sends_after_alarm(b, e, _):
     return None
 
 
+# Implements: P13
+def release_without_signal_red(b, e, _):
+    if e.text == 'Out(River, Release)' and b.signal_red != 'red_confirmed':
+        return 'the river gives the span back without SignalRed confirming Signal(Red) since the last Signal(Green) or Release'
+    return None
+
+
+# Implements: P14
+def barriers_up_while_road_light_green(b):
+    return b.light_red or b.barriers_up
+
+
 RULES = {
     'P1': breach(road_closed_unless_span_down, 'the span is not down while the road is not closed or the span not clear'),
-    'P2': span_lowers_on_a_boat,
+    'P2': breach(span_raised_while_channel_occupied, 'the channel is occupied while the span is not raised'),
     'P3': breach(span_raised_while_signal_green, 'the boat signal is green while the span is not raised'),
     'P9': road_closes_early,
     'P12': sends_after_alarm,
+    'P13': release_without_signal_red,
+    'P14': breach(barriers_up_while_road_light_green, 'the road light is green while the barriers are not confirmed up'),
 }
 
 
