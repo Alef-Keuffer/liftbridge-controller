@@ -28,7 +28,7 @@ In(River, ApproachClear)                                # T23: boat 1 passes the
 In(River, ChannelOccupied)                              # T11: boat 1 enters the channel
 Out(River, Signal(Red))
 Out(River, StopTimer)
-In(River, SignalRed)                                      # T36: the boat signal confirms red
+In(River, SignalRed)                                    # T36: the boat signal confirms red
 In(River, ApproachOccupied)                             # T22: boat 2 arrives during the opening; it waits
 In(River, ChannelClear)                                 # T12: boat 1 leaves the channel
 Out(River, Request)                                     # T24: boat 2 waits, so the river asks at once (D18, D20); the span controller keeps it (T30)

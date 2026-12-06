@@ -23,7 +23,7 @@ In(River, ApproachClear)                                # T23: boat 1 passes the
 In(River, ChannelOccupied)                              # T11: boat 1 enters the channel
 Out(River, Signal(Red))         within 20000 of t1      # P6: BOAT_GIVE_UP
 Out(River, StopTimer)
-In(River, SignalRed)                                      # T36: the boat signal confirms red
+In(River, SignalRed)                                    # T36: the boat signal confirms red
 t2: In(River, ChannelClear)                             # T12: boat 1 leaves it
 Out(River, Release)                                     # T25: no boat waits, so the river is idle (D18); P13
 Out(Span, Motor(Lower))                                 # T16
@@ -48,7 +48,7 @@ t1: Out(River, Signal(Green))                           # T10
 Out(River, StartTimer(20000))                           # BOAT_GIVE_UP
 In(River, Timeout)              after 20000 of t1       # T18: no boat has entered the channel
 t2: Out(River, Signal(Red))     within 20000 of t1      # P6: BOAT_GIVE_UP; boat 1 sees red and stays
-In(River, SignalRed)                                      # T20: the boat signal confirms red
+In(River, SignalRed)                                    # T20: the boat signal confirms red
 Out(River, Request)                                     # T24: boat 1 still waits, so the river asks at once (D18, D20); the span controller keeps it (T30)
 t3: Out(River, Release)                                 # P13
 Out(Span, Motor(Lower))                                 # T16
@@ -80,7 +80,7 @@ t6: Out(River, Signal(Green))   within 85000 of t3      # T10; P8: NEXT_BOAT_LIM
 Out(River, StartTimer(20000))                           # BOAT_GIVE_UP
 In(River, Timeout)              after 20000 of t6       # T18: no boat waits
 t7: Out(River, Signal(Red))     within 20000 of t6      # P6: BOAT_GIVE_UP
-In(River, SignalRed)                                      # T20: the boat signal confirms red
+In(River, SignalRed)                                    # T20: the boat signal confirms red
 Out(River, Release)                                     # T25: no boat waits, so the river is idle (D18); P13
 Out(Span, Motor(Lower))                                 # T16
 Out(Span, StartTimer(20000))                            # SPAN_TIME
@@ -105,7 +105,7 @@ In(River, Timeout)              after 20000 of t1       # T18
 Out(River, Signal(Red))         within 20000 of t1      # P6: BOAT_GIVE_UP
 In(River, ApproachClear)                                # T23: boat 1 passed the boat signal
 In(River, ChannelOccupied)                              # T19: boat 1 enters the channel before Signal(Red) took effect
-In(River, SignalRed)                                      # T36: the boat signal confirms red (AS11)
+In(River, SignalRed)                                    # T36: the boat signal confirms red (AS11)
 t2: In(River, ChannelClear)                             # T12: boat 1 leaves it
 Out(River, Release)                                     # T25: no boat waits, so the river is idle (D18); P2, P13
 Out(Span, Motor(Lower))                                 # T16
@@ -130,7 +130,7 @@ In(River, ApproachClear)                                # T23: boat 1 passed the
 In(River, Timeout)              after 20000 of t1       # T18
 Out(River, Signal(Red))         within 20000 of t1      # P6: BOAT_GIVE_UP
 In(River, ChannelOccupied)                              # T19: boat 1 enters the channel before Signal(Red) took effect
-In(River, SignalRed)                                      # T36: the boat signal confirms red (AS11)
+In(River, SignalRed)                                    # T36: the boat signal confirms red (AS11)
 t2: In(River, ChannelClear)                             # T12: boat 1 leaves it
 Out(River, Release)                                     # T25: no boat waits, so the river is idle (D18); P2, P13
 Out(Span, Motor(Lower))                                 # T16
