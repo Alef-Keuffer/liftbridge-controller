@@ -5,10 +5,9 @@
 # bound the time from it (TEST.md, section 3.1). The comment on each line
 # names its transition. With no final "...", nothing may follow the last line:
 # the span controller sends nothing more once it is in Fault (P12).
-# Verifies: E3, D6, D18, D19, D20, P4, P11, P12; T3, T4, T9 to T16, T22 to
-# T24, T29, T30 (in RiverHolds). P5 and P8 do not hold here, as they allow:
-# the alarm comes before the green. P1 to P3, P9 and P12 are checked over the
-# whole log (TEST.md, section 3.2).
+# Verifies: E3, D6, D14, D18, D19, D20, P4, P5, P8, P11, P12, P13; T3, T4, T9 to
+# T16, T22 to T24, T29, T30 (in RiverHolds), T36. P5 and P8 have no bound here,
+# as they allow: the alarm comes before the green.
 t1: In(River, ApproachOccupied)                         # T9: boat 1 at the approach
 Out(River, Request)
 Out(Span, Revoke)                                       # T13
@@ -29,10 +28,11 @@ In(River, ApproachClear)                                # T23: boat 1 passes the
 In(River, ChannelOccupied)                              # T11: boat 1 enters the channel
 Out(River, Signal(Red))
 Out(River, StopTimer)
+In(River, SignalRed)                                      # T36: the boat signal confirms red
 In(River, ApproachOccupied)                             # T22: boat 2 arrives during the opening; it waits
 In(River, ChannelClear)                                 # T12: boat 1 leaves the channel
 Out(River, Request)                                     # T24: boat 2 waits, so the river asks at once (D18, D20); the span controller keeps it (T30)
-Out(River, Release)
+Out(River, Release)                                     # P13
 Out(Span, Motor(Lower))                                 # T16
 t2: Out(Span, StartTimer(20000))                        # SPAN_TIME
 In(Span, Timeout)               after 20000 of t2  within 20000 of t2  # T29; P11: SPAN_TIME
