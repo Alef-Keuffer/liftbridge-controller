@@ -4,6 +4,12 @@ Run it as a session's last step (AGENTS.md, "Agent log"):
 
     python3 finishsession/finishsession.py [--base BRANCH] [--title T --body-file F]
 
+With --hook it only reads, for the Stop hooks of Claude Code
+(.claude/settings.json) and Copilot (.github/hooks/finishsession.json): when
+work is left unsaved, it blocks the end of the turn once with the list, and
+lets the next end pass (`stop_hook_active`), so a turn that asks a question
+mid-task still ends.
+
 It fetches origin, refuses `main` and uncommitted or untracked files, finds the
 branch's pull request, merges the PR's base into the branch when the base has
 moved, pushes, opens the PR when there is none (assigned to the `gh` user, the
@@ -108,6 +114,50 @@ def ensure_base_merged(base):
     print("finishsession: merged origin/{} into the branch".format(base))
 
 
+def unsaved():
+    """What a session would leave behind now, as a list of sentences (read-only)."""
+    issues = []
+    branch = out("git", "branch", "--show-current")
+    dirty = run("git", "status", "--porcelain").stdout.rstrip()
+    if dirty:
+        issues.append("Uncommitted or untracked files:\n" + dirty)
+    if not branch or branch == TRUNK:
+        return issues
+    run("git", "fetch", "origin", "--prune")
+    pr = choose_pr(prs_for(branch))
+    base = pr["baseRefName"] if pr else TRUNK
+    if not dirty and is_ancestor("HEAD", "origin/" + base):
+        return issues
+    if not is_ancestor("HEAD", "origin/" + branch):
+        issues.append("{} has commits not on origin.".format(branch))
+    if pr is None:
+        issues.append("{} has no pull request.".format(branch))
+    elif pr["state"] != "OPEN":
+        try:
+            check_finished_pr(pr, False, branch)
+        except Stop as stop:
+            issues.append(str(stop))
+    elif pr["headRefOid"] != out("git", "rev-parse", "HEAD"):
+        issues.append("PR #{} is not at HEAD.".format(pr["number"]))
+    return issues
+
+
+def hook_reply(stdin_text, issues):
+    """The Stop hook's stdout: block once with the issues, else nothing."""
+    try:
+        already = json.loads(stdin_text or "{}").get("stop_hook_active", False)
+    except ValueError:
+        already = False
+    if already or not issues:
+        return ""
+    reason = (
+        "This session would leave work unsaved:\n- " + "\n- ".join(issues)
+        + "\nIf the session is done, commit and run `python3 finishsession/finishsession.py` "
+        "(AGENTS.md, \"Agent log\"). If it is mid-task or waiting for an answer, say so and end the turn."
+    )
+    return json.dumps({"decision": "block", "reason": reason})
+
+
 def finish(args):
     run("git", "fetch", "origin", "--prune")
     branch = out("git", "branch", "--show-current")
@@ -115,7 +165,7 @@ def finish(args):
         raise Stop("HEAD is detached. Check out the session's branch.")
     if branch == TRUNK:
         raise Stop("On {}. Commit the session's work on its own branch.".format(TRUNK))
-    dirty = out("git", "status", "--porcelain")
+    dirty = run("git", "status", "--porcelain").stdout.rstrip()
     if dirty:
         raise Stop("Uncommitted or untracked files. Commit them (or ignore them) first:\n" + dirty)
 
@@ -165,7 +215,18 @@ def main(argv=None):
     parser.add_argument("--base", help="the PR's base when it opens one (default: main)")
     parser.add_argument("--title", help="title of the PR to open, when the branch has none")
     parser.add_argument("--body-file", help="body of the PR to open, when the branch has none")
+    parser.add_argument("--hook", action="store_true", help="read-only Stop hook mode (see above)")
     args = parser.parse_args(argv)
+    if args.hook:
+        try:
+            reply = hook_reply(sys.stdin.read(), unsaved())
+        except (ToolError, OSError) as error:
+            # A hook must never break the agent's turn: report and let it end.
+            print("finishsession --hook: " + str(error), file=sys.stderr)
+            return 0
+        if reply:
+            print(reply)
+        return 0
     try:
         finish(args)
     except Stop as stop:

@@ -2,7 +2,9 @@
 
 import unittest
 
-from finishsession import Stop, check_after_push, check_finished_pr, choose_pr, reviewers
+import json
+
+from finishsession import Stop, check_after_push, check_finished_pr, choose_pr, hook_reply, reviewers
 
 
 def pr(number, state, head="a" * 40):
@@ -50,6 +52,22 @@ class AfterPush(unittest.TestCase):
 class Reviewers(unittest.TestCase):
     def test_everyone_but_me(self):
         self.assertEqual(reviewers("alef-keuffer"), ["diogo-febra-ferreira", "artmear"])
+
+
+class HookReply(unittest.TestCase):
+    def test_nothing_unsaved(self):
+        self.assertEqual(hook_reply("{}", []), "")
+
+    def test_blocks_once_with_the_issues(self):
+        reply = json.loads(hook_reply('{"stop_hook_active": false}', ["b has no pull request."]))
+        self.assertEqual(reply["decision"], "block")
+        self.assertIn("b has no pull request.", reply["reason"])
+
+    def test_lets_the_next_stop_pass(self):
+        self.assertEqual(hook_reply('{"stop_hook_active": true}', ["x"]), "")
+
+    def test_unreadable_input_still_blocks(self):
+        self.assertIn("block", hook_reply("not json", ["x"]))
 
 
 if __name__ == "__main__":

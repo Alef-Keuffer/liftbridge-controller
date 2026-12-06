@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "hooks": {
+    "agentStop": [
+      {
+        "type": "command",
+        "bash": "python3 finishsession/finishsession.py --hook",
+        "powershell": "python finishsession/finishsession.py --hook",
+        "cwd": ".",
+        "timeoutSec": 60
+      }
+    ]
+  }
+}
