@@ -37,11 +37,11 @@ Said of the span when no car is on it, of the channel when no boat is in it, and
 _Avoid_: empty, free
 
 **Barriers**:
-The road gates at both ends of the span. They move and are confirmed together, as one.
+The one road barrier at the entry end of the span. The road light and the start of the span sensor's zone sit on that same line ([ADR-0009](docs/adr/0009-span-sensor-starts-at-road-light.md)). The far end is the exit only: no light, no barrier, and no second sensor, so a car already on the span drives off while the barrier is down (A1, S5, S16, X7). The headword and the messages (`Barriers(Down)`, `BarriersUp`) stay plural ([ADR-0013](docs/adr/0013-cars-from-one-direction.md)).
 _Avoid_: gates, booms
 
 **Road light**:
-The traffic light that lets cars onto the span: green or red only. It stands at the span's edge, on the line of the barriers, so a car that passes it is on the span.
+The traffic light that lets cars onto the span: green or red only. It stands at the entry end of the span, on the line of the barrier and the start of the span sensor's zone, so a car that passes it is on the span.
 _Avoid_: traffic light, road signal
 
 **Road open**:
