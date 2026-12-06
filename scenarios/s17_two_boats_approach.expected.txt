@@ -26,7 +26,7 @@ Out(River, StartTimer(20000))                           # BOAT_GIVE_UP
 In(River, ChannelOccupied)                              # T11: boat 1 passes while boat 2 still waits (no ApproachClear, D17)
 Out(River, Signal(Red))
 Out(River, StopTimer)
-In(River, SignalRed)                                      # T36: the boat signal confirms red; cancels boat 2's planned Pass
+In(River, SignalRed)                                    # T36: the boat signal confirms red (its Red to the boats has cancelled boat 2's planned Pass)
 t2: In(River, ChannelClear)                             # T12: boat 1 leaves the channel
 Out(River, Request)                                     # T24: boat 2 still waits, so the river asks at once (D18, D20); kept (T30)
 t3: Out(River, Release)                                 # P13
@@ -60,7 +60,7 @@ In(River, ApproachClear)                                # T23: boat 2 passes the
 In(River, ChannelOccupied)                              # T11: boat 2 enters the channel
 Out(River, Signal(Red))
 Out(River, StopTimer)
-In(River, SignalRed)                                      # T36: the boat signal confirms red
+In(River, SignalRed)                                    # T36: the boat signal confirms red
 t6: In(River, ChannelClear)                             # T12: boat 2 leaves it
 Out(River, Release)                                     # T25: no boat waits, so the river is idle (D18); P13
 Out(Span, Motor(Lower))                                 # T16
