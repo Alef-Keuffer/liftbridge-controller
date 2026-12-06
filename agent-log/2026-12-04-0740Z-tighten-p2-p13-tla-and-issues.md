@@ -1,0 +1,10 @@
+# Tighten `P2` and `P13` in TLA+ model and record findings on `#88` and `#91`
+
+- **Who:** Alef Keuffer, oracles (documentation phase)
+- **Tools:** T3 Code with Antigravity (Gemini 4 Neon, High); no skills invoked
+- **Goal:** Address PR #94 review findings on `P2` (state invariant vs. single-event check), `P13` (multi-opening and duplicate-release loophole), and `P6`'s `UNLESS` clause across `#92` (PR #94), `#88`, and `#91`.
+- **Context given:** PR #94 (`#92`), issues `#88`, `#89`, `#90`, `#91`, `GLOSSARY.md`, `SPEC.md`, `model/LiftBridge.tla`, `safetycheck/safetycheck.py`, `safetycheck/test_safetycheck.py`, `docs/adr/0012-tla-model-and-safety-only-checker.md`.
+- **Prompt (summary):** Decide how to handle the `P2`, `P13`, and `P6` review findings across PR #94, `#88`, and `#91`, then apply the TLA+ tightening on PR #94 and post follow-up comments on `#88` and `#91`.
+- **Outcome:** Accepted. Tightened [model/LiftBridge.tla](../model/LiftBridge.tla): strengthened `Inv_P2` from `(logSpanPos = "Lowering") => (~logChannelOccupied)` to `logChannelOccupied => (logSpanPos = "Raised")` (matching `Inv_Phys_P2`), reset `logSignalRedState` to `"Init"` on every `Out(River, Release)` (`T12_T24`, `T12_T25`, `T20_T24`, `T20_T25`) in addition to `Out(River, Signal(Green))` (`T10`), and updated the `Inv_P13` comment (`P2`, `P13`). Verified with TLC (`v1.7.4`, Java 17: 14,500 states generated, 3,442 distinct states, depth 41, 0 errors, 100% transition coverage across all 38 actions in `T1`–`T36` excluding `T21`, 0 unexpected messages outside `Fault`), `python3 -m py_compile tracecheck/tracecheck.py`, `python3 -m unittest discover safetycheck` (39 tests), `python3 -m unittest discover scenariocheck` (13 tests), and `pipx run ruff==0.8.6 check`. Updated PR #94's findings list and posted follow-up comments on `#88` (`P2`, `P13`, `P6`) and `#91` (`P2`, `P13`, `P14`).
+- **Where it was wrong:** In the initial `#92` pass, `Inv_P2` only checked `logSpanPos = "Lowering"` instead of all non-`Raised` positions, and `logSignalRedState` did not reset on `Out(River, Release)`.
+- **Caught by:** PR #94 review.
