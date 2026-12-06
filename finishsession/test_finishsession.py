@@ -1,9 +1,12 @@
 """Tests for finishsession's decisions on a branch's PR (no git or gh calls)."""
 
+import json
+import os
+import subprocess
+import tempfile
 import unittest
 
-import json
-
+import finishsession
 from finishsession import Stop, check_after_push, check_finished_pr, choose_pr, hook_reply, reviewers
 
 
@@ -56,18 +59,55 @@ class Reviewers(unittest.TestCase):
 
 class HookReply(unittest.TestCase):
     def test_nothing_unsaved(self):
-        self.assertEqual(hook_reply("{}", []), "")
+        self.assertEqual(hook_reply([]), "")
 
-    def test_blocks_once_with_the_issues(self):
-        reply = json.loads(hook_reply('{"stop_hook_active": false}', ["b has no pull request."]))
-        self.assertEqual(reply["decision"], "block")
-        self.assertIn("b has no pull request.", reply["reason"])
+    def test_warns_and_never_blocks(self):
+        reply = json.loads(hook_reply(["b has no pull request."]))
+        self.assertNotIn("decision", reply)
+        self.assertIn("b has no pull request.", reply["systemMessage"])
 
-    def test_lets_the_next_stop_pass(self):
-        self.assertEqual(hook_reply('{"stop_hook_active": true}', ["x"]), "")
 
-    def test_unreadable_input_still_blocks(self):
-        self.assertIn("block", hook_reply("not json", ["x"]))
+class InBase(unittest.TestCase):
+    """Runs git in a scratch repo, where refs/remotes/origin/main stands for the remote."""
+
+    def setUp(self):
+        self.old = os.getcwd()
+        self.tmp = tempfile.TemporaryDirectory()
+        os.chdir(self.tmp.name)
+        for args in (["init", "-q", "-b", "main"], ["config", "user.email", "t@t"], ["config", "user.name", "t"]):
+            self.git(*args)
+        self.commit("a.txt", "a")
+        self.git("checkout", "-q", "-b", "work")
+        self.commit("b.txt", "b")
+        self.commit("c.txt", "c")
+
+    def tearDown(self):
+        os.chdir(self.old)
+        self.tmp.cleanup()
+
+    def git(self, *args):
+        subprocess.run(("git",) + args, check=True, capture_output=True)
+
+    def commit(self, name, text):
+        with open(name, "w") as f:
+            f.write(text)
+        self.git("add", name)
+        self.git("commit", "-q", "-m", name)
+
+    def squash_onto_main(self, *names):
+        self.git("checkout", "-q", "main")
+        self.git("checkout", "work", "--", *names)
+        self.git("commit", "-q", "-m", "squash")
+        self.git("update-ref", "refs/remotes/origin/main", "main")
+        self.git("checkout", "-q", "work")
+
+    def test_squash_merged(self):
+        self.squash_onto_main("b.txt", "c.txt")
+        self.assertTrue(finishsession.in_base("main"))
+
+    def test_partly_squashed(self):
+        self.squash_onto_main("b.txt")
+        self.assertFalse(finishsession.in_base("main"))
 
 
 if __name__ == "__main__":

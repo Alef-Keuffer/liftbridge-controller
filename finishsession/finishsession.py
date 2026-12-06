@@ -4,11 +4,9 @@ Run it as a session's last step (AGENTS.md, "Agent log"):
 
     python3 finishsession/finishsession.py [--base BRANCH] [--title T --body-file F]
 
-With --hook it only reads, for the Stop hooks of Claude Code
-(.claude/settings.json) and Copilot (.github/hooks/finishsession.json): when
-work is left unsaved, it blocks the end of the turn once with the list, and
-lets the next end pass (`stop_hook_active`), so a turn that asks a question
-mid-task still ends.
+With --hook it only checks, for the Stop hook of Claude Code
+(.claude/settings.json): when work is left unsaved, it shows the list as a
+warning and never blocks the turn, since a mid-task turn is dirty by design.
 
 It fetches origin, refuses `main` and uncommitted or untracked files, finds the
 branch's pull request, merges the PR's base into the branch when the base has
@@ -105,9 +103,20 @@ def is_ancestor(commit, of):
     return run("git", "merge-base", "--is-ancestor", commit, of, check=False).returncode == 0
 
 
+def in_base(base):
+    """True if HEAD's changes are all on origin/<base>, even after a squash or rebase merge."""
+    if is_ancestor("HEAD", "origin/" + base):
+        return True
+    merged = run("git", "merge-tree", "--write-tree", "origin/" + base, "HEAD", check=False)
+    return merged.returncode == 0 and merged.stdout.split()[0] == out("git", "rev-parse", "origin/" + base + "^{tree}")
+
+
 def ensure_base_merged(base):
     if is_ancestor("origin/" + base, "HEAD"):
         return
+    if base != TRUNK:
+        raise Stop("origin/{} has moved. The branch is on a stack: update it with `gh stack` "
+                   "(docs/agents/stacked-prs.md), not a merge, and run this again.".format(base))
     if run("git", "merge", "--no-edit", "origin/" + base, check=False).returncode != 0:
         run("git", "merge", "--abort", check=False)
         raise Stop("origin/{} does not merge cleanly. Resolve the merge, commit, and run this again.".format(base))
@@ -122,11 +131,11 @@ def unsaved():
     if dirty:
         issues.append("Uncommitted or untracked files:\n" + dirty)
     if not branch or branch == TRUNK:
-        return issues
+        return []  # the main checkout holds work that is not a session's
     run("git", "fetch", "origin", "--prune")
     pr = choose_pr(prs_for(branch))
     base = pr["baseRefName"] if pr else TRUNK
-    if not dirty and is_ancestor("HEAD", "origin/" + base):
+    if not dirty and in_base(base):
         return issues
     if not is_ancestor("HEAD", "origin/" + branch):
         issues.append("{} has commits not on origin.".format(branch))
@@ -142,20 +151,16 @@ def unsaved():
     return issues
 
 
-def hook_reply(stdin_text, issues):
-    """The Stop hook's stdout: block once with the issues, else nothing."""
-    try:
-        already = json.loads(stdin_text or "{}").get("stop_hook_active", False)
-    except ValueError:
-        already = False
-    if already or not issues:
+def hook_reply(issues):
+    """The Stop hook's stdout: a warning with the issues, else nothing. Never blocks."""
+    if not issues:
         return ""
-    reason = (
-        "This session would leave work unsaved:\n- " + "\n- ".join(issues)
-        + "\nIf the session is done, commit and run `python3 finishsession/finishsession.py` "
-        "(AGENTS.md, \"Agent log\"). If it is mid-task or waiting for an answer, say so and end the turn."
+    message = (
+        "finishsession: work not saved yet:\n- " + "\n- ".join(issues)
+        + "\nWhen the session is done, commit and run `python3 finishsession/finishsession.py` "
+        "(AGENTS.md, \"Agent log\")."
     )
-    return json.dumps({"decision": "block", "reason": reason})
+    return json.dumps({"systemMessage": message})
 
 
 def finish(args):
@@ -172,7 +177,7 @@ def finish(args):
     pr = choose_pr(prs_for(branch))
     if pr is not None and pr["state"] != "OPEN":
         base = pr["baseRefName"]
-        if check_finished_pr(pr, is_ancestor("HEAD", "origin/" + base), branch):
+        if check_finished_pr(pr, in_base(base), branch):
             print("finishsession: PR #{} is {} and HEAD is already on origin/{}. Nothing to do.".format(
                 pr["number"], pr["state"].lower(), base))
             return
@@ -215,11 +220,11 @@ def main(argv=None):
     parser.add_argument("--base", help="the PR's base when it opens one (default: main)")
     parser.add_argument("--title", help="title of the PR to open, when the branch has none")
     parser.add_argument("--body-file", help="body of the PR to open, when the branch has none")
-    parser.add_argument("--hook", action="store_true", help="read-only Stop hook mode (see above)")
+    parser.add_argument("--hook", action="store_true", help="Stop hook mode, warns only (see above)")
     args = parser.parse_args(argv)
     if args.hook:
         try:
-            reply = hook_reply(sys.stdin.read(), unsaved())
+            reply = hook_reply(unsaved())
         except (ToolError, OSError) as error:
             # A hook must never break the agent's turn: report and let it end.
             print("finishsession --hook: " + str(error), file=sys.stderr)
