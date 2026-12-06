@@ -400,6 +400,30 @@ class P13(unittest.TestCase):
                            'Out(River, Release)  # 40000 ms\n')
         self.assertEqual(found, [])
 
+    def test_give_up_race_boat_passes_then_releases_after_signal_red(self):
+        # E1 with T18, T19, T36, T12: the boat passed the signal before Signal(Red) took effect (S3).
+        found = check_text(ROAD_CLOSED + RAISING + RAISED +
+                           'Out(River, Signal(Green))  # 20000 ms\n'
+                           'In(River, Timeout)  # 40000 ms\n'
+                           'Out(River, Signal(Red))  # 40000 ms\n'
+                           'In(River, ApproachClear)  # 40000 ms\n'
+                           'In(River, ChannelOccupied)  # 40000 ms\n'
+                           'In(River, SignalRed)  # 40000 ms\n'
+                           'In(River, ChannelClear)  # 50000 ms\n'
+                           'Out(River, Release)  # 50000 ms\n'
+                           'Out(Span, Motor(Lower))  # 50000 ms\n'
+                           'In(Span, Down)  # 65000 ms\n')
+        self.assertEqual(found, [])
+
+    def test_s3_alternatives_after_s1_opening_are_safe(self):
+        # S3's gap filled with S1's opening, up to the boat signal turning green.
+        s1 = read_expected(SCENARIOS / 's1_main.expected.txt')[0]
+        opening = s1[:[line.text for line in s1].index('Out(River, Signal(Green))')]
+        for n, alternative in enumerate(read_expected(SCENARIOS / 's3_give_up_race.expected.txt'), 1):
+            with self.subTest(alternative=n):
+                self.assertEqual(alternative[0].text, '...')
+                self.assertEqual(check_text(timed(opening + alternative[1:])), [])
+
 
 # Verifies: P14
 class P14(unittest.TestCase):
