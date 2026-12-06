@@ -1,0 +1,8 @@
+# Grilling on the bounded responses when the boat signal does not confirm its red
+
+- **Who:** Alef, oracles
+- **Tools:** T3 Code (Claude Code, Claude Opus 5.5); skills `mattpocock-skills:grill-with-docs`, `mattpocock-skills:grilling` and `mattpocock-skills:domain-modeling`
+- **Goal:** Decide the `UNLESS` clauses of `P4`, `P5`, `P6` and `P8` for `X11` before the spec freeze (`#88`)
+- **Context given:** `SPEC.md` (`P4`–`P6`, `P8`, `P13`, `E1`), [ADR-0011](../docs/adr/0011-channel-starts-at-boat-signal.md), [channel at signal, Q4](../docs/grilling/2026-12-03-channel-starts-at-boat-signal.md), the `#88` pre-freeze checklist, PR #94 (`model/LiftBridge.tla`: `WF_vars(HwRiverProcess)`, `Prop_RoadReopens`)
+- **Prompt (summary):** Grill, as oracles, the gap between `X11` (no bound when the boat signal never confirms its red) and the bounded responses `P4`, `P5`, `P6` and `P8`, which still require the road to reopen and the next boat to be served. Keep `X11` an exclusion; no river alarm, no `SIGNAL_TIME`, no change to `M2`. Do not edit `SPEC.md`, `TEST.md` or `model/LiftBridge.tla`. Record a grilling doc and add the wording to `#88`.
+- **Outcome:** Accepted. Recorded Q1–Q7 in [docs/grilling/2026-12-06-unbounded-reopen-excuses.md](../docs/grilling/2026-12-06-unbounded-reopen-excuses.md). `P5` and `P6` count their bound from a late `In(River, SignalRed)` and have none if it never comes (`X11`). `P4` and `P8` need no excuse, since no `Signal(Red)` lies inside their windows; `X11`'s row states that a waiting boat is not served. PR #94's model, the scenarios and the expected logs stay. The `#88` checklist comment was edited in place.
