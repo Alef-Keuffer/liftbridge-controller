@@ -60,6 +60,8 @@ The teachers' worked example is at `reference/airlock` (a submodule pinned at `5
 
 Every session gets one entry in `agent-log/`, written before the session's work is merged; `agent-log/README.md` has the naming and the template. Summarize the prompt; never paste a raw transcript. Do not add commit trailers that credit the agent. `AGENT_LOG.md` is the weekly overview, drafted from the entries by the prompt it holds.
 
+Before a session ends, commit every file it wrote, the agent-log entry included, on the session's own branch, and push that branch. This standing request covers every session, without asking. A grilling session commits its record and log entry this way too. A worktree's untracked files are lost when the worktree is cleaned up.
+
 ## Agent skills
 
 ### Issue tracker
