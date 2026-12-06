@@ -25,7 +25,7 @@ t2: Out(River, Signal(Green))   within 30000 of t1      # T10; P4: BOAT_WAIT_LIM
 Out(River, StartTimer(20000))                           # BOAT_GIVE_UP
 In(River, Timeout)              after 20000 of t2       # T18: no boat has entered the channel
 t3: Out(River, Signal(Red))     within 20000 of t2      # P6: BOAT_GIVE_UP
-In(River, SignalRed)                                      # T20: the boat signal confirms red
+In(River, SignalRed)                                    # T20: the boat signal confirms red
 Out(River, Release)                                     # T25: no boat waits, so the river is idle (D18); P13
 Out(Span, Motor(Lower))                                 # T16
 Out(Span, StartTimer(20000))                            # SPAN_TIME
