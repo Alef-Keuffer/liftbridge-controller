@@ -59,12 +59,21 @@ class Reviewers(unittest.TestCase):
 
 class HookReply(unittest.TestCase):
     def test_nothing_unsaved(self):
-        self.assertEqual(hook_reply([]), "")
+        self.assertEqual(hook_reply("{}", [], []), "")
 
-    def test_warns_and_never_blocks(self):
-        reply = json.loads(hook_reply(["b has no pull request."]))
+    def test_pending_only_warns(self):
+        reply = json.loads(hook_reply("{}", [], ["b has no pull request."]))
         self.assertNotIn("decision", reply)
         self.assertIn("b has no pull request.", reply["systemMessage"])
+
+    def test_lost_blocks_once(self):
+        reply = json.loads(hook_reply('{"stop_hook_active": false}', ["PR #103 is already merged"], []))
+        self.assertEqual(reply["decision"], "block")
+        self.assertIn("PR #103", reply["reason"])
+
+    def test_lost_then_lets_the_next_stop_pass(self):
+        reply = json.loads(hook_reply('{"stop_hook_active": true}', ["PR #103 is already merged"], []))
+        self.assertNotIn("decision", reply)
 
 
 class InBase(unittest.TestCase):
