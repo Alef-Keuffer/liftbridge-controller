@@ -5,9 +5,9 @@
 # bound the time from it (TEST.md, section 3.1). The comment on each line
 # names its transition. With no final "...", nothing may follow the last line:
 # the road sends nothing more once it is in Fault (P12).
-# Verifies: E2, D6, D18, D19, P4, P11, P12; T3, T4, T7, T9 to T17, T23, T25, T27. P5 and
-# P8 do not hold here, as they allow: the alarm comes before the green. P1 to
-# P3, P9 and P12 are checked over the whole log (TEST.md, section 3.2).
+# Verifies: E2, D6, D13, D14, D18, D19, P4, P5, P8, P11, P12, P13, P14; T3, T4,
+# T7, T9 to T17, T23, T25, T27, T36. P5 and P8 have no bound here, as they
+# allow: the alarm comes before the green.
 t1: In(River, ApproachOccupied)                         # T9: boat 1 at the approach
 Out(River, Request)
 Out(Span, Revoke)                                       # T13
@@ -28,8 +28,9 @@ In(River, ApproachClear)                                # T23: boat 1 passes the
 In(River, ChannelOccupied)                              # T11: boat 1 enters the channel
 Out(River, Signal(Red))
 Out(River, StopTimer)
+In(River, SignalRed)                                    # T36: the boat signal confirms red
 In(River, ChannelClear)                                 # T12: boat 1 leaves it
-Out(River, Release)                                     # T25: no boat waits, so the river is idle (D18)
+Out(River, Release)                                     # T25: no boat waits, so the river is idle (D18); P13
 Out(Span, Motor(Lower))                                 # T16
 t7: Out(Span, StartTimer(20000))                        # SPAN_TIME
 In(Span, Down)                  within 20000 of t7      # T17: no Request came while the span lowered
