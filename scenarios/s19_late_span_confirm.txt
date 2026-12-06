@@ -1,0 +1,6 @@
+# S19, late span confirmation after fault: span_travel is 25000 ms
+# (> SPAN_TIME = 20000 ms). The span controller enters Fault and raises the
+# alarm at SPAN_TIME (T28); the late Raised arrives 5 s later and is logged
+# and ignored with no StopTimer or Granted (E3, P11, P12, D6, D14).
+span_travel = 25000
+boat 1 at 0
