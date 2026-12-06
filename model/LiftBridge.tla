@@ -4,7 +4,7 @@
  *
  * Models:
  *   - M1: road controller (T1-T8, T26, T27, T31-T33; T21 withdrawn)
- *   - M2: river controller (T9-T12, T18-T20, T22-T25, T35, and SignalRed in Passing)
+ *   - M2: river controller (T9-T12, T18-T20, T22-T25, T35, T36)
  *   - M3: span controller (T13-T17, T28-T30, T34)
  *   - Single-thread FIFO hardware for road, river, and span (SPEC.md, section 3.1)
  *   - Nondeterministic timers (D15, D18, D19), cars (AS1), boats (AS2), and
@@ -554,7 +554,7 @@ T35_RiverChannelClearUnconfirmed ==
                    logBoatSignal, logMinOpenElapsed, logRoadAlarmed, logSpanAlarmed,
                    logP12Broken, logSignalRedState, logP13Broken>>
 
-\* Implements: ADR-0011 (internal in Passing: SignalRed / confirmed = true; needs T-id in #88, e.g. T36)
+\* Implements: T36 (Passing: SignalRed / confirmed = true; ADR-0011)
 T36_RiverSignalRedPassing ==
     /\ riverInbox /= <<>>
     /\ Head(riverInbox) = "SignalRed"
@@ -1150,8 +1150,8 @@ Inv_P12 ==
     /\ logSpanAlarmed => (spanCtrl = "Fault")
 
 \* Verifies: P13 (log-level, ADR-0011)
-\* Every Out(River, Release) follows an In(River, SignalRed) after an Out(River, Signal(Red))
-\* since the last Out(River, Signal(Green)) or Out(River, Release).
+\* Every Out(River, Release) follows an In(River, SignalRed) after the last Out(River, Signal(Red)),
+\* both since the last Out(River, Signal(Green)) or Out(River, Release).
 Inv_P13 ==
     ~logP13Broken
 
