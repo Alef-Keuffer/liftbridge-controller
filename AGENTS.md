@@ -53,7 +53,7 @@ The teachers' worked example is at `reference/airlock` (a submodule pinned at `5
 - state shared between components other than the run context (clock, event log, stop flag): send a message instead
 - unbounded queues
 - sleeping or reading the clock in a decision function
-- any library beyond the standard one and the test framework, without the teachers' approval
+- any library beyond the standard one and the test framework, unless an ADR records the choice (the teachers left libraries to the team's judgment)
 - risky constructs: `unwrap()` or `expect()` outside tests in Rust, a bare `except:` in Python, a caught and ignored exception in any language, `null` as a message
 
 ## Agent log
