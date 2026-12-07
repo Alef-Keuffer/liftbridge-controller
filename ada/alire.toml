@@ -1,0 +1,33 @@
+name = "liftbridge"
+description = "SPARK/Ada 2022 lift bridge controller and test driver"
+version = "0.1.0-dev"
+
+authors = ["Alef Keuffer"]
+maintainers = ["Alef Keuffer <alef@users.noreply.github.com>"]
+maintainers-logins = ["Alef-Keuffer"]
+
+project-files = ["bridge.gpr"]
+
+[configuration]
+auto_gpr_with = false
+
+[[depends-on]]
+gnatprove = "=16.2.0"
+sparklib = "=16.1.0"
+aunit = "=26.0.0"
+
+[[actions]]
+type = "test"
+command = ["alr", "-n", "build"]
+
+[[actions]]
+type = "test"
+command = ["alr", "-n", "exec", "--", "gprbuild", "-P", "tests/tests.gpr"]
+
+[[actions]]
+type = "test"
+command = ["tests/bin/test_runner"]
+
+[[actions]]
+type = "test"
+command = ["alr", "-n", "gnatprove"]

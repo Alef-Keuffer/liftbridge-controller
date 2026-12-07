@@ -1,0 +1,21 @@
+pragma Ada_2022;
+with Hardware_Tests;
+with Messages_Tests;
+with Timing_Tests;
+
+package body Unit_Suite is
+
+   Result_Suite : aliased AUnit.Test_Suites.Test_Suite;
+   HW_Case      : aliased Hardware_Tests.Test_Case;
+   Msg_Case     : aliased Messages_Tests.Test_Case;
+   Time_Case    : aliased Timing_Tests.Test_Case;
+
+   function Suite return AUnit.Test_Suites.Access_Test_Suite is
+   begin
+      AUnit.Test_Suites.Add_Test (Result_Suite'Access, HW_Case'Access);
+      AUnit.Test_Suites.Add_Test (Result_Suite'Access, Msg_Case'Access);
+      AUnit.Test_Suites.Add_Test (Result_Suite'Access, Time_Case'Access);
+      return Result_Suite'Access;
+   end Suite;
+
+end Unit_Suite;
