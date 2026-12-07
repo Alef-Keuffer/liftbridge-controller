@@ -43,6 +43,8 @@ package Timing with SPARK_Mode is
      Dynamic_Predicate => 1_000 mod Speed_Factor = 0;
 
    Reference_Speed : constant Speed_Factor := 10;
+   --  TEST.md section 3.4: safe upper bound for shared CI runners
+   CI_Speed        : constant Speed_Factor := 20;
 
    type Timing_Config is record
       Barrier_Time_Ms  : Positive := BARRIER_TIME;

@@ -11,9 +11,14 @@ package body Scenario_Runner_Tests is
    Sources_Dir      : constant String   := "../scenarios";
    Bridge_Bin       : constant String   := "bin/bridge_main";
    Alternative_Runs : constant Positive := 10;
+   Max_Workers      : constant Positive := 4;
 
    Max_Scenarios : constant Positive := 64;
+   Max_Jobs      : constant Positive := 256;
    Max_Name_Len  : constant Positive := 128;
+   Max_Path_Len  : constant Positive := 256;
+   Max_Label_Len : constant Positive := 160;
+   Max_Error_Len : constant Positive := 256;
 
    type Name_Item is record
       Buf : String (1 .. Max_Name_Len) := [others => ' '];
@@ -22,8 +27,59 @@ package body Scenario_Runner_Tests is
 
    type Name_List is array (1 .. Max_Scenarios) of Name_Item;
 
+   type Path_Item is record
+      Buf : String (1 .. Max_Path_Len) := [others => ' '];
+      Len : Natural range 0 .. Max_Path_Len := 0;
+   end record;
+
+   type Label_Item is record
+      Buf : String (1 .. Max_Label_Len) := [others => ' '];
+      Len : Natural range 0 .. Max_Label_Len := 0;
+   end record;
+
+   type Job_Item is record
+      Scenario_Path : Path_Item;
+      Output_Path   : Path_Item;
+      Label         : Label_Item;
+   end record;
+
+   type Job_List is array (1 .. Max_Jobs) of Job_Item;
+
+   type Active_Slot is record
+      In_Use    : Boolean := False;
+      Handle    : Process_Launcher_Boundary.Process_Handle :=
+        Process_Launcher_Boundary.Invalid_Handle;
+      Job_Index : Natural := 0;
+   end record;
+
+   type Slot_Array is array (1 .. Max_Workers) of Active_Slot;
+
    function To_String (Item : Name_Item) return String is
      (Item.Buf (1 .. Item.Len));
+
+   function To_Path (Item : Path_Item) return String is
+     (Item.Buf (1 .. Item.Len));
+
+   function To_Label (Item : Label_Item) return String is
+     (Item.Buf (1 .. Item.Len));
+
+   function Make_Path (S : String) return Path_Item is
+      Result : Path_Item;
+   begin
+      Assert (S'Length <= Max_Path_Len, "Path exceeds Max_Path_Len: " & S);
+      Result.Buf (1 .. S'Length) := S;
+      Result.Len := S'Length;
+      return Result;
+   end Make_Path;
+
+   function Make_Label (S : String) return Label_Item is
+      Result : Label_Item;
+   begin
+      Assert (S'Length <= Max_Label_Len, "Label exceeds Max_Label_Len: " & S);
+      Result.Buf (1 .. S'Length) := S;
+      Result.Len := S'Length;
+      return Result;
+   end Make_Label;
 
    function Ends_With (Text : String; Suffix : String) return Boolean is
      (Text'Length >= Suffix'Length
@@ -205,15 +261,49 @@ package body Scenario_Runner_Tests is
      (T : in out AUnit.Test_Cases.Test_Case'Class)
    is
       pragma Unreferenced (T);
-      Names     : Name_List;
-      Count     : Natural;
-      Exit_Code : Integer;
-      Spawned   : Boolean;
+      Names        : Name_List;
+      Count        : Natural;
+      Jobs         : Job_List;
+      Job_Count    : Natural := 0;
+      Active_Slots : Slot_Array;
+      Active_Count : Natural := 0;
+      Next_Job     : Positive := 1;
+      Failed       : Boolean := False;
+      Fail_Buf     : String (1 .. Max_Error_Len) := [others => ' '];
+      Fail_Len     : Natural range 0 .. Max_Error_Len := 0;
+
+      procedure Record_Failure (Msg : String) is
+         Copy_Len : constant Natural := Natural'Min (Msg'Length, Max_Error_Len);
+      begin
+         if not Failed then
+            Failed := True;
+            Fail_Buf (1 .. Copy_Len) :=
+              Msg (Msg'First .. Msg'First + Copy_Len - 1);
+            Fail_Len := Copy_Len;
+         end if;
+      end Record_Failure;
+
+      procedure Append_Job
+        (Scenario_Path : String;
+         Output_Path   : String;
+         Label         : String)
+      is
+      begin
+         Assert (Job_Count < Max_Jobs, "Scenario run count exceeds Max_Jobs");
+         Job_Count := Job_Count + 1;
+         Jobs (Job_Count) :=
+           (Scenario_Path => Make_Path (Scenario_Path),
+            Output_Path   => Make_Path (Output_Path),
+            Label         => Make_Label (Label));
+      end Append_Job;
+
    begin
       Clear_Directory_Pattern (Actuals_Dir, "*.actual.txt");
       Discover_Scenarios (Names, Count);
       Assert (Count > 0, "No scenario files discovered in " & Sources_Dir);
 
+      --  Expand all scenario runs up front (1 per single-order scenario,
+      --  Alternative_Runs for scenarios with `or` alternatives).
       for Idx in 1 .. Count loop
          declare
             Name          : constant String := To_String (Names (Idx));
@@ -228,53 +318,127 @@ package body Scenario_Runner_Tests is
                   1);
          begin
             if Runs = 1 then
-               declare
-                  Output_Path : constant String :=
-                    Actuals_Dir & "/" & Name & ".actual.txt";
-               begin
-                  Process_Launcher_Boundary.Run_Bridge_Process
-                    (Bridge_Executable => Bridge_Bin,
-                     Scenario_Path     => Scenario_Path,
-                     Output_Path       => Output_Path,
-                     Speed             => Timing.Reference_Speed,
-                     Exit_Code         => Exit_Code,
-                     Spawned           => Spawned);
-                  Assert
-                    (Spawned,
-                     "Failed to spawn " & Bridge_Bin & " for " & Name);
-                  Assert
-                    (Exit_Code = 0,
-                     Bridge_Bin & " exited" & Integer'Image (Exit_Code)
-                     & " for " & Name);
-               end;
+               Append_Job
+                 (Scenario_Path => Scenario_Path,
+                  Output_Path   => Actuals_Dir & "/" & Name & ".actual.txt",
+                  Label         => Name);
             else
                for Run_Idx in 1 .. Runs loop
-                  declare
-                     Output_Path : constant String :=
+                  Append_Job
+                    (Scenario_Path => Scenario_Path,
+                     Output_Path   =>
                        Actuals_Dir & "/" & Name & ".run"
-                       & Trim_Positive (Run_Idx) & ".actual.txt";
-                  begin
-                     Process_Launcher_Boundary.Run_Bridge_Process
-                       (Bridge_Executable => Bridge_Bin,
-                        Scenario_Path     => Scenario_Path,
-                        Output_Path       => Output_Path,
-                        Speed             => Timing.Reference_Speed,
-                        Exit_Code         => Exit_Code,
-                        Spawned           => Spawned);
-                     Assert
-                       (Spawned,
-                        "Failed to spawn " & Bridge_Bin & " for " & Name
-                        & " run " & Trim_Positive (Run_Idx));
-                     Assert
-                       (Exit_Code = 0,
-                        Bridge_Bin & " exited" & Integer'Image (Exit_Code)
-                        & " for " & Name & " run "
-                        & Trim_Positive (Run_Idx));
-                  end;
+                       & Trim_Positive (Run_Idx) & ".actual.txt",
+                     Label         => Name & " run " & Trim_Positive (Run_Idx));
                end loop;
             end if;
          end;
       end loop;
+
+      Assert (Job_Count > 0, "No scenario runs expanded");
+
+      --  Execute independent bridge_main child processes concurrently across
+      --  at most Max_Workers slots at Timing.CI_Speed (TEST.md section 3.4).
+      while (Next_Job <= Job_Count and then not Failed)
+        or else Active_Count > 0
+      loop
+         while Next_Job <= Job_Count
+           and then Active_Count < Max_Workers
+           and then not Failed
+         loop
+            declare
+               Slot_Idx : Natural := 0;
+               Handle   : Process_Launcher_Boundary.Process_Handle;
+               Spawned  : Boolean;
+            begin
+               for S in Active_Slots'Range loop
+                  if not Active_Slots (S).In_Use then
+                     Slot_Idx := S;
+                     exit;
+                  end if;
+               end loop;
+
+               Assert (Slot_Idx /= 0, "Internal error: no free worker slot");
+
+               Process_Launcher_Boundary.Start_Bridge_Process
+                 (Bridge_Executable => Bridge_Bin,
+                  Scenario_Path     => To_Path (Jobs (Next_Job).Scenario_Path),
+                  Output_Path       => To_Path (Jobs (Next_Job).Output_Path),
+                  Speed             => Timing.CI_Speed,
+                  Handle            => Handle,
+                  Spawned           => Spawned);
+
+               if not Spawned then
+                  Record_Failure
+                    ("Failed to spawn " & Bridge_Bin & " for "
+                     & To_Label (Jobs (Next_Job).Label));
+               else
+                  Active_Slots (Slot_Idx) :=
+                    (In_Use    => True,
+                     Handle    => Handle,
+                     Job_Index => Next_Job);
+                  Active_Count := Active_Count + 1;
+                  Next_Job := Next_Job + 1;
+               end if;
+            end;
+         end loop;
+
+         if Active_Count > 0 then
+            declare
+               Done_Handle : Process_Launcher_Boundary.Process_Handle;
+               OK          : Boolean;
+               Found       : Boolean;
+               Matched     : Natural := 0;
+            begin
+               Process_Launcher_Boundary.Wait_Any_Bridge_Process
+                 (Handle  => Done_Handle,
+                  Success => OK,
+                  Found   => Found);
+
+               if not Found then
+                  Record_Failure
+                    ("Wait_Any_Bridge_Process returned no child while"
+                     & Natural'Image (Active_Count) & " active");
+                  exit;
+               end if;
+
+               for S in Active_Slots'Range loop
+                  if Active_Slots (S).In_Use
+                    and then Active_Slots (S).Handle = Done_Handle
+                  then
+                     Matched := S;
+                     exit;
+                  end if;
+               end loop;
+
+               if Matched = 0 then
+                  Record_Failure
+                    ("Unexpected child handle"
+                     & Process_Launcher_Boundary.Process_Handle'Image
+                         (Done_Handle));
+               else
+                  declare
+                     Job_Idx : constant Positive :=
+                       Active_Slots (Matched).Job_Index;
+                  begin
+                     Active_Slots (Matched).In_Use := False;
+                     Active_Slots (Matched).Handle :=
+                       Process_Launcher_Boundary.Invalid_Handle;
+                     Active_Slots (Matched).Job_Index := 0;
+                     Active_Count := Active_Count - 1;
+
+                     if not OK then
+                        Record_Failure
+                          (Bridge_Bin & " exited non-zero for "
+                           & To_Label (Jobs (Job_Idx).Label));
+                     end if;
+                  end;
+               end if;
+            end;
+         end if;
+      end loop;
+
+      Assert (not Failed, Fail_Buf (1 .. Fail_Len));
    end Test_Run_All_Scenarios;
 
    overriding procedure Register_Tests (T : in out Test_Case) is

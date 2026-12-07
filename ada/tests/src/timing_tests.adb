@@ -71,6 +71,10 @@ package body Timing_Tests is
                  "RUN_LIMIT = 300000");
       Assert_Eq (Long_Long_Integer (Timing.SLACK), 500, "SLACK = 500");
       Assert_At_Least (Timing.QUEUE, 16, "QUEUE >= 16");
+      Assert_Eq (Long_Long_Integer (Timing.Reference_Speed), 10,
+                 "Reference_Speed = 10");
+      Assert_Eq (Long_Long_Integer (Timing.CI_Speed), 20,
+                 "CI_Speed = 20");
    end Test_Constants;
 
    --  Verifies: D9
