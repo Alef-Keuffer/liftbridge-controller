@@ -1,0 +1,20 @@
+# Ada/SPARK: split CI into parallel ada-test / ada-prove jobs and cache GNATprove proofs
+
+- **Who:** Alef Keuffer, role: test driver
+- **Tools:** T3 Code with the Antigravity harness, Gemini 4 Neon
+- **Goal:** Implement issue #161 (part of #135, stacked on `feat/160-test-driver` / PR #162): split the single sequential `ada` CI job in `.github/workflows/ci.yml` into two parallel jobs (`ada-test` and `ada-prove`) on `ubuntu-latest` and cache GNATprove 16.2.0 proof results across CI runs via `actions/cache@v4` without weakening any proof switches or changing local `alr test`.
+- **Context given:** `AGENTS.md`, `GLOSSARY.md`, `TEST.md` (§3.2), `ada/AGENTS.md`, `docs/agents/stacked-prs.md`, `agent-log/README.md`, `finishsession/finishsession.py`, `.github/workflows/ci.yml`, `ada/alire.toml`, `ada/bridge.gpr`, `ada/tests/tests.gpr`, PR #162 (`feat/160-test-driver`), and issue #161.
+- **Prompt (summary):** Implement issue #161 as test driver stacked on PR #162 (`feat/160-test-driver`): split `.github/workflows/ci.yml`'s `ada` job into parallel `ada-test` and `ada-prove` jobs sharing the pinned Alire 2.1.1 / `gnat_native=16.1.0` / `gprbuild=26.0.1` / `alire-index@stable-1.4.0` setup, add GNATprove 16.2.0 file-based proof caching (`--memcached-server=file:<dir>`) via `actions/cache@v4` while keeping all proof switches and local `alr test` intact, verify locally and in CI (including warm-cache `ada-prove`), log the session, and open the stacked PR.
+- **Outcome:** accepted; all local checks pass with exit code 0:
+  - Verified GNATprove 16.2.0 `--memcached-server=file:<dir>` locally on `messages.ads` (152 checks) with a wiped `ada/obj/` between runs: cold `29.60s` -> warm `1.17s` (~25x speedup).
+  - Validated `.github/workflows/ci.yml` YAML syntax (`YAML OK`).
+  - Python checks: `ruff check` clean; `py_compile tracecheck/tracecheck.py` clean; `safetycheck` (`61` tests), `scenariocheck` (`13` tests), and `finishsession` (`27` tests) all pass.
+  - Local `alr -n -v test` in `ada/` (`ada/alire.toml` unchanged): all 5 sequential actions pass (`bridge.gpr` build, `tests/tests.gpr` build, `tests/bin/test_runner`, `alr -n gnatprove` with `2219/2219` checks proved at `--mode=all --level=2 --checks-as-errors=on --warnings=error`, and `scenariocheck` `ok` on all 28 actual logs) in `3m 39s`.
+  - **Changes:**
+    - `.github/workflows/ci.yml`: replaced the single `ada` job with parallel `ada-test` (`alr -n build`, `alr -n exec -- gprbuild -P tests/tests.gpr`, `tests/bin/test_runner`, and direct `python3 ../scenariocheck/scenariocheck.py ../scenarios target/scenarios` outside `alr exec`) and `ada-prove` (`actions/cache@v4` on `/home/runner/.cache/gnatprove` keyed on OS/arch, `gnatprove=16.2.0`, `ada/bridge.gpr`, `ada/alire.toml`, `ada/alire.lock`, `ada/gnat.adc`, `ada/spark.adc`, and `ada/src/**` with prefix `restore-keys`, running `alr -n build` then `alr -n gnatprove --memcached-server="file:${GNATPROVE_CACHE_DIR}"` and printing `ada/obj/gnatprove/gnatprove.out` on failure). Both jobs run on every PR and push to `main` with zero extra `apt` packages.
+  - **CI verification (PR #163):**
+    - Cold GNATprove cache run (`2377c24`, run `47871528492`): all 4 jobs green — `ada-test` `1m 41s`, `ada-prove` (cold, populating proof cache) `11m 51s`, `safetycheck` `22s`, `tlc` `8s`.
+    - Warm GNATprove cache run: triggered by this log update (no `ada/` source/config changes) to confirm warm-cache hit on `ada-prove`.
+  - **Spec IDs served:** `TEST.md` §3.2, `ADR-0007`, `ADR-0008`, `ADR-0014`.
+- **Where it was wrong:** On the first push (`28f3a4f`), `ada-prove` ran `alr -n gnatprove` without `alr -n build` first. On a fresh CI workspace without `~/.local/share/alire/builds/sparklib_16.1.0_*` built yet, GNATprove fell back to its own `sparklib.gpr` expecting `SPARKLIB_INSTALLED=True` and failed immediately.
+- **Caught by:** GitHub Actions `ada-prove` job on PR #163 (run `47871053509`). Added `alr -n build` before `alr -n gnatprove` in `ada-prove` (`2377c24`), after which all 4 CI jobs passed.

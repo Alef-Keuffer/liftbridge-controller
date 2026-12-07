@@ -1,0 +1,18 @@
+# Ada/SPARK: faster scenario runner (speed = 20 and parallel process execution)
+
+- **Who:** Alef Keuffer, role: test driver
+- **Tools:** T3 Code with the Antigravity harness, Gemini 4 Neon
+- **Goal:** Implement issue #160 (part of #135, stacked on `feat/145-ada-s3-s20-t19-cutover` / PR #159): speed up `ada/tests/bin/test_runner` from ~8 minutes to ~1–2 minutes by running scenarios at `speed = 20` (`TEST.md` §3.4 safe CI upper bound) and executing independent `bin/bridge_main` child processes concurrently across a bounded worker pool without changing controller logic, fake hardware, or `scenarios/`.
+- **Context given:** `AGENTS.md`, `GLOSSARY.md`, `SPEC.md`, `TEST.md` (§3.1–3.4), `ada/AGENTS.md`, `docs/agents/stacked-prs.md`, `agent-log/README.md`, `finishsession/finishsession.py`, `ada/alire.toml`, `ada/bridge.gpr`, `ada/tests/tests.gpr`, `ada/src/system/timing.ads`, `ada/src/driver/bridge_main.adb`, `ada/src/boundaries/process_launcher_boundary.{ads,adb}`, `ada/tests/src/scenario_runner_tests.adb`, `ada/tests/src/timing_tests.adb`, and issue #160.
+- **Prompt (summary):** Implement issue #160 as test driver on top of `feat/145-ada-s3-s20-t19-cutover` (PR #159): add a named `speed = 20` constant (`TEST.md` §3.4), add non-blocking spawn and wait operations to `Process_Launcher_Boundary` (keeping `SPARK_Mode => Off` strictly confined to the three ADR-0014 boundary bodies), execute all 28 scenario runs concurrently with a bounded worker pool (`Max_Workers = 4`) in `Scenario_Runner_Tests`, verify with `alr -n -v test` (build, AUnit, GNATprove at `--level=2`, `scenariocheck`), log the session, and open the stacked PR.
+- **Outcome:** accepted; all 5 `alr -n -v test` actions pass with exit code 0:
+  - Build (`bridge.gpr` and `tests/tests.gpr`): clean under `-gnat2022 -gnatwa -gnatwe -gnata -g`.
+  - AUnit (`tests/bin/test_runner`): `31/31` tests pass (`0` failed assertions, `0` unexpected errors) in **1m 03.6s** wall-clock time locally (down from ~8 minutes), running all 28 `bin/bridge_main` invocations (18 single-order scenarios + 10 runs of `s3_give_up_race`) at `Timing.CI_Speed = 20` across up to 4 concurrent child processes.
+  - GNATprove (`alr -n gnatprove` at `--mode=all --level=2 --checks-as-errors=on --warnings=error -U --no-subprojects -j0`): `2219/2219` checks proved (`100%`), zero `pragma Annotate`, zero `pragma Assume`, only the three ADR-0014 `SPARK_Mode => Off` boundary bodies.
+  - `scenariocheck` (`python3 ../scenariocheck/scenariocheck.py ../scenarios target/scenarios`): `ok` on all 28 `.actual.txt` logs across all 19 active scenarios (`S1`–`S3`, `S5`, `S7`–`S21`), including all 10 runs of `S3` with zero `SLACK` or false `Fault` failures.
+  - **Code changes:**
+    - `ada/src/system/timing.ads`: added `CI_Speed : constant Speed_Factor := 20` (`TEST.md` §3.4) alongside `Reference_Speed = 10`.
+    - `ada/tests/src/timing_tests.adb`: added assertions for `Timing.Reference_Speed = 10` and `Timing.CI_Speed = 20` without relaxing any existing assertion.
+    - `ada/src/boundaries/process_launcher_boundary.ads` / `.adb`: added `Process_Handle`, `Invalid_Handle`, `Start_Bridge_Process` (`GNAT.OS_Lib.Non_Blocking_Spawn`), and `Wait_Any_Bridge_Process` (`GNAT.OS_Lib.Wait_Process`) behind SPARK contracts, preserving `Run_Bridge_Process` and zero heap allocation.
+    - `ada/tests/src/scenario_runner_tests.adb`: expanded all scenario runs up front into a fixed-size job list and executed them across a bounded 4-worker pool at `Timing.CI_Speed = 20`, checking spawn status and exit status for every run and reaping active children before failing on any error.
+  - **Spec IDs served:** `C3`, `D9`, and `TEST.md` §3.1, §3.3, §3.4 across `S1`–`S3`, `S5`, `S7`–`S21`.

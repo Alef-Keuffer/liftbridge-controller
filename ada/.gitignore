@@ -1,0 +1,7 @@
+obj/
+bin/
+target/
+tests/obj/
+tests/bin/
+config/
+alire/

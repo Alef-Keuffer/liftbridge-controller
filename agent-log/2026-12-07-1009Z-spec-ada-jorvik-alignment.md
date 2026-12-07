@@ -1,0 +1,12 @@
+# Spec and test-plan wording alignment for Ada/SPARK Jorvik runtime (#136)
+
+- **Who:** Alef Keuffer, role: oracles
+- **Tools:** T3 Code with the Antigravity harness, Gemini 4 Neon (delegated from Orchestrator Neon)
+- **Goal:** Implement #136 — align `SPEC.md` and `TEST.md` wording with [ADR-0014](../docs/adr/0014-ada-implementation-is-spark-throughout.md) for the Ada/SPARK Jorvik runtime.
+- **Context given:** `AGENTS.md`, `GLOSSARY.md`, `docs/adr/0014-ada-implementation-is-spark-throughout.md`, `SPEC.md`, `TEST.md`, `agent-log/README.md`, and GitHub issue `#136`.
+- **Prompt (summary):** In the `oracles` role (without opening any implementation folder), apply the four targeted wording updates in `SPEC.md` and `TEST.md` specified in `#136`, verify that frozen/untouched files and items remain untouched, run all repo checks, and record the session log.
+- **Outcome:** Accepted (pending commit and PR review). No implementation folder (`rust/`, `java/`, `ada/`, or any prototype branch) was opened, listed, searched, or inspected in this session. Applied the four targeted wording updates serving `C1`, `C2`, `C3`, `D1`, `D8`, `D9`, and `POLL`:
+  - [`SPEC.md`](../SPEC.md): updated `C3` (line 124) to allow ADR-recorded libraries and link ADR-0014; updated the three `join` / `join()` sites (lines 244, 487, 495) to state the post-`stop()` silence guarantee and stop-synchronisation helpers; updated `Bridge` (line 487) to allow pre-elaborated queues and releasing threads from a start gate.
+  - [`TEST.md`](../TEST.md): updated the `ada/` one-command row (line 116) to specify `alr test` (`alr -n -v test` in CI) covering `-gnatwa -gnatwe`, AUnit unit tests and per-run scenario processes, full-crate `alr gnatprove` (`--mode=all --level=2 --checks-as-errors=on --warnings=error -U --no-subprojects -j0`, zero `pragma Annotate`), `scenariocheck` on `ada/target/scenarios/`, and ADR-0014; updated the `POLL` row (line 139) for the post-`stop()` guarantee.
+  - Verified `C1`, `D1`, controller blocking-inbox wording in `SPEC.md` section 3.4, `model/LiftBridge.tla`, `model/LiftBridge.cfg`, and `scenarios/` remain untouched.
+  - Verified all repo checks pass: `pipx run ruff==0.8.6 check`, `python3 -m py_compile tracecheck/tracecheck.py`, `python3 -m unittest discover safetycheck` (61 tests), `python3 -m unittest discover scenariocheck` (13 tests), and `python3 -m unittest discover finishsession` (27 tests).

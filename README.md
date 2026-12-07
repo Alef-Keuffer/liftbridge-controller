@@ -1,6 +1,19 @@
 # liftbridge-controller
 TACS 2026/27 · Group 3 — a lift bridge controller specified by us and built by AI agents, tested against simulated hardware.
 
+## Implementations
+
+### Ada/SPARK (`ada/`)
+
+Requires Alire 2 (`alr` 2.1.1 with `gnat_native=16.1.0` and `gprbuild=26.0.1`) and Python 3.8+ on `PATH`.
+
+```
+cd ada
+alr test                         # builds with warnings as errors, runs AUnit tests, proves with GNATprove, and runs scenariocheck
+```
+
+Use `alr -n -v test` for verbose non-interactive output (as run in CI). See [`TEST.md`](TEST.md) section 3.2 for details.
+
 ## Reference: the airlock
 
 The teachers' worked example is a git submodule at `reference/airlock`, pinned at `51eb571`. `tracecheck/` at the root is copied unchanged from that commit.
