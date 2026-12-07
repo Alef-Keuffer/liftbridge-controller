@@ -43,7 +43,7 @@ impl RiverController {
     /// the river gives the span back only once the channel is clear and
     /// `SignalRed` has confirmed the last red (P2, P13). A message with no
     /// transition in the current state is ignored (D14).
-    // Implements: P2, P3, D12; P13 in part (T20, out of `Confirming`, comes with issue #29)
+    // Implements: P2, P3, P6, P13, D12, D16, E1
     pub fn on_input(&mut self, input: RiverIn) -> Vec<RiverOut> {
         use RiverIn as In;
         use State::*;
@@ -84,6 +84,18 @@ impl RiverController {
             (Passing, In::ChannelClear) if !self.confirmed => {
                 self.state = Confirming;
                 vec![]
+            }
+            // Implements: T18
+            (Entering, In::Timeout) => {
+                self.confirmed = false;
+                self.state = Confirming;
+                vec![RiverOut::Signal(Light::Red)]
+            }
+            // Implements: T20, T25 (T24, a boat waiting, comes with issue #32; T19 with issue #30)
+            (Confirming, In::SignalRed) if !self.waiting => {
+                self.confirmed = true;
+                self.state = Idle;
+                vec![RiverOut::Release]
             }
             _ => vec![], // ignored (D14)
         }
@@ -201,6 +213,42 @@ mod tests {
         assert_eq!(river.on_input(RiverIn::ChannelClear), vec![], "no Release before SignalRed");
         assert_eq!(river.state(), State::Confirming);
         assert!(!river.confirmed, "the red is still not confirmed");
+    }
+
+    /// E1: no boat entered the channel within the give-up time.
+    // Verifies: T18, E1, P6
+    #[test]
+    fn the_give_up_time_turns_the_signal_red() {
+        let mut river = river_at(State::Entering);
+        assert_eq!(river.on_input(RiverIn::Timeout), vec![RiverOut::Signal(Light::Red)], "no StopTimer: the timer has just run out");
+        assert!(!river.confirmed);
+        assert_eq!(river.state(), State::Confirming);
+    }
+
+    /// The span goes back only once `SignalRed` has confirmed the red (P13).
+    // Verifies: T20, T25, P13
+    #[test]
+    fn signal_red_after_a_give_up_gives_the_span_back() {
+        let mut river = river_at(State::Confirming);
+        river.confirmed = false;
+        river.waiting = false;
+        assert_eq!(river.on_input(RiverIn::SignalRed), vec![RiverOut::Release]);
+        assert!(river.confirmed);
+        assert_eq!(river.state(), State::Idle);
+    }
+
+    /// In `Confirming` the channel is clear and no timer runs: nothing but
+    /// `SignalRed` (T20), `ChannelOccupied` (T19, issue #30) and the approach
+    /// sensor (T22, T23) has a transition.
+    // Verifies: D14, D15
+    #[test]
+    fn confirming_ignores_the_rest() {
+        for input in [RiverIn::Timeout, RiverIn::Granted, RiverIn::ChannelClear] {
+            let mut river = river_at(State::Confirming);
+            river.confirmed = false;
+            assert_eq!(river.on_input(input), vec![], "{input:?}");
+            assert_eq!(river.state(), State::Confirming, "{input:?}");
+        }
     }
 
     /// Messages with no transition in the current state are ignored (D14).
