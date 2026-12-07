@@ -28,12 +28,13 @@ pub enum State {
 #[derive(Clone, Debug)]
 pub struct SpanController {
     state: State,
+    requested: bool, // whether a `Request` came in `RiverHolds` or `Lowering` (T30)
     timing: Timing,
 }
 
 impl SpanController {
     pub fn new(timing: Timing) -> Self {
-        SpanController { state: State::RoadHolds, timing }
+        SpanController { state: State::RoadHolds, requested: false, timing }
     }
 
     pub fn state(&self) -> State {
@@ -45,7 +46,7 @@ impl SpanController {
     /// movement is timed with `SPAN_TIME` (D19). A `Request` when the road
     /// does not hold the span, a `Release` from a side that does not hold it,
     /// and any other message with no transition, are ignored (D14).
-    // Implements: P1, P2, P3, D2, D3, D19
+    // Implements: P1, P2, P3, D2, D3, D18, D19, D20
     pub fn on_input(&mut self, input: SpanIn) -> Vec<SpanOut> {
         use SpanIn as In;
         use State::*;
@@ -70,7 +71,18 @@ impl SpanController {
                 self.state = Lowering;
                 vec![SpanOut::Motor(Motion::Lower), SpanOut::StartTimer(self.timing.span_time)]
             }
-            // Implements: T17 (T34, a kept `Request`, comes with issue #32)
+            // Implements: T30 (internal: the `Request` is kept until the span is down)
+            (RiverHolds | Lowering, In::Request) => {
+                self.requested = true;
+                vec![]
+            }
+            // Implements: T34 (`Revoke` before the `Granted` the road acts on, D20)
+            (Lowering, In::Down) if self.requested => {
+                self.requested = false;
+                self.state = Revoking;
+                vec![SpanOut::StopTimer, SpanOut::Revoke, SpanOut::Granted(Side::Road)]
+            }
+            // Implements: T17
             (Lowering, In::Down) => {
                 self.state = RoadHolds;
                 vec![SpanOut::StopTimer, SpanOut::Granted(Side::Road)]
@@ -168,6 +180,30 @@ mod tests {
         let mut span = span_at(State::Lowering);
         assert_eq!(span.on_input(SpanIn::Down), vec![SpanOut::StopTimer, SpanOut::Granted(Side::Road)]);
         assert_eq!(span.state(), State::RoadHolds);
+    }
+
+    /// A `Request` while the river holds the span, or while it lowers, is kept.
+    // Verifies: T30, D18
+    #[test]
+    fn a_request_during_an_opening_is_kept() {
+        for state in [State::RiverHolds, State::Lowering] {
+            let mut span = span_at(state);
+            assert_eq!(span.on_input(SpanIn::Request), vec![], "{state:?}");
+            assert!(span.requested, "{state:?}");
+            assert_eq!(span.state(), state);
+        }
+    }
+
+    /// Once the span is down, a kept `Request` is answered: `Revoke` before
+    /// `Granted(Road)`, the message the road acts on last (D20).
+    // Verifies: T34, D18, D20
+    #[test]
+    fn down_with_a_request_kept_revokes_the_road_at_once() {
+        let mut span = span_at(State::Lowering);
+        span.requested = true;
+        assert_eq!(span.on_input(SpanIn::Down), vec![SpanOut::StopTimer, SpanOut::Revoke, SpanOut::Granted(Side::Road)]);
+        assert!(!span.requested);
+        assert_eq!(span.state(), State::Revoking);
     }
 
     /// A `Request` when the road does not hold the span, and a `Release`

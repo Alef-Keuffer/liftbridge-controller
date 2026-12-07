@@ -25,13 +25,14 @@ pub enum State {
 #[derive(Clone, Debug)]
 pub struct RoadController {
     state: State,
-    clear: bool, // whether the span is clear of cars (true at the start, AS3)
+    clear: bool,   // whether the span is clear of cars (true at the start, AS3)
+    revoked: bool, // whether a `Revoke` came in `Closed`, `Reopening` or `MinOpen` (T31)
     timing: Timing,
 }
 
 impl RoadController {
     pub fn new(timing: Timing) -> Self {
-        RoadController { state: State::Open, clear: true, timing }
+        RoadController { state: State::Open, clear: true, revoked: false, timing }
     }
 
     pub fn state(&self) -> State {
@@ -42,7 +43,7 @@ impl RoadController {
     /// gives the span back only once the barrier is down and the span is clear
     /// (D11), and opens the road only once the barrier is up (D13, P14). A
     /// message with no transition in the current state is ignored (D14).
-    // Implements: P1, D11, D13, A1; P9 and P14 in part (the kept `Revoke`, T31 and T32, comes with issue #32)
+    // Implements: P1, P9, P14, D11, D13, D18, A1
     pub fn on_input(&mut self, input: RoadIn) -> Vec<RoadOut> {
         use RoadIn as In;
         use State::*;
@@ -87,6 +88,17 @@ impl RoadController {
             (Reopening, In::BarriersUp) => {
                 self.state = MinOpen;
                 vec![RoadOut::StopTimer, RoadOut::Light(Light::Green), RoadOut::StartTimer(self.timing.road_min_open)]
+            }
+            // Implements: T31 (internal: the `Revoke` is kept until the road has been open its minimum time)
+            (Closed | Reopening | MinOpen, In::Revoke) => {
+                self.revoked = true;
+                vec![]
+            }
+            // Implements: T32 (T3's actions)
+            (MinOpen, In::Timeout) if self.revoked => {
+                self.revoked = false;
+                self.state = Closing;
+                vec![RoadOut::Light(Light::Red), RoadOut::Barriers(Barriers::Down), RoadOut::StartTimer(self.timing.barrier_time)]
             }
             // Implements: T33
             (MinOpen, In::Timeout) => {
@@ -251,6 +263,47 @@ mod tests {
         let mut road = road_at(State::MinOpen);
         assert_eq!(road.on_input(RoadIn::Timeout), vec![]);
         assert_eq!(road.state(), State::Open);
+    }
+
+    /// A `Revoke` before the road has been open its minimum time is kept.
+    // Verifies: T31, P9, D18
+    #[test]
+    fn a_revoke_before_the_minimum_open_time_is_kept() {
+        for state in [State::Closed, State::Reopening, State::MinOpen] {
+            let mut road = road_at(state);
+            assert_eq!(road.on_input(RoadIn::Revoke), vec![], "{state:?}");
+            assert!(road.revoked, "{state:?}");
+            assert_eq!(road.state(), state);
+        }
+    }
+
+    /// The minimum open time ends with a `Revoke` kept: the road closes at
+    /// once, with T3's actions.
+    // Verifies: T32, P9, D18
+    #[test]
+    fn the_minimum_open_time_ends_with_a_revoke_kept() {
+        let mut road = road_at(State::MinOpen);
+        road.revoked = true;
+        assert_eq!(
+            road.on_input(RoadIn::Timeout),
+            vec![RoadOut::Light(Light::Red), RoadOut::Barriers(Barriers::Down), RoadOut::StartTimer(TIMING.barrier_time)]
+        );
+        assert!(!road.revoked);
+        assert_eq!(road.state(), State::Closing);
+    }
+
+    /// A whole kept round: `Revoke` in `Closed` (T31), the road reopens
+    /// (T7, T8), and closes once its minimum open time is over (T32).
+    // Verifies: T31, T7, T8, T32, P9
+    #[test]
+    fn a_revoke_kept_in_closed_closes_the_road_after_its_minimum_open_time() {
+        let mut road = road_at(State::Closed);
+        assert_eq!(road.on_input(RoadIn::Revoke), vec![]);
+        road.on_input(RoadIn::Granted);
+        road.on_input(RoadIn::BarriersUp);
+        assert_eq!(road.state(), State::MinOpen);
+        assert!(road.on_input(RoadIn::Timeout).contains(&RoadOut::Light(Light::Red)));
+        assert_eq!(road.state(), State::Closing);
     }
 
     /// Messages with no transition in the current state are ignored (D14).

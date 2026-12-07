@@ -43,7 +43,7 @@ impl RiverController {
     /// the river gives the span back only once the channel is clear and
     /// `SignalRed` has confirmed the last red (P2, P13). A message with no
     /// transition in the current state is ignored (D14).
-    // Implements: P2, P3, P13, D12, D16, E1; P6 and P8 in part (T22, and the span's and the road's kept messages, come with issue #32)
+    // Implements: P2, P3, P6, P8, P13, D12, D16, D18, E1, A2
     pub fn on_input(&mut self, input: RiverIn) -> Vec<RiverOut> {
         use RiverIn as In;
         use State::*;
@@ -53,6 +53,11 @@ impl RiverController {
                 self.waiting = true;
                 self.state = State::Waiting;
                 vec![RiverOut::Request]
+            }
+            // Implements: T22 (internal, in every state but `Idle`)
+            (Waiting | Entering | Passing | Confirming, In::ApproachOccupied) => {
+                self.waiting = true;
+                vec![]
             }
             // Implements: T23
             (_, In::ApproachClear) => {
@@ -294,6 +299,32 @@ mod tests {
             assert_eq!(river.on_input(input), vec![], "{input:?}");
             assert_eq!(river.state(), State::Confirming, "{input:?}");
         }
+    }
+
+    /// TEST.md / review of #26: S21 cannot show T22, so it is tested here. A
+    /// boat seen at the approach during an opening is noted, in every state
+    /// but `Idle`, with no output and no change of state.
+    // Verifies: T22, A2
+    #[test]
+    fn a_boat_arriving_during_an_opening_is_noted() {
+        for state in [State::Waiting, State::Entering, State::Passing, State::Confirming] {
+            let mut river = river_at(state);
+            assert_eq!(river.on_input(RiverIn::ApproachOccupied), vec![], "{state:?}");
+            assert!(river.waiting, "{state:?}");
+            assert_eq!(river.state(), state);
+        }
+    }
+
+    /// A2: a boat that arrived during the opening gets the next one: T22
+    /// then T24 when the channel is clear and the red confirmed.
+    // Verifies: T22, T24, A2, D18
+    #[test]
+    fn a_boat_arriving_during_an_opening_gets_the_next_one() {
+        let mut river = river_at(State::Passing);
+        river.confirmed = true;
+        assert_eq!(river.on_input(RiverIn::ApproachOccupied), vec![]);
+        assert_eq!(river.on_input(RiverIn::ChannelClear), vec![RiverOut::Request, RiverOut::Release]);
+        assert_eq!(river.state(), State::Waiting);
     }
 
     /// Messages with no transition in the current state are ignored (D14).
