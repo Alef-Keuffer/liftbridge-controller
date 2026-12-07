@@ -257,6 +257,9 @@ jobs:
           restore-keys: |
             gnatprove-${{ runner.os }}-${{ runner.arch }}-gnatprove-${{ env.GNATPROVE_VERSION }}-${{ hashFiles('ada/bridge.gpr', 'ada/alire.toml', 'ada/alire.lock', 'ada/gnat.adc', 'ada/spark.adc') }}-
             gnatprove-${{ runner.os }}-${{ runner.arch }}-gnatprove-${{ env.GNATPROVE_VERSION }}-
+      - name: Build dependencies and bridge.gpr
+        working-directory: ada
+        run: alr -n build
       - name: Prove Ada/SPARK crate with GNATprove
         working-directory: ada
         shell: bash
