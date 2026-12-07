@@ -1,0 +1,8 @@
+# S17, two boats waiting at the approach simultaneously: boat 2 arrives
+# while boat 1 already waits at the approach, verifying that the river
+# hardware's approach count does not emit ApproachClear when boat 1 passes
+# (D17). Boat 1's ChannelOccupied turns the boat signal red and cancels
+# boat 2's planned Pass, so boat 2 stays at the approach and gets the second
+# opening after ROAD_MIN_OPEN (A2, P8, P9, D18).
+boat 1 at 0
+boat 2 at 5000

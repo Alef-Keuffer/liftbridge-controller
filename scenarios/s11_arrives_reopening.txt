@@ -1,7 +1,7 @@
 # S11, a boat arriving while the road reopens: as S9, but boat 2 arrives once
-# the span is down, while the barriers rise. The river notes it and asks for
-# the next opening once its wait between openings has ended (A2, D18).
-# Before issue #9 the river asked at once, the road controller ignored the
-# Revoke while reopening, and the river waited for ever.
+# the span is down, while the barriers rise. The river asks at once, and the
+# road keeps the span controller's Revoke until it has been open its minimum
+# time (A2, D18). Before issue #9 the road controller ignored the Revoke
+# while reopening, and the river waited for ever.
 boat 1 at 0
-boat 2 at 54000
+boat 2 at 51000

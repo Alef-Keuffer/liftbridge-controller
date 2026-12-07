@@ -4,22 +4,24 @@
 # as sent (SPEC.md, section 3.1). "t1:" labels a line, and "after"/"within"
 # bound the time from it (TEST.md, section 3.1). The comment on each line
 # names its transition.
-# Verifies: A1, AS4, P1, P5, P10, D11; T1, T3, T5 to T17, T21, T23, T25. P4 does not
-# bound the boat's wait here: the car stays longer than CROSSING_TIME. P1 to P3,
-# P9 and P10 are checked over the whole log (TEST.md, section 3.2).
+# Verifies: A1, AS4, P1, P4, P5, P13, P14, D11; T1, T3, T5 to T17, T23, T25,
+# T33, T36. P4 does not bound the boat's wait here: the car stays longer than
+# CROSSING_TIME.
 In(Road, SpanOccupied)                                  # T1: car 1 drives onto the span, and stays
 In(River, ApproachOccupied)                             # T9: boat 1 at the approach
 Out(River, Request)
 Out(Span, Revoke)                                       # T13
-t1: Out(Road, Light(Red))                               # T3
-Out(Road, StartTimer(3000))                             # CLEARANCE_TIME
-In(Road, Timeout)               after 3000 of t1        # T21
+Out(Road, Light(Red))                                   # T3
 Out(Road, Barriers(Down))
+Out(Road, StartTimer(5000))                             # BARRIER_TIME
 In(Road, BarriersDown)                                  # T5: car 1 is still on the span
+Out(Road, StopTimer)
 In(Road, SpanClear)                                     # T6: car 1 drives off it
-Out(Road, Release)              after 3000 of t1        # P1, P10
+Out(Road, Release)                                      # P1
 Out(Span, Motor(Raise))                                 # T14
+Out(Span, StartTimer(20000))                            # SPAN_TIME
 In(Span, Raised)                                        # T15
+Out(Span, StopTimer)
 Out(Span, Granted(River))
 Out(River, Signal(Green))                               # T10
 Out(River, StartTimer(20000))                           # BOAT_GIVE_UP
@@ -27,13 +29,18 @@ In(River, ApproachClear)                                # T23: boat 1 passes the
 In(River, ChannelOccupied)                              # T11: boat 1 enters the channel
 Out(River, Signal(Red))
 Out(River, StopTimer)
+In(River, SignalRed)                                    # T36: the boat signal confirms red
 t2: In(River, ChannelClear)                             # T12: boat 1 leaves it
-t3: Out(River, StartTimer(55000))                       # NEXT_OPENING_DELAY
-Out(River, Release)
+Out(River, Release)                                     # T25: no boat waits, so the river is idle (D18); P13
 Out(Span, Motor(Lower))                                 # T16
-In(Span, Down)                                          # T17
+Out(Span, StartTimer(20000))                            # SPAN_TIME
+In(Span, Down)                                          # T17: no Request came while the span lowered
+Out(Span, StopTimer)
 Out(Span, Granted(Road))
 Out(Road, Barriers(Up))                                 # T7
+Out(Road, StartTimer(5000))                             # BARRIER_TIME
 In(Road, BarriersUp)                                    # T8
-Out(Road, Light(Green))         within 25000 of t2      # P5: ROAD_REOPEN_LIMIT
-In(River, Timeout)              after 55000 of t3       # T25: no boat waits (D18)
+Out(Road, StopTimer)
+Out(Road, Light(Green))         within 25000 of t2      # P5: ROAD_REOPEN_LIMIT; P14
+t3: Out(Road, StartTimer(30000))                        # ROAD_MIN_OPEN
+In(Road, Timeout)               after 30000 of t3       # T33: no Revoke kept, so the road stays open (D18)

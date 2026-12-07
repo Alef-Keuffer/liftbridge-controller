@@ -1,10 +1,12 @@
-# S3, the race at the give-up: the boat enters the channel just as the
-# give-up time ends (boat_enter = BOAT_GIVE_UP). Either the boat passes, or the
-# boat signal turns red first and the span lowers only once the channel is
-# clear. Run 10 times (TEST.md, section 3.3). A boat that saw red and stayed
-# at the approach turns back at 80000, during the river's wait between
-# openings, so that it asks for no second opening; a boat that has passed the
-# boat signal by then does nothing (TEST.md, section 3.1).
+# S3, the race at the give-up: the boat tries to enter the channel just as the
+# give-up time ends (boat_enter = BOAT_GIVE_UP). Either the boat enters first
+# (T11), or the give-up time ends first and the boat sees red and stays at the
+# approach, or the boat passes before Signal(Red) reaches the river hardware
+# (T19). Run 10 times (TEST.md, section 3.3). A boat that saw red and stayed
+# at the approach turns back at 42000, while the span lowers after the first
+# opening (the river's Request for a second one is kept), so the second
+# opening ends cleanly at its give-up time; a boat that has passed the boat
+# signal cancels its turn-back (TEST.md, section 3.1).
 boat_enter = 20000
 boat_pass = 10000
-boat 1 at 0 turns back at 80000
+boat 1 at 0 turns back at 42000

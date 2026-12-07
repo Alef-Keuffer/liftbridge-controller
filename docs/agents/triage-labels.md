@@ -13,3 +13,12 @@ The skills speak in terms of five canonical triage roles. This file maps those r
 When a skill mentions a role (e.g. "apply the AFK-ready triage label"), use the corresponding label string from this table.
 
 Edit the "Label in our tracker" column to match whatever vocabulary you actually use.
+
+## Follow-up ticket bar
+
+Open or accept a follow-up ticket only when it fixes:
+- a broken safety or liveness property,
+- a failing test, or
+- an ambiguity that actually blocks an implementation.
+
+Close cosmetic doc drift or speculative corner-case tickets as `wontfix` (ADR-0012).

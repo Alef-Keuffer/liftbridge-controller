@@ -4,34 +4,38 @@
 # as sent (SPEC.md, section 3.1). "t1:" labels a line, and "after"/"within"
 # bound the time from it (TEST.md, section 3.1). The comment on each line
 # names its transition.
-# Verifies: J2, E1, P4, P6, P7, P10, D17, D18; T3, T4, T7 to T10, T13 to T18, T20, T21, T23, T25. P1 to
-# P3, P7, P9 and P10 are checked over the whole log, which a gapless expected
-# log also does (TEST.md, section 3.2).
+# Verifies: J2, E1, P4, P6, P13, P14, D16, D17, D18; T3, T4, T7 to T10, T13 to
+# T18, T20, T23, T25, T33.
 t1: In(River, ApproachOccupied)                         # T9: boat 1 at the approach
 Out(River, Request)
 Out(Span, Revoke)                                       # T13
-t5: Out(Road, Light(Red))                               # T3
-Out(Road, StartTimer(3000))                             # CLEARANCE_TIME
-In(Road, Timeout)               after 3000 of t5        # T21
+Out(Road, Light(Red))                                   # T3
 Out(Road, Barriers(Down))
+Out(Road, StartTimer(5000))                             # BARRIER_TIME
 In(Road, BarriersDown)                                  # T4: the span is clear
-Out(Road, Release)              after 3000 of t5        # P10: CLEARANCE_TIME
+Out(Road, StopTimer)
+Out(Road, Release)
 Out(Span, Motor(Raise))                                 # T14
+Out(Span, StartTimer(20000))                            # SPAN_TIME
 In(River, ApproachClear)                                # T23: boat 1 turns back (D17); its Request stands
 In(Span, Raised)                                        # T15
+Out(Span, StopTimer)
 Out(Span, Granted(River))
-t2: Out(River, Signal(Green))   within 33000 of t1      # T10; P4: BOAT_WAIT_LIMIT
+t2: Out(River, Signal(Green))   within 30000 of t1      # T10; P4: BOAT_WAIT_LIMIT
 Out(River, StartTimer(20000))                           # BOAT_GIVE_UP
 In(River, Timeout)              after 20000 of t2       # T18: no boat has entered the channel
 t3: Out(River, Signal(Red))     within 20000 of t2      # P6: BOAT_GIVE_UP
-Out(River, StartTimer(5000))                            # CHANNEL_CLEARANCE
-In(River, Timeout)              after 5000 of t3        # T20: the channel is clear
-t4: Out(River, StartTimer(55000))                       # NEXT_OPENING_DELAY
-Out(River, Release)             after 5000 of t3        # P7: CHANNEL_CLEARANCE
+In(River, SignalRed)                                    # T20: the boat signal confirms red
+Out(River, Release)                                     # T25: no boat waits, so the river is idle (D18); P13
 Out(Span, Motor(Lower))                                 # T16
-In(Span, Down)                                          # T17
+Out(Span, StartTimer(20000))                            # SPAN_TIME
+In(Span, Down)                                          # T17: no Request came while the span lowered
+Out(Span, StopTimer)
 Out(Span, Granted(Road))
 Out(Road, Barriers(Up))                                 # T7
+Out(Road, StartTimer(5000))                             # BARRIER_TIME
 In(Road, BarriersUp)                                    # T8
-Out(Road, Light(Green))         within 30000 of t3      # P6: GIVE_UP_REOPEN_LIMIT
-In(River, Timeout)              after 55000 of t4       # T25: no boat waits (D18)
+Out(Road, StopTimer)
+Out(Road, Light(Green))         within 25000 of t3      # P6: ROAD_REOPEN_LIMIT; P14
+t4: Out(Road, StartTimer(30000))                        # ROAD_MIN_OPEN
+In(Road, Timeout)               after 30000 of t4       # T33: no Revoke kept, so the road stays open (D18)

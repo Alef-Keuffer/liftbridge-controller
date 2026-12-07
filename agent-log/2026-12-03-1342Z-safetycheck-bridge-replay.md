@@ -1,0 +1,11 @@
+# The safety checker replays the log once into bridge states
+
+- **Who:** Alef Keuffer; test driver (the role named in the ticket; the prompt did not repeat it)
+- **Tools:** T3 Code (Claude Code), Claude Opus 5.5; `mattpocock-skills:implement`, `mattpocock-skills:code-review`
+- **Goal:** rebuild the shared safety checker around one bridge-state replay, checking lines, issue #47
+- **Context given:** issue #47 and its comment (no P10 after ADR-0009), [the architecture review's grilling record](../docs/grilling/2026-12-03-architecture-review.md), Q1 to Q3, SPEC.md section 2.2, `safetycheck/`
+- **Prompt (summary):** `/implement #47`.
+- **Outcome:** accepted. `safetycheck/safetycheck.py` replays the log once (`replay`, `step`) into a `Bridge` state with one span position, `down`, `rising`, `raised` or `lowering`; P1, P2, P3, P7, P9 and P12 are rules over (state before, message), each keeping its `Implements:` id, and hold no state. `check_lines(lines, name)` is the main check; `check(path)` reads the file and passes its lines on; `read_log` takes lines and a name. The command line and exit codes are unchanged. The tests reach the checker through lines, with no temporary file except in the command-line test, and the replay has a test for each span position. Ruff 0.8.6 and the 33 checker tests pass. Nothing was copied from the airlock.
+- **Where it was wrong:** the first version moved the span on every span message, so a `Motor(Lower)` at rest made P1 fire, and a second `Motor(Raise)` while raised made P3 fire: neither did before, and SPEC.md's wording of P1 and P3 agrees with the old checker. A faulty span controller with the real fake hardware can send both.
+- **Caught by:** the spec axis of `mattpocock-skills:code-review`, which ran the old and new checkers side by side.
+- **Harness fix:** a motor command now moves the span only from the position it starts from (`Motor(Raise)` from down, `Motor(Lower)` from raised); both logs are regression tests. A fuzz of 20,000 random logs against the old checker then found no difference on any log in which the span confirms only the movement it was told to make. The differences left are on logs the fake hardware cannot produce: a span that confirms raised or down without having been told to move.

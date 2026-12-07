@@ -20,8 +20,12 @@ _Avoid_: ship, vessel, skipper
 The movable part of the bridge that carries the road. It is down, raised, or moving between the two.
 _Avoid_: deck, leaf, "open" or "closed" for the span (ambiguous: an open bridge is closed to cars)
 
+**Span position**:
+Where the span is: down, rising, raised or lowering. On a log, it is set by the last span message (SPEC.md, section 2.2).
+_Avoid_: span state, span status
+
 **Channel**:
-The stretch of canal under the span.
+The stretch of canal from the boat signal to past the span. A boat that passes the boat signal is in the channel.
 _Avoid_: fairway, passage, waterway
 
 **Approach**:
@@ -33,11 +37,11 @@ Said of the span when no car is on it, of the channel when no boat is in it, and
 _Avoid_: empty, free
 
 **Barriers**:
-The road gates at both ends of the span. They move and are confirmed together, as one.
+The one road barrier at the entry end of the span. The road light and the start of the span sensor's zone sit on that same line ([ADR-0009](docs/adr/0009-span-sensor-starts-at-road-light.md)). The far end is the exit only: no light, no barrier, and no second sensor, so a car already on the span drives off while the barrier is down (A1, S5, S16, X7). The headword and the messages (`Barriers(Down)`, `BarriersUp`) stay plural ([ADR-0013](docs/adr/0013-cars-from-one-direction.md)).
 _Avoid_: gates, booms
 
 **Road light**:
-The traffic light that lets cars onto the span: green or red only.
+The traffic light that lets cars onto the span: green or red only. It stands at the entry end of the span, on the line of the barrier and the start of the span sensor's zone, so a car that passes it is on the span.
 _Avoid_: traffic light, road signal
 
 **Road open**:
@@ -45,7 +49,7 @@ The road light is green and the barriers are up. **Road closed**: the road light
 _Avoid_: bridge open, bridge closed
 
 **Boat signal**:
-The light that lets a boat pass under the span: green or red.
+The light that lets a boat pass under the span: green or red. It stands at the start of the channel, so a boat that passes it is in the channel.
 _Avoid_: river light, boat light
 
 ### Controllers
@@ -73,24 +77,16 @@ The span controller's demand that the road give the span back so that a boat can
 _Avoid_: preempt, close request
 
 **Opening**:
-One full cycle for one boat: the road closes, the span rises, the boat signal turns green, the span lowers, and the road reopens. The boat passes, unless the give-up time ends first.
+One full cycle for one boat: the road closes, the span rises, the boat signal turns green, the span lowers, and the road reopens. The boat passes, unless the give-up time ends before it reaches the boat signal.
 _Avoid_: lift, raise cycle, bridge opening
-
-**Clearance time**:
-The wait after the road light turns red before the span is trusted to be clear, so that a car that just passed the light has reached the span.
-_Avoid_: amber time, grace period
 
 **Minimum open time**:
 The least time the road stays open between two openings, so that cars still cross when boats keep coming.
 _Avoid_: green time, road slot
 
 **Give-up time**:
-The longest the boat signal stays green with no boat entering the channel. When it ends, the signal turns red and the opening ends with no boat passing; a boat still waiting at the approach gets the next opening.
+The longest the boat signal stays green with no boat entering the channel. When it ends, the signal turns red, and the opening ends with no boat passing, unless a boat passed the signal before it turned red; a boat still waiting at the approach gets the next opening.
 _Avoid_: boat timeout, patience
-
-**Channel clearance time**:
-The wait after the boat signal turns red at the end of the give-up time before the channel is trusted to be clear, so that a boat that was passing the signal as it turned red has reached the channel.
-_Avoid_: grace period
 
 ### Faults
 

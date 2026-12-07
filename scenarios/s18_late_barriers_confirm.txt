@@ -1,0 +1,7 @@
+# S18, late barrier confirmation after fault: barrier_travel is 8000 ms
+# (> BARRIER_TIME = 5000 ms). The road controller enters Fault and raises
+# the alarm at BARRIER_TIME (T26); the late BarriersDown arrives 3 s later
+# and is logged and ignored with no StopTimer or Release (E2, P11, P12,
+# D6, D14).
+barrier_travel = 8000
+boat 1 at 0

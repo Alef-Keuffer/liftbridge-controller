@@ -14,8 +14,10 @@ The teachers' worked example is at `reference/airlock` (a submodule pinned at `5
 
 ## Roles and sessions
 
-- Three roles, each with one human owner: **oracles** (scenarios and expected logs), **controller**, and **test driver**. Owners rotate once, when the main scenario passes.
+- Three roles: **oracles** (scenarios and expected logs), **controller**, and **test driver**. The oracles are shared by every member. Each implementation has one owner, who holds its controller and test driver roles. The roles rotate once, by phase: oracles in the documentation phase, then controller and test driver of one's own implementation (ADR-0007).
+- One folder per implementation: `rust/`, `java/` and `ada/` (ADR-0007).
 - Each agent session works for one role only, and says which in its log entry.
+- Each bridge ticket names its role. In a direct session, the prompt repeats it (`/implement #25 as controller`); a session given no role for a bridge ticket asks for one before any work, and refuses work outside its role.
 - Oracle sessions never see code. They write scenarios and expected logs from SPEC.md and TEST.md alone; do not open implementation folders in them.
 
 ## Architecture, in any language
@@ -27,16 +29,21 @@ The teachers' worked example is at `reference/airlock` (a submodule pinned at `5
 - The environment (cars and boats, played by the test driver) talks only to the fake hardware. Neither decides for the controller.
 - Only the queues and the run context (the clock, the event log and the stop flag) are shared. Every message is logged, in the exact format SPEC.md fixes for the expected logs.
 - `scenarios/`: scenario files and expected logs (`*.expected.txt`), read by every implementation. One test runs every file there.
-- The expected logs come from oracle sessions, approved by the oracles' owner. Other sessions propose changes, but do not edit them unless asked.
+- The expected logs come from oracle sessions, approved in review by a member other than their author. Other sessions propose changes, but do not edit them unless asked.
 
 ## Conventions
 
-- One small task at a time. Run every test and the linter before reporting a task as finished, and report any failure as it is.
+- One small task at a time. Run every test and the linter before reporting a task as finished, and report any failure as it is. CI runs the linters and the tests on every pull request and every push to `main`; TEST.md, section 3.2, names the commands.
 - Every timing value is a named constant that matches SPEC.md (required times) or TEST.md (test and implementation values).
 - Test first: each task starts from a scenario that fails (its file and expected log, from the specification). Implement just enough for it to pass, then refactor with every scenario passing. Never edit an expected log to make a test pass.
 - Every failure found by a test becomes a regression scenario.
 - An expected log is written from the specification, never from the program's output. If a test shows they differ, stop and say so: either the code or the specification is wrong.
-- Every actual log is also checked whole against the safety properties, by the shared Python checker and by each implementation's own check; the two must agree (ADR-0005).
+- Every actual log is also checked whole against the safety properties by the shared Python checker alone (`safetycheck/`), which `scenariocheck/` runs on each implementation's actual logs as the last test of its one command (TEST.md, section 3.2); no implementation has a safety check of its own (ADR-0008). `safetycheck/` checks pure whole-log safety invariants only — no bounded-response "unless" excuse engine (ADR-0012); bounded responses are checked by `tracecheck`'s `within` bounds in the expected logs.
+- Design rules for the protocol and docs (ADR-0012):
+  - **No timer for causality:** never use a timeout to assume a sensor or peer event has arrived, and never let a `safety` assumption be a timing bound. Verify every state-machine change in `model/LiftBridge.tla` (TLC) before touching `SPEC.md` or `scenarios/`.
+  - **Single source of truth:** `SPEC.md` is the only specification for tickets — never copy wording from `docs/grilling/` into tickets. Expected-log headers describe only the scenario, never repeating which properties external tools check.
+  - **Spec freeze:** once the TLA+ pre-freeze gate and the consolidated ADR-0011 pass (`#88`–`#91`) land, `SPEC.md` and `scenarios/` are frozen for implementation; reopen them only for a real bug that breaks an implementation or a safety property.
+  - **Follow-up ticket bar:** open or accept a follow-up ticket only for a broken safety or liveness property, a failing test, or an ambiguity that blocks an implementation (`docs/agents/triage-labels.md`).
 - Tests on threads keep wide margins: no scenario may depend on the order of two events less than half a second apart; where events happen together, the expected log lists every order allowed.
 - Traceability: every item in SPEC.md and TEST.md has an id (J journeys, A and E flows, P properties, C constraints, AS assumptions, X exclusions, T transitions, D decisions, S scenarios). Code that provides one carries `Implements: P1`, and a test that checks one carries `Verifies: P1`, in the language's comment syntax. Say which ids each change serves.
 - Name domain concepts with the glossary's terms in code, logs and docs, and none of the words it says to avoid.
@@ -46,18 +53,24 @@ The teachers' worked example is at `reference/airlock` (a submodule pinned at `5
 - state shared between components other than the run context (clock, event log, stop flag): send a message instead
 - unbounded queues
 - sleeping or reading the clock in a decision function
-- any library beyond the standard one and the test framework, without the teachers' approval
+- any library beyond the standard one and the test framework, unless an ADR records the choice (the teachers left libraries to the team's judgment)
 - risky constructs: `unwrap()` or `expect()` outside tests in Rust, a bare `except:` in Python, a caught and ignored exception in any language, `null` as a message
 
 ## Agent log
 
 Every session gets one entry in `agent-log/`, written before the session's work is merged; `agent-log/README.md` has the naming and the template. Summarize the prompt; never paste a raw transcript. Do not add commit trailers that credit the agent. `AGENT_LOG.md` is the weekly overview, drafted from the entries by the prompt it holds.
 
+Before a session ends, commit every file it wrote, the agent-log entry included, on the session's own branch, then run `python3 finishsession/finishsession.py` and report what it prints. It checks the branch against origin and GitHub, merges `main` into the branch when it has moved (on a stack, it stops and says to update with `gh stack`), pushes, and opens the pull request when there is none (pass `--title` and `--body-file`, and `--base` for a branch on a stack, `docs/agents/stacked-prs.md`), assigned to the student who ran the session, with the other members as reviewers. Exit 1 means something is left to do: do what it says and run it again. The Stop hook in `.claude/settings.json`, which Claude Code and Copilot CLI both run, calls it with `--hook` at the end of each turn. When the session's commits are on no pull request (its PR merged or closed without them), it blocks that turn's end once and says what to do. Other unsaved work is normal mid-task: Claude Code shows it as a warning, and Copilot CLI shows nothing. This standing request covers every session, without asking. A grilling session commits its record and log entry this way too. A worktree's untracked files are lost when the worktree is cleaned up.
+
 ## Agent skills
 
 ### Issue tracker
 
 Issues live in this repo's GitHub Issues, managed with the `gh` CLI. See `docs/agents/issue-tracker.md`.
+
+### Stacked PRs
+
+Creating a branch on a stack, linking a branch or PR into one, or a "stack N": see `docs/agents/stacked-prs.md`.
 
 ### Triage labels
 
