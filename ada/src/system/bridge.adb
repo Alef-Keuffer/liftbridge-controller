@@ -6,7 +6,7 @@ with Road_Hardware;
 with Span_Controller;
 with Span_Hardware;
 
---  Implements: C1, C2, D1, D4, D5, D8, D9, D15
+--  Implements: C1, C2, D1, D4, D5, D6, D8, D9, D14, D15, P12
 package body Bridge with SPARK_Mode is
 
    use type Ada.Real_Time.Time;
@@ -509,10 +509,12 @@ package body Bridge with SPARK_Mode is
       procedure Apply_Road_Event (Ev : Road_Controller.Input) with
         Pre  => Road_Controller.Inv_Timers (State)
                 and then Road_Controller.Inv_P9_Structure (State, Shadow)
+                and then Road_Controller.Inv_P12 (State, Shadow)
                 and then Road_Controller.Inv_P14 (Shadow)
                 and then Road_Controller.Shadow_Consistent (State, Shadow),
         Post => Road_Controller.Inv_Timers (State)
                 and then Road_Controller.Inv_P9_Structure (State, Shadow)
+                and then Road_Controller.Inv_P12 (State, Shadow)
                 and then Road_Controller.Inv_P14 (Shadow)
                 and then Road_Controller.Shadow_Consistent (State, Shadow)
       is
@@ -530,6 +532,7 @@ package body Bridge with SPARK_Mode is
          pragma Loop_Invariant (Road_Controller.Inv_Timers (State));
          pragma Loop_Invariant
            (Road_Controller.Inv_P9_Structure (State, Shadow));
+         pragma Loop_Invariant (Road_Controller.Inv_P12 (State, Shadow));
          pragma Loop_Invariant (Road_Controller.Inv_P14 (Shadow));
          pragma Loop_Invariant
            (Road_Controller.Shadow_Consistent (State, Shadow));
@@ -737,8 +740,10 @@ package body Bridge with SPARK_Mode is
 
       procedure Apply_Span_Event (Ev : Span_Controller.Input) with
         Pre  => Span_Controller.Inv_Timers (State)
+                and then Span_Controller.Inv_P12 (State, Shadow)
                 and then Span_Controller.Shadow_Consistent (State, Shadow),
         Post => Span_Controller.Inv_Timers (State)
+                and then Span_Controller.Inv_P12 (State, Shadow)
                 and then Span_Controller.Shadow_Consistent (State, Shadow)
       is
          Dec : constant Span_Controller.Decision :=
@@ -753,6 +758,7 @@ package body Bridge with SPARK_Mode is
    begin
       loop
          pragma Loop_Invariant (Span_Controller.Inv_Timers (State));
+         pragma Loop_Invariant (Span_Controller.Inv_P12 (State, Shadow));
          pragma Loop_Invariant
            (Span_Controller.Shadow_Consistent (State, Shadow));
 

@@ -3,18 +3,18 @@ pragma Ada_2022;
 --  Pure SPARK span controller decision interface (M3, SPEC.md section 3.3,
 --  Figure 6). Zero task declarations, zero I/O, and zero clock access;
 --  Bridge owns Span_Ctrl_Task.
---  Implements: J2, A2, P1, P2, P3, P4, P5, P8, P11, D1, D2, D3, D5, D8, D14,
---              D15, D18, D19, D20, D22
+--  Implements: J2, A2, E3, P1, P2, P3, P4, P5, P8, P11, P12, D1, D2, D3, D5,
+--              D6, D8, D14, D15, D18, D19, D20, D22, X9, X14
 package Span_Controller with SPARK_Mode is
 
-   --  M3 S1 phases (Road_Holds at rest; AS3). Fault (#144) is added in the
-   --  fault slice.
+   --  M3 phases (Road_Holds at rest; AS3; latched Fault per D6, X9).
    type Phase_Type is
      (Road_Holds,
       Revoking,
       Raising,
       River_Holds,
-      Lowering);
+      Lowering,
+      Fault);
 
    type State is record
       Phase         : Phase_Type := Road_Holds;
@@ -97,12 +97,27 @@ package Span_Controller with SPARK_Mode is
       Actions : Action_List := Empty_Actions;
    end record;
 
+   --  Implements: P11, D19
+   function Emits_Alarm (Actions : Action_List) return Boolean is
+     (for some I in 1 .. Actions.Count => Actions.Items (I).Kind = Send_Alarm)
+   with Global => null;
+
    --  Pure M3 decision function (SPEC.md section 3.3, Figure 6;
    --  model/LiftBridge.tla lines 677-870).
-   --  Implements: T13, T14, T15, T16, T17, T30, T34, A2, P8, D2, D3, D5, D14,
-   --              D15, D18, D19, D20, AS12
+   --  Implements: A2, E3, P4, P5, P8, P11, P12, T13, T14, T15, T16, T17,
+   --              T28, T29, T30, T34, D2, D3, D5, D6, D14, D15, D18, D19,
+   --              D20, X9, X14, AS12
    function Step (S : State; Event : Input) return Decision with
      Global         => null,
+     Post           =>
+       --  Implements: P11, D19 (alarm emitted iff timeout in Raising/Lowering)
+       Emits_Alarm (Step'Result.Actions)
+         = (Event = Timeout and then S.Phase in Raising | Lowering)
+       --  Implements: D6, D14 (Fault latches and emits nothing;
+       --  model/LiftBridge.tla lines 840-851)
+       and then (if S.Phase = Fault then
+                   Step'Result.Next = S
+                   and then Step'Result.Actions.Count = 0),
      Contract_Cases =>
        (--  T13 (model/LiftBridge.tla lines 681-694):
         --  RoadHolds -> Revoking: Request / Revoke
@@ -113,7 +128,8 @@ package Span_Controller with SPARK_Mode is
 
         --  T30 (model/LiftBridge.tla lines 821-836: T30a/T30b):
         --  Internal in River_Holds | Lowering: Request / requested = true
-        --  (Request in Revoking | Raising falls into others; D14, line 858)
+        --  (Request in Revoking | Raising | Fault falls into others; D6, D14,
+        --  lines 840-851, 858)
         Event = Request and then (S.Phase in River_Holds | Lowering) =>
           Step'Result.Next = (S with delta Requested => True)
           and then Step'Result.Actions.Count = 0,
@@ -175,13 +191,34 @@ package Span_Controller with SPARK_Mode is
           and then Step'Result.Actions.Items (1) = Act_Stop_Timer
           and then Step'Result.Actions.Items (2) = Act_Granted_Road,
 
-        --  D14 (model/LiftBridge.tla lines 854-870): ignore unexpected messages
+        --  T28 (model/LiftBridge.tla lines 789-802; E3, P11, P12, D6, D19):
+        --  Raising -> Fault: Timeout / Alarm
+        Event = Timeout and then S.Phase = Raising =>
+          Step'Result.Next =
+            (S with delta
+               Phase         => Fault,
+               Timer_Running => False)
+          and then Step'Result.Actions.Count = 1
+          and then Step'Result.Actions.Items (1) = Act_Alarm,
+
+        --  T29 (model/LiftBridge.tla lines 805-818; E3, P11, P12, D6, D19):
+        --  Lowering -> Fault: Timeout / Alarm (keeps any pending Requested)
+        Event = Timeout and then S.Phase = Lowering =>
+          Step'Result.Next =
+            (S with delta
+               Phase         => Fault,
+               Timer_Running => False)
+          and then Step'Result.Actions.Count = 1
+          and then Step'Result.Actions.Items (1) = Act_Alarm,
+
+        --  D6, D14 (model/LiftBridge.tla lines 840-870: SpanFaultIgnore and
+        --  SpanUnexpectedIgnore): ignore every input in Fault and unexpected
+        --  messages outside Fault
         others =>
           Step'Result.Next = S
           and then Step'Result.Actions.Count = 0);
 
-   --  Ghost log shadow scaffolded for Span_Ctrl_Task so Inv_P12 extends
-   --  cleanly in the fault slice (#144).
+   --  Ghost log shadow and TLA+ local invariants (ADR-0014, #144).
    type Span_Pos_Type is (Pos_Down, Pos_Rising, Pos_Raised, Pos_Lowering)
    with Ghost;
 
@@ -270,20 +307,27 @@ package Span_Controller with SPARK_Mode is
      (S.Timer_Running = (S.Phase in Raising | Lowering))
    with Ghost, Global => null;
 
+   --  Implements: P12 (model/LiftBridge.tla lines 1147-1150)
+   function Inv_P12
+     (S      : State;
+      Shadow : Log_Shadow) return Boolean
+   is
+     (not Shadow.Log_P12_Broken
+      and then (if Shadow.Log_Span_Alarmed then S.Phase = Fault))
+   with Ghost, Global => null;
+
    --  Inductive strengthening relating M3 state to its ghost log shadow.
-   --  Implements: D15 (model/LiftBridge.tla lines 1147-1150, 1181)
+   --  Implements: P12, D6, D15 (model/LiftBridge.tla lines 1147-1150, 1181)
    function Shadow_Consistent
      (S      : State;
       Shadow : Log_Shadow) return Boolean
    is
-     (Inv_Timers (S)
-      and then not Shadow.Log_Span_Alarmed
-      and then not Shadow.Log_P12_Broken)
+     (Inv_Timers (S) and then Inv_P12 (S, Shadow))
    with Ghost, Global => null;
 
-   --  Inductive step lemma proving Inv_Timers and Shadow_Consistent are
-   --  preserved by Step without adding ghost parameters to Step.
-   --  Implements: D15 (model/LiftBridge.tla lines 1147-1150, 1181)
+   --  Inductive step lemma proving Inv_Timers, Inv_P12, and Shadow_Consistent
+   --  are preserved by Step without adding ghost parameters to Step.
+   --  Implements: P12, D15 (model/LiftBridge.tla lines 1147-1150, 1181)
    procedure Prove_Step_Invariants
      (S      : State;
       Shadow : Log_Shadow;
@@ -291,8 +335,13 @@ package Span_Controller with SPARK_Mode is
    with
      Ghost,
      Global => null,
-     Pre    => Inv_Timers (S) and then Shadow_Consistent (S, Shadow),
+     Pre    => Inv_Timers (S)
+               and then Inv_P12 (S, Shadow)
+               and then Shadow_Consistent (S, Shadow),
      Post   => Inv_Timers (Step (S, Event).Next)
+               and then Inv_P12
+                 (Step (S, Event).Next,
+                  Update_Shadow (Shadow, Event, Step (S, Event).Actions))
                and then Shadow_Consistent
                  (Step (S, Event).Next,
                   Update_Shadow (Shadow, Event, Step (S, Event).Actions));

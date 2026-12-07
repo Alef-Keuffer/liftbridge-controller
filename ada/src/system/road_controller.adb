@@ -1,7 +1,8 @@
 pragma Ada_2022;
 
---  Implements: A1, A2, D11, P1, P8, P9, P14, T1, T2, T3, T4, T5, T6, T7, T8,
---              T31, T32, T33, D5, D13, D14, D15, D18, D19, AS12
+--  Implements: A1, A2, E2, D11, P1, P4, P5, P8, P9, P11, P12, P14,
+--              T1, T2, T3, T4, T5, T6, T7, T8, T26, T27, T31, T32, T33,
+--              D5, D6, D13, D14, D15, D18, D19, X9, X14, AS12
 package body Road_Controller with SPARK_Mode is
 
    function One_Action (A1 : Action) return Action_List is
@@ -26,8 +27,8 @@ package body Road_Controller with SPARK_Mode is
                  (Next    => (S with delta Clear => False),
                   Actions => Empty_Actions);
             else
-               --  Implements: D14 (model/LiftBridge.tla line 428:
-               --  SpanOccupied ignored in WaitingClear)
+               --  Implements: D6, D14 (model/LiftBridge.tla lines 404-421, 428:
+               --  SpanOccupied ignored in WaitingClear and Fault)
                return (Next => S, Actions => Empty_Actions);
             end if;
 
@@ -40,11 +41,16 @@ package body Road_Controller with SPARK_Mode is
                        Phase => Closed,
                        Clear => True),
                   Actions => One_Action (Act_Release));
-            else
+            elsif S.Phase in Open | Closing | Closed | Reopening | Min_Open
+            then
                --  Implements: T2 (model/LiftBridge.tla lines 185-195)
                return
                  (Next    => (S with delta Clear => True),
                   Actions => Empty_Actions);
+            else
+               --  Implements: D6, D14 (model/LiftBridge.tla lines 404-421:
+               --  RoadFaultIgnore)
+               return (Next => S, Actions => Empty_Actions);
             end if;
 
          when Revoke =>
@@ -67,8 +73,8 @@ package body Road_Controller with SPARK_Mode is
                  (Next    => (S with delta Revoked => True),
                   Actions => Empty_Actions);
             else
-               --  Implements: D14 (model/LiftBridge.tla line 429:
-               --  Revoke ignored in Closing | Waiting_Clear)
+               --  Implements: D6, D14 (model/LiftBridge.tla lines 404-421, 429:
+               --  Revoke ignored in Closing | Waiting_Clear | Fault)
                return (Next => S, Actions => Empty_Actions);
             end if;
 
@@ -130,7 +136,25 @@ package body Road_Controller with SPARK_Mode is
             end if;
 
          when Timeout =>
-            if S.Phase = Min_Open then
+            if S.Phase = Closing then
+               --  Implements: T26, E2, P11, P12, D6, D19
+               --  (model/LiftBridge.tla lines 311-324)
+               return
+                 (Next    =>
+                    (S with delta
+                       Phase         => Fault,
+                       Timer_Running => False),
+                  Actions => One_Action (Act_Alarm));
+            elsif S.Phase = Reopening then
+               --  Implements: T27, E2, P11, P12, D6, D19
+               --  (model/LiftBridge.tla lines 327-340)
+               return
+                 (Next    =>
+                    (S with delta
+                       Phase         => Fault,
+                       Timer_Running => False),
+                  Actions => One_Action (Act_Alarm));
+            elsif S.Phase = Min_Open then
                if S.Revoked then
                   --  Implements: T32, A2, P8, P9, P14, D13, D15, D18, AS12
                   --  (model/LiftBridge.tla lines 370-387)
@@ -155,7 +179,7 @@ package body Road_Controller with SPARK_Mode is
                      Actions => Empty_Actions);
                end if;
             else
-               --  Implements: D14 (model/LiftBridge.tla lines 424-446)
+               --  Implements: D6, D14 (model/LiftBridge.tla lines 404-446)
                return (Next => S, Actions => Empty_Actions);
             end if;
       end case;
@@ -172,6 +196,7 @@ package body Road_Controller with SPARK_Mode is
    begin
       pragma Assert (Inv_Timers (D.Next));
       pragma Assert (Inv_P9_Structure (D.Next, Next_Shadow));
+      pragma Assert (Inv_P12 (D.Next, Next_Shadow));
       pragma Assert (Inv_P14 (Next_Shadow));
       pragma Assert (Shadow_Consistent (D.Next, Next_Shadow));
    end Prove_Step_Invariants;

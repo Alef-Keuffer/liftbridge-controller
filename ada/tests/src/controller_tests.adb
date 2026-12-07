@@ -14,6 +14,7 @@ package body Controller_Tests is
    use type Road_Controller.Phase_Type;
    use type Road_Controller.State;
    use type Span_Controller.Action;
+   use type Span_Controller.Input;
    use type Span_Controller.Phase_Type;
    use type Span_Controller.State;
 
@@ -84,9 +85,15 @@ package body Controller_Tests is
       S : Road_Controller.State := Road_Controller.Initial_State;
       D : Road_Controller.Decision;
    begin
-      --  T1 and T2 in all five non-Waiting_Clear phases (Open, Closing, Closed, Reopening, Min_Open)
+      --  T1 and T2 in all five active non-Waiting_Clear, non-Fault phases
+      --  (Open, Closing, Closed, Reopening, Min_Open)
       for P in Road_Controller.Phase_Type loop
-         if P /= Road_Controller.Waiting_Clear then
+         if P in Road_Controller.Open
+               | Road_Controller.Closing
+               | Road_Controller.Closed
+               | Road_Controller.Reopening
+               | Road_Controller.Min_Open
+         then
             declare
                Timer_On : constant Boolean :=
                  P in Road_Controller.Closing
@@ -653,6 +660,204 @@ package body Controller_Tests is
          "Revoke in Waiting_Clear must be ignored (D14)");
    end Test_Road_Contention_T31_T32;
 
+   --  M1 (Road_Controller) fault transitions (T26, T27), exhaustive P11
+   --  alarm-only-on-fault-timeout check, and exhaustive Fault latching (D6,
+   --  D14, X9, X14, S12, S13, S18).
+   --  Verifies: E2, P11, P12, D6, D14, D19, X9, X14, T26, T27
+   procedure Test_Road_Faults_T26_T27_And_Latching
+     (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
+      pragma Unreferenced (T);
+      S_Closing_Occupied  : constant Road_Controller.State :=
+        (Phase         => Road_Controller.Closing,
+         Clear         => False,
+         Revoked       => False,
+         Timer_Running => True);
+      S_Reopening_Revoked : constant Road_Controller.State :=
+        (Phase         => Road_Controller.Reopening,
+         Clear         => True,
+         Revoked       => True,
+         Timer_Running => True);
+      D                   : Road_Controller.Decision;
+   begin
+      --  T26: Closing -> Fault on Timeout / Alarm, Timer_Running := False
+      D := Road_Controller.Step (S_Closing_Occupied, Road_Controller.Timeout);
+      Assert
+        (D.Next.Phase = Road_Controller.Fault
+         and then not D.Next.Clear
+         and then not D.Next.Revoked
+         and then not D.Next.Timer_Running
+         and then D.Actions.Count = 1
+         and then D.Actions.Items (1) = Road_Controller.Act_Alarm,
+         "T26 must enter Fault, clear Timer_Running, preserve Clear/Revoked, and emit only Alarm");
+
+      --  S12 / S18: late SpanClear and late BarriersDown in Fault are ignored
+      declare
+         Fault_S12 : constant Road_Controller.State := D.Next;
+      begin
+         D := Road_Controller.Step (Fault_S12, Road_Controller.Span_Clear);
+         Assert
+           (D.Next = Fault_S12 and then D.Actions.Count = 0,
+            "SpanClear in Fault must be ignored (S12, D6, D14)");
+
+         D := Road_Controller.Step (Fault_S12, Road_Controller.Barriers_Down);
+         Assert
+           (D.Next = Fault_S12 and then D.Actions.Count = 0,
+            "Late BarriersDown in Fault must be ignored (S18, D6, D14, X14)");
+      end;
+
+      --  T27: Reopening -> Fault on Timeout / Alarm, Timer_Running := False
+      D := Road_Controller.Step (S_Reopening_Revoked, Road_Controller.Timeout);
+      Assert
+        (D.Next.Phase = Road_Controller.Fault
+         and then D.Next.Clear
+         and then D.Next.Revoked
+         and then not D.Next.Timer_Running
+         and then D.Actions.Count = 1
+         and then D.Actions.Items (1) = Road_Controller.Act_Alarm,
+         "T27 must enter Fault, clear Timer_Running, preserve Clear/Revoked, and emit only Alarm");
+
+      --  S13: Revoke and late BarriersUp in Fault are ignored
+      declare
+         Fault_S13 : constant Road_Controller.State := D.Next;
+      begin
+         D := Road_Controller.Step (Fault_S13, Road_Controller.Revoke);
+         Assert
+           (D.Next = Fault_S13 and then D.Actions.Count = 0,
+            "Revoke in Fault must be ignored (S13, D6, D14)");
+
+         D := Road_Controller.Step (Fault_S13, Road_Controller.Barriers_Up);
+         Assert
+           (D.Next = Fault_S13 and then D.Actions.Count = 0,
+            "Late BarriersUp in Fault must be ignored (D6, D14, X14)");
+      end;
+
+      --  Exhaustive P11 and Fault-latching verification across all states and inputs
+      for P in Road_Controller.Phase_Type loop
+         for Clr in Boolean loop
+            for Rev in Boolean loop
+               for Tmr in Boolean loop
+                  declare
+                     Base : constant Road_Controller.State :=
+                       (Phase         => P,
+                        Clear         => Clr,
+                        Revoked       => Rev,
+                        Timer_Running => Tmr);
+                  begin
+                     for Ev in Road_Controller.Input loop
+                        D := Road_Controller.Step (Base, Ev);
+                        Assert
+                          (Road_Controller.Emits_Alarm (D.Actions)
+                             = (Ev = Road_Controller.Timeout
+                                and then P in Road_Controller.Closing
+                                            | Road_Controller.Reopening),
+                           "P11: Road Alarm must be emitted iff Timeout in Closing or Reopening");
+                        if P = Road_Controller.Fault then
+                           Assert
+                             (D.Next = Base and then D.Actions.Count = 0,
+                              "D6/D14: Every input in Road Fault must leave state unchanged with 0 actions");
+                        end if;
+                     end loop;
+                  end;
+               end loop;
+            end loop;
+         end loop;
+      end loop;
+   end Test_Road_Faults_T26_T27_And_Latching;
+
+   --  M3 (Span_Controller) fault transitions (T28, T29), exhaustive P11
+   --  alarm-only-on-fault-timeout check, and exhaustive Fault latching (D6,
+   --  D14, X9, X14, S14, S15, S19).
+   --  Verifies: E3, P11, P12, D6, D14, D19, X9, X14, T28, T29
+   procedure Test_Span_Faults_T28_T29_And_Latching
+     (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
+      pragma Unreferenced (T);
+      S_Raising            : constant Span_Controller.State :=
+        (Phase         => Span_Controller.Raising,
+         Requested     => False,
+         Timer_Running => True);
+      S_Lowering_Requested : constant Span_Controller.State :=
+        (Phase         => Span_Controller.Lowering,
+         Requested     => True,
+         Timer_Running => True);
+      D                    : Span_Controller.Decision;
+   begin
+      --  T28: Raising -> Fault on Timeout / Alarm, Timer_Running := False
+      D := Span_Controller.Step (S_Raising, Span_Controller.Timeout);
+      Assert
+        (D.Next.Phase = Span_Controller.Fault
+         and then not D.Next.Requested
+         and then not D.Next.Timer_Running
+         and then D.Actions.Count = 1
+         and then D.Actions.Items (1) = Span_Controller.Act_Alarm,
+         "T28 must enter Fault, clear Timer_Running, preserve Requested, and emit only Alarm");
+
+      --  S19: late Raised in Fault is ignored
+      declare
+         Fault_S19 : constant Span_Controller.State := D.Next;
+      begin
+         D := Span_Controller.Step (Fault_S19, Span_Controller.Raised);
+         Assert
+           (D.Next = Fault_S19 and then D.Actions.Count = 0,
+            "Late Raised in Fault must be ignored (S19, D6, D14, X14)");
+      end;
+
+      --  T29: Lowering -> Fault on Timeout / Alarm, keeps Requested = True (S15)
+      D := Span_Controller.Step (S_Lowering_Requested, Span_Controller.Timeout);
+      Assert
+        (D.Next.Phase = Span_Controller.Fault
+         and then D.Next.Requested
+         and then not D.Next.Timer_Running
+         and then D.Actions.Count = 1
+         and then D.Actions.Items (1) = Span_Controller.Act_Alarm,
+         "T29 must enter Fault, clear Timer_Running, preserve Requested = True, and emit only Alarm");
+
+      --  S15: kept Requested = True remains unanswered on every input in Fault
+      declare
+         Fault_S15 : constant Span_Controller.State := D.Next;
+      begin
+         D := Span_Controller.Step (Fault_S15, Span_Controller.Down);
+         Assert
+           (D.Next = Fault_S15 and then D.Actions.Count = 0,
+            "Late Down in Fault must leave kept Requested unanswered (S15, D6, D14)");
+
+         D := Span_Controller.Step (Fault_S15, Span_Controller.Request);
+         Assert
+           (D.Next = Fault_S15 and then D.Actions.Count = 0,
+            "Request in Fault must be ignored (S15, D6, D14)");
+      end;
+
+      --  Exhaustive P11 and Fault-latching verification across all states and inputs
+      for P in Span_Controller.Phase_Type loop
+         for Req in Boolean loop
+            for Tmr in Boolean loop
+               declare
+                  Base : constant Span_Controller.State :=
+                    (Phase         => P,
+                     Requested     => Req,
+                     Timer_Running => Tmr);
+               begin
+                  for Ev in Span_Controller.Input loop
+                     D := Span_Controller.Step (Base, Ev);
+                     Assert
+                       (Span_Controller.Emits_Alarm (D.Actions)
+                          = (Ev = Span_Controller.Timeout
+                             and then P in Span_Controller.Raising
+                                         | Span_Controller.Lowering),
+                        "P11: Span Alarm must be emitted iff Timeout in Raising or Lowering");
+                     if P = Span_Controller.Fault then
+                        Assert
+                          (D.Next = Base and then D.Actions.Count = 0,
+                           "D6/D14: Every input in Span Fault must leave state unchanged with 0 actions");
+                     end if;
+                  end loop;
+               end;
+            end loop;
+         end loop;
+      end loop;
+   end Test_Span_Faults_T28_T29_And_Latching;
+
    overriding procedure Register_Tests (T : in out Test_Case) is
       use AUnit.Test_Cases.Registration;
    begin
@@ -669,6 +874,9 @@ package body Controller_Tests is
         (T, Test_Road_Contention_T31_T32'Access,
          "Road controller contention (T31, T32) and Revoke ignored in Closing/Waiting_Clear (D14)");
       Register_Routine
+        (T, Test_Road_Faults_T26_T27_And_Latching'Access,
+         "Road controller faults (T26, T27), P11 alarm rule, and exhaustive Fault latching");
+      Register_Routine
         (T, Test_River_S1_And_T23'Access,
          "River controller S1 transitions and T23 across all five phases");
       Register_Routine
@@ -683,6 +891,9 @@ package body Controller_Tests is
       Register_Routine
         (T, Test_Span_Contention_T30_T34'Access,
          "Span controller contention (T30, T34) and Request ignored in Revoking/Raising (D14)");
+      Register_Routine
+        (T, Test_Span_Faults_T28_T29_And_Latching'Access,
+         "Span controller faults (T28, T29), P11 alarm rule, and exhaustive Fault latching");
    end Register_Tests;
 
    overriding function Name (T : Test_Case) return AUnit.Message_String is

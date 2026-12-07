@@ -33,9 +33,9 @@ package body Scenario_Runner_Tests is
      (Item.Name_Buf (1 .. Item.Name_Len));
 
    --  All 19 active scenarios (S1-S3, S5, S7-S21; S4 and S6 withdrawn).
-   --  Temporary pending list: 11 scenarios enabled — S1 (#140), S2 (#141),
-   --  S5 and S16 (#142), S7-S11, S17 and S21 (#143); the remaining 8 stay
-   --  Pending => True until downstream controller slices un-pend them.
+   --  Temporary pending list: 17 scenarios enabled — S1 (#140), S2 (#141),
+   --  S5 and S16 (#142), S7-S11, S17 and S21 (#143), S12-S15, S18 and S19
+   --  (#144); the remaining 2 (S3, S20) stay Pending => True until #145.
    type Scenario_Table is array (Positive range <>) of Scenario_Entry;
 
    Active_Scenarios : constant Scenario_Table :=
@@ -48,14 +48,14 @@ package body Scenario_Runner_Tests is
       Make_Scenario ("s9_arrives_lowering",       Runs => 1,  Pending => False),
       Make_Scenario ("s10_arrives_min_open",      Runs => 1,  Pending => False),
       Make_Scenario ("s11_arrives_reopening",     Runs => 1,  Pending => False),
-      Make_Scenario ("s12_barriers_stuck_down",   Runs => 1,  Pending => True),
-      Make_Scenario ("s13_barriers_stuck_up",     Runs => 1,  Pending => True),
-      Make_Scenario ("s14_span_stuck_raising",    Runs => 1,  Pending => True),
-      Make_Scenario ("s15_span_stuck_lowering",   Runs => 1,  Pending => True),
+      Make_Scenario ("s12_barriers_stuck_down",   Runs => 1,  Pending => False),
+      Make_Scenario ("s13_barriers_stuck_up",     Runs => 1,  Pending => False),
+      Make_Scenario ("s14_span_stuck_raising",    Runs => 1,  Pending => False),
+      Make_Scenario ("s15_span_stuck_lowering",   Runs => 1,  Pending => False),
       Make_Scenario ("s16_road_traffic",          Runs => 1,  Pending => False),
       Make_Scenario ("s17_two_boats_approach",    Runs => 1,  Pending => False),
-      Make_Scenario ("s18_late_barriers_confirm", Runs => 1,  Pending => True),
-      Make_Scenario ("s19_late_span_confirm",     Runs => 1,  Pending => True),
+      Make_Scenario ("s18_late_barriers_confirm", Runs => 1,  Pending => False),
+      Make_Scenario ("s19_late_span_confirm",     Runs => 1,  Pending => False),
       Make_Scenario ("s20_combined_stress",       Runs => 1,  Pending => True),
       Make_Scenario ("s21_arrives_at_green",      Runs => 1,  Pending => False)];
 

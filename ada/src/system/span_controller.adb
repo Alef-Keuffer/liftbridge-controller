@@ -1,7 +1,8 @@
 pragma Ada_2022;
 
---  Implements: T13, T14, T15, T16, T17, T30, T34, A2, P8, D2, D3, D5, D14,
---              D15, D18, D19, D20, AS12
+--  Implements: A2, E3, P4, P5, P8, P11, P12, T13, T14, T15, T16, T17,
+--              T28, T29, T30, T34, D2, D3, D5, D6, D14, D15, D18, D19,
+--              D20, X9, X14, AS12
 package body Span_Controller with SPARK_Mode is
 
    function One_Action (A : Action) return Action_List is
@@ -32,8 +33,8 @@ package body Span_Controller with SPARK_Mode is
                  (Next    => (S with delta Requested => True),
                   Actions => Empty_Actions);
             else
-               --  Implements: D14 (model/LiftBridge.tla line 858:
-               --  Request ignored in Revoking | Raising)
+               --  Implements: D6, D14 (model/LiftBridge.tla lines 840-851, 858:
+               --  Request ignored in Revoking | Raising | Fault)
                return (Next => S, Actions => Empty_Actions);
             end if;
 
@@ -110,8 +111,28 @@ package body Span_Controller with SPARK_Mode is
             end if;
 
          when Timeout =>
-            --  Implements: D14 (T28, T29 are added in #144)
-            return (Next => S, Actions => Empty_Actions);
+            if S.Phase = Raising then
+               --  Implements: T28, E3, P11, P12, D6, D19
+               --  (model/LiftBridge.tla lines 789-802)
+               return
+                 (Next    =>
+                    (S with delta
+                       Phase         => Fault,
+                       Timer_Running => False),
+                  Actions => One_Action (Act_Alarm));
+            elsif S.Phase = Lowering then
+               --  Implements: T29, E3, P11, P12, D6, D19
+               --  (model/LiftBridge.tla lines 805-818)
+               return
+                 (Next    =>
+                    (S with delta
+                       Phase         => Fault,
+                       Timer_Running => False),
+                  Actions => One_Action (Act_Alarm));
+            else
+               --  Implements: D6, D14 (model/LiftBridge.tla lines 840-870)
+               return (Next => S, Actions => Empty_Actions);
+            end if;
       end case;
    end Step;
 
@@ -125,6 +146,7 @@ package body Span_Controller with SPARK_Mode is
         Update_Shadow (Shadow, Event, D.Actions);
    begin
       pragma Assert (Inv_Timers (D.Next));
+      pragma Assert (Inv_P12 (D.Next, Next_Shadow));
       pragma Assert (Shadow_Consistent (D.Next, Next_Shadow));
    end Prove_Step_Invariants;
 
