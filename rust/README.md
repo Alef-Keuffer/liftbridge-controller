@@ -8,7 +8,7 @@ Rust stable (1.87 or later). The test runs the shared checking step, `../scenari
 
 ```
 cargo test && cargo clippy --all-targets -- -D warnings   # the one command (TEST.md, section 3.2): a few minutes
-ALL_SCENARIOS=1 cargo test                                 # judges the pending scenarios too
+ALL_SCENARIOS=1 cargo test                                 # judges every scenario, whatever the pending list says
 ```
 
 Each scenario's actual log goes to `target/scenarios/` (or `target/scenarios-pending/` while it is pending).

@@ -45,7 +45,7 @@ impl RiverController {
     /// the river gives the span back only once the channel is clear and
     /// `SignalRed` has confirmed the last red (P2, P13). A message with no
     /// transition in the current state is ignored (D14).
-    // Implements: P2, P3, P13, D12, D16, D18, D20, E1, A2; P6 and P8 in part (the give-up race, S3, is checked with issue #30)
+    // Implements: P2, P3, P13, D12, D16, D18, D20, E1, A2, P6, P8
     pub fn on_input(&mut self, input: RiverIn) -> Vec<RiverOut> {
         use RiverIn as In;
         use State::*;
