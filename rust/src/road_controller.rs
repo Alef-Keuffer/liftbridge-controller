@@ -19,6 +19,7 @@ pub enum State {
     Closed,       // the road closed, the span given back
     Reopening,    // the barrier going up
     MinOpen,      // the road open, for less than its minimum open time
+    Fault,        // latched until restart: the barrier did not confirm in time (E2, D6)
 }
 
 /// The road controller's decisions: M1.
@@ -43,7 +44,7 @@ impl RoadController {
     /// gives the span back only once the barrier is down and the span is clear
     /// (D11), and opens the road only once the barrier is up (D13, P14). A
     /// message with no transition in the current state is ignored (D14).
-    // Implements: P1, P9, P14, D11, D13, D18, D20, A1
+    // Implements: P1, P9, P11, P12, P14, D6, D11, D13, D18, D19, D20, A1, E2
     pub fn on_input(&mut self, input: RoadIn) -> Vec<RoadOut> {
         use RoadIn as In;
         use State::*;
@@ -86,6 +87,16 @@ impl RoadController {
                 self.state = MinOpen;
                 vec![RoadOut::StopTimer, RoadOut::Light(Light::Green), RoadOut::StartTimer(self.timing.road_min_open)]
             }
+            // Implements: T26 (E2: the barrier did not confirm going down)
+            (Closing, In::Timeout) => {
+                self.state = Fault;
+                vec![RoadOut::Alarm]
+            }
+            // Implements: T27 (E2: the barrier did not confirm going up)
+            (Reopening, In::Timeout) => {
+                self.state = Fault;
+                vec![RoadOut::Alarm]
+            }
             // Implements: T31 (internal: the `Revoke` is kept until the road has been open its minimum time)
             (Closed | Reopening | MinOpen, In::Revoke) => {
                 self.revoked = true;
@@ -101,7 +112,7 @@ impl RoadController {
                 self.state = Open;
                 vec![]
             }
-            _ => vec![], // ignored (D14)
+            _ => vec![], // ignored (D14); in `Fault`, everything is (D6, P12)
         }
     }
 
@@ -118,7 +129,7 @@ impl RoadController {
 /// the span controller and to the road hardware, when it starts. It logs
 /// every message it receives and sends, and keeps running until the stop
 /// flag, in `Fault` too (C1, D14).
-// Implements: C1, D5, D8, D14, D15
+// Implements: C1, D5, D6, D8, D14, D15
 pub fn run(
     timing: Timing,
     inbox: Receiver<RoadIn>,
@@ -321,6 +332,40 @@ mod tests {
         assert_eq!(road.state(), State::MinOpen);
         assert!(road.on_input(RoadIn::Timeout).contains(&RoadOut::Light(Light::Red)));
         assert_eq!(road.state(), State::Closing);
+    }
+
+    /// E2: the barrier did not confirm in time, going down (T26) or up (T27).
+    // Verifies: T26, T27, E2, D6
+    #[test]
+    fn a_barrier_movement_not_confirmed_in_time_is_a_fault() {
+        for state in [State::Closing, State::Reopening] {
+            let mut road = road_at(state);
+            assert_eq!(road.on_input(RoadIn::Timeout), vec![RoadOut::Alarm], "{state:?}: the timer has just run out, no StopTimer");
+            assert_eq!(road.state(), State::Fault, "{state:?}");
+        }
+    }
+
+    /// In `Fault` the road keeps the span, sends nothing more, and ignores
+    /// every message until restart: a late confirmation, a car, a `Revoke`.
+    // Verifies: P12, D6, D14
+    #[test]
+    fn fault_ignores_everything() {
+        for input in [
+            RoadIn::SpanOccupied,
+            RoadIn::SpanClear,
+            RoadIn::BarriersDown,
+            RoadIn::BarriersUp,
+            RoadIn::Revoke,
+            RoadIn::Granted,
+            RoadIn::Timeout,
+        ] {
+            let mut road = road_at(State::Fault);
+            road.clear = false; // so that a `SpanClear` taken by T2 would show
+            road.revoked = true; // a `Revoke` kept before the fault (T31 in `Reopening`, then T27) stays unanswered
+            assert_eq!(road.on_input(input), vec![], "{input:?}");
+            assert_eq!(road.state(), State::Fault, "{input:?}");
+            assert!(!road.clear && road.revoked, "{input:?}: no variable changes in Fault");
+        }
     }
 
     /// Messages with no transition in the current state are ignored (D14).
