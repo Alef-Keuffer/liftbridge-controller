@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S1, the main opening</title>
+<link rel="stylesheet" href="site.css">
+<style>
+  body { padding-bottom: 48px; }
+  .player { max-width: 880px; }
+  button, input { font: inherit; color: inherit; }
+  button {
+    background: var(--secondary);
+    color: var(--secondary-foreground, var(--foreground));
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 6px 12px;
+    cursor: pointer;
+  }
+  button:focus-visible, input:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  button[aria-pressed="true"] {
+    background: var(--primary);
+    color: var(--primary-foreground, var(--background));
+    border-color: transparent;
+  }
+  .sheet {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .card {
+    background: var(--card);
+    color: var(--card-foreground, var(--foreground));
+    border-radius: var(--radius);
+    padding: 16px;
+  }
+  .kicker {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    align-items: baseline;
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--muted-foreground, var(--muted));
+  }
+  .sentence {
+    margin: 8px 0 0;
+    font-size: 16px;
+    line-height: 1.4;
+  }
+  .meta {
+    margin: 4px 0 0;
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 12px;
+    color: var(--muted-foreground, var(--muted));
+  }
+  svg.bridge { width: 100%; height: auto; display: block; }
+  .label { font-size: 11px; fill: var(--muted-foreground, var(--muted)); font-family: var(--font-sans, system-ui, sans-serif); }
+  .bank { fill: color-mix(in srgb, var(--muted) 70%, var(--card)); }
+  .road { fill: color-mix(in srgb, var(--foreground) 16%, var(--card)); }
+  .canal { fill: color-mix(in srgb, var(--info) 32%, var(--card)); }
+  .tower { fill: color-mix(in srgb, var(--foreground) 55%, var(--card)); }
+  .deck { fill: color-mix(in srgb, var(--foreground) 72%, var(--card)); }
+  .cable { stroke: color-mix(in srgb, var(--foreground) 45%, var(--card)); stroke-width: 1.5; }
+  .lane { stroke: color-mix(in srgb, var(--foreground) 35%, var(--card)); stroke-width: 1.25; stroke-dasharray: 6 7; }
+  .arm { fill: var(--warning, var(--chart-4, var(--foreground))); }
+  .car-body { fill: var(--chart-1); }
+  .boat-hull { fill: var(--chart-3); }
+  .on-deck { fill: var(--card); font-size: 12px; font-family: var(--font-sans, system-ui, sans-serif); }
+  #deck, #boat, #car, #roadLamp, #signalLamp { transition: transform 0.35s ease, opacity 0.25s ease, fill 0.2s ease; }
+  #scene[data-span="rising"] #deck,
+  #scene[data-span="lowering"] #deck { transform: translateY(-36px); }
+  #scene[data-span="raised"] #deck { transform: translateY(-74px); }
+  #scene[data-road="green"] #roadLamp { fill: var(--success); }
+  #scene[data-road="red"] #roadLamp { fill: var(--destructive); }
+  #scene[data-signal="green"] #signalLamp { fill: var(--success); }
+  #scene[data-signal="red"] #signalLamp { fill: var(--destructive); }
+  #scene[data-car="none"] #car { opacity: 0; }
+  #scene[data-car="span"] #car { transform: translate(300px, 158px); }
+  #scene[data-car="exit"] #car { transform: translate(470px, 158px); }
+  #scene[data-boat="none"] #boat { opacity: 0; }
+  #scene[data-boat="approach"] #boat { transform: translate(292px, 278px); }
+  #scene[data-boat="passing"] #boat { transform: translate(292px, 228px); }
+  #scene[data-boat="channel"] #boat { transform: translate(292px, 156px); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip {
+    font-size: 12px;
+    padding: 4px 8px;
+    border-radius: var(--radius);
+    background: var(--secondary);
+    color: var(--secondary-foreground, var(--foreground));
+  }
+  .chip strong { font-weight: 600; }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .controls input[type="range"] { flex: 1 1 140px; min-width: 120px; accent-color: var(--primary); }
+  .stepcount { font-variant-numeric: tabular-nums; font-size: 13px; min-width: 7.5em; }
+  .boxes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .box {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px;
+    min-height: 92px;
+    background: var(--background);
+  }
+  .box.on { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary); }
+  .box h2 { margin: 0; font-size: 13px; font-weight: 600; }
+  .box p { margin: 6px 0 0; font-size: 12px; line-height: 1.35; color: var(--muted-foreground, var(--muted)); }
+  .box .msg {
+    margin-top: 8px;
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 11px;
+    line-height: 1.35;
+    color: var(--foreground);
+  }
+  .log {
+    max-height: 168px;
+    overflow: auto;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--code-background, var(--muted));
+  }
+  .log button {
+    display: grid;
+    grid-template-columns: 2.2em 1fr;
+    gap: 8px;
+    width: 100%;
+    text-align: left;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    padding: 4px 8px;
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 11.5px;
+  }
+  .log button.current { background: color-mix(in srgb, var(--primary) 18%, transparent); }
+  .log button .n { color: var(--muted-foreground, var(--muted)); }
+  .foot {
+    margin: 10px 0 0;
+    font-size: 12px;
+    color: var(--muted-foreground, var(--muted));
+  }
+  @media (max-width: 560px) {
+    .boxes { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<main class="wrap player">
+<a class="home" href="index.html">Diagrams</a>
+<div class="sheet">
+  <section class="card" id="scene" data-span="down" data-barriers="up" data-road="green" data-signal="red" data-car="none" data-boat="none">
+    <div class="kicker">
+      <span>S1 · main opening</span>
+      <span id="phase">At rest</span>
+    </div>
+    <p class="sentence" id="sentence">The span is down, the road is open, and the boat signal is red. The road holds the span.</p>
+    <p class="meta" id="meta">before any message</p>
+    <svg class="bridge" viewBox="0 0 640 340" role="img" aria-labelledby="bridgeTitle">
+      <title id="bridgeTitle">Lift bridge, top view, cars from the left, boats from below</title>
+      <rect class="canal" x="248" y="0" width="144" height="340"/>
+      <rect class="bank" x="0" y="0" width="248" height="340"/>
+      <rect class="bank" x="392" y="0" width="248" height="340"/>
+      <rect class="road" x="0" y="148" width="248" height="52"/>
+      <rect class="road" x="392" y="148" width="248" height="52"/>
+      <line class="lane" x1="16" y1="174" x2="236" y2="174"/>
+      <line class="lane" x1="404" y1="174" x2="624" y2="174"/>
+      <rect class="tower" x="236" y="28" width="14" height="120" rx="2"/>
+      <rect class="tower" x="390" y="28" width="14" height="120" rx="2"/>
+      <line class="cable" id="cableL" x1="243" y1="28" x2="250" y2="148"/>
+      <line class="cable" id="cableR" x1="397" y1="28" x2="390" y2="148"/>
+      <g id="boat" transform="translate(292 268)">
+        <path class="boat-hull" d="M28 4 L48 16 L44 28 L12 28 L8 16 Z"/>
+      </g>
+      <g id="deck">
+        <rect class="deck" x="242" y="148" width="156" height="52" rx="3"/>
+        <line class="lane" x1="250" y1="174" x2="390" y2="174"/>
+        <text class="on-deck" x="320" y="170" text-anchor="middle">span</text>
+      </g>
+      <g id="car">
+        <rect class="car-body" x="0" y="0" width="36" height="16" rx="3"/>
+        <circle cx="8" cy="16" r="3" fill="var(--foreground)"/>
+        <circle cx="28" cy="16" r="3" fill="var(--foreground)"/>
+      </g>
+      <g id="barrier" transform="translate(230 148)">
+        <g id="barrierArm" transform="rotate(0)">
+          <rect class="arm" x="-46" y="-4" width="46" height="8" rx="2"/>
+        </g>
+        <circle cx="0" cy="0" r="3.5" fill="var(--foreground)"/>
+      </g>
+      <circle id="roadLamp" cx="168" cy="174" r="8" fill="var(--success)"/>
+      <circle id="signalLamp" cx="320" cy="242" r="8" fill="var(--destructive)"/>
+      <text class="label" x="78" y="140" text-anchor="middle">cars →</text>
+      <text class="label" x="100" y="132" text-anchor="middle">road light</text>
+      <text class="label" x="205" y="124" text-anchor="middle">barrier</text>
+      <text class="label" x="520" y="140" text-anchor="middle">exit only</text>
+      <text class="label" x="378" y="246">boat signal</text>
+      <text class="label" x="320" y="328" text-anchor="middle">approach ↑</text>
+      <text class="label" x="320" y="18" text-anchor="middle">channel</text>
+    </svg>
+    <div class="chips" id="chips"></div>
+  </section>
+
+  <section class="card">
+    <div class="controls">
+      <button type="button" id="prev">Previous</button>
+      <button type="button" id="play" aria-pressed="false">Play</button>
+      <button type="button" id="next">Step</button>
+      <input id="scrub" type="range" min="0" max="37" value="0" aria-label="Step through S1">
+      <span class="stepcount" id="stepcount">Rest</span>
+    </div>
+  </section>
+
+  <section class="boxes" id="boxes"></section>
+
+  <section class="card">
+    <div class="log" id="log" role="list"></div>
+    <p class="foot">Plays scenarios/s1_main.expected.txt. This page follows those lines. It does not decide.</p>
+  </section>
+</div>
+</main>
+<script>
+const EVENTS = [
+  ["In(Road, SpanOccupied)", "T1", "A car drives onto the span. The road is open, so the controller only notes it."],
+  ["In(Road, SpanClear)", "T2", "The car drives off the far end. The span is clear."],
+  ["In(River, ApproachOccupied)", "T9", "A boat arrives at the approach. The river will ask for the span."],
+  ["Out(River, Request)", "", "The river sends Request. It wants one opening."],
+  ["Out(Span, Revoke)", "T13", "The span controller sends Revoke. The road must give the span back."],
+  ["Out(Road, Light(Red))", "T3", "The road light turns red. Cars stop at it."],
+  ["Out(Road, Barriers(Down))", "", "The barrier starts down at once, on the same line as the light."],
+  ["Out(Road, StartTimer(5000))", "D19", "The road times that movement. BARRIER_TIME is 5 s."],
+  ["In(Road, BarriersDown)", "T4", "The barrier confirms down. The span is already clear, so the road can release."],
+  ["Out(Road, StopTimer)", "", "The confirmation arrived, so the road stops the barrier timer."],
+  ["Out(Road, Release)", "", "The road gives the span back. The span may move only after this."],
+  ["Out(Span, Motor(Raise))", "T14", "The span controller alone starts raising the span."],
+  ["Out(Span, StartTimer(20000))", "D19", "It times the raise. SPAN_TIME is 20 s."],
+  ["In(Span, Raised)", "T15", "The span confirms raised."],
+  ["Out(Span, StopTimer)", "", "The span stops its movement timer."],
+  ["Out(Span, Granted(River))", "", "The river now holds the span."],
+  ["Out(River, Signal(Green))", "T10 · P4", "The boat signal turns green. P4 bounds this wait at 30 s."],
+  ["Out(River, StartTimer(20000))", "", "The river starts the give-up time. BOAT_GIVE_UP is 20 s."],
+  ["In(River, ApproachClear)", "T23 · D17", "The boat passes the boat signal and leaves the approach."],
+  ["In(River, ChannelOccupied)", "T11", "The boat is in the channel, under the raised span."],
+  ["Out(River, Signal(Red))", "", "The boat signal turns red behind it. The controller aims for one boat this opening."],
+  ["Out(River, StopTimer)", "", "The boat entered, so the give-up timer stops."],
+  ["In(River, SignalRed)", "T36", "The boat signal confirms red. The river may not release before this."],
+  ["In(River, ChannelClear)", "T12", "The boat leaves the channel."],
+  ["Out(River, Release)", "T25 · P13", "No boat is waiting, so the river only sends Release. P13 required the red confirmation first."],
+  ["Out(Span, Motor(Lower))", "T16", "The span starts lowering. A boat in the channel would have kept it raised."],
+  ["Out(Span, StartTimer(20000))", "", "The span times the lower. SPAN_TIME is 20 s."],
+  ["In(Span, Down)", "T17", "The span confirms down. No Request arrived while it lowered."],
+  ["Out(Span, StopTimer)", "", "The span stops its movement timer."],
+  ["Out(Span, Granted(Road))", "", "The road holds the span again."],
+  ["Out(Road, Barriers(Up))", "T7", "The barrier starts up. The light stays red until the barrier confirms."],
+  ["Out(Road, StartTimer(5000))", "", "The road times the barrier again. BARRIER_TIME is 5 s."],
+  ["In(Road, BarriersUp)", "T8", "The barrier confirms up."],
+  ["Out(Road, StopTimer)", "", "The road stops the barrier timer."],
+  ["Out(Road, Light(Green))", "P5 · P14", "The road light turns green. The road is open. P14 needed the barrier up first. P5 bounds the reopen at 25 s."],
+  ["Out(Road, StartTimer(30000))", "P9", "The road starts its minimum open time. ROAD_MIN_OPEN is 30 s."],
+  ["In(Road, Timeout)", "T33 · D18", "That time ends with no Revoke kept, so the road stays open."]
+];
+
+function fresh() {
+  return {
+    span: "down",
+    barriers: "up",
+    roadLight: "green",
+    boatSignal: "red",
+    car: "none",
+    boat: "none",
+    holder: "road",
+    timer: null,
+    actor: null,
+    payload: null,
+    dir: null
+  };
+}
+
+function apply(state, line) {
+  const s = Object.assign({}, state);
+  if (s.car === "exit") s.car = "none";
+  const m = /^(In|Out)\((Road|River|Span), (.+)\)$/.exec(line);
+  if (!m) throw new Error("bad line " + line);
+  s.dir = m[1];
+  s.actor = m[2];
+  s.payload = m[3];
+  const p = s.payload;
+  if (p === "SpanOccupied") s.car = "span";
+  else if (p === "SpanClear") s.car = "exit";
+  else if (p === "ApproachOccupied") s.boat = "approach";
+  else if (p === "ApproachClear") s.boat = "passing";
+  else if (p === "ChannelOccupied") s.boat = "channel";
+  else if (p === "ChannelClear") s.boat = "none";
+  else if (p === "Light(Red)") s.roadLight = "red";
+  else if (p === "Light(Green)") s.roadLight = "green";
+  else if (p === "Barriers(Down)") s.barriers = "moving-down";
+  else if (p === "BarriersDown") s.barriers = "down";
+  else if (p === "Barriers(Up)") s.barriers = "moving-up";
+  else if (p === "BarriersUp") s.barriers = "up";
+  else if (p === "Signal(Green)") s.boatSignal = "green";
+  else if (p === "Signal(Red)") s.boatSignal = "red";
+  else if (p === "Motor(Raise)") s.span = "rising";
+  else if (p === "Raised") s.span = "raised";
+  else if (p === "Motor(Lower)") s.span = "lowering";
+  else if (p === "Down") s.span = "down";
+  else if (p === "Request" || p === "Revoke" || p === "SignalRed") { /* message only */ }
+  else if (p === "Release") s.holder = "none";
+  else if (p === "Granted(River)") s.holder = "river";
+  else if (p === "Granted(Road)") s.holder = "road";
+  else if (p === "StopTimer") { if (s.timer && s.timer.who === s.actor) s.timer = null; }
+  else if (p === "Timeout") s.timer = null;
+  else {
+    const t = /^StartTimer\((\d+)\)$/.exec(p);
+    if (!t) throw new Error("unhandled " + p);
+    const ms = Number(t[1]);
+    const name = ms === 5000 ? "BARRIER_TIME" : ms === 30000 ? "ROAD_MIN_OPEN" : (s.actor === "River" ? "BOAT_GIVE_UP" : "SPAN_TIME");
+    s.timer = { who: s.actor, ms, name };
+  }
+  return s;
+}
+
+const REST = {
+  sentence: "The span is down, the road is open, and the boat signal is red. The road holds the span.",
+  tag: "AS3",
+  line: ""
+};
+
+const snaps = [fresh()];
+for (const ev of EVENTS) snaps.push(apply(snaps[snaps.length - 1], ev[0]));
+
+let index = 0;
+let playing = null;
+
+const scene = document.getElementById("scene");
+const sentence = document.getElementById("sentence");
+const meta = document.getElementById("meta");
+const phase = document.getElementById("phase");
+const chips = document.getElementById("chips");
+const boxes = document.getElementById("boxes");
+const log = document.getElementById("log");
+const scrub = document.getElementById("scrub");
+const stepcount = document.getElementById("stepcount");
+const playBtn = document.getElementById("play");
+const cableL = document.getElementById("cableL");
+const cableR = document.getElementById("cableR");
+
+const NAMES = { Road: "Road controller", River: "River controller", Span: "Span controller" };
+const HOLDER = { road: "Road holds the span", river: "River holds the span", none: "Neither holds it; the span may move" };
+const SPAN = { down: "down", rising: "rising", raised: "raised", lowering: "lowering" };
+const BAR = { up: "up", down: "down", "moving-down": "moving down", "moving-up": "moving up" };
+
+function chip(html) {
+  const el = document.createElement("span");
+  el.className = "chip";
+  el.innerHTML = html;
+  chips.appendChild(el);
+}
+
+function render() {
+  const s = snaps[index];
+  scene.dataset.span = s.span;
+  scene.dataset.barriers = s.barriers;
+  scene.dataset.road = s.roadLight;
+  scene.dataset.signal = s.boatSignal;
+  scene.dataset.car = s.car;
+  scene.dataset.boat = s.boat;
+  const lift = s.span === "raised" ? 74 : (s.span === "down" ? 0 : 36);
+  cableL.setAttribute("y2", String(148 - lift));
+  cableR.setAttribute("y2", String(148 - lift));
+  const barRot = { up: 0, down: -90, "moving-down": -48, "moving-up": -48 }[s.barriers];
+  document.getElementById("barrierArm").setAttribute("transform", "rotate(" + barRot + ")");
+
+  const ev = index === 0 ? null : EVENTS[index - 1];
+  sentence.textContent = ev ? ev[2] : REST.sentence;
+  meta.textContent = ev ? ev[0] + (ev[1] ? "  ·  " + ev[1] : "") : "before any message";
+  phase.textContent = index === 0 ? "At rest" : (index === EVENTS.length ? "Opening finished" : "Opening");
+
+  chips.replaceChildren();
+  chip("<strong>Holder.</strong> " + HOLDER[s.holder]);
+  chip("<strong>Span.</strong> " + SPAN[s.span]);
+  chip("<strong>Road.</strong> light " + s.roadLight + ", barriers " + BAR[s.barriers]);
+  chip("<strong>Boat signal.</strong> " + s.boatSignal);
+  if (s.timer) chip("<strong>" + s.timer.who + " timer.</strong> " + s.timer.name + " " + (s.timer.ms / 1000) + " s");
+
+  boxes.replaceChildren();
+  for (const who of ["Road", "Span", "River"]) {
+    const box = document.createElement("article");
+    box.className = "box" + (s.actor === who ? " on" : "");
+    const h = document.createElement("h2");
+    h.textContent = NAMES[who];
+    const p = document.createElement("p");
+    if (s.timer && s.timer.who === who) p.textContent = "Timer running: " + s.timer.name + ", " + (s.timer.ms / 1000) + " s.";
+    else if (who === "Road") p.textContent = s.holder === "road" ? "Holds the span." : "Does not hold the span.";
+    else if (who === "River") p.textContent = s.holder === "river" ? "Holds the span." : "Does not hold the span.";
+    else p.textContent = s.holder === "none" ? "Moving the span, or about to." : "Span is with the " + s.holder + ".";
+    box.appendChild(h);
+    box.appendChild(p);
+    if (s.actor === who && s.payload) {
+      const msg = document.createElement("div");
+      msg.className = "msg";
+      msg.textContent = (s.dir === "Out" ? "sends " : "receives ") + s.payload;
+      box.appendChild(msg);
+    }
+    boxes.appendChild(box);
+  }
+
+  for (const btn of log.querySelectorAll("button")) {
+    btn.classList.toggle("current", Number(btn.dataset.i) === index);
+  }
+  const current = log.querySelector("button.current");
+  if (current) current.scrollIntoView({ block: "nearest" });
+  scrub.value = String(index);
+  stepcount.textContent = index === 0 ? "Rest" : (index + " / " + EVENTS.length);
+}
+
+function go(n) {
+  index = Math.max(0, Math.min(EVENTS.length, n));
+  render();
+}
+
+function stop() {
+  if (playing) clearInterval(playing);
+  playing = null;
+  playBtn.setAttribute("aria-pressed", "false");
+  playBtn.textContent = "Play";
+}
+
+log.appendChild(row(0, "at rest", "span down, road open, boat signal red"));
+EVENTS.forEach((ev, i) => log.appendChild(row(i + 1, ev[0], ev[1])));
+
+function row(i, line, tag) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.dataset.i = String(i);
+  b.innerHTML = '<span class="n">' + (i === 0 ? "—" : String(i)) + '</span><span>' + line + (tag ? "  ·  " + tag : "") + "</span>";
+  b.addEventListener("click", () => { stop(); go(i); });
+  return b;
+}
+
+document.getElementById("prev").addEventListener("click", () => { stop(); go(index - 1); });
+document.getElementById("next").addEventListener("click", () => { stop(); go(index + 1); });
+playBtn.addEventListener("click", () => {
+  if (playing) { stop(); return; }
+  if (index >= EVENTS.length) go(0);
+  playBtn.setAttribute("aria-pressed", "true");
+  playBtn.textContent = "Pause";
+  playing = setInterval(() => {
+    if (index >= EVENTS.length) { stop(); return; }
+    go(index + 1);
+  }, 900);
+});
+scrub.addEventListener("input", () => { stop(); go(Number(scrub.value)); });
+
+const end = snaps[snaps.length - 1];
+if (end.span !== "down" || end.holder !== "road" || end.roadLight !== "green" || end.barriers !== "up" || end.boatSignal !== "red" || end.boat !== "none" || end.car !== "none" || end.timer !== null) {
+  throw new Error("S1 did not return to rest: " + JSON.stringify(end));
+}
+render();
+</script>
+</body>
+</html>

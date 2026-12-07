@@ -1,0 +1,109 @@
+:root {
+  color-scheme: light;
+  --background: #f3efe6;
+  --foreground: #1c1915;
+  --card: #fffdf8;
+  --card-foreground: #1c1915;
+  --muted: #e6dfd2;
+  --muted-foreground: #5e584e;
+  --border: #d5cdc0;
+  --primary: #1e4a38;
+  --primary-foreground: #f3efe6;
+  --secondary: #ebe4d8;
+  --secondary-foreground: #1c1915;
+  --success: #1d7a46;
+  --destructive: #a33b32;
+  --warning: #c47b12;
+  --info: #3d6f8f;
+  --chart-1: #2a6f97;
+  --chart-3: #c47b12;
+  --ring: #1e4a38;
+  --radius: 8px;
+  --font-sans: "Iowan Old Style", Palatino, "Palatino Linotype", Georgia, serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --code-background: #f7f3eb;
+}
+
+* { box-sizing: border-box; }
+
+html, body { margin: 0; }
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  font-size: 18px;
+  line-height: 1.45;
+  padding: 32px 20px 64px;
+}
+
+.wrap { max-width: 40rem; margin: 0 auto; }
+
+a { color: inherit; }
+
+.home {
+  display: inline-block;
+  margin: 0 0 20px;
+  font-size: 15px;
+  text-decoration: none;
+  border-bottom: 1px solid var(--border);
+}
+
+.home:hover { border-bottom-color: var(--foreground); }
+
+h1 {
+  font-size: 2rem;
+  font-weight: 600;
+  line-height: 1.15;
+  margin: 0;
+}
+
+.lede {
+  margin: 0.75rem 0 0;
+  max-width: 36rem;
+}
+
+.entries {
+  list-style: none;
+  padding: 0;
+  margin: 2.25rem 0 0;
+}
+
+.entries a {
+  display: grid;
+  grid-template-columns: 7.5rem 1fr;
+  column-gap: 1.25rem;
+  row-gap: 0.15rem;
+  padding: 1rem 0;
+  border-top: 1px solid var(--border);
+  text-decoration: none;
+}
+
+.entries li:last-child a { border-bottom: 1px solid var(--border); }
+
+.entries time {
+  color: var(--muted-foreground);
+  font-size: 0.9rem;
+  padding-top: 0.2rem;
+}
+
+.entries .title { font-size: 1.15rem; }
+
+.entries a:hover .title { text-decoration: underline; }
+
+.entries .blurb {
+  grid-column: 2;
+  color: var(--muted-foreground);
+  font-size: 1rem;
+}
+
+.note {
+  margin: 2.5rem 0 0;
+  color: var(--muted-foreground);
+  font-size: 0.9rem;
+}
+
+@media (max-width: 560px) {
+  .entries a { grid-template-columns: 1fr; }
+  .entries .blurb { grid-column: 1; }
+}
