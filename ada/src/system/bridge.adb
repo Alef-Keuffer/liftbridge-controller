@@ -491,11 +491,13 @@ package body Bridge with SPARK_Mode is
    task River_HW_Task   with Priority => Run_Context.Worker_Priority;
    task Span_HW_Task    with Priority => Run_Context.Worker_Priority;
 
-   task body Road_Ctrl_Task is
-      Cfg            : Run_Context.Run_Config;
-      Next           : Ada.Real_Time.Time;
+   procedure Run_Road_Loop (Cfg : Run_Context.Run_Config) is
+      Next           : Ada.Real_Time.Time := Cfg.Start_Time;
       Now            : Ada.Real_Time.Time;
       State          : Road_Controller.State := Road_Controller.Initial_State;
+      Shadow         : Road_Controller.Log_Shadow :=
+        Road_Controller.Initial_Shadow
+        with Ghost;
       Dec            : Road_Controller.Decision;
       Msg            : Messages.Road_Msg;
       Input_Ev       : Road_Controller.Input;
@@ -505,10 +507,14 @@ package body Bridge with SPARK_Mode is
       Timer_Deadline : Ada.Real_Time.Time := Ada.Real_Time.Time_First;
       Stopped        : Boolean;
    begin
-      Run_Context.Coordinator.Wait_Start (Cfg);
-      Next := Cfg.Start_Time;
-
       loop
+         pragma Loop_Invariant (Road_Controller.Inv_Timers (State));
+         pragma Loop_Invariant
+           (Road_Controller.Inv_P9_Structure (State, Shadow));
+         pragma Loop_Invariant (Road_Controller.Inv_P14 (Shadow));
+         pragma Loop_Invariant
+           (Road_Controller.Shadow_Consistent (State, Shadow));
+
          Stopped := Run_Context.Coordinator.Stop_Requested;
          exit when Stopped;
 
@@ -550,6 +556,9 @@ package body Bridge with SPARK_Mode is
                   Input_Ev := Road_Controller.Granted;
             end case;
             Dec := Road_Controller.Step (State, Input_Ev);
+            Road_Controller.Prove_Step_Invariants (State, Shadow, Input_Ev);
+            Shadow :=
+              Road_Controller.Update_Shadow (Shadow, Input_Ev, Dec.Actions);
             State := Dec.Next;
             Execute_Road_Actions
               (Dec.Actions, Cfg.Times, Timer_Active, Timer_Deadline, Stopped);
@@ -564,6 +573,11 @@ package body Bridge with SPARK_Mode is
                Run_Context.Event_Log.Append
                  (Messages.Dir_In, Messages.Road, Messages.Msg_Timeout);
                Dec := Road_Controller.Step (State, Road_Controller.Timeout);
+               Road_Controller.Prove_Step_Invariants
+                 (State, Shadow, Road_Controller.Timeout);
+               Shadow :=
+                 Road_Controller.Update_Shadow
+                   (Shadow, Road_Controller.Timeout, Dec.Actions);
                State := Dec.Next;
                Execute_Road_Actions
                  (Dec.Actions,
@@ -588,19 +602,16 @@ package body Bridge with SPARK_Mode is
             end if;
          end if;
       end loop;
+   end Run_Road_Loop;
 
-      Run_Context.Coordinator.Acknowledge_Stop (Run_Context.Road_Ctrl);
-      loop
-         delay 3600.0;
-      end loop;
-   end Road_Ctrl_Task;
-
-   task body River_Ctrl_Task is
-      Cfg            : Run_Context.Run_Config;
-      Next           : Ada.Real_Time.Time;
+   procedure Run_River_Loop (Cfg : Run_Context.Run_Config) is
+      Next           : Ada.Real_Time.Time := Cfg.Start_Time;
       Now            : Ada.Real_Time.Time;
       State          : River_Controller.State :=
         River_Controller.Initial_State;
+      Shadow         : River_Controller.Log_Shadow :=
+        River_Controller.Initial_Shadow
+        with Ghost;
       Dec            : River_Controller.Decision;
       Msg            : Messages.River_Msg;
       Input_Ev       : River_Controller.Input;
@@ -610,10 +621,12 @@ package body Bridge with SPARK_Mode is
       Timer_Deadline : Ada.Real_Time.Time := Ada.Real_Time.Time_First;
       Stopped        : Boolean;
    begin
-      Run_Context.Coordinator.Wait_Start (Cfg);
-      Next := Cfg.Start_Time;
-
       loop
+         pragma Loop_Invariant (River_Controller.Inv_Timers (State));
+         pragma Loop_Invariant (River_Controller.Inv_P13 (Shadow));
+         pragma Loop_Invariant
+           (River_Controller.Shadow_Consistent (State, Shadow));
+
          Stopped := Run_Context.Coordinator.Stop_Requested;
          exit when Stopped;
 
@@ -659,6 +672,9 @@ package body Bridge with SPARK_Mode is
                   Input_Ev := River_Controller.Granted;
             end case;
             Dec := River_Controller.Step (State, Input_Ev);
+            River_Controller.Prove_Step_Invariants (State, Shadow, Input_Ev);
+            Shadow :=
+              River_Controller.Update_Shadow (Shadow, Input_Ev, Dec.Actions);
             State := Dec.Next;
             Execute_River_Actions
               (Dec.Actions, Cfg.Times, Timer_Active, Timer_Deadline, Stopped);
@@ -673,6 +689,11 @@ package body Bridge with SPARK_Mode is
                Run_Context.Event_Log.Append
                  (Messages.Dir_In, Messages.River, Messages.Msg_Timeout);
                Dec := River_Controller.Step (State, River_Controller.Timeout);
+               River_Controller.Prove_Step_Invariants
+                 (State, Shadow, River_Controller.Timeout);
+               Shadow :=
+                 River_Controller.Update_Shadow
+                   (Shadow, River_Controller.Timeout, Dec.Actions);
                State := Dec.Next;
                Execute_River_Actions
                  (Dec.Actions,
@@ -697,18 +718,15 @@ package body Bridge with SPARK_Mode is
             end if;
          end if;
       end loop;
+   end Run_River_Loop;
 
-      Run_Context.Coordinator.Acknowledge_Stop (Run_Context.River_Ctrl);
-      loop
-         delay 3600.0;
-      end loop;
-   end River_Ctrl_Task;
-
-   task body Span_Ctrl_Task is
-      Cfg            : Run_Context.Run_Config;
-      Next           : Ada.Real_Time.Time;
+   procedure Run_Span_Loop (Cfg : Run_Context.Run_Config) is
+      Next           : Ada.Real_Time.Time := Cfg.Start_Time;
       Now            : Ada.Real_Time.Time;
       State          : Span_Controller.State := Span_Controller.Initial_State;
+      Shadow         : Span_Controller.Log_Shadow :=
+        Span_Controller.Initial_Shadow
+        with Ghost;
       Dec            : Span_Controller.Decision;
       Msg            : Messages.Span_Msg;
       Input_Ev       : Span_Controller.Input;
@@ -718,10 +736,11 @@ package body Bridge with SPARK_Mode is
       Timer_Deadline : Ada.Real_Time.Time := Ada.Real_Time.Time_First;
       Stopped        : Boolean;
    begin
-      Run_Context.Coordinator.Wait_Start (Cfg);
-      Next := Cfg.Start_Time;
-
       loop
+         pragma Loop_Invariant (Span_Controller.Inv_Timers (State));
+         pragma Loop_Invariant
+           (Span_Controller.Shadow_Consistent (State, Shadow));
+
          Stopped := Run_Context.Coordinator.Stop_Requested;
          exit when Stopped;
 
@@ -757,6 +776,9 @@ package body Bridge with SPARK_Mode is
                   Input_Ev := Span_Controller.Down;
             end case;
             Dec := Span_Controller.Step (State, Input_Ev);
+            Span_Controller.Prove_Step_Invariants (State, Shadow, Input_Ev);
+            Shadow :=
+              Span_Controller.Update_Shadow (Shadow, Input_Ev, Dec.Actions);
             State := Dec.Next;
             Execute_Span_Actions
               (Dec.Actions, Cfg.Times, Timer_Active, Timer_Deadline, Stopped);
@@ -771,6 +793,11 @@ package body Bridge with SPARK_Mode is
                Run_Context.Event_Log.Append
                  (Messages.Dir_In, Messages.Span, Messages.Msg_Timeout);
                Dec := Span_Controller.Step (State, Span_Controller.Timeout);
+               Span_Controller.Prove_Step_Invariants
+                 (State, Shadow, Span_Controller.Timeout);
+               Shadow :=
+                 Span_Controller.Update_Shadow
+                   (Shadow, Span_Controller.Timeout, Dec.Actions);
                State := Dec.Next;
                Execute_Span_Actions
                  (Dec.Actions,
@@ -795,7 +822,35 @@ package body Bridge with SPARK_Mode is
             end if;
          end if;
       end loop;
+   end Run_Span_Loop;
 
+   task body Road_Ctrl_Task is
+      Cfg : Run_Context.Run_Config;
+   begin
+      Run_Context.Coordinator.Wait_Start (Cfg);
+      Run_Road_Loop (Cfg);
+      Run_Context.Coordinator.Acknowledge_Stop (Run_Context.Road_Ctrl);
+      loop
+         delay 3600.0;
+      end loop;
+   end Road_Ctrl_Task;
+
+   task body River_Ctrl_Task is
+      Cfg : Run_Context.Run_Config;
+   begin
+      Run_Context.Coordinator.Wait_Start (Cfg);
+      Run_River_Loop (Cfg);
+      Run_Context.Coordinator.Acknowledge_Stop (Run_Context.River_Ctrl);
+      loop
+         delay 3600.0;
+      end loop;
+   end River_Ctrl_Task;
+
+   task body Span_Ctrl_Task is
+      Cfg : Run_Context.Run_Config;
+   begin
+      Run_Context.Coordinator.Wait_Start (Cfg);
+      Run_Span_Loop (Cfg);
       Run_Context.Coordinator.Acknowledge_Stop (Run_Context.Span_Ctrl);
       loop
          delay 3600.0;

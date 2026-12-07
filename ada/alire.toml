@@ -31,3 +31,7 @@ command = ["tests/bin/test_runner"]
 [[actions]]
 type = "test"
 command = ["alr", "-n", "gnatprove"]
+
+[[actions]]
+type = "test"
+command = ["python3", "../scenariocheck/scenariocheck.py", "target/expected", "target/scenarios"]

@@ -33,12 +33,12 @@ package body Scenario_Runner_Tests is
      (Item.Name_Buf (1 .. Item.Name_Len));
 
    --  All 19 active scenarios (S1-S3, S5, S7-S21; S4 and S6 withdrawn).
-   --  Temporary pending list: all 19 stay Pending => True until controller
-   --  vertical slices (#140+) un-pend them one slice at a time.
+   --  Temporary pending list: S1 is enabled (#140); the remaining 18 stay
+   --  Pending => True until downstream controller slices (#141+) un-pend them.
    type Scenario_Table is array (Positive range <>) of Scenario_Entry;
 
    Active_Scenarios : constant Scenario_Table :=
-     [Make_Scenario ("s1_main",                   Runs => 1,  Pending => True),
+     [Make_Scenario ("s1_main",                   Runs => 1,  Pending => False),
       Make_Scenario ("s2_give_up",                Runs => 1,  Pending => True),
       Make_Scenario ("s3_give_up_race",           Runs => 10, Pending => True),
       Make_Scenario ("s5_car_stays",              Runs => 1,  Pending => True),
