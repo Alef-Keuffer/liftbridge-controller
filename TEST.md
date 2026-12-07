@@ -113,7 +113,7 @@ The linter is Ruff, pinned at 0.8.6 and set up in [`ruff.toml`](ruff.toml) for P
 |---|---|
 | `rust/` | `cargo test && cargo clippy --all-targets -- -D warnings` |
 | `java/` | `mvn verify`: JUnit 5, compiler warnings as errors, then SpotBugs (threshold `Low`), which fails the build on any finding |
-| `ada/` | `alr test && alr gnatprove` (Alire 2): AUnit as an Alire dependency with GNAT warnings as errors (`-gnatwa -gnatwe`), then GNATprove on the decision functions |
+| `ada/` | `alr test` (`alr -n -v test` in CI, Alire 2): builds with GNAT warnings as errors (`-gnatwa -gnatwe`), runs AUnit unit tests and per-run scenario processes (one process per run), proves every SPARK unit with `alr gnatprove` (`--mode=all --level=2 --checks-as-errors=on --warnings=error -U --no-subprojects -j0`, zero `pragma Annotate`), and runs `scenariocheck` on `ada/target/scenarios/` ([ADR-0014](docs/adr/0014-ada-implementation-is-spark-throughout.md)) |
 
 ### 3.3 Repeated runs
 
@@ -136,7 +136,7 @@ The operating system decides the schedule, and threads are late by up to a few t
 | `BOAT_PASS` | 10 000 ms | test driver: time a boat stays in the channel, unless the scenario file says otherwise |
 | `BARRIER_TRAVEL` | 4 000 ms | fake hardware: time the barrier takes to go down or up, unless the scenario file says otherwise; less than `BARRIER_TIME` for normal runs (AS5), though scenario files may set `barrier_travel > BARRIER_TIME` (S18) |
 | `SPAN_TRAVEL` | 15 000 ms | fake hardware: time the span takes to rise or lower, unless the scenario file says otherwise; less than `SPAN_TIME` for normal runs (AS5), though scenario files may set `span_travel > SPAN_TIME` (S19) |
-| `POLL` | <= 2 ms | real time: maximum inbox poll timeout on controller and hardware threads so timer wakeups stay negligible relative to `SLACK / speed` and `stop()` / `join()` never blocks (SPEC.md, C1, C2, section 3.4) |
+| `POLL` | <= 2 ms | real time: maximum inbox poll timeout on controller and hardware threads so timer wakeups stay negligible relative to `SLACK / speed` and `stop()` never blocks waiting for a thread to see the stop flag (SPEC.md, C1, C2, section 3.4) |
 | `QUIET_TIME` | 40 000 ms | test driver: how long the log and environment must stay quiet, with no planned action, before a run ends; above the longest quiet gap with nothing planned (`ROAD_MIN_OPEN` = 30 000 ms) |
 | `RUN_LIMIT` | 300 000 ms | test driver: hard cap after the last time in the scenario file; a run reaching it stops there and fails instead of hanging CI |
 | `SLACK` | 500 ms | how late a bounded line may be beyond its bound (`tracecheck --slack`, its default): well above the threads' lateness at any `speed <= 20` |
