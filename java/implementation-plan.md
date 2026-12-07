@@ -1,6 +1,6 @@
 # Java Implementation Plan (`java/`)
 
-This plan breaks the Java 21 implementation of the lift bridge controller into **small, isolated agent sessions** so no single session needs a massive context window. Each implementation step maps 1-to-1 to a single-role GitHub issue, a focused branch/PR, and an `agent-log/` entry.
+This plan breaks the Java 21 implementation of the lift bridge controller into **small, isolated agent sessions** so no single session needs a massive context window. Each implementation step maps 1-to-1 to a single-role GitHub issue, **its own branch**, a **stacked pull request** (`gh stack`, [docs/agents/stacked-prs.md](../docs/agents/stacked-prs.md)), and an `agent-log/` entry.
 
 - **Owner:** Diogo Ferreira (`diogo-febra-ferreira`), holding the **test driver** and **controller** roles for `java/` ([ADR-0007](../docs/adr/0007-three-implementations-one-owner-each.md)).
 - **Authoritative references (frozen per [ADR-0012](../docs/adr/0012-tla-model-and-safety-only-checker.md)):**
@@ -26,9 +26,14 @@ Every agent session executing a step from this plan **must** follow this checkli
    - Each session serves **one role only** (`test driver`, `controller`, or `no bridge role` for planning). State it in the prompt (e.g. `Implement #<n> as controller`) and in the `agent-log/` entry.
    - `test driver` sessions must **not** implement state-machine decision logic (`RoadController`, `RiverController`, `SpanController` pure decision functions stay stubs).
    - `controller` sessions must **not** modify `scenarios/*.expected.txt`, `SPEC.md`, `TEST.md`, or weaken the test driver to make a test pass. If code and spec disagree, stop and report it.
-3. **Branch discipline:**
-   - Start from an up-to-date `main` on a fresh branch named `feat/<issue>-java-<slug>` (never commit directly to `main`).
-   - If working on a ticket whose blocker PR is not yet merged to `main`, stack the branch with `gh stack` (`docs/agents/stacked-prs.md`). Otherwise target `main` directly (one PR per ticket; `PENDING` keeps `main` green).
+3. **Branch & stacked PR discipline (`docs/agents/stacked-prs.md`):**
+   - **Every issue (`J-1`–`J-9`) gets its own dedicated branch** named `feat/<issue>-java-<slug>`, and **all PRs are stacked in one linear chain** on top of `main` using `gh stack` (`github/gh-stack`):
+     `main` ← `J-1` ← `J-2` ← `J-3` ← `J-4` ← `J-5` ← `J-6` ← `J-7` ← `J-8` ← `J-9`.
+   - Never commit directly to `main`, and never mix two issues on the same branch.
+   - **Starting the stack (`J-1`):** check out an up-to-date `main`, then run `gh stack init --base main feat/<j1>-java-scaffold` before the first commit (so `J-1`'s PR targets `main`).
+   - **Adding each subsequent issue (`J-2`–`J-9`):** check out the previous issue's branch (the top of the stack), then run `gh stack add feat/<issue>-java-<slug>` **before the first commit** so the new branch sits on the stack from the start and its PR targets the previous branch.
+   - **Updating when a lower branch moves:** update via `gh stack` — never run `git merge` into a stacked branch (`finishsession.py` enforces this).
+   - **Submitting & closing out the stacked PR:** push and open the stacked PR with `gh stack submit --auto`, then set its title, body (including `Closes #<issue>` and spec IDs), assignee (`@me`), and reviewers (`Alef-Keuffer,artmear`) with `gh pr edit` (or pass `--base <prev-branch> --title "..." --body-file <file>` to `finishsession.py`). Finally, run `python3 finishsession/finishsession.py` and confirm exit 0.
 4. **Test-first workflow (`AGENTS.md`, `docs/assignment/brief.md` §6):**
    - For every `controller` ticket: before editing any decision function, remove the ticket's target scenario(s) from `PENDING` (or run `mvn test -DallScenarios=true`) and confirm they **fail in `scenariocheck` for the right reason**.
    - Implement just enough decision logic (plus mandatory Criterion 1 unit tests if assigned to that ticket) to make the scenarios pass, then refactor with all enabled scenarios passing.
@@ -39,47 +44,47 @@ Every agent session executing a step from this plan **must** follow this checkli
 6. **Verification & design-conformance review:**
    - Run `mvn verify` from `java/` and report exact results (no warnings, zero SpotBugs findings, all tests + `scenariocheck` passing).
    - After any change to a decision function, review it line by line against `SPEC.md` §3.3 (Figures 4–6) and `model/LiftBridge.tla` — every transition, guard, output order, next state, and every ignored message (sneak paths, `TEST.md` Criterion 4).
-7. **Agent log & `finishsession.py` (`AGENTS.md`):**
+7. **Agent log, stacked PR & `finishsession.py` (`AGENTS.md`, `docs/agents/stacked-prs.md`):**
    - Create one entry in `agent-log/YYYY-MM-DD-HHMMZ-<outcome-slug>.md` using `agent-log/README.md`'s template (UTC timestamp, student + role, tool + model + skills, goal + issue #, context given, prompt summary, outcome + spec IDs, copies from `reference/airlock/java/` with any two-door assumptions checked, and if the agent made a mistake: `Where it was wrong`, `Caught by`, `Harness fix`).
-   - Commit every file written (including the agent-log entry) on the session branch. Do **not** add agent co-author commit trailers.
-   - Run `python3 finishsession/finishsession.py --title "<PR title>" --body-file <file>` (with `Closes #<issue>` and spec IDs in the PR body; omit `--title`/`--body-file` for agent-log-only sessions or existing PRs). Fix any exit-1 items and rerun until exit 0.
-   - Have another team member (`Alef-Keuffer` or `artmear`) review and approve the PR before merging.
+   - Commit every file written (including the agent-log entry) on the issue's own stacked branch. Do **not** add agent co-author commit trailers.
+   - Submit the stacked PR with `gh stack submit --auto`, update its title, body (`Closes #<issue>` + spec IDs), `--add-assignee @me`, and `--add-reviewer Alef-Keuffer,artmear` with `gh pr edit`, then run `python3 finishsession/finishsession.py` (or, for Step 0's agent-log-only session on a standalone branch, run `python3 finishsession/finishsession.py` directly). Fix any exit-1 items and rerun until exit 0.
+   - Have another team member (`Alef-Keuffer` or `artmear`) review and approve each PR in the stack before landing it on `main`.
 
 ---
 
-## 2. Ticket DAG & Full Coverage Matrix
+## 2. Stacked PR Order & Full Coverage Matrix
 
-### Dependency Graph
+### Linear PR Stack (`gh stack`)
+
+Every implementation ticket (`J-1`–`J-9`) lives on its own branch stacked linearly on top of the previous one. Placing `J-3` (Java CI) right after `J-2` ensures every controller PR (`J-4`–`J-9`) automatically runs `mvn --batch-mode verify` in GitHub Actions, and stacking linearly avoids `PENDING`-list merge conflicts across controller tickets.
 
 ```mermaid
 flowchart LR
-    P["Step 0: Create GitHub Issues<br/>(no bridge role)"] --> J1["J-1: Scaffold, Runtime,<br/>Fake HW & Skeletons<br/>(test driver)"]
-    J1 --> J2["J-2: Scenario Parser,<br/>Driver & BridgeTest<br/>(test driver)"]
-    J2 --> J3["J-3: Java CI Job<br/>(test driver)"]
-    J2 --> J4["J-4: S1 Main + T35 Test<br/>(controller)"]
-    J4 --> J5["J-5: S2 Boat Give-Up<br/>(controller)"]
-    J4 --> J6["J-6: S5, S16 Cars on Span<br/>(controller)"]
-    J5 --> J7["J-7: S7-S11, S17, S21<br/>Contention & MinOpen<br/>(controller)"]
-    J7 --> J8["J-8: S12-S15, S18, S19<br/>Faults & Late Confirms<br/>(controller)"]
-    J6 --> J9["J-9: S3 Race, S20 Stress,<br/>T19 Test & Final Cutover<br/>(controller)"]
-    J8 --> J9
-    J3 --> W["Step 10: Final Wrap-Up,<br/>AGENT_LOG & Retrospective"]
-    J9 --> W
+    P["Step 0: Create GitHub Issues<br/>(no bridge role)"] --> J1["J-1: Scaffold, Runtime,<br/>Fake HW & Skeletons<br/>(test driver · base: main)"]
+    J1 --> J2["J-2: Scenario Parser,<br/>Driver & BridgeTest<br/>(test driver · base: J-1)"]
+    J2 --> J3["J-3: Java CI Job<br/>(test driver · base: J-2)"]
+    J3 --> J4["J-4: S1 Main + T35 Test<br/>(controller · base: J-3)"]
+    J4 --> J5["J-5: S2 Boat Give-Up<br/>(controller · base: J-4)"]
+    J5 --> J6["J-6: S5, S16 Cars on Span<br/>(controller · base: J-5)"]
+    J6 --> J7["J-7: S7-S11, S17, S21<br/>Contention & MinOpen<br/>(controller · base: J-6)"]
+    J7 --> J8["J-8: S12-S15, S18, S19<br/>Faults & Late Confirms<br/>(controller · base: J-7)"]
+    J8 --> J9["J-9: S3 Race, S20 Stress,<br/>T19 Test & Final Cutover<br/>(controller · base: J-8)"]
+    J9 --> W["Step 10: Final Wrap-Up,<br/>AGENT_LOG & Retrospective"]
 ```
 
 ### Coverage Verification (Zero Gaps, Zero Overlaps)
 
-| Ticket | Role | Blocked By | Scenarios Unlocked (19/19) | Transitions Added (35/35) | Criterion 1 Unit Tests (5/5) |
-|---|---|---|---|---|---|
-| **J-1** | `test driver` | — | *(none; infrastructure)* | — | 3 mandatory fake-HW checks (`RoadHardware` light check, `RiverHardware` signal check, `RiverHardware` channel count) + 42 log-format checks |
-| **J-2** | `test driver` | J-1 | *(all 19 run in `PENDING`)* | — | Scenario parser & timestamp conversion unit tests |
-| **J-3** | `test driver` | J-2 | *(CI runs `mvn verify`)* | — | — |
-| **J-4** | `controller` | J-2 | `S1` (1) | M1: `T1, T2, T3, T4, T7, T8, T33`; M2: `T9, T10, T11, T12, T23, T25, T35, T36`; M3: `T13, T14, T15, T16, T17` (20) | `T35` (`RiverController` pure decision function) |
-| **J-5** | `controller` | J-4 | `S2` (1) | M2: `T18, T20` (2) | — |
-| **J-6** | `controller` | J-4 | `S5`, `S16` (2) | M1: `T5, T6` (2) | — |
-| **J-7** | `controller` | J-5 | `S7`, `S8`, `S9`, `S10`, `S11`, `S17`, `S21` (7) | M1: `T31, T32`; M2: `T22, T24`; M3: `T30, T34` (6) | — |
-| **J-8** | `controller` | J-7 | `S12`, `S13`, `S14`, `S15`, `S18`, `S19` (6) | M1: `T26, T27`; M3: `T28, T29` (4) | — |
-| **J-9** | `controller` | J-6, J-8 | `S3` (10 runs), `S20` (2) + remove `PENDING` | M2: `T19` (1) | `T19` (`RiverController` pure decision function) + sneak-path checks |
+| Ticket | Role | Branch (`feat/<#>-...`) & PR Base | Blocked By | Scenarios Unlocked (19/19) | Transitions Added (35/35) | Criterion 1 Unit Tests (5/5) |
+|---|---|---|---|---|---|---|
+| **J-1** | `test driver` | `feat/<#>-java-scaffold` → `main` | — | *(none; infrastructure)* | — | 3 mandatory fake-HW checks (`RoadHardware` light check, `RiverHardware` signal check, `RiverHardware` channel count) + 42 log-format checks |
+| **J-2** | `test driver` | `feat/<#>-java-driver` → `J-1` | J-1 | *(all 19 run in `PENDING`)* | — | Scenario parser & timestamp conversion unit tests |
+| **J-3** | `test driver` | `feat/<#>-java-ci` → `J-2` | J-2 | *(CI runs `mvn verify`)* | — | — |
+| **J-4** | `controller` | `feat/<#>-java-s1-main` → `J-3` | J-3 | `S1` (1) | M1: `T1, T2, T3, T4, T7, T8, T33`; M2: `T9, T10, T11, T12, T23, T25, T35, T36`; M3: `T13, T14, T15, T16, T17` (20) | `T35` (`RiverController` pure decision function) |
+| **J-5** | `controller` | `feat/<#>-java-s2-give-up` → `J-4` | J-4 | `S2` (1) | M2: `T18, T20` (2) | — |
+| **J-6** | `controller` | `feat/<#>-java-s5-s16-car-span` → `J-5` | J-5 | `S5`, `S16` (2) | M1: `T5, T6` (2) | — |
+| **J-7** | `controller` | `feat/<#>-java-contention` → `J-6` | J-6 | `S7`, `S8`, `S9`, `S10`, `S11`, `S17`, `S21` (7) | M1: `T31, T32`; M2: `T22, T24`; M3: `T30, T34` (6) | — |
+| **J-8** | `controller` | `feat/<#>-java-faults` → `J-7` | J-7 | `S12`, `S13`, `S14`, `S15`, `S18`, `S19` (6) | M1: `T26, T27`; M3: `T28, T29` (4) | — |
+| **J-9** | `controller` | `feat/<#>-java-s3-s20-cutover` → `J-8` | J-8 | `S3` (10 runs), `S20` (2) + remove `PENDING` | M2: `T19` (1) | `T19` (`RiverController` pure decision function) + sneak-path checks |
 
 *(Withdrawn items not implemented: `S4`, `S6`, `T21`, `P7`, `P10`, `AS6`, `AS7`, `CHANNEL_CLEARANCE`, `GIVE_UP_REOPEN_LIMIT`.)*
 
@@ -90,23 +95,19 @@ flowchart LR
 ### Step 0 — Create All GitHub Issues for the Java Implementation
 
 - **Role:** `no bridge role` (planning only; write no Java code).
-- **Context to read:** `AGENTS.md`, `GLOSSARY.md`, `docs/agents/issue-tracker.md`, `docs/agents/triage-labels.md`, `java/implementation-plan.md`, `docs/adr/0007-three-implementations-one-owner-each.md`, `docs/adr/0008-one-python-step-checks-every-implementation.md`.
+- **Context to read:** `AGENTS.md`, `GLOSSARY.md`, `docs/agents/issue-tracker.md`, `docs/agents/stacked-prs.md`, `docs/agents/triage-labels.md`, `java/implementation-plan.md`, `docs/adr/0007-three-implementations-one-owner-each.md`, `docs/adr/0008-one-python-step-checks-every-implementation.md`.
 - **Tasks:**
   1. Check existing GitHub issues (`gh issue list --state all`) so you do not duplicate an existing Java tracking issue.
-  2. Create one parent tracking issue: **`Java implementation`** (assigned to `diogo-febra-ferreira`), summarizing the Java 21 stack (`mvn verify`, JUnit 5, `-Xlint:all -Werror`, SpotBugs `Low`), 19 scenarios, 35 transitions, 5 Criterion 1 unit tests, no Java safety checker (`ADR-0008`), one PR to `main` per sub-issue with a temporary `PENDING` list, and referencing `java/implementation-plan.md`.
+  2. Create one parent tracking issue: **`Java implementation`** (assigned to `diogo-febra-ferreira`), summarizing the Java 21 stack (`mvn verify`, JUnit 5, `-Xlint:all -Werror`, SpotBugs `Low`), 19 scenarios, 35 transitions, 5 Criterion 1 unit tests, no Java safety checker (`ADR-0008`), **one dedicated branch and stacked PR per sub-issue** via `gh stack` (`main` ← `J-1` ← … ← `J-9`) with a temporary `PENDING` list keeping every PR in the stack green, and referencing `java/implementation-plan.md`.
   3. Create the **9 sub-issues** corresponding to **J-1 through J-9** below, linked to the parent issue (`--parent <parent>` or `gh api ... sub_issues`, plus `Part of #<parent>` at the top of each body).
   4. Format every sub-issue strictly per `docs/agents/issue-tracker.md`:
      - Label: `ready-for-agent`.
      - Under `## What to build`, the very first line is `Role: **test driver**.` (for J-1, J-2, J-3) or `Role: **controller**.` (for J-4 through J-9).
-     - List exact spec IDs, scenario IDs, transition IDs, files/modules in scope, out-of-scope boundaries, and acceptance criteria (including `mvn verify`, Criterion 4 review where applicable, agent-log entry, and `finishsession.py`).
-  5. Wire GitHub native `blocked_by` edges using `gh api --method POST repos/<owner>/<repo>/issues/<child>/dependencies/blocked_by -F issue_id=<blocker-db-id>` (numeric database `.id`, not `#number`):
-     - `J-1 -> J-2`
-     - `J-2 -> J-3`, `J-2 -> J-4`
-     - `J-4 -> J-5`, `J-4 -> J-6`
-     - `J-5 -> J-7`
-     - `J-7 -> J-8`
-     - `J-6 -> J-9`, `J-8 -> J-9`
-  6. Update the parent issue body with the table of created `#number` links, and optionally fill in the actual GitHub `#<issue>` numbers into this file's tracking table (or leave this file untouched if keeping the session agent-log-only so `finishsession.py` fast-paths straight to `main`).
+     - Specify the ticket's own branch name (`feat/<#>-java-<slug>`) and its stacked PR base branch (`main` for `J-1`, previous ticket's branch for `J-2`–`J-9`, managed via `gh stack`).
+     - List exact spec IDs, scenario IDs, transition IDs, files/modules in scope, out-of-scope boundaries, and acceptance criteria (including `mvn verify`, Criterion 4 review where applicable, agent-log entry, stacked PR submission via `gh stack`, and `finishsession.py`).
+  5. Wire GitHub native `blocked_by` edges linearly along the stack using `gh api --method POST repos/<owner>/<repo>/issues/<child>/dependencies/blocked_by -F issue_id=<blocker-db-id>` (numeric database `.id`, not `#number`):
+     - `J-1 -> J-2 -> J-3 -> J-4 -> J-5 -> J-6 -> J-7 -> J-8 -> J-9`
+  6. Update the parent issue body with the table of created `#number` links and branch/stack order, and optionally fill in the actual GitHub `#<issue>` numbers into this file's tracking table (or leave this file untouched if keeping the session agent-log-only so `finishsession.py` fast-paths straight to `main`).
   7. Write `agent-log/YYYY-MM-DD-HHMMZ-java-tickets-created.md` and run `python3 finishsession/finishsession.py`.
 - **Done when:** All 10 issues (1 parent + 9 sub-issues) exist on GitHub with correct roles, labels, and `blocked_by` edges, and the agent-log entry is merged.
 
@@ -115,6 +116,7 @@ flowchart LR
 ### Step 1 — Ticket J-1: Maven Scaffold, Core Runtime, Fake Hardware & Controller Thread Skeletons
 
 - **Role:** `test driver`
+- **Branch & stack base:** `feat/<#>-java-scaffold` stacked on `main` (`gh stack init --base main feat/<#>-java-scaffold`)
 - **Blocked by:** Step 0 (tickets created)
 - **Context to read:** Ticket J-1, `AGENTS.md`, `GLOSSARY.md`, `SPEC.md` (§2.2, §2.4, §3.1, §3.4), `TEST.md` (§1 Criterion 1, §3.1, §3.2, §3.4), `docs/adr/0007`, `docs/adr/0008`, `reference/airlock/java/` (run `git submodule update --init` if empty — log every file copied/adapted and check for two-door assumptions!).
 - **What to build:**
@@ -150,13 +152,14 @@ flowchart LR
        1. `RiverHardware` channel count: two `Pass` while green then two `Leave` -> `ChannelOccupied` once on first `Pass`, nothing on first `Leave`, `ChannelClear` only on second `Leave`.
        2. `RoadHardware` road-light check: `Light(Red)` then `Enter` -> `Stopped`, nothing to road controller, car count unchanged; `Light(Green)` then `Enter` -> `Entered` and `SpanOccupied`.
        3. `RiverHardware` boat-signal check: `Signal(Red)` then `Pass` -> `Stopped`, no `ApproachClear`, no `ChannelOccupied`, both counts unchanged.
-- **Verification & close-out:** `mvn verify` passes cleanly; write `agent-log/` entry (including airlock copy log); commit; run `finishsession.py`.
+- **Verification & close-out:** `mvn verify` passes cleanly; write `agent-log/` entry (including airlock copy log); commit on the stacked branch; submit/update stacked PR (`gh stack submit --auto` + `gh pr edit`); verify with `finishsession.py`.
 
 ---
 
 ### Step 2 — Ticket J-2: Scenario Parser, Test Driver & System Test Harness (`scenariocheck`)
 
 - **Role:** `test driver`
+- **Branch & stack base:** `feat/<#>-java-driver` stacked on `J-1` (`gh stack add feat/<#>-java-driver`)
 - **Blocked by:** Ticket J-1
 - **Context to read:** Ticket J-2, `AGENTS.md`, `java/AGENTS.md`, `GLOSSARY.md`, `TEST.md` (§3.1–§3.4), `SPEC.md` (§3.1, §3.4), `scenariocheck/scenariocheck.py`, sample scenarios in `scenarios/` (`s1_main.txt`, `s3_give_up_race.txt`, `s18_late_barriers_confirm.txt`, `s20_combined_stress.txt`).
 - **What to build (`java/src/test/java/liftbridge/`):**
@@ -190,13 +193,14 @@ flowchart LR
 - **Verification & close-out:**
   - Run `mvn test -DallScenarios=true`: confirm all 19 scenario files parse, none hit `RUN_LIMIT`, `safetycheck` reports zero violations, and all 19 fail in `scenariocheck` at the first controller decision (`Out(River, Request)`).
   - Run `mvn verify` with the committed `PENDING` list: passes cleanly.
-  - Write `agent-log/` entry; commit; run `finishsession.py`.
+  - Write `agent-log/` entry; commit on the stacked branch; submit/update stacked PR (`gh stack submit --auto` + `gh pr edit`); verify with `finishsession.py`.
 
 ---
 
 ### Step 3 — Ticket J-3: Add Java CI Job to `.github/workflows/ci.yml`
 
 - **Role:** `test driver`
+- **Branch & stack base:** `feat/<#>-java-ci` stacked on `J-2` (`gh stack add feat/<#>-java-ci`)
 - **Blocked by:** Ticket J-2
 - **Context to read:** Ticket J-3, `.github/workflows/ci.yml`, `TEST.md` §3.2, `java/AGENTS.md`.
 - **What to build:**
@@ -206,14 +210,15 @@ flowchart LR
      - `actions/setup-java@v4` with `distribution: temurin`, `java-version: "21"`, `cache: maven`, `cache-dependency-path: java/pom.xml`
      - Verify `python3` is available (`ubuntu-latest` provides Python 3.10+, >= 3.8 required by `scenariocheck`).
      - Run `mvn --batch-mode verify` with `working-directory: java`.
-- **Verification & close-out:** Run `mvn verify` locally; verify YAML validity; write `agent-log/` entry; commit; run `finishsession.py` and confirm the new `java` CI job passes on the PR.
+- **Verification & close-out:** Run `mvn verify` locally; verify YAML validity; write `agent-log/` entry; commit on the stacked branch; submit/update stacked PR (`gh stack submit --auto` + `gh pr edit`); verify with `finishsession.py` and confirm the new `java` CI job passes on the PR.
 
 ---
 
 ### Step 4 — Ticket J-4: Main Scenario `S1` & `T35` Unit Test
 
 - **Role:** `controller`
-- **Blocked by:** Ticket J-2
+- **Branch & stack base:** `feat/<#>-java-s1-main` stacked on `J-3` (`gh stack add feat/<#>-java-s1-main`)
+- **Blocked by:** Ticket J-3
 - **Context to read:** Ticket J-4, `AGENTS.md`, `java/AGENTS.md`, `GLOSSARY.md`, `SPEC.md` (§2.1 `J1`/`J2`, §2.2 `P1`–`P5`/`P9`/`P11`/`P13`/`P14`, §3.2 Figure 3, §3.3 M1–M3, §3.5 `D3`/`D5`/`D11`–`D15`/`D17`–`D19`), `TEST.md` (§1 Criterion 1 & 4, §2 `S1`), `scenarios/s1_main.txt`, `scenarios/s1_main.expected.txt`, `model/LiftBridge.tla` (relevant transitions), and `java/src/main/java/liftbridge/*Controller.java`.
 - **Test-first step:** Remove `s1_main` from `PENDING` in `BridgeTest.java` and run `mvn test` — verify `S1` fails in `scenariocheck` at `Out(River, Request)`.
 - **What to build:**
@@ -222,13 +227,14 @@ flowchart LR
   3. **M3 (`SpanController.onInput`):** `T13` (`RoadHolds -> Revoking: Request / Revoke`), `T14` (`Revoking -> Raising: Release(Road) / Motor(Raise), StartTimer(spanTime)`), `T15` (`Raising -> RiverHolds: Raised / StopTimer, Granted(River)`), `T16` (`RiverHolds -> Lowering: Release(River) / Motor(Lower), StartTimer(spanTime)`), `T17` (`Lowering -> RoadHolds: Down [not requested] / StopTimer, Granted(Road)`).
   4. **Mandatory Criterion 1 unit test (`RiverControllerTest`):** deterministic test on `RiverController.onInput` verifying `T35` (`Passing`, `confirmed = false`, `ChannelClear` -> `Confirming`, no outputs) (`Verifies: T35, P13`).
   5. Keep `s1_main` removed from `PENDING` so `scenariocheck` now judges `S1` on every `mvn verify`.
-- **Verification & close-out:** `mvn verify` passes (with `scenariocheck` printing `ok s1_main.actual.txt`); perform Criterion 4 design-conformance review of M1–M3 transitions implemented so far; write `agent-log/` entry; commit; run `finishsession.py`.
+- **Verification & close-out:** `mvn verify` passes (with `scenariocheck` printing `ok s1_main.actual.txt`); perform Criterion 4 design-conformance review of M1–M3 transitions implemented so far; write `agent-log/` entry; commit on the stacked branch; submit/update stacked PR (`gh stack submit --auto` + `gh pr edit`); verify with `finishsession.py`.
 
 ---
 
 ### Step 5 — Ticket J-5: Boat Give-Up (`S2`)
 
 - **Role:** `controller`
+- **Branch & stack base:** `feat/<#>-java-s2-give-up` stacked on `J-4` (`gh stack add feat/<#>-java-s2-give-up`)
 - **Blocked by:** Ticket J-4
 - **Context to read:** Ticket J-5, `AGENTS.md`, `java/AGENTS.md`, `GLOSSARY.md`, `SPEC.md` (§2.1 `E1`, §2.2 `P4`/`P6`/`P13`, §3.3 M2, §3.5 `D16`), `TEST.md` (§2 `S2`), `scenarios/s2_give_up.txt`, `scenarios/s2_give_up.expected.txt`, `java/src/main/java/liftbridge/RiverController.java`.
 - **Test-first step:** Remove `s2_give_up` from `PENDING` and run `mvn test` — confirm `S2` fails at `Out(River, Signal(Red))` after `In(River, Timeout)`.
@@ -237,14 +243,15 @@ flowchart LR
      - `T18`: `Entering -> Confirming: Timeout / Signal(Red), confirmed = false` (no timer runs in `Confirming`).
      - `T20` (feeding into `T25` when `!waiting`): `Confirming -> Idle: SignalRed [!waiting] / confirmed = true, Release`.
   2. Unit tests for `T18` and `T20` on `RiverController.onInput` (including verifying `T35` followed by `T20` releases the span).
-- **Verification & close-out:** `mvn verify` passes (`S1`, `S2` judged green); Criterion 4 review of M2; write `agent-log/` entry; commit; run `finishsession.py`.
+- **Verification & close-out:** `mvn verify` passes (`S1`, `S2` judged green); Criterion 4 review of M2; write `agent-log/` entry; commit on the stacked branch; submit/update stacked PR (`gh stack submit --auto` + `gh pr edit`); verify with `finishsession.py`.
 
 ---
 
 ### Step 6 — Ticket J-6: Cars on the Span When the Road Closes (`S5`, `S16`)
 
 - **Role:** `controller`
-- **Blocked by:** Ticket J-4 *(independent of J-5; can run in parallel or after J-5)*
+- **Branch & stack base:** `feat/<#>-java-s5-s16-car-span` stacked on `J-5` (`gh stack add feat/<#>-java-s5-s16-car-span`)
+- **Blocked by:** Ticket J-5
 - **Context to read:** Ticket J-6, `AGENTS.md`, `java/AGENTS.md`, `GLOSSARY.md`, `SPEC.md` (§2.1 `A1`/`A3`, §2.2 `P1`/`P4`/`P9`/`P14`, §2.4 `AS4`/`C8`, §3.3 M1, §3.5 `D11`/`D21`), `TEST.md` (§2 `S5`, `S16`), `scenarios/s5_car_stays.*`, `scenarios/s16_road_traffic.*`, `java/src/main/java/liftbridge/RoadController.java`.
 - **Test-first step:** Remove `s5_car_stays` and `s16_road_traffic` from `PENDING` and run `mvn test` — confirm failure when a car is still on the span at `BarriersDown`.
 - **What to build:**
@@ -254,14 +261,15 @@ flowchart LR
      - Verify sneak paths in `WaitingClear`: `SpanOccupied` and all other messages are ignored (`D14`).
      - Verify `T1`/`T2` work in `Open`, `Closing`, `Closed`, `Reopening`, and `MinOpen` (so a car driving off the far end during `Closing` clears `clear` before `BarriersDown` for `S16`).
   2. Unit tests for `T5`, `T6`, and `WaitingClear` sneak paths on `RoadController.onInput`.
-- **Verification & close-out:** `mvn verify` passes (`S5`, `S16` judged green); Criterion 4 review of M1; write `agent-log/` entry; commit; run `finishsession.py`.
+- **Verification & close-out:** `mvn verify` passes (`S5`, `S16` judged green); Criterion 4 review of M1; write `agent-log/` entry; commit on the stacked branch; submit/update stacked PR (`gh stack submit --auto` + `gh pr edit`); verify with `finishsession.py`.
 
 ---
 
 ### Step 7 — Ticket J-7: Contention Between Boats & Road Minimum Open Time (`S7`–`S11`, `S17`, `S21`)
 
 - **Role:** `controller`
-- **Blocked by:** Ticket J-5
+- **Branch & stack base:** `feat/<#>-java-contention` stacked on `J-6` (`gh stack add feat/<#>-java-contention`)
+- **Blocked by:** Ticket J-6
 - **Context to read:** Ticket J-7, `AGENTS.md`, `java/AGENTS.md`, `GLOSSARY.md`, `SPEC.md` (§2.1 `A2`, §2.2 `P2`/`P5`/`P6`/`P8`/`P9`/`P13`/`P14`, §3.3 M1–M3, §3.5 `D7`/`D17`/`D18`/`D20`), `TEST.md` (§2 `S7`–`S11`, `S17`, `S21`), `scenarios/s7_*` through `s11_*`, `s17_*`, `s21_*`, and the three `*Controller.java` files.
 - **Test-first step:** Remove `s7_two_boats`, `s8_stays_after_give_up`, `s9_arrives_lowering`, `s10_arrives_min_open`, `s11_arrives_reopening`, `s17_two_boats_approach`, `s21_arrives_at_green` from `PENDING` and run `mvn test` — confirm they fail as expected.
 - **What to build:**
@@ -275,13 +283,14 @@ flowchart LR
      - `T31`: `Revoke -> revoked = true` in `Closed`, `Reopening`, and `MinOpen`.
      - `T32`: `MinOpen -> Closing: Timeout [revoked] / revoked = false, Light(Red), Barriers(Down), StartTimer(barrierTime)`.
   4. Unit tests checking output ordering for `T24` (`Request` before `Release`) and `T34` (`Revoke` before `Granted(Road)`), and `T30`/`T31`/`T32`.
-- **Verification & close-out:** `mvn verify` passes (all 7 contention scenarios judged green); Criterion 4 review of M1–M3; write `agent-log/` entry; commit; run `finishsession.py`.
+- **Verification & close-out:** `mvn verify` passes (all 7 contention scenarios judged green); Criterion 4 review of M1–M3; write `agent-log/` entry; commit on the stacked branch; submit/update stacked PR (`gh stack submit --auto` + `gh pr edit`); verify with `finishsession.py`.
 
 ---
 
 ### Step 8 — Ticket J-8: Faults — Stuck or Late Barriers and Span (`S12`–`S15`, `S18`, `S19`)
 
 - **Role:** `controller`
+- **Branch & stack base:** `feat/<#>-java-faults` stacked on `J-7` (`gh stack add feat/<#>-java-faults`)
 - **Blocked by:** Ticket J-7
 - **Context to read:** Ticket J-8, `AGENTS.md`, `java/AGENTS.md`, `GLOSSARY.md`, `SPEC.md` (§2.1 `E2`/`E3`, §2.2 `P4`/`P5`/`P8`/`P11`/`P12`, §3.3 M1 & M3, §3.5 `D6`/`D14`/`D19`, `X9`), `TEST.md` (§2 `S12`–`S15`, `S18`, `S19`), `scenarios/s12_*` through `s15_*`, `s18_*`, `s19_*`, `RoadController.java`, `SpanController.java`.
 - **Test-first step:** Remove `s12_barriers_stuck_down`, `s13_barriers_stuck_up`, `s14_span_stuck_raising`, `s15_span_stuck_lowering`, `s18_late_barriers_confirm`, `s19_late_span_confirm` from `PENDING` and run `mvn test` — confirm they fail at `Out(Road, Alarm)` / `Out(Span, Alarm)`.
@@ -295,14 +304,15 @@ flowchart LR
      - `T29`: `Lowering -> Fault: Timeout / Alarm`.
      - In `Fault`: every `SpanIn` message is ignored (returns `Fault`, no outputs), while the thread loop continues draining and logging incoming messages until `context.stopped()` (`D6`, `D14`, `P12`).
   3. Unit tests verifying `T26`–`T29` and that `Fault` ignores every possible `RoadIn`/`SpanIn` input (including late `BarriersDown`/`BarriersUp`/`Raised`/`Down`, `Revoke`, `Request`, `SpanClear`).
-- **Verification & close-out:** `mvn verify` passes (all 6 fault scenarios judged green); Criterion 4 review of M1 & M3; write `agent-log/` entry; commit; run `finishsession.py`.
+- **Verification & close-out:** `mvn verify` passes (all 6 fault scenarios judged green); Criterion 4 review of M1 & M3; write `agent-log/` entry; commit on the stacked branch; submit/update stacked PR (`gh stack submit --auto` + `gh pr edit`); verify with `finishsession.py`.
 
 ---
 
 ### Step 9 — Ticket J-9: Give-Up Race `S3` (10 Runs), Combined Stress `S20`, `T19` Unit Test & Final Cutover
 
 - **Role:** `controller`
-- **Blocked by:** Ticket J-6, Ticket J-8
+- **Branch & stack base:** `feat/<#>-java-s3-s20-cutover` stacked on `J-8` (`gh stack add feat/<#>-java-s3-s20-cutover`)
+- **Blocked by:** Ticket J-8
 - **Context to read:** Ticket J-9, `AGENTS.md`, `java/AGENTS.md`, `GLOSSARY.md`, `SPEC.md` (§2.1 `E1`, §3.3 M1–M3), `TEST.md` (§1 Criteria 1–4, §2 `S3` & `S20`, §3.2–§3.3), `model/LiftBridge.tla`, `scenarios/s3_give_up_race.*`, `scenarios/s20_combined_stress.*`, `RiverController.java`, `BridgeTest.java`.
 - **Test-first step:** Remove `s3_give_up_race` and `s20_combined_stress` from `PENDING` and run `mvn test` — confirm `T19` unit test fails before implementing `T19` (and check `S3`/`S20`).
 - **What to build:**
@@ -315,14 +325,14 @@ flowchart LR
      - Update `java/AGENTS.md` and `java/README.md` to remove the temporary pending-list documentation.
   4. **Full Criterion 4 design-conformance audit:**
      - Review every state and every transition of `RoadController`, `RiverController`, and `SpanController` line by line against `SPEC.md` §3.3 (Figures 4–6) and `model/LiftBridge.tla`: guards, output order, state variable updates, next state, `Implements: Tn` comments, and every sneak path (ignored message).
-- **Verification & close-out:** `mvn verify` passes from `java/` with all 19 scenarios judged (`S3` running 10 times with alternative tally printed, zero `safetycheck` violations, zero compiler warnings, zero SpotBugs `Low` findings); write `agent-log/` entry; commit; run `finishsession.py`.
+- **Verification & close-out:** `mvn verify` passes from `java/` with all 19 scenarios judged (`S3` running 10 times with alternative tally printed, zero `safetycheck` violations, zero compiler warnings, zero SpotBugs `Low` findings); write `agent-log/` entry; commit on the stacked branch; submit/update stacked PR (`gh stack submit --auto` + `gh pr edit`); verify with `finishsession.py`.
 
 ---
 
 ### Step 10 — Final Wrap-Up & Team Deliverables Check (Human-Led)
 
 - **Role:** Human review (or a separate documentation-only session for drafting `AGENT_LOG.md`).
-- **Blocked by:** Ticket J-3, Ticket J-9 merged on `main`.
+- **Blocked by:** Full PR stack (`J-1`–`J-9`) reviewed and merged on `main`.
 - **Checklist:**
   1. Pull `main` and run `mvn verify` in `java/` one final time; confirm GitHub Actions CI (`safetycheck`, `tlc`, `java`, and any other implementation jobs) is completely green on `main`.
   2. Run the coalescing prompt in `AGENT_LOG.md` for Week 4 (covering all `java/` agent-log entries) and review/edit the draft by hand.
@@ -336,13 +346,13 @@ flowchart LR
 Use these short prompts when starting each fresh agent context:
 
 ### Prompt for Step 0 (Creating GitHub Issues)
-> Read `AGENTS.md`, `GLOSSARY.md`, `docs/agents/issue-tracker.md`, `docs/agents/triage-labels.md`, and `java/implementation-plan.md`. Execute **Step 0** of `java/implementation-plan.md` (no bridge role — planning only, write no code): create the parent "Java implementation" issue and sub-issues J-1 through J-9 with single-role headers, `ready-for-agent` labels, full traceability/acceptance criteria, and native GitHub `blocked_by` edges. Then write the session's `agent-log/` entry and run `python3 finishsession/finishsession.py`.
+> Read `AGENTS.md`, `GLOSSARY.md`, `docs/agents/issue-tracker.md`, `docs/agents/stacked-prs.md`, `docs/agents/triage-labels.md`, and `java/implementation-plan.md`. Execute **Step 0** of `java/implementation-plan.md` (no bridge role — planning only, write no code): create the parent "Java implementation" issue and sub-issues J-1 through J-9 with single-role headers, `ready-for-agent` labels, dedicated branch + stacked PR base specifications (`main` ← `J-1` ← … ← `J-9` via `gh stack`), full traceability/acceptance criteria, and linear native GitHub `blocked_by` edges. Then write the session's `agent-log/` entry and run `python3 finishsession/finishsession.py`.
 
 ### Prompt for `test driver` Tickets (J-1, J-2, J-3)
-> Implement `#<issue>` as **test driver**. Read `AGENTS.md`, `GLOSSARY.md`, `java/implementation-plan.md` (the section for this ticket and Section 6 pitfalls), `java/AGENTS.md` (if it exists), and the GitHub issue `#<issue>` (`gh issue view <issue>`), plus only the `SPEC.md`/`TEST.md` sections cited in the issue. Stay strictly inside the `test driver` role (do not implement M1–M3 decision logic). Run `mvn verify` from `java/`, write the session's `agent-log/` entry, commit on a feature branch, and run `python3 finishsession/finishsession.py`.
+> Implement `#<issue>` as **test driver**. Read `AGENTS.md`, `GLOSSARY.md`, `docs/agents/stacked-prs.md`, `java/implementation-plan.md` (the section for this ticket and Section 6 pitfalls), `java/AGENTS.md` (if it exists), and the GitHub issue `#<issue>` (`gh issue view <issue>`), plus only the `SPEC.md`/`TEST.md` sections cited in the issue. Create this issue's own stacked branch from its base branch (`gh stack init --base main <branch>` for J-1, or check out the previous branch and run `gh stack add <branch>` before the first commit for J-2/J-3). Stay strictly inside the `test driver` role (do not implement M1–M3 decision logic). Run `mvn verify` from `java/`, write the session's `agent-log/` entry, commit on the stacked branch, submit/update the stacked PR with `gh stack submit --auto` and `gh pr edit` (`Closes #<issue>`, assignee `@me`, reviewers `Alef-Keuffer,artmear`), and verify with `python3 finishsession/finishsession.py`.
 
 ### Prompt for `controller` Tickets (J-4 through J-9)
-> Implement `#<issue>` as **controller**. Read `AGENTS.md`, `GLOSSARY.md`, `java/AGENTS.md`, `java/implementation-plan.md` (the section for this ticket), and the GitHub issue `#<issue>` (`gh issue view <issue>`), plus only the `SPEC.md`/`TEST.md` sections, `model/LiftBridge.tla` transitions, and scenario files cited in the issue. Work test-first: remove this ticket's scenarios from `PENDING` and run `mvn test` to verify they fail for the right reason before editing decision functions; never edit `scenarios/*.expected.txt`. After implementing, run `mvn verify` from `java/`, perform a line-by-line Criterion 4 design-conformance review against `SPEC.md` §3.3 and `model/LiftBridge.tla`, write the session's `agent-log/` entry, commit on a feature branch, and run `python3 finishsession/finishsession.py`.
+> Implement `#<issue>` as **controller**. Read `AGENTS.md`, `GLOSSARY.md`, `docs/agents/stacked-prs.md`, `java/AGENTS.md`, `java/implementation-plan.md` (the section for this ticket), and the GitHub issue `#<issue>` (`gh issue view <issue>`), plus only the `SPEC.md`/`TEST.md` sections, `model/LiftBridge.tla` transitions, and scenario files cited in the issue. Check out the previous ticket's branch and create this issue's own stacked branch with `gh stack add <branch>` before the first commit. Work test-first: remove this ticket's scenarios from `PENDING` and run `mvn test` to verify they fail for the right reason before editing decision functions; never edit `scenarios/*.expected.txt`. After implementing, run `mvn verify` from `java/`, perform a line-by-line Criterion 4 design-conformance review against `SPEC.md` §3.3 and `model/LiftBridge.tla`, write the session's `agent-log/` entry, commit on the stacked branch, submit/update the stacked PR with `gh stack submit --auto` and `gh pr edit` (`Closes #<issue>`, assignee `@me`, reviewers `Alef-Keuffer,artmear`), and verify with `python3 finishsession/finishsession.py`.
 
 ---
 
