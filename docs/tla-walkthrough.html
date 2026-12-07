@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lift bridge, one opening at a time</title>
+<style>
+  :root {
+    --ok: var(--success, #1b7f4e);
+    --bad: var(--destructive, #b42318);
+    --move: var(--warning, #b54708);
+    --water: var(--info, #175cd3);
+    --panel: var(--card, #fff);
+    --panel-fg: var(--card-foreground, inherit);
+    --line: var(--border, #ddd);
+    --soft: var(--secondary, #f4f4f5);
+    --soft-fg: var(--secondary-foreground, inherit);
+    --faint: var(--muted-foreground, #52525b);
+    --ink: var(--foreground, #18181b);
+    --accent: var(--primary, #18181b);
+    --accent-fg: var(--primary-foreground, #fff);
+    --r: var(--radius, 10px);
+    --sans: var(--font-sans, system-ui, sans-serif);
+    --mono: var(--font-mono, ui-monospace, monospace);
+  }
+  html, body { margin: 0; background: transparent; color: var(--ink); font-family: var(--sans); }
+  .wrap { display: flex; flex-direction: column; gap: 12px; }
+  p, h1, h2 { margin: 0; }
+  h1 { font-size: 18px; font-weight: 650; letter-spacing: -0.02em; }
+  .lead { color: var(--faint); font-size: 14px; line-height: 1.45; }
+  .stories { display: flex; flex-wrap: wrap; gap: 6px; }
+  .stories button, .nav button {
+    font: inherit; font-size: 13px; border: 1px solid var(--line); background: var(--soft);
+    color: var(--soft-fg); border-radius: var(--r); padding: 6px 10px; cursor: pointer;
+  }
+  .stories button[aria-pressed="true"], .nav button.primary {
+    background: var(--accent); color: var(--accent-fg); border-color: var(--accent);
+  }
+  .panel {
+    background: var(--panel); color: var(--panel-fg); border-radius: var(--r); padding: 16px;
+  }
+  .bridge {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1fr);
+    gap: 20px; align-items: end; min-height: 148px;
+  }
+  .bank, .span-well { display: flex; flex-direction: column; gap: 6px; }
+  .label { font-size: 11px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--faint); }
+  .lamp {
+    width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--line); background: var(--soft);
+  }
+  .lamp.on-green { background: var(--ok); border-color: var(--ok); }
+  .lamp.on-red { background: var(--bad); border-color: var(--bad); }
+  .row { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+  .barrier {
+    width: 46px; height: 8px; border-radius: 4px; background: var(--ok); transform-origin: left center;
+  }
+  .barrier.down { background: var(--bad); transform: rotate(72deg); }
+  .barrier.moving { background: var(--move); transform: rotate(36deg); }
+  .span-well { height: 120px; justify-content: flex-end; position: relative; }
+  .water {
+    height: 28px; border-radius: 6px; background: color-mix(in srgb, var(--water) 35%, transparent);
+  }
+  .deck {
+    height: 14px; border-radius: 4px; background: var(--chart-2, #0f766e); margin-bottom: -6px;
+    transition: transform 0.25s ease, background 0.25s ease;
+  }
+  .deck.rising, .deck.lowering { background: var(--move); transform: translateY(-36px); }
+  .deck.raised { background: var(--chart-1, #1d4ed8); transform: translateY(-72px); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; min-height: 22px; }
+  .chip {
+    font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--soft); color: var(--soft-fg);
+  }
+  .machines { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .machine { border-radius: var(--r); padding: 10px 12px; background: var(--soft); color: var(--soft-fg); }
+  .machine .who { font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--faint); }
+  .machine .state { font-size: 15px; font-weight: 650; margin-top: 2px; font-family: var(--mono); }
+  .machine.hot { outline: 2px solid var(--accent); }
+  .flags { display: flex; flex-wrap: wrap; gap: 6px; }
+  .flag {
+    font-family: var(--mono); font-size: 12px; padding: 3px 8px; border-radius: 999px;
+    border: 1px solid var(--line); background: transparent;
+  }
+  .flag.on { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+  .step-copy { font-size: 14px; line-height: 1.45; }
+  .tla { font-family: var(--mono); font-size: 12px; color: var(--ink); }
+  .nav { display: flex; align-items: center; gap: 8px; }
+  .nav .count { font-size: 13px; color: var(--faint); flex: 1; text-align: center; }
+  .track { height: 4px; border-radius: 99px; background: var(--soft); }
+  .track > div { height: 4px; border-radius: 99px; background: var(--accent); width: 0; }
+  @media (max-width: 640px) {
+    .bridge, .machines { grid-template-columns: 1fr; }
+    .span-well { height: 88px; }
+    .deck.rising, .deck.lowering { transform: translateY(-24px); }
+    .deck.raised { transform: translateY(-48px); }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div>
+    <h1>One opening, step by step</h1>
+    <p class="lead">Each step is one transition from SPEC.md Figures 3 to 6. The name under the sentence is the operator in model/LiftBridge.tla. TLC also explores orders this walk does not show.</p>
+  </div>
+  <div class="stories" id="stories"></div>
+  <div class="panel" style="display:flex;flex-direction:column;gap:12px;">
+    <div class="bridge">
+      <div class="bank">
+        <div class="label">Road</div>
+        <div class="row"><span class="lamp" id="light"></span><span id="light-name">Road light</span></div>
+        <div class="row"><span class="barrier" id="barrier"></span><span id="barrier-name">Barriers</span></div>
+        <div class="chips" id="cars"></div>
+      </div>
+      <div class="span-well">
+        <div class="label">Span</div>
+        <div class="deck" id="deck"></div>
+        <div class="water"></div>
+        <div class="chips" id="channel"></div>
+      </div>
+      <div class="bank">
+        <div class="label">Canal</div>
+        <div class="row"><span class="lamp" id="signal"></span><span id="signal-name">Boat signal</span></div>
+        <div class="chips" id="approach"></div>
+      </div>
+    </div>
+    <div class="machines">
+      <div class="machine" id="m-road"><div class="who">Road controller</div><div class="state" id="road-state"></div></div>
+      <div class="machine" id="m-span"><div class="who">Span controller</div><div class="state" id="span-state"></div></div>
+      <div class="machine" id="m-river"><div class="who">River controller</div><div class="state" id="river-state"></div></div>
+    </div>
+    <div class="flags" id="flags"></div>
+    <p class="step-copy" id="copy"></p>
+    <p class="tla" id="tla"></p>
+    <div class="track"><div id="fill"></div></div>
+    <div class="nav">
+      <button type="button" id="prev">Back</button>
+      <div class="count" id="count"></div>
+      <button type="button" class="primary" id="next">Next</button>
+    </div>
+  </div>
+</div>
+<script>
+const rest = {
+  road: "Open", river: "Idle", span: "RoadHolds",
+  light: "green", barriers: "up", spanPos: "down", signal: "red",
+  cars: 0, approach: 0, channel: 0,
+  clear: true, revoked: false, waiting: false, confirmed: true, requested: false,
+  hot: ""
+};
+function step(over) { return Object.assign({}, rest, over); }
+
+const prefix = [
+  step({ copy: "At rest the road is open, the span is down, and the boat signal is red. No timer is running.", tla: "Init", id: "rest" }),
+  step({
+    copy: "A boat reaches the approach. The river asks the span controller for the span.",
+    river: "Waiting", waiting: true, approach: 1, hot: "river",
+    tla: "T9_RiverApproachIdle", id: "T9"
+  }),
+  step({
+    copy: "The span is down and the road holds it, so the span controller tells the road to give it back.",
+    river: "Waiting", waiting: true, approach: 1, span: "Revoking", hot: "span",
+    tla: "T13_SpanRequestRoadHolds", id: "T13"
+  }),
+  step({
+    copy: "The road light turns red and the barriers start down. One timer covers that movement.",
+    river: "Waiting", waiting: true, approach: 1, span: "Revoking",
+    road: "Closing", light: "red", barriers: "moving", hot: "road",
+    tla: "T3_RoadRevokeOpen", id: "T3"
+  })
+];
+
+const afterRelease = {
+  river: "Waiting", waiting: true, approach: 1,
+  road: "Closed", light: "red", barriers: "down"
+};
+
+const raise = [
+  step(Object.assign({}, afterRelease, {
+    copy: "The span starts to rise. It moves only in Raising and Lowering.",
+    span: "Raising", spanPos: "rising", hot: "span",
+    tla: "T14_SpanReleaseRoad", id: "T14"
+  })),
+  step(Object.assign({}, afterRelease, {
+    copy: "The span is raised. The span controller grants it to the river.",
+    span: "RiverHolds", spanPos: "raised", hot: "span",
+    tla: "T15_SpanRaised", id: "T15"
+  })),
+  step(Object.assign({}, afterRelease, {
+    copy: "The boat signal turns green. A give-up timer starts. The span is raised, which is the only time that signal may be green.",
+    span: "RiverHolds", spanPos: "raised", river: "Entering", hot: "river",
+    tla: "T10_RiverGranted", id: "T10"
+  }))
+];
+
+const lowerAndReopen = [
+  step({
+    road: "Closed", light: "red", barriers: "down",
+    span: "Lowering", spanPos: "lowering", hot: "span",
+    copy: "The river has given the span back and nobody is waiting, so the span starts down.",
+    tla: "T16_SpanReleaseRiver", id: "T16"
+  }),
+  step({
+    road: "Closed", light: "red", barriers: "down",
+    span: "RoadHolds", spanPos: "down", hot: "span",
+    copy: "The span is down. No Request was kept, so the span controller grants it to the road.",
+    tla: "T17_SpanDownNotRequested", id: "T17"
+  }),
+  step({
+    road: "Reopening", light: "red", barriers: "moving",
+    span: "RoadHolds", spanPos: "down", hot: "road",
+    copy: "The road starts the barriers up. The light stays red until they are confirmed up.",
+    tla: "T7_RoadGranted", id: "T7"
+  }),
+  step({
+    road: "MinOpen", light: "green", barriers: "up",
+    span: "RoadHolds", hot: "road",
+    copy: "The barriers are up and the road light turns green. The road keeps itself open for its minimum open time.",
+    tla: "T8_RoadBarriersUp", id: "T8"
+  }),
+  step({
+    copy: "That time ends with no Revoke kept, so the road is simply open. A later boat starts again at T9.",
+    tla: "T33_RoadMinOpenDone", id: "T33"
+  })
+];
+
+const stories = [
+  {
+    id: "s1",
+    name: "A boat passes",
+    steps: prefix.concat([
+      step(Object.assign({}, afterRelease, {
+        span: "RoadHolds",
+        copy: "The barriers are down and the span is clear of cars, so the road gives the span back.",
+        hot: "road", tla: "T4_RoadBarriersDownClear", id: "T4"
+      }))
+    ]).concat(raise).concat([
+      step({
+        road: "Closed", light: "red", barriers: "down",
+        span: "RiverHolds", spanPos: "raised", river: "Entering", approach: 0,
+        copy: "The boat leaves the approach. The river only notes that. It is still Entering.",
+        hot: "river", tla: "T23_RiverApproachClear", id: "T23"
+      }),
+      step({
+        road: "Closed", light: "red", barriers: "down",
+        span: "RiverHolds", spanPos: "raised", river: "Passing",
+        approach: 0, channel: 1, signal: "red", confirmed: false,
+        copy: "The boat enters the channel. The signal is commanded red at once, and confirmed is now false until SignalRed arrives.",
+        hot: "river", tla: "T11_RiverChannelOccupiedEntering", id: "T11"
+      }),
+      step({
+        road: "Closed", light: "red", barriers: "down",
+        span: "RiverHolds", spanPos: "raised", river: "Passing",
+        approach: 0, channel: 1, signal: "red",
+        copy: "The boat signal confirms red. The river may give the span back only after this.",
+        hot: "river", tla: "T36_RiverSignalRedPassing", id: "T36"
+      }),
+      step({
+        road: "Closed", light: "red", barriers: "down",
+        span: "RiverHolds", spanPos: "raised", river: "Idle", channel: 0,
+        copy: "The channel is clear and no boat waits, so the river sends Release and is idle. It does not send Request.",
+        hot: "river", tla: "T12_T25_RiverChannelClearIdle", id: "T12 then T25"
+      })
+    ]).concat(lowerAndReopen)
+  },
+  {
+    id: "car",
+    name: "A car is still on the span",
+    steps: [
+      step({ copy: "At rest the road is open and the span is down.", tla: "Init", id: "rest" }),
+      step({
+        cars: 1, clear: false,
+        copy: "A car is on the span. clear becomes false. The road stays Open.",
+        hot: "road", tla: "T1_RoadSpanOccupied", id: "T1"
+      }),
+      step({
+        cars: 1, clear: false, river: "Waiting", waiting: true, approach: 1,
+        copy: "A boat arrives while the car is still crossing. The river asks for the span anyway.",
+        hot: "river", tla: "T9_RiverApproachIdle", id: "T9"
+      }),
+      step({
+        cars: 1, clear: false, river: "Waiting", waiting: true, approach: 1, span: "Revoking",
+        copy: "The span controller revokes the span from the road.",
+        hot: "span", tla: "T13_SpanRequestRoadHolds", id: "T13"
+      }),
+      step({
+        cars: 1, clear: false, river: "Waiting", waiting: true, approach: 1, span: "Revoking",
+        road: "Closing", light: "red", barriers: "moving",
+        copy: "The road light turns red and the barriers start down. The car is already on the span, so the span is not given back yet.",
+        hot: "road", tla: "T3_RoadRevokeOpen", id: "T3"
+      }),
+      step({
+        cars: 1, clear: false, river: "Waiting", waiting: true, approach: 1, span: "Revoking",
+        road: "WaitingClear", light: "red", barriers: "down",
+        copy: "The barriers are down, but the span is not clear. The road waits. It does not send Release.",
+        hot: "road", tla: "T5_RoadBarriersDownOccupied", id: "T5"
+      }),
+      step({
+        river: "Waiting", waiting: true, approach: 1, span: "Revoking",
+        road: "Closed", light: "red", barriers: "down",
+        copy: "The car leaves. Now the road gives the span back. The span was down the whole time the car was on it.",
+        hot: "road", tla: "T6_RoadSpanClearWaiting", id: "T6"
+      })
+    ].concat(raise.slice(0, 2))
+  },
+  {
+    id: "giveup",
+    name: "The boat turns back",
+    steps: prefix.concat([
+      step(Object.assign({}, afterRelease, {
+        span: "RoadHolds",
+        copy: "No car is on the span, so the road gives it back as soon as the barriers are down.",
+        hot: "road", tla: "T4_RoadBarriersDownClear", id: "T4"
+      }))
+    ]).concat(raise).concat([
+      step({
+        road: "Closed", light: "red", barriers: "down",
+        span: "RiverHolds", spanPos: "raised", river: "Entering", approach: 0,
+        copy: "The boat leaves the approach without entering the channel. The give-up timer is still running.",
+        hot: "river", tla: "T23_RiverApproachClear", id: "T23"
+      }),
+      step({
+        road: "Closed", light: "red", barriers: "down",
+        span: "RiverHolds", spanPos: "raised", river: "Confirming",
+        approach: 0, signal: "red", confirmed: false,
+        copy: "Nobody entered. The give-up timer turns the signal red and the river waits for SignalRed. No timer runs in Confirming.",
+        hot: "river", tla: "T18_RiverTimeoutGiveUp", id: "T18"
+      }),
+      step({
+        road: "Closed", light: "red", barriers: "down",
+        span: "RiverHolds", spanPos: "raised", river: "Idle",
+        copy: "SignalRed arrives and no boat is waiting, so the river sends Release and returns to Idle.",
+        hot: "river", tla: "T20_T25_RiverSignalRedIdle", id: "T20 then T25"
+      })
+    ]).concat(lowerAndReopen)
+  }
+];
+
+let story = 0;
+let index = 0;
+
+const storiesEl = document.getElementById("stories");
+stories.forEach((s, i) => {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.textContent = s.name;
+  b.addEventListener("click", () => { story = i; index = 0; draw(); });
+  storiesEl.appendChild(b);
+});
+
+function dots(n, word) {
+  if (n <= 0) return "";
+  return Array.from({ length: n }, () => word).join(" · ");
+}
+
+function draw() {
+  const steps = stories[story].steps;
+  const s = steps[index];
+  [...storiesEl.children].forEach((b, i) => b.setAttribute("aria-pressed", i === story ? "true" : "false"));
+  document.getElementById("light").className = "lamp on-" + s.light;
+  document.getElementById("light-name").textContent = s.light === "green" ? "Road light green" : "Road light red";
+  document.getElementById("signal").className = "lamp on-" + s.signal;
+  document.getElementById("signal-name").textContent = s.signal === "green" ? "Boat signal green" : "Boat signal red";
+  document.getElementById("barrier").className = "barrier " + (s.barriers === "up" ? "" : s.barriers);
+  document.getElementById("barrier-name").textContent = s.barriers === "up" ? "Barriers up" : s.barriers === "down" ? "Barriers down" : "Barriers moving";
+  document.getElementById("deck").className = "deck " + (s.spanPos === "down" ? "" : s.spanPos);
+  document.getElementById("cars").textContent = s.cars ? dots(s.cars, "car on the span") : "span clear of cars";
+  document.getElementById("approach").textContent = s.approach ? dots(s.approach, "boat at the approach") : "approach clear";
+  document.getElementById("channel").textContent = s.channel ? dots(s.channel, "boat in the channel") : (s.spanPos === "down" ? "span down" : s.spanPos === "raised" ? "span raised" : "span moving");
+  document.getElementById("road-state").textContent = s.road;
+  document.getElementById("span-state").textContent = s.span;
+  document.getElementById("river-state").textContent = s.river;
+  document.getElementById("m-road").className = "machine" + (s.hot === "road" ? " hot" : "");
+  document.getElementById("m-span").className = "machine" + (s.hot === "span" ? " hot" : "");
+  document.getElementById("m-river").className = "machine" + (s.hot === "river" ? " hot" : "");
+  const flags = [
+    ["clear", s.clear], ["revoked", s.revoked], ["waiting", s.waiting],
+    ["confirmed", s.confirmed], ["requested", s.requested]
+  ];
+  document.getElementById("flags").innerHTML = flags.map(([name, on]) =>
+    `<span class="flag${on ? " on" : ""}">${name} = ${on}</span>`).join("");
+  document.getElementById("copy").textContent = s.copy;
+  document.getElementById("tla").textContent = s.id + "  ·  " + s.tla;
+  document.getElementById("count").textContent = (index + 1) + " / " + steps.length;
+  document.getElementById("fill").style.width = ((index + 1) / steps.length * 100) + "%";
+  document.getElementById("prev").disabled = index === 0;
+  document.getElementById("next").disabled = index === steps.length - 1;
+}
+
+document.getElementById("prev").addEventListener("click", () => { if (index > 0) { index--; draw(); } });
+document.getElementById("next").addEventListener("click", () => {
+  if (index < stories[story].steps.length - 1) { index++; draw(); }
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "ArrowRight") document.getElementById("next").click();
+  if (e.key === "ArrowLeft") document.getElementById("prev").click();
+});
+draw();
+</script>
+</body>
+</html>

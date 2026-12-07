@@ -12,3 +12,7 @@ cargo test                       # every scenario, about 30 s; needs Rust and Py
 ```
 
 The Java version runs the same way with `mvn test` in `reference/airlock/java`.
+
+## The TLA+ model, without learning TLA+
+
+`model/LiftBridge.tla` is checked by TLC in CI. The pictures of the three controllers are Figures 4 to 6 in `SPEC.md`. S1 is also played from its expected log at [site/s1.html](site/s1.html). [docs/tla-reading.md](docs/tla-reading.md) says how those pictures line up with the model, and how to read a TLC counterexample. [docs/tla-walkthrough.html](docs/tla-walkthrough.html) steps through an opening with the controller states and the TLA operator names.
