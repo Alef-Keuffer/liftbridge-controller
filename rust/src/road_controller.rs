@@ -129,7 +129,7 @@ impl RoadController {
 /// the span controller and to the road hardware, when it starts. It logs
 /// every message it receives and sends, and keeps running until the stop
 /// flag, in `Fault` too (C1, D14).
-// Implements: C1, D5, D8, D14, D15
+// Implements: C1, D5, D6, D8, D14, D15
 pub fn run(
     timing: Timing,
     inbox: Receiver<RoadIn>,
@@ -335,7 +335,7 @@ mod tests {
     }
 
     /// E2: the barrier did not confirm in time, going down (T26) or up (T27).
-    // Verifies: T26, T27, E2, P11, D6, D19
+    // Verifies: T26, T27, E2, D6
     #[test]
     fn a_barrier_movement_not_confirmed_in_time_is_a_fault() {
         for state in [State::Closing, State::Reopening] {
@@ -360,10 +360,11 @@ mod tests {
             RoadIn::Timeout,
         ] {
             let mut road = road_at(State::Fault);
-            road.clear = false;
+            road.clear = false; // so that a `SpanClear` taken by T2 would show
+            road.revoked = true; // a `Revoke` kept before the fault (T31 in `Reopening`, then T27) stays unanswered
             assert_eq!(road.on_input(input), vec![], "{input:?}");
             assert_eq!(road.state(), State::Fault, "{input:?}");
-            assert!(!road.clear && !road.revoked, "{input:?}: no variable changes in Fault");
+            assert!(!road.clear && road.revoked, "{input:?}: no variable changes in Fault");
         }
     }
 

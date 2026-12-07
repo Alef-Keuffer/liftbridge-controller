@@ -109,7 +109,7 @@ impl SpanController {
 /// the road controller, the river controller and the span hardware, when it
 /// starts. It logs every message it receives and sends, and keeps running
 /// until the stop flag, in `Fault` too (C1, D14).
-// Implements: C1, D5, D8, D14, D15
+// Implements: C1, D5, D6, D8, D14, D15
 pub fn run(
     timing: Timing,
     inbox: Receiver<SpanIn>,
@@ -233,7 +233,7 @@ mod tests {
     }
 
     /// E3: the span did not confirm in time, rising (T28) or lowering (T29).
-    // Verifies: T28, T29, E3, P11, D6, D19
+    // Verifies: T28, T29, E3, D6
     #[test]
     fn a_span_movement_not_confirmed_in_time_is_a_fault() {
         for state in [State::Raising, State::Lowering] {
@@ -258,9 +258,10 @@ mod tests {
             SpanIn::Timeout,
         ] {
             let mut span = span_at(State::Fault);
+            span.requested = true; // a `Request` kept in `Lowering` before T29 goes unanswered (S15)
             assert_eq!(span.on_input(input), vec![], "{input:?}");
             assert_eq!(span.state(), State::Fault, "{input:?}");
-            assert!(!span.requested, "{input:?}: a Request is not kept in Fault");
+            assert!(span.requested, "{input:?}: no variable changes in Fault, and nothing answers the kept Request");
         }
     }
 
