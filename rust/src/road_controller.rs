@@ -13,12 +13,12 @@ use crate::timing::Timing;
 /// The road controller's states (M1, SPEC.md, section 3.3).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum State {
-    Open,      // the road open, for longer than its minimum open time, or since the start
-    Closing,   // the road light red, the barrier going down
+    Open,         // the road open, for longer than its minimum open time, or since the start
+    Closing,      // the road light red, the barrier going down
     WaitingClear, // the barrier down, a car still on the span (A1)
-    Closed,    // the road closed, the span given back
-    Reopening, // the barrier going up
-    MinOpen,   // the road open, for less than its minimum open time
+    Closed,       // the road closed, the span given back
+    Reopening,    // the barrier going up
+    MinOpen,      // the road open, for less than its minimum open time
 }
 
 /// The road controller's decisions: M1.
@@ -42,7 +42,7 @@ impl RoadController {
     /// gives the span back only once the barrier is down and the span is clear
     /// (D11), and opens the road only once the barrier is up (D13, P14). A
     /// message with no transition in the current state is ignored (D14).
-    // Implements: P1, P14, D11, D13, A1; P9 in part (the kept `Revoke`, T31 and T32, comes with issue #32)
+    // Implements: P1, D11, D13, A1; P9 and P14 in part (the kept `Revoke`, T31 and T32, comes with issue #32)
     pub fn on_input(&mut self, input: RoadIn) -> Vec<RoadOut> {
         use RoadIn as In;
         use State::*;
@@ -179,6 +179,7 @@ mod tests {
         let mut road = road_at(State::Closing);
         road.clear = false;
         assert_eq!(road.on_input(RoadIn::BarriersDown), vec![RoadOut::StopTimer], "no Release yet");
+        assert!(!road.clear);
         assert_eq!(road.state(), State::WaitingClear);
     }
 
@@ -197,7 +198,7 @@ mod tests {
     // Verifies: D14
     #[test]
     fn waiting_clear_ignores_the_rest() {
-        for input in [RoadIn::SpanOccupied, RoadIn::Revoke, RoadIn::Granted, RoadIn::BarriersDown, RoadIn::Timeout] {
+        for input in [RoadIn::SpanOccupied, RoadIn::Revoke, RoadIn::Granted, RoadIn::BarriersDown, RoadIn::BarriersUp, RoadIn::Timeout] {
             let mut road = road_at(State::WaitingClear);
             road.clear = false;
             assert_eq!(road.on_input(input), vec![], "{input:?}");
