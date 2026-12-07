@@ -14,6 +14,17 @@ alr test                         # builds with warnings as errors, runs AUnit te
 
 Use `alr -n -v test` for verbose non-interactive output (as run in CI). See [`TEST.md`](TEST.md) section 3.2 for details.
 
+### Rust (`rust/`)
+
+Requires Rust stable 1.87 or later (CI pins 1.87.0), and Python 3.8+ as `python3` (or set `PYTHON`). Standard library only.
+
+```
+cd rust
+cargo test && cargo clippy --all-targets -- -D warnings   # unit tests, every scenario, scenariocheck, then Clippy with warnings as errors: a few minutes
+```
+
+The actual logs go to `rust/target/scenarios/`. See [`rust/README.md`](rust/README.md) for where things are, and [`TEST.md`](TEST.md) section 3.2 for details.
+
 ## Reference: the airlock
 
 The teachers' worked example is a git submodule at `reference/airlock`, pinned at `51eb571`. `tracecheck/` at the root is copied unchanged from that commit.
