@@ -13,6 +13,8 @@ ALL_SCENARIOS=1 cargo test                                 # judges every scenar
 
 Each scenario's actual log goes to `target/scenarios/` (or `target/scenarios-pending/` while it is pending).
 
+CI runs the same one command, in the `rust` job of [../.github/workflows/ci.yml](../.github/workflows/ci.yml), on every pull request and every push to `main`, with the oldest Rust and Python named above. A failing unit test, a failing scenario or a Clippy warning fails it; on failure, the actual logs are kept as the job's `rust-actual-logs` artifact.
+
 ## Where things are
 
 | Part | File |
