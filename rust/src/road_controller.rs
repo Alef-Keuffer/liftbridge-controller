@@ -13,11 +13,12 @@ use crate::timing::Timing;
 /// The road controller's states (M1, SPEC.md, section 3.3).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum State {
-    Open,      // the road open, for longer than its minimum open time, or since the start
-    Closing,   // the road light red, the barrier going down
-    Closed,    // the road closed, the span given back
-    Reopening, // the barrier going up
-    MinOpen,   // the road open, for less than its minimum open time
+    Open,         // the road open, for longer than its minimum open time, or since the start
+    Closing,      // the road light red, the barrier going down
+    WaitingClear, // the barrier down, a car still on the span (A1)
+    Closed,       // the road closed, the span given back
+    Reopening,    // the barrier going up
+    MinOpen,      // the road open, for less than its minimum open time
 }
 
 /// The road controller's decisions: M1.
@@ -41,7 +42,7 @@ impl RoadController {
     /// gives the span back only once the barrier is down and the span is clear
     /// (D11), and opens the road only once the barrier is up (D13, P14). A
     /// message with no transition in the current state is ignored (D14).
-    // Implements: P1, P14, D13; D11 in part (T5 comes with issue #31), P9 in part (the kept `Revoke`, T31 and T32, comes with issue #32)
+    // Implements: P1, D11, D13, A1; P9 and P14 in part (the kept `Revoke`, T31 and T32, comes with issue #32)
     pub fn on_input(&mut self, input: RoadIn) -> Vec<RoadOut> {
         use RoadIn as In;
         use State::*;
@@ -65,6 +66,17 @@ impl RoadController {
             (Closing, In::BarriersDown) if self.clear => {
                 self.state = Closed;
                 vec![RoadOut::StopTimer, RoadOut::Release]
+            }
+            // Implements: T5
+            (Closing, In::BarriersDown) => {
+                self.state = WaitingClear;
+                vec![RoadOut::StopTimer]
+            }
+            // Implements: T6
+            (WaitingClear, In::SpanClear) => {
+                self.clear = true;
+                self.state = Closed;
+                vec![RoadOut::Release]
             }
             // Implements: T7
             (Closed, In::Granted) => {
@@ -159,14 +171,40 @@ mod tests {
         }
     }
 
-    /// T4's guard: with a car still on the span, `BarriersDown` gives nothing
-    /// back yet (T5, `WaitingClear`, comes with issue #31).
-    // Verifies: T4, D11
+    /// A1: a car still on the span when the barrier is down keeps the span
+    /// from going back until it has left.
+    // Verifies: T5, A1, D11
     #[test]
-    fn barriers_down_with_a_car_on_the_span_give_nothing_back() {
+    fn barriers_down_with_a_car_on_the_span_wait_for_it() {
         let mut road = road_at(State::Closing);
         road.clear = false;
-        assert!(!road.on_input(RoadIn::BarriersDown).contains(&RoadOut::Release));
+        assert_eq!(road.on_input(RoadIn::BarriersDown), vec![RoadOut::StopTimer], "no Release yet");
+        assert!(!road.clear);
+        assert_eq!(road.state(), State::WaitingClear);
+    }
+
+    // Verifies: T6, A1, D11
+    #[test]
+    fn the_last_car_leaving_gives_the_span_back() {
+        let mut road = road_at(State::WaitingClear);
+        road.clear = false;
+        assert_eq!(road.on_input(RoadIn::SpanClear), vec![RoadOut::Release]);
+        assert!(road.clear);
+        assert_eq!(road.state(), State::Closed);
+    }
+
+    /// In `WaitingClear`, `SpanClear` takes T6, and everything else is
+    /// ignored, `SpanOccupied` included (SPEC.md, section 3.3).
+    // Verifies: D14
+    #[test]
+    fn waiting_clear_ignores_the_rest() {
+        for input in [RoadIn::SpanOccupied, RoadIn::Revoke, RoadIn::Granted, RoadIn::BarriersDown, RoadIn::BarriersUp, RoadIn::Timeout] {
+            let mut road = road_at(State::WaitingClear);
+            road.clear = false;
+            assert_eq!(road.on_input(input), vec![], "{input:?}");
+            assert!(!road.clear, "{input:?}");
+            assert_eq!(road.state(), State::WaitingClear, "{input:?}");
+        }
     }
 
     // Verifies: T3

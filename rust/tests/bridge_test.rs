@@ -34,7 +34,6 @@ const JUDGED_DIR: &str = "target/scenarios-judged";
 /// all whatever this list says.
 const PENDING: &[&str] = &[
     "s3_give_up_race",
-    "s5_car_stays",
     "s7_two_boats",
     "s8_stays_after_give_up",
     "s9_arrives_lowering",
