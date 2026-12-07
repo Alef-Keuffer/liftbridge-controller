@@ -261,6 +261,76 @@ package body Controller_Tests is
          "T12_T25 must return to Idle and emit Release");
    end Test_River_S1_And_T23;
 
+   --  M2 (River_Controller) S2 give-up transitions (T18, T20_T25), Waiting = True
+   --  isolation guard for #143, and non-Entering Timeout sneak paths (D14).
+   --  Verifies: E1, P6, P13, D14, D15, D16, T18, T20, T25
+   procedure Test_River_S2_Give_Up_And_Guards
+     (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
+      pragma Unreferenced (T);
+      S_Entering : constant River_Controller.State :=
+        (Phase         => River_Controller.Entering,
+         Waiting       => False,
+         Confirmed     => True,
+         Timer_Running => True);
+      S_Confirming_Waiting : constant River_Controller.State :=
+        (Phase         => River_Controller.Confirming,
+         Waiting       => True,
+         Confirmed     => False,
+         Timer_Running => False);
+      S : River_Controller.State;
+      D : River_Controller.Decision;
+   begin
+      --  T18: Entering -> Confirming on Timeout / Signal(Red), Confirmed = False,
+      --  Timer_Running = False (no StopTimer because timer expired, D15)
+      D := River_Controller.Step (S_Entering, River_Controller.Timeout);
+      Assert
+        (D.Next.Phase = River_Controller.Confirming
+         and then not D.Next.Waiting
+         and then not D.Next.Confirmed
+         and then not D.Next.Timer_Running
+         and then D.Actions.Count = 1
+         and then D.Actions.Items (1) = River_Controller.Act_Signal_Red,
+         "T18 must move Entering -> Confirming, clear Confirmed and Timer_Running, and emit only Signal(Red)");
+      S := D.Next;
+
+      --  T20_T25: Confirming -> Idle on SignalRed [not Waiting] / Confirmed = True, Release
+      D := River_Controller.Step (S, River_Controller.Signal_Red);
+      Assert
+        (D.Next.Phase = River_Controller.Idle
+         and then not D.Next.Waiting
+         and then D.Next.Confirmed
+         and then not D.Next.Timer_Running
+         and then D.Actions.Count = 1
+         and then D.Actions.Items (1) = River_Controller.Act_Release,
+         "T20_T25 must move Confirming -> Idle, set Confirmed = True, keep Timer_Running = False, and emit Release");
+
+      --  Explicit not S.Waiting guard on T20_T25: Waiting = True falls through
+      --  to others until T20_T24 is added in #143
+      D := River_Controller.Step (S_Confirming_Waiting, River_Controller.Signal_Red);
+      Assert
+        (D.Next = S_Confirming_Waiting and then D.Actions.Count = 0,
+         "T20_T25 must not fire when S.Waiting = True (isolated for #143)");
+
+      --  Sneak paths (D14): Timeout in non-Entering phases is ignored
+      for P in River_Controller.Phase_Type loop
+         if P /= River_Controller.Entering then
+            declare
+               Base : constant River_Controller.State :=
+                 (Phase         => P,
+                  Waiting       => False,
+                  Confirmed     => P /= River_Controller.Confirming,
+                  Timer_Running => False);
+            begin
+               D := River_Controller.Step (Base, River_Controller.Timeout);
+               Assert
+                 (D.Next = Base and then D.Actions.Count = 0,
+                  "Timeout outside Entering must be ignored (D14, D15)");
+            end;
+         end if;
+      end loop;
+   end Test_River_S2_Give_Up_And_Guards;
+
    --  M3 (Span_Controller) S1 main journey and sneak paths (D14)
    --  Verifies: T13, T14, T15, T16, T17, D3, D14, D15
    procedure Test_Span_S1_And_Sneak_Paths
@@ -342,6 +412,9 @@ package body Controller_Tests is
       Register_Routine
         (T, Test_River_S1_And_T23'Access,
          "River controller S1 transitions and T23 across all five phases");
+      Register_Routine
+        (T, Test_River_S2_Give_Up_And_Guards'Access,
+         "River controller S2 give-up (T18, T20_T25), Waiting guard, and Timeout sneak paths");
       Register_Routine
         (T, Test_Span_S1_And_Sneak_Paths'Access,
          "Span controller S1 transitions and D14 sneak paths");

@@ -3,8 +3,8 @@ pragma Ada_2022;
 --  Pure SPARK river controller decision interface (M2, SPEC.md section 3.3,
 --  Figure 5). Zero task declarations, zero I/O, and zero clock access;
 --  Bridge owns River_Ctrl_Task.
---  Implements: J2, P2, P3, P4, P5, P13, D1, D3, D5, D8, D12, D14, D15, D17,
---              D18, D22
+--  Implements: J2, E1, P2, P3, P4, P5, P6, P13, D1, D3, D5, D8, D12, D14,
+--              D15, D16, D17, D18, D22
 package River_Controller with SPARK_Mode is
 
    --  All five M2 phases (Idle at rest; AS3).
@@ -93,7 +93,8 @@ package River_Controller with SPARK_Mode is
 
    --  Pure M2 decision function (SPEC.md section 3.3, Figure 5;
    --  model/LiftBridge.tla lines 449-675).
-   --  Implements: T9, T10, T11, T12, T23, T25, T35, T36, P13, D5, D12, D14, D15, D17, D18
+   --  Implements: E1, P6, P13, D5, D12, D14, D15, D16, D17, D18,
+   --              T9, T10, T11, T12, T18, T20, T23, T25, T35, T36
    function Step (S : State; Event : Input) return Decision with
      Global         => null,
      Contract_Cases =>
@@ -137,6 +138,30 @@ package River_Controller with SPARK_Mode is
         and then S.Confirmed
         and then not S.Waiting =>
           Step'Result.Next = (S with delta Phase => Idle)
+          and then Step'Result.Actions.Count = 1
+          and then Step'Result.Actions.Items (1) = Act_Release,
+
+        --  T18 (model/LiftBridge.tla lines 571-585):
+        --  Entering -> Confirming: Timeout / Signal(Red), confirmed = false
+        --  (no StopTimer because the timer has just expired, D15)
+        Event = Timeout and then S.Phase = Entering =>
+          Step'Result.Next =
+            (S with delta
+               Phase         => Confirming,
+               Confirmed     => False,
+               Timer_Running => False)
+          and then Step'Result.Actions.Count = 1
+          and then Step'Result.Actions.Items (1) = Act_Signal_Red,
+
+        --  T20_T25 (model/LiftBridge.tla lines 621-638):
+        --  Confirming -> Idle: SignalRed [not S.Waiting] / confirmed = true, Release
+        Event = Signal_Red
+        and then S.Phase = Confirming
+        and then not S.Waiting =>
+          Step'Result.Next =
+            (S with delta
+               Phase     => Idle,
+               Confirmed => True)
           and then Step'Result.Actions.Count = 1
           and then Step'Result.Actions.Items (1) = Act_Release,
 

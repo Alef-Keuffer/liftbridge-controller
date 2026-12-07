@@ -1,6 +1,7 @@
 pragma Ada_2022;
 
---  Implements: T9, T10, T11, T12, T23, T25, T35, T36, P13, D5, D12, D14, D15, D17, D18
+--  Implements: E1, P6, P13, D5, D12, D14, D15, D16, D17, D18,
+--              T9, T10, T11, T12, T18, T20, T23, T25, T35, T36
 package body River_Controller with SPARK_Mode is
 
    function One_Action (A : Action) return Action_List is
@@ -60,7 +61,7 @@ package body River_Controller with SPARK_Mode is
                        Timer_Running => False),
                   Actions => Two_Actions (Act_Signal_Red, Act_Stop_Timer));
             else
-               --  Implements: D14 (T19 is added in #141)
+               --  Implements: D14 (T19 is added in the S3 give-up race slice)
                return (Next => S, Actions => Empty_Actions);
             end if;
 
@@ -91,14 +92,35 @@ package body River_Controller with SPARK_Mode is
                return
                  (Next    => (S with delta Confirmed => True),
                   Actions => Empty_Actions);
+            elsif S.Phase = Confirming and then not S.Waiting then
+               --  Implements: E1, P6, P13, D16, T20, T25
+               --  (model/LiftBridge.tla lines 621-638)
+               return
+                 (Next    =>
+                    (S with delta
+                       Phase     => Idle,
+                       Confirmed => True),
+                  Actions => One_Action (Act_Release));
             else
-               --  Implements: D14 (T20 is added in #141)
+               --  Implements: D14 (T20_T24 with Waiting = True is added in #143)
                return (Next => S, Actions => Empty_Actions);
             end if;
 
          when Timeout =>
-            --  Implements: D14 (T18 is added in #141)
-            return (Next => S, Actions => Empty_Actions);
+            if S.Phase = Entering then
+               --  Implements: E1, P6, P13, D15, D16, T18
+               --  (model/LiftBridge.tla lines 571-585)
+               return
+                 (Next    =>
+                    (S with delta
+                       Phase         => Confirming,
+                       Confirmed     => False,
+                       Timer_Running => False),
+                  Actions => One_Action (Act_Signal_Red));
+            else
+               --  Implements: D14 (model/LiftBridge.tla lines 658-674)
+               return (Next => S, Actions => Empty_Actions);
+            end if;
       end case;
    end Step;
 
