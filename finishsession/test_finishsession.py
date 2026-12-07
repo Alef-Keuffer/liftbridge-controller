@@ -1,13 +1,23 @@
 """Tests for finishsession's decisions on a branch's PR (no git or gh calls)."""
 
+import argparse
 import json
 import os
 import subprocess
 import tempfile
 import unittest
+from unittest import mock
 
 import finishsession
-from finishsession import Stop, check_after_push, check_finished_pr, choose_pr, hook_reply, reviewers
+from finishsession import (
+    Stop,
+    check_after_push,
+    check_finished_pr,
+    choose_pr,
+    hook_reply,
+    is_agent_log_only,
+    reviewers,
+)
 
 
 def pr(number, state, head="a" * 40):
@@ -117,6 +127,150 @@ class InBase(unittest.TestCase):
     def test_partly_squashed(self):
         self.squash_onto_main("b.txt")
         self.assertFalse(finishsession.in_base("main"))
+
+
+class AgentLogOnly(unittest.TestCase):
+    def test_empty(self):
+        self.assertFalse(is_agent_log_only([]))
+
+    def test_single_entry(self):
+        self.assertTrue(is_agent_log_only(["agent-log/2026-12-07-0800Z-example.md"]))
+
+    def test_multiple_entries(self):
+        self.assertTrue(
+            is_agent_log_only(
+                [
+                    "agent-log/2026-12-07-0800Z-first.md",
+                    "agent-log/2026-12-07-0810Z-second.md",
+                ]
+            )
+        )
+
+    def test_readme_excluded(self):
+        self.assertFalse(is_agent_log_only(["agent-log/README.md"]))
+        self.assertFalse(
+            is_agent_log_only(
+                ["agent-log/2026-12-07-0800Z-example.md", "agent-log/README.md"]
+            )
+        )
+
+    def test_root_agent_log_excluded(self):
+        self.assertFalse(is_agent_log_only(["AGENT_LOG.md"]))
+
+    def test_mixed_with_other_file(self):
+        self.assertFalse(
+            is_agent_log_only(["agent-log/2026-12-07-0800Z-example.md", "SPEC.md"])
+        )
+
+
+class AutoMergeAgentLog(unittest.TestCase):
+    """Runs finish() against a real local bare origin in a scratch directory."""
+
+    def setUp(self):
+        self.old = os.getcwd()
+        self.tmp = tempfile.TemporaryDirectory()
+        self.remote = os.path.join(self.tmp.name, "origin.git")
+        self.work = os.path.join(self.tmp.name, "work")
+        self.other = os.path.join(self.tmp.name, "other")
+        self.git("init", "-q", "--bare", "-b", "main", self.remote)
+        self.git("clone", "-q", self.remote, self.work)
+        self.configure(self.work)
+        os.chdir(self.work)
+        self.commit(self.work, "README.md", "hello\n")
+        self.git("push", "-q", "-u", "origin", "main")
+        self.git("clone", "-q", self.remote, self.other)
+        self.configure(self.other)
+
+    def tearDown(self):
+        os.chdir(self.old)
+        self.tmp.cleanup()
+
+    def git(self, *args, cwd=None):
+        return subprocess.run(
+            ("git",) + args, check=True, capture_output=True, text=True, cwd=cwd
+        ).stdout.strip()
+
+    def configure(self, repo):
+        self.git("config", "user.email", "t@t", cwd=repo)
+        self.git("config", "user.name", "t", cwd=repo)
+
+    def commit(self, repo, relpath, text):
+        full = os.path.join(repo, relpath)
+        os.makedirs(os.path.dirname(full), exist_ok=True)
+        with open(full, "w") as f:
+            f.write(text)
+        self.git("add", relpath, cwd=repo)
+        self.git("commit", "-q", "-m", relpath, cwd=repo)
+
+    def finish_args(self, base=None):
+        return argparse.Namespace(base=base, title=None, body_file=None, hook=False)
+
+    def test_agent_log_only_merges_and_pushes_to_main(self):
+        self.git("checkout", "-q", "-b", "chore/log-only")
+        self.commit(self.work, "agent-log/2026-12-07-0800Z-example.md", "# Example\n")
+        # Advance origin/main from another clone to verify merge + push.
+        self.commit(self.other, "other.txt", "concurrent\n")
+        self.git("push", "-q", "origin", "main", cwd=self.other)
+
+        with mock.patch.object(finishsession, "prs_for", return_value=[]):
+            finishsession.finish(self.finish_args())
+
+        head = self.git("rev-parse", "HEAD")
+        remote_main = self.git("rev-parse", "refs/heads/main", cwd=self.remote)
+        self.assertEqual(remote_main, head)
+        self.assertEqual(self.git("rev-parse", "origin/main"), head)
+        # Session branch was not pushed separately.
+        self.assertEqual(self.git("branch", "--list", "chore/log-only", cwd=self.remote), "")
+
+        # Running finish() a second time is a no-op.
+        with mock.patch.object(finishsession, "prs_for", return_value=[]):
+            finishsession.finish(self.finish_args())
+
+    def test_non_agent_log_still_requires_pr(self):
+        self.git("checkout", "-q", "-b", "feat/mixed")
+        self.commit(self.work, "agent-log/2026-12-07-0800Z-example.md", "# Example\n")
+        self.commit(self.work, "notes.txt", "not a log\n")
+        before = self.git("rev-parse", "refs/heads/main", cwd=self.remote)
+
+        with mock.patch.object(finishsession, "prs_for", return_value=[]):
+            with self.assertRaisesRegex(Stop, "has no PR"):
+                finishsession.finish(self.finish_args())
+
+        self.assertEqual(self.git("rev-parse", "refs/heads/main", cwd=self.remote), before)
+
+    def test_agent_log_readme_still_requires_pr(self):
+        self.git("checkout", "-q", "-b", "docs/log-readme")
+        self.commit(self.work, "agent-log/README.md", "# Template\n")
+        before = self.git("rev-parse", "refs/heads/main", cwd=self.remote)
+
+        with mock.patch.object(finishsession, "prs_for", return_value=[]):
+            with self.assertRaisesRegex(Stop, "has no PR"):
+                finishsession.finish(self.finish_args())
+
+        self.assertEqual(self.git("rev-parse", "refs/heads/main", cwd=self.remote), before)
+
+    def test_agent_log_on_stack_does_not_auto_merge(self):
+        self.git("checkout", "-q", "-b", "feat/base")
+        self.commit(self.work, "base.txt", "base\n")
+        self.git("push", "-q", "-u", "origin", "feat/base")
+        self.git("checkout", "-q", "-b", "chore/stacked-log")
+        self.commit(self.work, "agent-log/2026-12-07-0800Z-stacked.md", "# Stacked\n")
+        before = self.git("rev-parse", "refs/heads/main", cwd=self.remote)
+
+        with mock.patch.object(finishsession, "prs_for", return_value=[]):
+            with self.assertRaisesRegex(Stop, "has no PR"):
+                finishsession.finish(self.finish_args(base="feat/base"))
+
+        self.assertEqual(self.git("rev-parse", "refs/heads/main", cwd=self.remote), before)
+
+    def test_push_to_trunk_stops_if_origin_main_raced(self):
+        self.git("checkout", "-q", "-b", "chore/race")
+        self.commit(self.work, "agent-log/2026-12-07-0800Z-race.md", "# Race\n")
+        self.commit(self.other, "race.txt", "raced\n")
+        self.git("push", "-q", "origin", "main", cwd=self.other)
+
+        with self.assertRaisesRegex(Stop, "Could not push"):
+            finishsession.push_to_trunk("chore/race")
 
 
 if __name__ == "__main__":
