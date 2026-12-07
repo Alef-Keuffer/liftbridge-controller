@@ -1,73 +1,79 @@
 //! The scenario runner, the test driver of TEST.md, section 3: a `Scenario`,
-//! which says what the cars and boats do, as read from a scenario file, and
-//! `run`, which starts the bridge, plays the cars and boats, and stops the
-//! bridge. The cars and boats are the environment, not part of the system
-//! under test: they talk only to the fake hardware (D4), the system never
-//! identifies them, and the log holds only the controllers' messages.
+//! which says what the cars and boats do and which movement is stuck, as read
+//! from a scenario file, and `run`, which starts the bridge, plays the cars
+//! and boats, and stops the bridge. The cars and boats are the environment,
+//! not part of the system under test: they talk only to the fake hardware
+//! (D4), the system never identifies them, and the log holds only the
+//! controllers' messages.
 
-use std::sync::mpsc::RecvTimeoutError;
+use std::collections::VecDeque;
+use std::sync::mpsc::{SyncSender, TryRecvError, TrySendError};
 use std::sync::Arc;
+use std::thread;
 
-use liftbridge_rust::bridge::{Bridge, Config};
-use liftbridge_rust::messages::{Entry, Light, RiverHardwareIn, RiverOut, RoadHardwareIn, RoadOut, Seen};
+use liftbridge_rust::bridge::{Bridge, Config, Stuck};
+use liftbridge_rust::messages::{Entry, RiverHardwareIn, RiverOut, RiverReply, RoadHardwareIn, RoadOut, RoadReply, SpanOut};
 use liftbridge_rust::road_hardware::BARRIER_TRAVEL;
-use liftbridge_rust::run_context::{send, Run, RunContext, POLL};
+use liftbridge_rust::run_context::{RunContext, FINE_PER_MS, POLL};
 use liftbridge_rust::span_hardware::SPAN_TRAVEL;
 use liftbridge_rust::timing::Timing;
 use liftbridge_rust::Millis;
 
 // The test driver's times, unless the scenario file says otherwise (TEST.md, section 3.4).
-pub const CAR_REACH: Millis = 0;
 pub const CAR_CROSS: Millis = 5_000;
 pub const BOAT_ENTER: Millis = 5_000;
-pub const BOAT_REACH: Millis = 0;
 pub const BOAT_PASS: Millis = 10_000;
-/// How long the log must stay quiet, with no car or boat action planned,
-/// before a run ends: more than the longest timer, `NEXT_OPENING_DELAY`.
-pub const QUIET_TIME: Millis = 60_000;
+/// How long the log and the environment must stay quiet, with no action
+/// planned, before a run ends.
+pub const QUIET_TIME: Millis = 40_000;
+/// A run that has not ended this long after the last time in its scenario
+/// file stops there and fails.
+pub const RUN_LIMIT: Millis = 300_000;
 
-/// One car: when it reaches the road light.
+/// One car: when it reaches the road light, and its line in the file.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Car {
     pub at: Millis,
+    pub line: usize,
 }
 
-/// One boat: when it reaches the approach, and when it turns back, if it does.
+/// One boat: when it reaches the approach, when it turns back, if it does,
+/// and its line in the file.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Boat {
     pub at: Millis,
     pub turns_back: Option<Millis>,
+    pub line: usize,
 }
 
-/// What the cars and boats do in one run, and the fake hardware's travel
-/// times (TEST.md, section 3.1).
+/// What the cars and boats do in one run, and the fake hardware's settings
+/// (TEST.md, section 3.1).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Scenario {
     pub cars: Vec<Car>,
     pub boats: Vec<Boat>,
-    pub car_reach: Millis,      // from passing the road light to being seen on the span
-    pub car_cross: Millis,      // from driving onto the span to driving off it
-    pub boat_enter: Millis,     // from the boat signal turning green to the boat passing it
-    pub boat_reach: Millis,     // from passing the boat signal to being seen in the channel
+    pub car_cross: Millis,      // from entering the span to leaving it
+    pub boat_enter: Millis,     // from the later of the green and becoming first waiting, to trying to pass
     pub boat_pass: Millis,      // from entering the channel to leaving it
-    pub barrier_travel: Millis, // how long the barriers take to move
+    pub barrier_travel: Millis, // how long the barrier takes to move
     pub span_travel: Millis,    // how long the span takes to move
+    pub stuck: Stuck,           // the movement never confirmed, if any
 }
 
 impl Scenario {
     /// Reads a scenario from text, as in the files in `scenarios/` (TEST.md,
     /// section 3.1). The parameters hold for the whole run, wherever they are
     /// written. Each `car` and `boat` line is one car or boat; its id only
-    /// labels it in the file. Text after `#` is a comment.
+    /// labels it in the file. Text after `#` is a comment. Travel times above
+    /// the controllers' timeouts are accepted (S18, S19).
     ///
     /// ```text
-    /// car_reach = 0            # parameter (default CAR_REACH)
     /// car_cross = 5000         # parameter (default CAR_CROSS)
     /// boat_enter = 5000        # parameter (default BOAT_ENTER)
-    /// boat_reach = 0           # parameter (default BOAT_REACH)
     /// boat_pass = 10000        # parameter (default BOAT_PASS)
     /// barrier_travel = 4000    # parameter (default BARRIER_TRAVEL)
     /// span_travel = 15000      # parameter (default SPAN_TRAVEL)
+    /// stuck = span 2           # parameter: barriers N or span N (default none)
     /// car 1 at 0                            # car 1 reaches the road light at 0 ms
     /// boat 1 at 10000                       # boat 1 reaches the approach at 10000 ms
     /// boat 2 at 30000 turns back at 40000   # and turns back at 40000 ms
@@ -76,27 +82,32 @@ impl Scenario {
         let mut scenario = Scenario {
             cars: vec![],
             boats: vec![],
-            car_reach: CAR_REACH,
             car_cross: CAR_CROSS,
             boat_enter: BOAT_ENTER,
-            boat_reach: BOAT_REACH,
             boat_pass: BOAT_PASS,
             barrier_travel: BARRIER_TRAVEL,
             span_travel: SPAN_TRAVEL,
+            stuck: Stuck::None,
         };
         for (n, line) in text.lines().enumerate() {
-            let line = line.split('#').next().unwrap_or_default(); // drop the comment
-            let bad = || format!("line {}: cannot read {:?}", n + 1, line.trim());
-            let words: Vec<&str> = line.split_whitespace().collect();
+            let line_text = line.split('#').next().unwrap_or_default(); // drop the comment
+            let bad = || format!("line {}: cannot read {:?}", n + 1, line_text.trim());
+            let words: Vec<&str> = line_text.split_whitespace().collect();
             match words[..] {
                 [] => {}
+                ["stuck", "=", device, nth] => {
+                    let nth = number(nth).filter(|&k| k > 0).ok_or_else(bad)? as usize;
+                    scenario.stuck = match device {
+                        "barriers" => Stuck::Barriers(nth),
+                        "span" => Stuck::Span(nth),
+                        _ => return Err(bad()),
+                    };
+                }
                 [name, "=", ms] => {
                     let ms = number(ms).ok_or_else(bad)?;
                     let parameter = match name {
-                        "car_reach" => &mut scenario.car_reach,
                         "car_cross" => &mut scenario.car_cross,
                         "boat_enter" => &mut scenario.boat_enter,
-                        "boat_reach" => &mut scenario.boat_reach,
                         "boat_pass" => &mut scenario.boat_pass,
                         "barrier_travel" => &mut scenario.barrier_travel,
                         "span_travel" => &mut scenario.span_travel,
@@ -104,19 +115,28 @@ impl Scenario {
                     };
                     *parameter = ms;
                 }
-                ["car", _id, "at", ms] => scenario.cars.push(Car { at: number(ms).ok_or_else(bad)? }),
-                ["boat", _id, "at", ms] => scenario.boats.push(Boat { at: number(ms).ok_or_else(bad)?, turns_back: None }),
+                ["car", _id, "at", ms] => scenario.cars.push(Car { at: number(ms).ok_or_else(bad)?, line: n }),
+                ["boat", _id, "at", ms] => {
+                    scenario.boats.push(Boat { at: number(ms).ok_or_else(bad)?, turns_back: None, line: n })
+                }
                 ["boat", _id, "at", ms, "turns", "back", "at", back] => {
                     let (at, back) = (number(ms).ok_or_else(bad)?, number(back).ok_or_else(bad)?);
                     if back < at {
                         return Err(bad());
                     }
-                    scenario.boats.push(Boat { at, turns_back: Some(back) });
+                    scenario.boats.push(Boat { at, turns_back: Some(back), line: n });
                 }
                 _ => return Err(bad()),
             }
         }
         Ok(scenario)
+    }
+
+    /// The last time the file names: `RUN_LIMIT` counts from it.
+    fn last_time(&self) -> Millis {
+        let cars = self.cars.iter().map(|c| c.at);
+        let boats = self.boats.iter().flat_map(|b| [Some(b.at), b.turns_back]).flatten();
+        cars.chain(boats).max().unwrap_or(0)
     }
 
     /// The same scenario with every time divided by `speed`. Every time must
@@ -128,15 +148,14 @@ impl Scenario {
             ms / speed
         };
         Scenario {
-            cars: self.cars.iter().map(|c| Car { at: scaled(c.at) }).collect(),
-            boats: self.boats.iter().map(|b| Boat { at: scaled(b.at), turns_back: b.turns_back.map(scaled) }).collect(),
-            car_reach: scaled(self.car_reach),
+            cars: self.cars.iter().map(|c| Car { at: scaled(c.at), ..*c }).collect(),
+            boats: self.boats.iter().map(|b| Boat { at: scaled(b.at), turns_back: b.turns_back.map(scaled), ..*b }).collect(),
             car_cross: scaled(self.car_cross),
             boat_enter: scaled(self.boat_enter),
-            boat_reach: scaled(self.boat_reach),
             boat_pass: scaled(self.boat_pass),
             barrier_travel: scaled(self.barrier_travel),
             span_travel: scaled(self.span_travel),
+            stuck: self.stuck,
         }
     }
 }
@@ -145,176 +164,379 @@ fn number(word: &str) -> Option<Millis> {
     word.parse().ok()
 }
 
+/// A finished run: the log in the bridge's time, and whether the run reached
+/// `RUN_LIMIT`, which fails it.
+#[derive(Clone, Debug)]
+pub struct Run {
+    pub trace: Vec<(Millis, Entry)>,
+    pub limit_reached: bool,
+}
+
 /// Plays a scenario on real threads, `speed` times faster than real time,
 /// and returns the log. It starts the bridge, plays the cars and boats on
-/// the calling thread, and stops the bridge.
+/// the calling thread, and stops the bridge (TEST.md, section 3.1).
 ///
 /// The bridge knows nothing of the speed (D9). This run divides every time
 /// by `speed`: the controllers' `Timing`, the fake hardware's travel times
-/// and the cars' and boats' times. Then it multiplies the times in the log,
-/// and the timers' durations, by `speed`, so the log is in the bridge's
-/// time, as if it had run in real time (TEST.md, section 3.4). `speed` must
-/// divide 1000, so that the required times divide exactly.
+/// and the cars' and boats' times. Then it converts the log back to the
+/// bridge's time, `elapsed_fine * speed / FINE_PER_MS`, multiplying before
+/// the division, and multiplies every timer's duration by `speed`, so the log
+/// is in the bridge's time, as if it had run in real time (TEST.md, section
+/// 3.4). `speed` must divide 1000.
 pub fn run(scenario: &Scenario, speed: Millis) -> Run {
-    assert!(speed > 0 && 1_000 % speed == 0, "speed must divide 1000, not {speed}");
-    let scaled = |ms: Millis| ms / speed;
-    let spec = Timing::SPEC;
-    let timing = Timing {
-        clearance_time: scaled(spec.clearance_time),
-        boat_give_up: scaled(spec.boat_give_up),
-        channel_clearance: scaled(spec.channel_clearance),
-        next_opening_delay: scaled(spec.next_opening_delay),
-    };
+    let timing = Timing::SPEC.faster(speed);
     let fast = scenario.faster(speed);
-    let config = Config { barrier_travel: fast.barrier_travel, span_travel: fast.span_travel };
+    let config = Config { barrier_travel: fast.barrier_travel, span_travel: fast.span_travel, stuck: fast.stuck };
+    let limit = fast.last_time() + RUN_LIMIT / speed;
 
     let context = Arc::new(RunContext::new());
     let bridge = Bridge::start(timing, config, &context);
-    let end = traffic(&fast, scaled(QUIET_TIME), &bridge, &context);
+    let limit_reached = Traffic::new(&fast, &bridge, &context).play(QUIET_TIME / speed, limit);
     bridge.stop();
-    slow(context.run(end), speed)
+    Run { trace: slow(context.trace(), speed), limit_reached }
 }
 
-/// The log of a fast run, in the bridge's time: its times, and the timers'
-/// durations, multiplied by `speed`.
-fn slow(run: Run, speed: Millis) -> Run {
+/// The log of a fast run, in the bridge's time.
+fn slow(trace: Vec<(u64, Entry)>, speed: Millis) -> Vec<(Millis, Entry)> {
     let entry = |entry| match entry {
         Entry::RoadOut(RoadOut::StartTimer(ms)) => Entry::RoadOut(RoadOut::StartTimer(ms * speed)),
         Entry::RiverOut(RiverOut::StartTimer(ms)) => Entry::RiverOut(RiverOut::StartTimer(ms * speed)),
+        Entry::SpanOut(SpanOut::StartTimer(ms)) => Entry::SpanOut(SpanOut::StartTimer(ms * speed)),
         entry => entry,
     };
-    Run { trace: run.trace.into_iter().map(|(t, e)| (t * speed, entry(e))).collect(), end: run.end * speed }
+    trace.into_iter().map(|(fine, e)| (fine * speed / FINE_PER_MS, entry(e))).collect()
 }
 
-/// What a car or a boat does, and which one.
+/// What a car or a boat does next, and which one.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Action {
-    CarAtLight(usize),        // the car reaches the road light
-    CarEnters(usize),         // the car drives onto the span
-    CarLeaves(usize),         // the car drives off the span
-    BoatArrives(usize),       // the boat reaches the approach
-    BoatPasses(usize, usize), // the boat passes the boat signal, if it is still the green with this number
-    BoatEnters(usize),        // the boat is seen in the channel
-    BoatLeaves(usize),        // the boat leaves the channel
-    BoatTurnsBack(usize),     // the boat leaves the approach, unless it has passed the boat signal
+    CarAtLight(usize),    // the car reaches the road light
+    CarLeaves(usize),     // the car drives off the far end of the span
+    BoatArrives(usize),   // the boat reaches the approach
+    BoatPasses(usize),    // the first boat waiting tries to pass the boat signal (a planned `Pass`)
+    BoatTurnsBack(usize), // the boat turns back, if still at the approach
+    BoatLeaves(usize),    // the boat leaves the channel
+}
+
+/// An action and when it is due. `order` breaks a tie: scenario-file order
+/// for the file's own items, then the order the others were planned in.
+#[derive(Clone, Copy, Debug)]
+struct Planned {
+    at: Millis,
+    order: usize,
+    action: Action,
+}
+
+/// Where a car is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum CarPlace {
+    Coming,   // not yet at the road light
+    AtLight,  // waiting at the road light for a green
+    Entering, // its `Enter` is in flight
+    OnSpan,
+    Gone,
 }
 
 /// Where a boat is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Place {
-    Coming,   // not yet at the approach
-    Waiting,  // at the approach
-    Passed,   // past the boat signal: in the channel, or gone through it
-    TurnedBack,
+enum BoatPlace {
+    Coming,  // not yet at the approach
+    Waiting, // at the approach (its `Pass` may be in flight)
+    InChannel,
+    Gone, // left the channel, or turned back
 }
 
-/// The cars and boats, on the calling thread of `run` (TEST.md, section 3.1).
-///
-/// A car that reaches the road light while it is green passes it, and drives
-/// onto the span `car_reach` later (AS7); while it is red, the car waits, and
-/// passes it when it turns green (AS1). It drives off the span `car_cross`
-/// after driving onto it.
-///
-/// A boat that reaches the approach is seen there at once. When the boat
-/// signal turns green, the first boat waiting passes it `boat_enter` later,
-/// leaving the approach, and the channel sensor sees it `boat_reach` after
-/// that (D17, AS6); it leaves the channel `boat_pass` after entering it. A
-/// boat that has seen the signal turn red before it passes it stays at the
-/// approach, and waits for the next green (E1). A boat that turns back leaves
-/// the approach at that time, unless it has passed the boat signal by then,
-/// and does nothing more.
-///
-/// At rest the road light is green and the boat signal red (AS3). Returns
-/// when the run ends (TEST.md, section 3.1): no action is planned, and the
-/// log has been quiet for `quiet`. The last action counts as activity too:
-/// its sensor's message is logged a moment after it, so a run whose log was
-/// already quiet would otherwise end before that message.
-fn traffic(scenario: &Scenario, quiet: Millis, bridge: &Bridge, context: &RunContext) -> Millis {
-    let mut road_green = true;
-    let mut signal_green = false;
-    let mut greens = 0; // how many times the boat signal has turned green
-    let mut at_red: Vec<usize> = vec![]; // cars waiting at the road light
-    let mut places = vec![Place::Coming; scenario.boats.len()];
-    let mut approach: Vec<usize> = vec![]; // boats waiting at the approach, first come first
-    let mut last_action = 0;
+/// The cars and boats of one run, played on the calling thread of `run`
+/// (TEST.md, section 3.1).
+struct Traffic<'a> {
+    scenario: &'a Scenario,
+    bridge: &'a Bridge,
+    context: &'a RunContext,
+    todo: Vec<Planned>,
+    next_order: usize,
+    last_action: Millis,
+    // The road side.
+    road_green: bool,
+    cars: Vec<CarPlace>,
+    entering: VecDeque<usize>, // cars whose `Enter` is in flight, oldest first
+    road_replies: VecDeque<RoadReply>,
+    // The river side.
+    signal_green: bool,
+    green_since: Millis,
+    boats: Vec<BoatPlace>,
+    approach: Vec<usize>, // boats at the approach, first waiting first
+    first_since: Millis,  // when the first boat waiting became first
+    pass_planned: Option<usize>,
+    passing: VecDeque<usize>,  // boats whose `Pass` is in flight, oldest first
+    turn_back_after: Vec<usize>, // boats whose turn-back waits for their `Pass` to resolve
+    river_replies: VecDeque<RiverReply>,
+}
 
-    // What the cars and boats will do, and when.
-    let mut todo: Vec<(Millis, Action)> = vec![];
-    todo.extend(scenario.cars.iter().enumerate().map(|(c, car)| (car.at, Action::CarAtLight(c))));
-    for (b, boat) in scenario.boats.iter().enumerate() {
-        todo.push((boat.at, Action::BoatArrives(b)));
-        if let Some(back) = boat.turns_back {
-            todo.push((back, Action::BoatTurnsBack(b)));
+impl<'a> Traffic<'a> {
+    /// At rest the road light is green and the boat signal red, with no
+    /// message from the fake hardware (AS3).
+    fn new(scenario: &'a Scenario, bridge: &'a Bridge, context: &'a RunContext) -> Self {
+        let mut todo = vec![];
+        for (c, car) in scenario.cars.iter().enumerate() {
+            todo.push(Planned { at: car.at, order: 2 * car.line, action: Action::CarAtLight(c) });
+        }
+        for (b, boat) in scenario.boats.iter().enumerate() {
+            todo.push(Planned { at: boat.at, order: 2 * boat.line, action: Action::BoatArrives(b) });
+            if let Some(back) = boat.turns_back {
+                todo.push(Planned { at: back, order: 2 * boat.line + 1, action: Action::BoatTurnsBack(b) });
+            }
+        }
+        let next_order = todo.iter().map(|p| p.order + 1).max().unwrap_or(0);
+        Traffic {
+            scenario,
+            bridge,
+            context,
+            todo,
+            next_order,
+            last_action: 0,
+            road_green: true,
+            cars: vec![CarPlace::Coming; scenario.cars.len()],
+            entering: VecDeque::new(),
+            road_replies: VecDeque::new(),
+            signal_green: false,
+            green_since: 0,
+            boats: vec![BoatPlace::Coming; scenario.boats.len()],
+            approach: vec![],
+            first_since: 0,
+            pass_planned: None,
+            passing: VecDeque::new(),
+            turn_back_after: vec![],
+            river_replies: VecDeque::new(),
         }
     }
 
-    loop {
-        // Do what is due, in time order.
-        let now = context.now();
-        let (mut due, later): (Vec<_>, Vec<_>) = todo.into_iter().partition(|&(t, _)| t <= now);
-        todo = later;
-        due.sort_by_key(|&(t, _)| t);
-        for &(_, action) in &due {
-            match action {
-                Action::CarAtLight(c) if road_green => todo.push((now + scenario.car_reach, Action::CarEnters(c))),
-                Action::CarAtLight(c) => at_red.push(c),
-                Action::CarEnters(c) => {
-                    send(&bridge.road, RoadHardwareIn::Enter, context);
-                    todo.push((now + scenario.car_cross, Action::CarLeaves(c)));
-                }
-                Action::CarLeaves(_) => send(&bridge.road, RoadHardwareIn::Leave, context),
-                Action::BoatArrives(b) => {
-                    places[b] = Place::Waiting;
-                    approach.push(b);
-                    send(&bridge.river, RiverHardwareIn::Arrive, context);
-                }
-                Action::BoatPasses(b, green) if places[b] == Place::Waiting && signal_green && green == greens => {
-                    places[b] = Place::Passed;
-                    approach.retain(|&w| w != b);
-                    send(&bridge.river, RiverHardwareIn::Depart, context);
-                    todo.push((now + scenario.boat_reach, Action::BoatEnters(b)));
-                }
-                Action::BoatPasses(..) => {} // it saw the signal turn red, or turned back: it stays, or is gone
-                Action::BoatEnters(b) => {
-                    send(&bridge.river, RiverHardwareIn::Enter, context);
-                    todo.push((now + scenario.boat_pass, Action::BoatLeaves(b)));
-                }
-                Action::BoatLeaves(_) => send(&bridge.river, RiverHardwareIn::Leave, context),
-                Action::BoatTurnsBack(b) if places[b] == Place::Waiting => {
-                    places[b] = Place::TurnedBack;
-                    approach.retain(|&w| w != b);
-                    send(&bridge.river, RiverHardwareIn::Depart, context);
-                }
-                Action::BoatTurnsBack(_) => {} // it has passed the boat signal: it goes on
+    /// Plays the run until it ends: no planned action, nothing in flight, and
+    /// the log and the environment quiet for `quiet`. Returns whether it
+    /// stopped at `limit` instead, which fails the run.
+    fn play(mut self, quiet: Millis, limit: Millis) -> bool {
+        loop {
+            self.handle_replies();
+            let now = self.context.now();
+            while let Some(planned) = self.take_due(now) {
+                self.handle_replies(); // a reply already queued is applied first
+                self.last_action = self.context.now();
+                self.act(planned.action);
             }
+            self.handle_replies();
+            let now = self.context.now();
+            if now >= limit {
+                return true;
+            }
+            let planned = !self.todo.is_empty() || !self.entering.is_empty() || !self.passing.is_empty();
+            if !planned && now >= self.context.last_logged().max(self.last_action) + quiet {
+                return false;
+            }
+            thread::sleep(POLL);
         }
-        if !due.is_empty() {
-            last_action = now;
-        }
-        if todo.is_empty() && now >= context.last_logged().max(last_action) + quiet {
-            return now;
-        }
+    }
 
-        // Watch the road light and the boat signal.
-        match bridge.seen.recv_timeout(POLL) {
-            Ok(Seen::RoadLight(light)) => {
-                road_green = light == Light::Green;
-                if road_green {
-                    let now = context.now();
-                    todo.extend(at_red.drain(..).map(|c| (now + scenario.car_reach, Action::CarEnters(c))));
+    /// The earliest due action, if any, taken off the plan.
+    fn take_due(&mut self, now: Millis) -> Option<Planned> {
+        let (i, _) = self.todo.iter().enumerate().filter(|(_, p)| p.at <= now).min_by_key(|(_, p)| (p.at, p.order))?;
+        Some(self.todo.swap_remove(i))
+    }
+
+    fn plan(&mut self, at: Millis, action: Action) {
+        self.todo.push(Planned { at, order: self.next_order, action });
+        self.next_order += 1;
+    }
+
+    fn unplan(&mut self, action: Action) {
+        self.todo.retain(|p| p.action != action);
+    }
+
+    fn act(&mut self, action: Action) {
+        let now = self.context.now();
+        match action {
+            Action::CarAtLight(c) if self.road_green => self.enter(c),
+            Action::CarAtLight(c) => self.cars[c] = CarPlace::AtLight,
+            Action::CarLeaves(c) => {
+                self.cars[c] = CarPlace::Gone;
+                self.send_road(RoadHardwareIn::Leave);
+            }
+            Action::BoatArrives(b) => {
+                self.boats[b] = BoatPlace::Waiting;
+                self.approach.push(b);
+                if self.approach.len() == 1 {
+                    self.first_since = now; // arriving at a clear approach is becoming first
+                }
+                self.send_river(RiverHardwareIn::Arrive);
+                self.plan_pass();
+            }
+            Action::BoatPasses(b) => {
+                self.pass_planned = None;
+                self.passing.push_back(b);
+                self.send_river(RiverHardwareIn::Pass);
+            }
+            Action::BoatTurnsBack(b) if self.boats[b] == BoatPlace::Waiting && self.passing.contains(&b) => {
+                self.turn_back_after.push(b); // it waits for its `Pass` to resolve
+            }
+            Action::BoatTurnsBack(b) if self.boats[b] == BoatPlace::Waiting => self.turn_back(b),
+            Action::BoatTurnsBack(_) => {} // it has passed the boat signal: it goes on
+            Action::BoatLeaves(b) => {
+                self.boats[b] = BoatPlace::Gone;
+                self.send_river(RiverHardwareIn::Leave);
+            }
+        }
+    }
+
+    /// A car tries to pass the road light: its `Enter` is in flight until the
+    /// road hardware answers.
+    fn enter(&mut self, c: usize) {
+        self.cars[c] = CarPlace::Entering;
+        self.entering.push_back(c);
+        self.send_road(RoadHardwareIn::Enter);
+    }
+
+    /// A boat at the approach turns back, whatever the boat signal.
+    fn turn_back(&mut self, b: usize) {
+        let was_first = self.approach.first() == Some(&b);
+        self.boats[b] = BoatPlace::Gone;
+        self.approach.retain(|&w| w != b);
+        if self.pass_planned == Some(b) {
+            self.pass_planned = None;
+            self.unplan(Action::BoatPasses(b));
+        }
+        self.send_river(RiverHardwareIn::TurnBack);
+        if was_first {
+            self.first_since = self.context.now();
+            self.plan_pass();
+        }
+    }
+
+    /// While the boat signal is green, the first boat waiting, with no `Pass`
+    /// planned or in flight, plans one `boat_enter` after the later of the
+    /// green and its becoming first.
+    fn plan_pass(&mut self) {
+        let Some(&first) = self.approach.first() else { return };
+        if self.signal_green && self.pass_planned.is_none() && !self.passing.contains(&first) {
+            self.pass_planned = Some(first);
+            self.plan(self.green_since.max(self.first_since) + self.scenario.boat_enter, Action::BoatPasses(first));
+        }
+    }
+
+    /// Reads every reply already queued, then applies them in order.
+    fn handle_replies(&mut self) {
+        self.read_replies();
+        while let Some(reply) = self.road_replies.pop_front() {
+            self.on_road_reply(reply);
+            self.read_replies();
+        }
+        while let Some(reply) = self.river_replies.pop_front() {
+            self.on_river_reply(reply);
+            self.read_replies();
+        }
+    }
+
+    /// Moves every queued reply off the reply queues, so the hardware never
+    /// waits on a full one.
+    fn read_replies(&mut self) {
+        loop {
+            match self.bridge.road_replies.try_recv() {
+                Ok(reply) => self.road_replies.push_back(reply),
+                Err(TryRecvError::Empty) => break,
+                Err(TryRecvError::Disconnected) => panic!("the road hardware stopped before the end of the run"),
+            }
+        }
+        loop {
+            match self.bridge.river_replies.try_recv() {
+                Ok(reply) => self.river_replies.push_back(reply),
+                Err(TryRecvError::Empty) => break,
+                Err(TryRecvError::Disconnected) => panic!("the river hardware stopped before the end of the run"),
+            }
+        }
+    }
+
+    fn on_road_reply(&mut self, reply: RoadReply) {
+        match reply {
+            RoadReply::Green => {
+                self.road_green = true;
+                let waiting: Vec<usize> = (0..self.cars.len()).filter(|&c| self.cars[c] == CarPlace::AtLight).collect();
+                for c in waiting {
+                    self.enter(c); // in file order
                 }
             }
-            Ok(Seen::BoatSignal(light)) => {
-                signal_green = light == Light::Green;
-                if signal_green {
-                    greens += 1;
-                    if let Some(&first) = approach.first() {
-                        todo.push((context.now() + scenario.boat_enter, Action::BoatPasses(first, greens)));
-                    }
+            RoadReply::Red => self.road_green = false,
+            RoadReply::Entered => {
+                let c = self.entering.pop_front().expect("an Entered answers an Enter in flight");
+                self.cars[c] = CarPlace::OnSpan;
+                self.plan(self.context.now() + self.scenario.car_cross, Action::CarLeaves(c));
+            }
+            RoadReply::Stopped => {
+                let c = self.entering.pop_front().expect("a Stopped answers an Enter in flight");
+                self.cars[c] = CarPlace::AtLight; // it tries again on the next green
+            }
+        }
+    }
+
+    fn on_river_reply(&mut self, reply: RiverReply) {
+        let now = self.context.now();
+        match reply {
+            RiverReply::Green => {
+                self.signal_green = true;
+                self.green_since = now;
+                self.plan_pass();
+            }
+            RiverReply::Red => {
+                self.signal_green = false;
+                if let Some(b) = self.pass_planned.take() {
+                    self.unplan(Action::BoatPasses(b)); // a planned `Pass` is cancelled; one in flight is not
                 }
             }
-            Err(RecvTimeoutError::Timeout) => {}
-            Err(RecvTimeoutError::Disconnected) => return context.now(),
+            RiverReply::Passed => {
+                let b = self.passing.pop_front().expect("a Passed answers a Pass in flight");
+                let was_first = self.approach.first() == Some(&b);
+                self.boats[b] = BoatPlace::InChannel;
+                self.approach.retain(|&w| w != b);
+                self.unplan(Action::BoatTurnsBack(b));
+                self.turn_back_after.retain(|&w| w != b);
+                self.plan(now + self.scenario.boat_pass, Action::BoatLeaves(b));
+                if was_first {
+                    self.first_since = now; // the next boat at the approach is first now
+                    self.plan_pass();
+                }
+            }
+            RiverReply::Stopped => {
+                let b = self.passing.pop_front().expect("a Stopped answers a Pass in flight");
+                if self.turn_back_after.contains(&b) {
+                    self.turn_back_after.retain(|&w| w != b);
+                    self.turn_back(b);
+                } else {
+                    self.plan_pass(); // it waits at the approach for the next green
+                }
+            }
+        }
+    }
+
+    fn send_road(&mut self, msg: RoadHardwareIn) {
+        let to = self.bridge.road.clone();
+        self.send(&to, msg);
+    }
+
+    fn send_river(&mut self, msg: RiverHardwareIn) {
+        let to = self.bridge.river.clone();
+        self.send(&to, msg);
+    }
+
+    /// Sends to a hardware inbox without blocking while a reply is unread: if
+    /// the inbox is full, the replies are read, and the send tried again.
+    fn send<T>(&mut self, to: &SyncSender<T>, msg: T) {
+        let mut msg = msg;
+        loop {
+            match to.try_send(msg) {
+                Ok(()) => return,
+                Err(TrySendError::Full(back)) => {
+                    msg = back;
+                    self.read_replies();
+                    thread::sleep(POLL);
+                }
+                Err(TrySendError::Disconnected(_)) => panic!("the hardware stopped before the end of the run"),
+            }
         }
     }
 }
@@ -322,36 +544,38 @@ fn traffic(scenario: &Scenario, quiet: Millis, bridge: &Bridge, context: &RunCon
 /// The example of TEST.md, section 3.1, with every item and parameter.
 #[test]
 fn reads_every_item_of_a_scenario_file() {
-    let text = "car_reach = 2500   # a comment\n\
-                car_cross = 40000\n\
+    let text = "car_cross = 40000   # a comment\n\
                 boat_enter = 19000\n\
-                boat_reach = 3000\n\
                 boat_pass = 12000\n\
-                barrier_travel = 500\n\
-                span_travel = 16000\n\
+                barrier_travel = 8000\n\
+                span_travel = 25000\n\
+                stuck = span 2\n\
                 \n\
                 # a whole-line comment\n\
                 car 1 at 0\n\
                 boat 1 at 10000\n\
                 boat 2 at 30000 turns back at 40000\n";
     let scenario = Scenario::parse(text).expect("a valid scenario");
-    assert_eq!(scenario.cars, vec![Car { at: 0 }]);
+    assert_eq!(scenario.cars, vec![Car { at: 0, line: 8 }]);
     assert_eq!(
         scenario.boats,
-        vec![Boat { at: 10_000, turns_back: None }, Boat { at: 30_000, turns_back: Some(40_000) }]
+        vec![Boat { at: 10_000, turns_back: None, line: 9 }, Boat { at: 30_000, turns_back: Some(40_000), line: 10 }]
     );
-    assert_eq!(
-        (scenario.car_reach, scenario.car_cross, scenario.boat_enter, scenario.boat_reach, scenario.boat_pass),
-        (2_500, 40_000, 19_000, 3_000, 12_000)
-    );
-    assert_eq!((scenario.barrier_travel, scenario.span_travel), (500, 16_000));
+    assert_eq!((scenario.car_cross, scenario.boat_enter, scenario.boat_pass), (40_000, 19_000, 12_000));
+    assert_eq!((scenario.barrier_travel, scenario.span_travel), (8_000, 25_000), "travel above the timeouts is accepted");
+    assert_eq!(scenario.stuck, Stuck::Span(2));
+    assert_eq!(Scenario::parse("stuck = barriers 1").expect("a valid scenario").stuck, Stuck::Barriers(1));
+    assert_eq!(scenario.last_time(), 40_000);
 }
 
-/// Unknown items are an error, with the line.
+/// Unknown or withdrawn items are an error, with the line.
 #[test]
 fn rejects_an_unknown_item() {
-    let error = Scenario::parse("car 1 at 0\nstuck = barriers 1\n").expect_err("an unknown item");
+    let error = Scenario::parse("car 1 at 0\ncar_reach = 0\n").expect_err("car_reach is withdrawn");
     assert!(error.starts_with("line 2:"), "{error}");
+    assert!(Scenario::parse("boat_reach = 0").is_err(), "boat_reach is withdrawn");
+    assert!(Scenario::parse("stuck = road 1").is_err(), "no such device");
+    assert!(Scenario::parse("stuck = span 0").is_err(), "movements count from 1");
     assert!(Scenario::parse("boat 1 at 5000 turns back at 1000").is_err(), "turns back before it arrives");
 }
 
@@ -359,9 +583,6 @@ fn rejects_an_unknown_item() {
 #[test]
 fn takes_the_default_times() {
     let scenario = Scenario::parse("boat 1 at 0").expect("a valid scenario");
-    assert_eq!(
-        (scenario.car_reach, scenario.car_cross, scenario.boat_enter, scenario.boat_reach, scenario.boat_pass),
-        (0, 5_000, 5_000, 0, 10_000)
-    );
-    assert_eq!((scenario.barrier_travel, scenario.span_travel), (4_000, 15_000));
+    assert_eq!((scenario.car_cross, scenario.boat_enter, scenario.boat_pass), (5_000, 5_000, 10_000));
+    assert_eq!((scenario.barrier_travel, scenario.span_travel, scenario.stuck), (4_000, 15_000, Stuck::None));
 }

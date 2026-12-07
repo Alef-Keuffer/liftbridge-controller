@@ -1,45 +1,56 @@
 //! The system: the road controller, the river controller and the span
 //! controller, and the fake hardware of the road, the river and the span,
 //! the six active objects of SPEC.md, section 3.1. `Bridge::start` creates
-//! their inboxes, gives each object the queues it sends to, and starts their
-//! threads: it is the communication diagram (Figure 2) in code. It knows
-//! nothing of the scenario.
+//! the eight queues (six inboxes and two reply queues), gives each object the
+//! queues it sends to, and starts the threads: it is the communication
+//! diagram (Figure 2) in code. It knows nothing of the scenario.
 //!
 //! The bridge's boundary is what a car or a boat does and sees (SPEC.md,
-//! section 2.3): cars drive onto and off the span, boats arrive at the
-//! approach, pass the boat signal, enter and leave the channel, all at the
-//! fake hardware; and they see the road light and the boat signal. On a real
-//! bridge, the software of the real devices would replace the three hardware
-//! modules, behind the same queues, and the rest of this file would not
-//! change.
+//! section 2.3): cars try to enter the span and leave it, boats arrive at the
+//! approach, try to pass the boat signal, leave the channel or turn back,
+//! all at the fake hardware; and they see the road light, the boat signal and
+//! the outcome of each try. On a real bridge, the software of the real
+//! devices would replace the three hardware modules, behind the same queues,
+//! and the rest of this file would not change.
 
 use std::sync::mpsc::{sync_channel, Receiver, SyncSender};
 use std::sync::Arc;
 use std::thread::JoinHandle;
 
-use crate::messages::{RiverHardwareIn, RoadHardwareIn, Seen};
+use crate::messages::{RiverHardwareIn, RiverReply, RoadHardwareIn, RoadReply};
 use crate::run_context::{join, spawn, RunContext, QUEUE};
 use crate::timing::Timing;
 use crate::{river_controller, river_hardware, road_controller, road_hardware, span_controller, span_hardware};
 use crate::Millis;
 
-/// The fake hardware's settings (TEST.md, section 3.4). The usual values are
-/// `road_hardware::BARRIER_TRAVEL` and `span_hardware::SPAN_TRAVEL`.
+/// Which movement, if any, is never confirmed (TEST.md, section 3.1: `stuck`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Stuck {
+    None,
+    Barriers(usize), // the barrier's nth movement
+    Span(usize),     // the span's nth movement
+}
+
+/// The fake hardware's settings (TEST.md, section 3.4). The usual travel
+/// times are `road_hardware::BARRIER_TRAVEL` and `span_hardware::SPAN_TRAVEL`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Config {
-    pub barrier_travel: Millis, // how long the barriers take to go down or up
+    pub barrier_travel: Millis, // how long the barrier takes to go down or up
     pub span_travel: Millis,    // how long the span takes to rise or lower
+    pub stuck: Stuck,           // the fault, if any
 }
 
 /// A running bridge.
 pub struct Bridge {
     /// Its inputs from the cars, at the road hardware: `Enter` and `Leave`.
     pub road: SyncSender<RoadHardwareIn>,
-    /// Its inputs from the boats, at the river hardware: `Arrive`, `Depart`,
-    /// `Enter` and `Leave`.
+    /// Its inputs from the boats, at the river hardware: `Arrive`,
+    /// `TurnBack`, `Pass` and `Leave`.
     pub river: SyncSender<RiverHardwareIn>,
-    /// Its outputs to the cars and boats: the road light and the boat signal.
-    pub seen: Receiver<Seen>,
+    /// Its replies to the cars: the road light, `Entered` and `Stopped`.
+    pub road_replies: Receiver<RoadReply>,
+    /// Its replies to the boats: the boat signal, `Passed` and `Stopped`.
+    pub river_replies: Receiver<RiverReply>,
     threads: Vec<JoinHandle<()>>,
     context: Arc<RunContext>,
 }
@@ -51,43 +62,52 @@ impl Bridge {
     /// controllers log every message to `context`.
     // Implements: C1, C2, D1, D4, D9
     pub fn start(timing: Timing, config: Config, context: &Arc<RunContext>) -> Bridge {
-        // One bounded inbox per active object, which receives the messages of all its senders (C1).
+        // Six bounded inboxes, one per active object, each receiving the messages of all its senders (C1).
         let (to_road, road_inbox) = sync_channel(QUEUE);
         let (to_river, river_inbox) = sync_channel(QUEUE);
         let (to_span, span_inbox) = sync_channel(QUEUE);
         let (to_road_hardware, road_hardware_inbox) = sync_channel(QUEUE);
         let (to_river_hardware, river_hardware_inbox) = sync_channel(QUEUE);
         let (to_span_hardware, span_hardware_inbox) = sync_channel(QUEUE);
-        let (to_traffic, traffic_inbox) = sync_channel(QUEUE); // the cars and boats: not an active object
+        // Two bounded reply queues, from the road and river hardware to the cars and boats.
+        let (to_cars, road_replies) = sync_channel(QUEUE);
+        let (to_boats, river_replies) = sync_channel(QUEUE);
 
         // Each sender gets its own copy of the queues it sends to (Figure 2).
         let road = (to_span.clone(), to_road_hardware.clone());
         let river = (to_span.clone(), to_river_hardware.clone());
         let span = (to_road.clone(), to_river.clone(), to_span_hardware);
-        let road_hardware = (to_road, to_traffic.clone());
-        let river_hardware = (to_river, to_traffic);
+        let road_hardware = (to_road, to_cars);
+        let river_hardware = (to_river, to_boats);
         let span_hardware = to_span;
-        let Config { barrier_travel, span_travel } = config;
+        let Config { barrier_travel, span_travel, stuck } = config;
+        let (barriers_stuck, span_stuck) = match stuck {
+            Stuck::None => (None, None),
+            Stuck::Barriers(n) => (Some(n), None),
+            Stuck::Span(n) => (None, Some(n)),
+        };
         let threads = vec![
             spawn(context, move |c| road_controller::run(timing, road_inbox, road.0, road.1, c)),
             spawn(context, move |c| river_controller::run(timing, river_inbox, river.0, river.1, c)),
-            spawn(context, move |c| span_controller::run(span_inbox, span.0, span.1, span.2, c)),
+            spawn(context, move |c| span_controller::run(timing, span_inbox, span.0, span.1, span.2, c)),
             spawn(context, move |c| {
-                road_hardware::run(barrier_travel, road_hardware_inbox, road_hardware.0, road_hardware.1, c)
+                road_hardware::run(barrier_travel, barriers_stuck, road_hardware_inbox, road_hardware.0, road_hardware.1, c)
             }),
             spawn(context, move |c| river_hardware::run(river_hardware_inbox, river_hardware.0, river_hardware.1, c)),
-            spawn(context, move |c| span_hardware::run(span_travel, span_hardware_inbox, span_hardware, c)),
+            spawn(context, move |c| span_hardware::run(span_travel, span_stuck, span_hardware_inbox, span_hardware, c)),
         ];
         Bridge {
             road: to_road_hardware,
             river: to_river_hardware,
-            seen: traffic_inbox,
+            road_replies,
+            river_replies,
             threads,
             context: Arc::clone(context),
         }
     }
 
-    /// Ends the run, and waits for the threads to finish.
+    /// Ends the run: sets the stop flag, and returns once every thread has
+    /// finished, so no thread sends, receives or logs after it returns.
     pub fn stop(self) {
         self.context.stop();
         self.threads.into_iter().for_each(join);

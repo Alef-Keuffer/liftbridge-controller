@@ -30,7 +30,8 @@ impl RiverController {
 }
 
 /// The river controller's thread. It is given its inbox, and the queues to
-/// the span controller and to the river hardware, when it starts.
+/// the span controller and to the river hardware, when it starts. It logs
+/// every message it receives and sends.
 pub fn run(
     timing: Timing,
     inbox: Receiver<RiverIn>,

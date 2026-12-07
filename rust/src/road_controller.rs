@@ -30,7 +30,9 @@ impl RoadController {
 }
 
 /// The road controller's thread. It is given its inbox, and the queues to
-/// the span controller and to the road hardware, when it starts.
+/// the span controller and to the road hardware, when it starts. It logs
+/// every message it receives and sends, and keeps running until the stop
+/// flag, in `Fault` too (C1, D14).
 pub fn run(
     timing: Timing,
     inbox: Receiver<RoadIn>,
@@ -53,6 +55,7 @@ pub fn run(
             match out {
                 RoadOut::Light(light) => send(&hardware, RoadHardwareIn::Light(light), context),
                 RoadOut::Barriers(barriers) => send(&hardware, RoadHardwareIn::Barriers(barriers), context),
+                RoadOut::Alarm => send(&hardware, RoadHardwareIn::Alarm, context),
                 RoadOut::Release => send(&span, SpanIn::Release(Side::Road), context),
                 RoadOut::StartTimer(ms) => deadline = deadline_in(ms),
                 RoadOut::StopTimer => deadline = None,

@@ -1,21 +1,26 @@
 //! The context of one run: what all its threads share (the clock, the event
-//! log and the stop flag), and helpers for channels, timers and threads.
-//! Every message a controller receives or sends is logged with its time, so
-//! tests can check the whole system afterwards (D8).
+//! log and the stop flag), and helpers for queues, timers and threads. Every
+//! message a controller receives or sends is logged with its time, so tests
+//! can check the whole system afterwards (D8).
 //!
 //! One `RunContext` is created per run, by the test driver, inside an `Arc`:
 //! every thread holds a reference to it, and it lives until the last one has
 //! finished. Nothing else is shared between threads: components talk only
-//! through channels (C1). Each part is shared safely in its own way:
+//! through queues (C1). Each part is shared safely in its own way:
 //!
 //! - the clock: `start` is set before any thread starts, and only read, so it
 //!   needs no lock;
 //! - the event log: in a `Mutex`, so one thread at a time adds to it;
 //! - the stop flag: an `AtomicBool`, set once by `Bridge::stop` and read by
 //!   every thread at least every `POLL`.
+//!
+//! The log keeps the raw monotonic reading, in microseconds since the start
+//! (`FINE_PER_MS` per millisecond). It knows nothing of `speed`: the test
+//! driver converts the times back to the bridge's time (SPEC.md, section 3.4,
+//! D9).
 
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::mpsc::{Receiver, RecvTimeoutError, SyncSender};
+use std::sync::mpsc::{Receiver, RecvTimeoutError, SyncSender, TrySendError};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
@@ -23,22 +28,19 @@ use std::time::{Duration, Instant};
 use crate::messages::Entry;
 use crate::Millis; // from lib.rs
 
-/// How long an idle thread waits for a message before it checks whether it
-/// must stop, and delivers what is due. Real time, even in a fast run.
+/// How long a thread waits for a message, or for room in a full queue,
+/// before it checks the stop flag again, and delivers what is due. Real
+/// time, even in a fast run (SPEC.md, section 3.4: at most 2 ms).
 pub const POLL: Duration = Duration::from_millis(2);
-/// Channel capacity. Each thread has at most a few messages in flight.
+/// The capacity of every queue (C1: at least 16).
 pub const QUEUE: usize = 16;
+/// Units of the log's clock per millisecond: the log's times are in
+/// microseconds (SPEC.md, section 3.4: at least 1 µs precision).
+pub const FINE_PER_MS: u64 = 1_000;
 
-/// The event log: each message with the time it was logged.
-pub type Trace = Vec<(Millis, Entry)>;
-
-/// A finished run. `end` is when it stopped, which is later than the last
-/// entry: a run ends once the log has been quiet for a while.
-#[derive(Clone, Debug)]
-pub struct Run {
-    pub trace: Trace,
-    pub end: Millis,
-}
+/// The event log: each message with the clock's reading when it was logged,
+/// in microseconds since the start of the run.
+pub type Trace = Vec<(u64, Entry)>;
 
 /// The state shared by all threads of one run (see the module comment).
 pub struct RunContext {
@@ -53,28 +55,34 @@ impl RunContext {
         RunContext { start: Instant::now(), trace: Mutex::new(vec![]), stop: AtomicBool::new(false) }
     }
 
-    /// The time now, in milliseconds since the start of the run.
+    /// The time now, in whole milliseconds since the start of the run.
     pub fn now(&self) -> Millis {
         self.start.elapsed().as_millis() as Millis
     }
 
-    /// Adds `entry` to the log, with the time now.
+    /// The time now, in microseconds since the start of the run.
+    fn now_fine(&self) -> u64 {
+        self.start.elapsed().as_micros() as u64
+    }
+
+    /// Adds `entry` to the log, with the clock's reading.
     ///
-    /// The time is read after taking the lock, not before, so the log is
+    /// The clock is read after taking the lock, not before, so the log is
     /// always in time order: a thread that read the time earlier but got the
     /// lock later could otherwise add an older time after a newer one. If
     /// another thread panicked while holding the lock, the log is still used
     /// as it is (a panic must not hide the rest of the run).
     pub fn log(&self, entry: Entry) {
         let mut trace = self.trace.lock().unwrap_or_else(PoisonError::into_inner);
-        trace.push((self.now(), entry));
+        trace.push((self.now_fine(), entry));
     }
 
-    /// The time of the last entry in the log, or 0 if it is empty: the test
-    /// driver ends a run once the log has been quiet long enough.
+    /// The time of the last entry in the log, in whole milliseconds, or 0 if
+    /// it is empty: the test driver ends a run once the log has been quiet
+    /// long enough.
     pub fn last_logged(&self) -> Millis {
         let trace = self.trace.lock().unwrap_or_else(PoisonError::into_inner);
-        trace.last().map_or(0, |&(t, _)| t)
+        trace.last().map_or(0, |&(t, _)| t / FINE_PER_MS)
     }
 
     /// Tells every thread to finish. Called once, by `Bridge::stop`, when
@@ -90,8 +98,8 @@ impl RunContext {
     }
 
     /// The log, for the tests to check, once every thread has finished.
-    pub fn run(&self, end: Millis) -> Run {
-        Run { trace: self.trace.lock().unwrap_or_else(PoisonError::into_inner).clone(), end }
+    pub fn trace(&self) -> Trace {
+        self.trace.lock().unwrap_or_else(PoisonError::into_inner).clone()
     }
 }
 
@@ -133,14 +141,25 @@ pub fn deadline_in(ms: Millis) -> Option<Instant> {
     Some(Instant::now() + Duration::from_millis(ms))
 }
 
-/// Sends `msg` to another object's inbox. If the inbox is full, this waits
-/// until there is room. A send fails only when the receiving thread has
-/// returned. At the end of a run that is expected, and the message is no
-/// longer needed; before it, the receiver has panicked, so this panics too,
-/// and the test fails.
+/// Sends `msg` to a bounded queue. If the queue is full, this waits at most
+/// `POLL` per try and checks the stop flag again, retrying until the message
+/// is sent or the run stops (SPEC.md, section 3.4). A send fails for good
+/// only when the receiving thread has returned: at the end of a run that is
+/// expected, and the message is no longer needed; before it, the receiver
+/// has panicked, so this panics too, and the test fails.
 pub fn send<T>(to: &SyncSender<T>, msg: T, context: &RunContext) {
-    if to.send(msg).is_err() && !context.stopped() {
-        panic!("a receiving thread returned before the end of the run");
+    let mut msg = msg;
+    loop {
+        match to.try_send(msg) {
+            Ok(()) => return,
+            Err(TrySendError::Full(back)) if !context.stopped() => {
+                msg = back;
+                thread::sleep(POLL);
+            }
+            Err(TrySendError::Full(_)) => return, // the run is over: no one reads it any more
+            Err(TrySendError::Disconnected(_)) if context.stopped() => return,
+            Err(TrySendError::Disconnected(_)) => panic!("a receiving thread returned before the end of the run"),
+        }
     }
 }
 

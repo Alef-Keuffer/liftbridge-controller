@@ -3,21 +3,18 @@
 
 use crate::Millis;
 
-// Assumptions on the environment (AS4, AS5, AS6, AS7).
+// Assumptions on the environment (AS4, AS5); the movements' times are also
+// the controllers' timeouts (D19).
 pub const BARRIER_TIME: Millis = 5_000;
 pub const SPAN_TIME: Millis = 20_000;
 pub const CROSSING_TIME: Millis = 10_000;
-pub const CLEARANCE_TIME: Millis = 3_000;
-pub const CHANNEL_CLEARANCE: Millis = 5_000;
 
 // Required times, built from those as SPEC.md builds them.
-pub const BOAT_WAIT_LIMIT: Millis = CLEARANCE_TIME + max(BARRIER_TIME, CROSSING_TIME) + SPAN_TIME;
+pub const BOAT_WAIT_LIMIT: Millis = max(BARRIER_TIME, CROSSING_TIME) + SPAN_TIME;
 pub const ROAD_REOPEN_LIMIT: Millis = SPAN_TIME + BARRIER_TIME;
 pub const BOAT_GIVE_UP: Millis = 20_000;
-pub const GIVE_UP_REOPEN_LIMIT: Millis = CHANNEL_CLEARANCE + SPAN_TIME + BARRIER_TIME;
 pub const ROAD_MIN_OPEN: Millis = 30_000;
-pub const NEXT_OPENING_DELAY: Millis = ROAD_REOPEN_LIMIT + ROAD_MIN_OPEN;
-pub const NEXT_BOAT_LIMIT: Millis = NEXT_OPENING_DELAY + BOAT_WAIT_LIMIT;
+pub const NEXT_BOAT_LIMIT: Millis = ROAD_REOPEN_LIMIT + ROAD_MIN_OPEN + BOAT_WAIT_LIMIT;
 
 const fn max(a: Millis, b: Millis) -> Millis {
     if a > b {
@@ -28,29 +25,35 @@ const fn max(a: Millis, b: Millis) -> Millis {
 }
 
 // The values of SPEC.md's table: a change there, or here, fails the build.
-const _: () = assert!(BOAT_WAIT_LIMIT == 33_000);
+const _: () = assert!(BOAT_WAIT_LIMIT == 30_000);
 const _: () = assert!(ROAD_REOPEN_LIMIT == 25_000);
-const _: () = assert!(GIVE_UP_REOPEN_LIMIT == 30_000);
-const _: () = assert!(NEXT_OPENING_DELAY == 55_000);
-const _: () = assert!(NEXT_BOAT_LIMIT == 88_000);
+const _: () = assert!(NEXT_BOAT_LIMIT == 85_000);
 
 /// The controllers' times, given when the bridge starts. A real bridge uses
-/// `Timing::SPEC`; a test driver may give shorter times, to run faster than
-/// real time (D9).
-// Implements: D9
+/// `Timing::SPEC`; a test driver gives `Timing::SPEC.faster(speed)`, to run
+/// faster than real time (D9).
+// Implements: D9, D19
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Timing {
-    pub clearance_time: Millis,     // road controller: from the red to the barriers going down (T3, T21)
-    pub boat_give_up: Millis,       // river controller: the longest the boat signal stays green (T10, T18)
-    pub channel_clearance: Millis,  // river controller: the wait after a give-up's red (T18, T20)
-    pub next_opening_delay: Millis, // river controller: the wait after giving the span back (T12, T20)
+    pub barrier_time: Millis,  // road controller: the barrier's movement timeout (T3, T7, T26, T27, T32)
+    pub span_time: Millis,     // span controller: the span's movement timeout (T14, T16, T28, T29)
+    pub boat_give_up: Millis,  // river controller: the longest the boat signal stays green (T10, T18)
+    pub road_min_open: Millis, // road controller: the minimum open time (T8, T32, T33)
 }
 
 impl Timing {
-    pub const SPEC: Timing = Timing {
-        clearance_time: CLEARANCE_TIME,
-        boat_give_up: BOAT_GIVE_UP,
-        channel_clearance: CHANNEL_CLEARANCE,
-        next_opening_delay: NEXT_OPENING_DELAY,
-    };
+    pub const SPEC: Timing =
+        Timing { barrier_time: BARRIER_TIME, span_time: SPAN_TIME, boat_give_up: BOAT_GIVE_UP, road_min_open: ROAD_MIN_OPEN };
+
+    /// These times divided by `speed`, exactly: `speed` must divide 1000, and
+    /// every required time is a whole number of seconds (TEST.md, section 3.4).
+    pub fn faster(self, speed: Millis) -> Timing {
+        assert!(speed > 0 && 1_000_u64.is_multiple_of(speed), "speed must divide 1000, not {speed}");
+        Timing {
+            barrier_time: self.barrier_time / speed,
+            span_time: self.span_time / speed,
+            boat_give_up: self.boat_give_up / speed,
+            road_min_open: self.road_min_open / speed,
+        }
+    }
 }
