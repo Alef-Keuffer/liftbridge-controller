@@ -33,16 +33,16 @@ package body Scenario_Runner_Tests is
      (Item.Name_Buf (1 .. Item.Name_Len));
 
    --  All 19 active scenarios (S1-S3, S5, S7-S21; S4 and S6 withdrawn).
-   --  Temporary pending list: S1 (#140) and S2 (#141) are enabled; the
-   --  remaining 17 stay Pending => True until downstream controller slices
-   --  un-pend them.
+   --  Temporary pending list: S1 (#140), S2 (#141), S5 and S16 (#142) are
+   --  enabled; the remaining 15 stay Pending => True until downstream
+   --  controller slices un-pend them.
    type Scenario_Table is array (Positive range <>) of Scenario_Entry;
 
    Active_Scenarios : constant Scenario_Table :=
      [Make_Scenario ("s1_main",                   Runs => 1,  Pending => False),
       Make_Scenario ("s2_give_up",                Runs => 1,  Pending => False),
       Make_Scenario ("s3_give_up_race",           Runs => 10, Pending => True),
-      Make_Scenario ("s5_car_stays",              Runs => 1,  Pending => True),
+      Make_Scenario ("s5_car_stays",              Runs => 1,  Pending => False),
       Make_Scenario ("s7_two_boats",              Runs => 1,  Pending => True),
       Make_Scenario ("s8_stays_after_give_up",    Runs => 1,  Pending => True),
       Make_Scenario ("s9_arrives_lowering",       Runs => 1,  Pending => True),
@@ -52,7 +52,7 @@ package body Scenario_Runner_Tests is
       Make_Scenario ("s13_barriers_stuck_up",     Runs => 1,  Pending => True),
       Make_Scenario ("s14_span_stuck_raising",    Runs => 1,  Pending => True),
       Make_Scenario ("s15_span_stuck_lowering",   Runs => 1,  Pending => True),
-      Make_Scenario ("s16_road_traffic",          Runs => 1,  Pending => True),
+      Make_Scenario ("s16_road_traffic",          Runs => 1,  Pending => False),
       Make_Scenario ("s17_two_boats_approach",    Runs => 1,  Pending => True),
       Make_Scenario ("s18_late_barriers_confirm", Runs => 1,  Pending => True),
       Make_Scenario ("s19_late_span_confirm",     Runs => 1,  Pending => True),

@@ -1,7 +1,12 @@
 pragma Ada_2022;
 
---  Implements: T1, T2, T3, T4, T7, T8, T33, P9, P14, D5, D11, D13, D14, D15, D18, D19
+--  Implements: A1, D11, P1, P9, P14, T1, T2, T3, T4, T5, T6, T7, T8, T33,
+--              D5, D13, D14, D15, D18, D19
 package body Road_Controller with SPARK_Mode is
+
+   function One_Action (A1 : Action) return Action_List is
+     (Count => 1, Items => [1 => A1, 2 => No_Action, 3 => No_Action])
+   with Global => null;
 
    function Two_Actions (A1, A2 : Action) return Action_List is
      (Count => 2, Items => [1 => A1, 2 => A2, 3 => No_Action])
@@ -15,16 +20,32 @@ package body Road_Controller with SPARK_Mode is
    begin
       case Event is
          when Span_Occupied =>
-            --  Implements: T1 (model/LiftBridge.tla lines 172-182)
-            return
-              (Next    => (S with delta Clear => False),
-               Actions => Empty_Actions);
+            if S.Phase in Open | Closing | Closed | Reopening | Min_Open then
+               --  Implements: T1 (model/LiftBridge.tla lines 172-182)
+               return
+                 (Next    => (S with delta Clear => False),
+                  Actions => Empty_Actions);
+            else
+               --  Implements: D14 (model/LiftBridge.tla line 428:
+               --  SpanOccupied ignored in WaitingClear)
+               return (Next => S, Actions => Empty_Actions);
+            end if;
 
          when Span_Clear =>
-            --  Implements: T2 (model/LiftBridge.tla lines 185-195)
-            return
-              (Next    => (S with delta Clear => True),
-               Actions => Empty_Actions);
+            if S.Phase = Waiting_Clear then
+               --  Implements: T6 (model/LiftBridge.tla lines 254-269)
+               return
+                 (Next    =>
+                    (S with delta
+                       Phase => Closed,
+                       Clear => True),
+                  Actions => One_Action (Act_Release));
+            else
+               --  Implements: T2 (model/LiftBridge.tla lines 185-195)
+               return
+                 (Next    => (S with delta Clear => True),
+                  Actions => Empty_Actions);
+            end if;
 
          when Revoke =>
             if S.Phase = Open then
@@ -45,16 +66,26 @@ package body Road_Controller with SPARK_Mode is
             end if;
 
          when Barriers_Down =>
-            if S.Phase = Closing and then S.Clear then
-               --  Implements: T4 (model/LiftBridge.tla lines 217-234)
-               return
-                 (Next    =>
-                    (S with delta
-                       Phase         => Closed,
-                       Timer_Running => False),
-                  Actions => Two_Actions (Act_Stop_Timer, Act_Release));
+            if S.Phase = Closing then
+               if S.Clear then
+                  --  Implements: T4 (model/LiftBridge.tla lines 217-234)
+                  return
+                    (Next    =>
+                       (S with delta
+                          Phase         => Closed,
+                          Timer_Running => False),
+                     Actions => Two_Actions (Act_Stop_Timer, Act_Release));
+               else
+                  --  Implements: T5 (model/LiftBridge.tla lines 237-251)
+                  return
+                    (Next    =>
+                       (S with delta
+                          Phase         => Waiting_Clear,
+                          Timer_Running => False),
+                     Actions => One_Action (Act_Stop_Timer));
+               end if;
             else
-               --  Implements: D14 (not S.Clear falls through until #142)
+               --  Implements: D14 (model/LiftBridge.tla line 430)
                return (Next => S, Actions => Empty_Actions);
             end if;
 

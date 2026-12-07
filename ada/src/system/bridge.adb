@@ -498,7 +498,6 @@ package body Bridge with SPARK_Mode is
       Shadow         : Road_Controller.Log_Shadow :=
         Road_Controller.Initial_Shadow
         with Ghost;
-      Dec            : Road_Controller.Decision;
       Msg            : Messages.Road_Msg;
       Input_Ev       : Road_Controller.Input;
       Received       : Boolean;
@@ -506,6 +505,26 @@ package body Bridge with SPARK_Mode is
       Timer_Active   : Boolean := False;
       Timer_Deadline : Ada.Real_Time.Time := Ada.Real_Time.Time_First;
       Stopped        : Boolean;
+
+      procedure Apply_Road_Event (Ev : Road_Controller.Input) with
+        Pre  => Road_Controller.Inv_Timers (State)
+                and then Road_Controller.Inv_P9_Structure (State, Shadow)
+                and then Road_Controller.Inv_P14 (Shadow)
+                and then Road_Controller.Shadow_Consistent (State, Shadow),
+        Post => Road_Controller.Inv_Timers (State)
+                and then Road_Controller.Inv_P9_Structure (State, Shadow)
+                and then Road_Controller.Inv_P14 (Shadow)
+                and then Road_Controller.Shadow_Consistent (State, Shadow)
+      is
+         Dec : constant Road_Controller.Decision :=
+           Road_Controller.Step (State, Ev);
+      begin
+         Road_Controller.Prove_Step_Invariants (State, Shadow, Ev);
+         Shadow := Road_Controller.Update_Shadow (Shadow, Ev, Dec.Actions);
+         State := Dec.Next;
+         Execute_Road_Actions
+           (Dec.Actions, Cfg.Times, Timer_Active, Timer_Deadline, Stopped);
+      end Apply_Road_Event;
    begin
       loop
          pragma Loop_Invariant (Road_Controller.Inv_Timers (State));
@@ -555,13 +574,7 @@ package body Bridge with SPARK_Mode is
                      Messages.Msg_Granted_Road);
                   Input_Ev := Road_Controller.Granted;
             end case;
-            Dec := Road_Controller.Step (State, Input_Ev);
-            Road_Controller.Prove_Step_Invariants (State, Shadow, Input_Ev);
-            Shadow :=
-              Road_Controller.Update_Shadow (Shadow, Input_Ev, Dec.Actions);
-            State := Dec.Next;
-            Execute_Road_Actions
-              (Dec.Actions, Cfg.Times, Timer_Active, Timer_Deadline, Stopped);
+            Apply_Road_Event (Input_Ev);
             exit when Stopped;
          end if;
 
@@ -572,19 +585,7 @@ package body Bridge with SPARK_Mode is
                Timer_Active := False;
                Run_Context.Event_Log.Append
                  (Messages.Dir_In, Messages.Road, Messages.Msg_Timeout);
-               Dec := Road_Controller.Step (State, Road_Controller.Timeout);
-               Road_Controller.Prove_Step_Invariants
-                 (State, Shadow, Road_Controller.Timeout);
-               Shadow :=
-                 Road_Controller.Update_Shadow
-                   (Shadow, Road_Controller.Timeout, Dec.Actions);
-               State := Dec.Next;
-               Execute_Road_Actions
-                 (Dec.Actions,
-                  Cfg.Times,
-                  Timer_Active,
-                  Timer_Deadline,
-                  Stopped);
+               Apply_Road_Event (Road_Controller.Timeout);
                exit when Stopped;
             end if;
          end if;

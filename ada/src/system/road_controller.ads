@@ -3,15 +3,16 @@ pragma Ada_2022;
 --  Pure SPARK road controller decision interface (M1, SPEC.md section 3.3,
 --  Figure 4). Zero task declarations, zero I/O, and zero clock access;
 --  Bridge owns Road_Ctrl_Task.
---  Implements: J1, J2, P1, P4, P5, P9, P11, P14, D1, D3, D5, D8, D11, D13,
---              D14, D15, D18, D19, D22
+--  Implements: J1, J2, A1, P1, P4, P5, P9, P11, P14, D1, D3, D5, D8, D11,
+--              D13, D14, D15, D18, D19, D22
 package Road_Controller with SPARK_Mode is
 
-   --  M1 S1 phases (Open at rest; AS3). Waiting_Clear (#142) and Fault (#144)
-   --  are added in downstream slices.
+   --  M1 phases (Open at rest; AS3). Fault (#144) is added in a downstream
+   --  slice.
    type Phase_Type is
      (Open,
       Closing,
+      Waiting_Clear,
       Closed,
       Reopening,
       Min_Open);
@@ -103,19 +104,24 @@ package Road_Controller with SPARK_Mode is
 
    --  Pure M1 decision function (SPEC.md section 3.3, Figure 4;
    --  model/LiftBridge.tla lines 171-446).
-   --  Implements: T1, T2, T3, T4, T7, T8, T33, D5, D11, D13, D14, D15, D18, D19
+   --  Implements: A1, D11, P1, P9, P14, T1, T2, T3, T4, T5, T6, T7, T8, T33,
+   --              D5, D13, D14, D15, D18, D19
    function Step (S : State; Event : Input) return Decision with
      Global         => null,
      Contract_Cases =>
        (--  T1 (model/LiftBridge.tla lines 172-182):
         --  SpanOccupied / clear = false in Open | Closing | Closed | Reopening | Min_Open
-        Event = Span_Occupied =>
+        --  (excluded in Waiting_Clear, where SpanOccupied falls into others; D14, line 428)
+        Event = Span_Occupied
+        and then (S.Phase in Open | Closing | Closed | Reopening | Min_Open) =>
           Step'Result.Next = (S with delta Clear => False)
           and then Step'Result.Actions.Count = 0,
 
         --  T2 (model/LiftBridge.tla lines 185-195):
         --  SpanClear / clear = true in Open | Closing | Closed | Reopening | Min_Open
-        Event = Span_Clear =>
+        --  (excluded in Waiting_Clear, where SpanClear takes T6)
+        Event = Span_Clear
+        and then (S.Phase in Open | Closing | Closed | Reopening | Min_Open) =>
           Step'Result.Next = (S with delta Clear => True)
           and then Step'Result.Actions.Count = 0,
 
@@ -133,8 +139,6 @@ package Road_Controller with SPARK_Mode is
 
         --  T4 (model/LiftBridge.tla lines 217-234):
         --  Closing -> Closed: BarriersDown [S.Clear] / StopTimer, Release
-        --  Explicit S.Clear guard lets not S.Clear fall through to others
-        --  until Waiting_Clear (T5/T6) is added in #142.
         Event = Barriers_Down
         and then S.Phase = Closing
         and then S.Clear =>
@@ -145,6 +149,28 @@ package Road_Controller with SPARK_Mode is
           and then Step'Result.Actions.Count = 2
           and then Step'Result.Actions.Items (1) = Act_Stop_Timer
           and then Step'Result.Actions.Items (2) = Act_Release,
+
+        --  T5 (model/LiftBridge.tla lines 237-251):
+        --  Closing -> WaitingClear: BarriersDown [not S.Clear] / StopTimer
+        Event = Barriers_Down
+        and then S.Phase = Closing
+        and then not S.Clear =>
+          Step'Result.Next =
+            (S with delta
+               Phase         => Waiting_Clear,
+               Timer_Running => False)
+          and then Step'Result.Actions.Count = 1
+          and then Step'Result.Actions.Items (1) = Act_Stop_Timer,
+
+        --  T6 (model/LiftBridge.tla lines 254-269):
+        --  WaitingClear -> Closed: SpanClear / clear = true, Release
+        Event = Span_Clear and then S.Phase = Waiting_Clear =>
+          Step'Result.Next =
+            (S with delta
+               Phase => Closed,
+               Clear => True)
+          and then Step'Result.Actions.Count = 1
+          and then Step'Result.Actions.Items (1) = Act_Release,
 
         --  T7 (model/LiftBridge.tla lines 272-288):
         --  Closed -> Reopening: Granted / Barriers(Up), StartTimer(BARRIER_TIME)
@@ -288,7 +314,7 @@ package Road_Controller with SPARK_Mode is
    with Ghost, Global => null;
 
    --  Inductive strengthening relating M1 state to its ghost log shadow.
-   --  Implements: P9, P14, D15 (model/LiftBridge.tla lines 1141-1143, 1160-1161, 1179)
+   --  Implements: P9, P14, D11, D15 (model/LiftBridge.tla lines 1141-1143, 1160-1161, 1179)
    function Shadow_Consistent
      (S      : State;
       Shadow : Log_Shadow) return Boolean
@@ -296,6 +322,7 @@ package Road_Controller with SPARK_Mode is
      (Inv_Timers (S)
       and then Inv_P9_Structure (S, Shadow)
       and then Inv_P14 (Shadow)
+      and then Shadow.Log_Span_Clear = S.Clear
       and then (case S.Phase is
                   when Open =>
                     Shadow.Log_Road_Light = Green
@@ -303,6 +330,11 @@ package Road_Controller with SPARK_Mode is
                     and then Shadow.Log_Min_Open_Elapsed,
                   when Closing | Closed | Reopening =>
                     Shadow.Log_Road_Light = Red
+                    and then Shadow.Log_Min_Open_Elapsed,
+                  when Waiting_Clear =>
+                    Shadow.Log_Road_Light = Red
+                    and then Shadow.Log_Barriers_Down
+                    and then not Shadow.Log_Span_Clear
                     and then Shadow.Log_Min_Open_Elapsed,
                   when Min_Open =>
                     Shadow.Log_Road_Light = Green

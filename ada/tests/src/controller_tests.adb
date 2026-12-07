@@ -10,6 +10,7 @@ package body Controller_Tests is
    use type River_Controller.Phase_Type;
    use type River_Controller.State;
    use type Road_Controller.Action;
+   use type Road_Controller.Input;
    use type Road_Controller.Phase_Type;
    use type Road_Controller.State;
    use type Span_Controller.Action;
@@ -83,27 +84,29 @@ package body Controller_Tests is
       S : Road_Controller.State := Road_Controller.Initial_State;
       D : Road_Controller.Decision;
    begin
-      --  T1 and T2 in all five S1 phases
+      --  T1 and T2 in all five non-Waiting_Clear phases (Open, Closing, Closed, Reopening, Min_Open)
       for P in Road_Controller.Phase_Type loop
-         declare
-            Timer_On : constant Boolean :=
-              P in Road_Controller.Closing
-                 | Road_Controller.Reopening
-                 | Road_Controller.Min_Open;
-            Base     : constant Road_Controller.State :=
-              (Phase => P, Clear => True, Timer_Running => Timer_On);
-         begin
-            D := Road_Controller.Step (Base, Road_Controller.Span_Occupied);
-            Assert
-              (D.Next = (Base with delta Clear => False)
-               and then D.Actions.Count = 0,
-               "T1 must set Clear = False with 0 actions in every S1 phase");
+         if P /= Road_Controller.Waiting_Clear then
+            declare
+               Timer_On : constant Boolean :=
+                 P in Road_Controller.Closing
+                    | Road_Controller.Reopening
+                    | Road_Controller.Min_Open;
+               Base     : constant Road_Controller.State :=
+                 (Phase => P, Clear => True, Timer_Running => Timer_On);
+            begin
+               D := Road_Controller.Step (Base, Road_Controller.Span_Occupied);
+               Assert
+                 (D.Next = (Base with delta Clear => False)
+                  and then D.Actions.Count = 0,
+                  "T1 must set Clear = False with 0 actions in Open/Closing/Closed/Reopening/Min_Open");
 
-            D := Road_Controller.Step (D.Next, Road_Controller.Span_Clear);
-            Assert
-              (D.Next = Base and then D.Actions.Count = 0,
-               "T2 must set Clear = True with 0 actions in every S1 phase");
-         end;
+               D := Road_Controller.Step (D.Next, Road_Controller.Span_Clear);
+               Assert
+                 (D.Next = Base and then D.Actions.Count = 0,
+                  "T2 must set Clear = True with 0 actions in Open/Closing/Closed/Reopening/Min_Open");
+            end;
+         end if;
       end loop;
 
       --  T3: Open -> Closing
@@ -117,17 +120,6 @@ package body Controller_Tests is
          and then D.Actions.Items (3) = Road_Controller.Act_Start_Barrier_Timer,
          "T3 must emit Light(Red), Barriers(Down), StartTimer(Barrier_Timer)");
       S := D.Next;
-
-      --  Explicit S.Clear guard on T4: BarriersDown with Clear = False ignored until #142
-      declare
-         Occupied_Closing : constant Road_Controller.State :=
-           (S with delta Clear => False);
-      begin
-         D := Road_Controller.Step (Occupied_Closing, Road_Controller.Barriers_Down);
-         Assert
-           (D.Next = Occupied_Closing and then D.Actions.Count = 0,
-            "T4 must not fire when S.Clear = False");
-      end;
 
       --  T4: Closing -> Closed [Clear]
       D := Road_Controller.Step (S, Road_Controller.Barriers_Down);
@@ -177,6 +169,69 @@ package body Controller_Tests is
          and then D.Actions.Count = 0,
          "T33 must return to Open with Timer_Running = False and 0 actions");
    end Test_Road_S1_And_Guards;
+
+   --  M1 (Road_Controller) S5/S16 Waiting_Clear transitions (T5, T6) and
+   --  SpanOccupied / unexpected message sneak paths in Waiting_Clear (D14).
+   --  Verifies: A1, D11, D14, D15, P1, P9, P14, T1, T2, T5, T6
+   procedure Test_Road_Waiting_Clear_T5_T6
+     (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
+      pragma Unreferenced (T);
+      S_Closing_Occupied : constant Road_Controller.State :=
+        (Phase         => Road_Controller.Closing,
+         Clear         => False,
+         Timer_Running => True);
+      S : Road_Controller.State;
+      D : Road_Controller.Decision;
+   begin
+      --  T5: Closing -> Waiting_Clear on BarriersDown [not Clear] / StopTimer
+      D := Road_Controller.Step (S_Closing_Occupied, Road_Controller.Barriers_Down);
+      Assert
+        (D.Next.Phase = Road_Controller.Waiting_Clear
+         and then not D.Next.Clear
+         and then not D.Next.Timer_Running
+         and then D.Actions.Count = 1
+         and then D.Actions.Items (1) = Road_Controller.Act_Stop_Timer,
+         "T5 must enter Waiting_Clear, stop timer, keep Clear = False, and emit only StopTimer (no Release)");
+      S := D.Next;
+
+      --  D14 (model/LiftBridge.tla line 428): SpanOccupied is ignored in Waiting_Clear
+      D := Road_Controller.Step (S, Road_Controller.Span_Occupied);
+      Assert
+        (D.Next = S and then D.Actions.Count = 0,
+         "SpanOccupied in Waiting_Clear must fall into others (D14)");
+
+      --  D14: verify SpanOccupied is ignored in Waiting_Clear even if Clear were True
+      declare
+         S_Waiting_True : constant Road_Controller.State :=
+           (Phase => Road_Controller.Waiting_Clear, Clear => True, Timer_Running => False);
+      begin
+         D := Road_Controller.Step (S_Waiting_True, Road_Controller.Span_Occupied);
+         Assert
+           (D.Next = S_Waiting_True and then D.Actions.Count = 0,
+            "SpanOccupied in Waiting_Clear must not take T1 (must leave state unchanged)");
+      end;
+
+      --  D14: other unexpected events in Waiting_Clear are ignored
+      for Ev in Road_Controller.Input loop
+         if Ev /= Road_Controller.Span_Clear then
+            D := Road_Controller.Step (S, Ev);
+            Assert
+              (D.Next = S and then D.Actions.Count = 0,
+               "Every event except Span_Clear must be ignored in Waiting_Clear (D14)");
+         end if;
+      end loop;
+
+      --  T6: Waiting_Clear -> Closed on SpanClear / Clear := True, Release
+      D := Road_Controller.Step (S, Road_Controller.Span_Clear);
+      Assert
+        (D.Next.Phase = Road_Controller.Closed
+         and then D.Next.Clear
+         and then not D.Next.Timer_Running
+         and then D.Actions.Count = 1
+         and then D.Actions.Items (1) = Road_Controller.Act_Release,
+         "T6 must transition Waiting_Clear -> Closed, set Clear = True, keep Timer_Running = False, and emit Release");
+   end Test_Road_Waiting_Clear_T5_T6;
 
    --  M2 (River_Controller) S1 main journey, T23 in all 5 phases, and D14
    --  Verifies: T9, T10, T11, T12, T23, T25, T36, P13, D14, D15
@@ -408,7 +463,10 @@ package body Controller_Tests is
          "River T35 unconfirmed ChannelClear vs T12_T25 confirmed (TEST.md criterion 1)");
       Register_Routine
         (T, Test_Road_S1_And_Guards'Access,
-         "Road controller S1 transitions, T1/T2, T4 guard, and D14 sneak paths");
+         "Road controller S1 transitions, T1/T2, and D14 sneak paths");
+      Register_Routine
+        (T, Test_Road_Waiting_Clear_T5_T6'Access,
+         "Road controller Waiting_Clear (T5, T6) and SpanOccupied ignored (D14)");
       Register_Routine
         (T, Test_River_S1_And_T23'Access,
          "River controller S1 transitions and T23 across all five phases");
