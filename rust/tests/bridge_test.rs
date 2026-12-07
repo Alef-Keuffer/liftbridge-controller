@@ -33,7 +33,6 @@ const JUDGED_DIR: &str = "target/scenarios-judged";
 /// empty, every scenario is judged. `ALL_SCENARIOS=1 cargo test` judges them
 /// all whatever this list says.
 const PENDING: &[&str] = &[
-    "s1_main",
     "s2_give_up",
     "s3_give_up_race",
     "s5_car_stays",
@@ -46,7 +45,6 @@ const PENDING: &[&str] = &[
     "s13_barriers_stuck_up",
     "s14_span_stuck_raising",
     "s15_span_stuck_lowering",
-    "s16_road_traffic",
     "s17_two_boats_approach",
     "s18_late_barriers_confirm",
     "s19_late_span_confirm",
