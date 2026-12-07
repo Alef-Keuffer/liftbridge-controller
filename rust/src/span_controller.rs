@@ -22,6 +22,7 @@ pub enum State {
     Raising,    // the span rising
     RiverHolds, // the span raised, the river its holder
     Lowering,   // the span lowering
+    Fault,      // latched until restart: the span did not confirm in time (E3, D6)
 }
 
 /// The span controller's decisions: M3.
@@ -48,7 +49,7 @@ impl SpanController {
     /// is down (T30, T34, D18). Any other `Request` when the road does not hold
     /// the span, a `Release` from a side that does not hold it, and any other
     /// message with no transition, are ignored (D14).
-    // Implements: P1, P2, P3, D2, D3, D18, D19, D20
+    // Implements: P1, P2, P3, P11, P12, D2, D3, D6, D18, D19, D20, E3
     pub fn on_input(&mut self, input: SpanIn) -> Vec<SpanOut> {
         use SpanIn as In;
         use State::*;
@@ -73,6 +74,16 @@ impl SpanController {
                 self.state = Lowering;
                 vec![SpanOut::Motor(Motion::Lower), SpanOut::StartTimer(self.timing.span_time)]
             }
+            // Implements: T28 (E3: the span did not confirm raised)
+            (Raising, In::Timeout) => {
+                self.state = Fault;
+                vec![SpanOut::Alarm]
+            }
+            // Implements: T29 (E3: the span did not confirm down)
+            (Lowering, In::Timeout) => {
+                self.state = Fault;
+                vec![SpanOut::Alarm]
+            }
             // Implements: T30 (internal: the `Request` is kept until the span is down)
             (RiverHolds | Lowering, In::Request) => {
                 self.requested = true;
@@ -89,7 +100,7 @@ impl SpanController {
                 self.state = RoadHolds;
                 vec![SpanOut::StopTimer, SpanOut::Granted(Side::Road)]
             }
-            _ => vec![], // ignored (D14)
+            _ => vec![], // ignored (D14); in `Fault`, everything is (D6, P12)
         }
     }
 }
@@ -219,6 +230,38 @@ mod tests {
         assert_eq!(span.on_input(SpanIn::Down), vec![SpanOut::StopTimer, SpanOut::Revoke, SpanOut::Granted(Side::Road)]);
         assert!(!span.requested);
         assert_eq!(span.state(), State::Revoking);
+    }
+
+    /// E3: the span did not confirm in time, rising (T28) or lowering (T29).
+    // Verifies: T28, T29, E3, P11, D6, D19
+    #[test]
+    fn a_span_movement_not_confirmed_in_time_is_a_fault() {
+        for state in [State::Raising, State::Lowering] {
+            let mut span = span_at(state);
+            assert_eq!(span.on_input(SpanIn::Timeout), vec![SpanOut::Alarm], "{state:?}: the timer has just run out, no StopTimer");
+            assert_eq!(span.state(), State::Fault, "{state:?}");
+        }
+    }
+
+    /// In `Fault` the span controller keeps the span, sends nothing more, and
+    /// ignores every message until restart: a late confirmation, a `Request`,
+    /// a `Release`.
+    // Verifies: P12, D6, D14
+    #[test]
+    fn fault_ignores_everything() {
+        for input in [
+            SpanIn::Request,
+            SpanIn::Release(Side::Road),
+            SpanIn::Release(Side::River),
+            SpanIn::Raised,
+            SpanIn::Down,
+            SpanIn::Timeout,
+        ] {
+            let mut span = span_at(State::Fault);
+            assert_eq!(span.on_input(input), vec![], "{input:?}");
+            assert_eq!(span.state(), State::Fault, "{input:?}");
+            assert!(!span.requested, "{input:?}: a Request is not kept in Fault");
+        }
     }
 
     /// A `Request` when the road does not hold the span, and a `Release`
