@@ -43,7 +43,7 @@ impl RiverController {
     /// the river gives the span back only once the channel is clear and
     /// `SignalRed` has confirmed the last red (P2, P13). A message with no
     /// transition in the current state is ignored (D14).
-    // Implements: P2, P3, P13, D12
+    // Implements: P2, P3, D12; P13 in part (T20, out of `Confirming`, comes with issue #29)
     pub fn on_input(&mut self, input: RiverIn) -> Vec<RiverOut> {
         use RiverIn as In;
         use State::*;
@@ -130,7 +130,7 @@ mod tests {
 
     const TIMING: Timing = Timing::SPEC;
 
-    fn river_in(state: State) -> RiverController {
+    fn river_at(state: State) -> RiverController {
         let mut river = RiverController::new(TIMING);
         river.state = state;
         river
@@ -148,7 +148,7 @@ mod tests {
     // Verifies: T10
     #[test]
     fn granted_turns_the_boat_signal_green() {
-        let mut river = river_in(State::Waiting);
+        let mut river = river_at(State::Waiting);
         assert_eq!(river.on_input(RiverIn::Granted), vec![RiverOut::Signal(Light::Green), RiverOut::StartTimer(TIMING.boat_give_up)]);
         assert_eq!(river.state(), State::Entering);
     }
@@ -156,7 +156,7 @@ mod tests {
     // Verifies: T23
     #[test]
     fn a_boat_leaving_the_approach_is_noted() {
-        let mut river = river_in(State::Entering);
+        let mut river = river_at(State::Entering);
         river.waiting = true;
         assert_eq!(river.on_input(RiverIn::ApproachClear), vec![]);
         assert!(!river.waiting);
@@ -166,7 +166,7 @@ mod tests {
     // Verifies: T11
     #[test]
     fn a_boat_in_the_channel_turns_the_signal_red() {
-        let mut river = river_in(State::Entering);
+        let mut river = river_at(State::Entering);
         assert_eq!(river.on_input(RiverIn::ChannelOccupied), vec![RiverOut::Signal(Light::Red), RiverOut::StopTimer]);
         assert!(!river.confirmed);
         assert_eq!(river.state(), State::Passing);
@@ -175,7 +175,7 @@ mod tests {
     // Verifies: T36
     #[test]
     fn signal_red_confirms_the_red() {
-        let mut river = river_in(State::Passing);
+        let mut river = river_at(State::Passing);
         river.confirmed = false;
         assert_eq!(river.on_input(RiverIn::SignalRed), vec![]);
         assert!(river.confirmed);
@@ -185,7 +185,7 @@ mod tests {
     // Verifies: T12, T25
     #[test]
     fn a_clear_channel_with_the_red_confirmed_gives_the_span_back() {
-        let mut river = river_in(State::Passing);
+        let mut river = river_at(State::Passing);
         river.confirmed = true;
         river.waiting = false;
         assert_eq!(river.on_input(RiverIn::ChannelClear), vec![RiverOut::Release]);
@@ -196,10 +196,11 @@ mod tests {
     // Verifies: T35, P13
     #[test]
     fn a_clear_channel_before_the_red_is_confirmed_waits_for_it() {
-        let mut river = river_in(State::Passing);
+        let mut river = river_at(State::Passing);
         river.confirmed = false;
         assert_eq!(river.on_input(RiverIn::ChannelClear), vec![], "no Release before SignalRed");
         assert_eq!(river.state(), State::Confirming);
+        assert!(!river.confirmed, "the red is still not confirmed");
     }
 
     /// Messages with no transition in the current state are ignored (D14).
@@ -213,7 +214,7 @@ mod tests {
             (State::Entering, RiverIn::ChannelClear),
             (State::Passing, RiverIn::Granted),
         ] {
-            let mut river = river_in(state);
+            let mut river = river_at(state);
             assert_eq!(river.on_input(input), vec![], "{input:?} in {state:?}");
             assert_eq!(river.state(), state, "{input:?} in {state:?}");
         }

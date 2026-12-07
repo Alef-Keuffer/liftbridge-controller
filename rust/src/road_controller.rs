@@ -41,7 +41,7 @@ impl RoadController {
     /// gives the span back only once the barrier is down and the span is clear
     /// (D11), and opens the road only once the barrier is up (D13, P14). A
     /// message with no transition in the current state is ignored (D14).
-    // Implements: P1, P9, P14, D11, D13
+    // Implements: P1, P14, D13; D11 in part (T5 comes with issue #31), P9 in part (the kept `Revoke`, T31 and T32, comes with issue #32)
     pub fn on_input(&mut self, input: RoadIn) -> Vec<RoadOut> {
         use RoadIn as In;
         use State::*;
@@ -128,7 +128,7 @@ mod tests {
 
     const TIMING: Timing = Timing::SPEC;
 
-    fn road_in(state: State) -> RoadController {
+    fn road_at(state: State) -> RoadController {
         let mut road = RoadController::new(TIMING);
         road.state = state;
         road
@@ -150,7 +150,7 @@ mod tests {
     #[test]
     fn the_span_sensor_is_noted_in_every_state() {
         for state in [State::Open, State::Closing, State::Closed, State::Reopening, State::MinOpen] {
-            let mut road = road_in(state);
+            let mut road = road_at(state);
             assert_eq!(road.on_input(RoadIn::SpanOccupied), vec![], "{state:?}");
             assert!(!road.clear, "{state:?}");
             assert_eq!(road.on_input(RoadIn::SpanClear), vec![], "{state:?}");
@@ -164,7 +164,7 @@ mod tests {
     // Verifies: T4, D11
     #[test]
     fn barriers_down_with_a_car_on_the_span_give_nothing_back() {
-        let mut road = road_in(State::Closing);
+        let mut road = road_at(State::Closing);
         road.clear = false;
         assert!(!road.on_input(RoadIn::BarriersDown).contains(&RoadOut::Release));
     }
@@ -183,7 +183,7 @@ mod tests {
     // Verifies: T4
     #[test]
     fn barriers_down_with_the_span_clear_give_the_span_back() {
-        let mut road = road_in(State::Closing);
+        let mut road = road_at(State::Closing);
         assert_eq!(road.on_input(RoadIn::BarriersDown), vec![RoadOut::StopTimer, RoadOut::Release]);
         assert_eq!(road.state(), State::Closed);
     }
@@ -191,7 +191,7 @@ mod tests {
     // Verifies: T7
     #[test]
     fn granted_raises_the_barriers() {
-        let mut road = road_in(State::Closed);
+        let mut road = road_at(State::Closed);
         assert_eq!(road.on_input(RoadIn::Granted), vec![RoadOut::Barriers(Barriers::Up), RoadOut::StartTimer(TIMING.barrier_time)]);
         assert_eq!(road.state(), State::Reopening);
     }
@@ -199,7 +199,7 @@ mod tests {
     // Verifies: T8
     #[test]
     fn barriers_up_reopen_the_road_for_its_minimum_open_time() {
-        let mut road = road_in(State::Reopening);
+        let mut road = road_at(State::Reopening);
         assert_eq!(
             road.on_input(RoadIn::BarriersUp),
             vec![RoadOut::StopTimer, RoadOut::Light(Light::Green), RoadOut::StartTimer(TIMING.road_min_open)]
@@ -210,7 +210,7 @@ mod tests {
     // Verifies: T33
     #[test]
     fn the_minimum_open_time_ends_with_no_revoke_kept() {
-        let mut road = road_in(State::MinOpen);
+        let mut road = road_at(State::MinOpen);
         assert_eq!(road.on_input(RoadIn::Timeout), vec![]);
         assert_eq!(road.state(), State::Open);
     }
@@ -227,7 +227,7 @@ mod tests {
             (State::Reopening, RoadIn::Granted),
             (State::MinOpen, RoadIn::BarriersDown),
         ] {
-            let mut road = road_in(state);
+            let mut road = road_at(state);
             assert_eq!(road.on_input(input), vec![], "{input:?} in {state:?}");
             assert_eq!(road.state(), state, "{input:?} in {state:?}");
         }

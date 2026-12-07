@@ -124,7 +124,7 @@ mod tests {
 
     const TIMING: Timing = Timing::SPEC;
 
-    fn span_in(state: State) -> SpanController {
+    fn span_at(state: State) -> SpanController {
         let mut span = SpanController::new(TIMING);
         span.state = state;
         span
@@ -141,7 +141,7 @@ mod tests {
     // Verifies: T14
     #[test]
     fn the_roads_release_raises_the_span() {
-        let mut span = span_in(State::Revoking);
+        let mut span = span_at(State::Revoking);
         assert_eq!(span.on_input(SpanIn::Release(Side::Road)), vec![SpanOut::Motor(Motion::Raise), SpanOut::StartTimer(TIMING.span_time)]);
         assert_eq!(span.state(), State::Raising);
     }
@@ -149,7 +149,7 @@ mod tests {
     // Verifies: T15
     #[test]
     fn raised_grants_the_span_to_the_river() {
-        let mut span = span_in(State::Raising);
+        let mut span = span_at(State::Raising);
         assert_eq!(span.on_input(SpanIn::Raised), vec![SpanOut::StopTimer, SpanOut::Granted(Side::River)]);
         assert_eq!(span.state(), State::RiverHolds);
     }
@@ -157,7 +157,7 @@ mod tests {
     // Verifies: T16
     #[test]
     fn the_rivers_release_lowers_the_span() {
-        let mut span = span_in(State::RiverHolds);
+        let mut span = span_at(State::RiverHolds);
         assert_eq!(span.on_input(SpanIn::Release(Side::River)), vec![SpanOut::Motor(Motion::Lower), SpanOut::StartTimer(TIMING.span_time)]);
         assert_eq!(span.state(), State::Lowering);
     }
@@ -165,7 +165,7 @@ mod tests {
     // Verifies: T17
     #[test]
     fn down_grants_the_span_back_to_the_road() {
-        let mut span = span_in(State::Lowering);
+        let mut span = span_at(State::Lowering);
         assert_eq!(span.on_input(SpanIn::Down), vec![SpanOut::StopTimer, SpanOut::Granted(Side::Road)]);
         assert_eq!(span.state(), State::RoadHolds);
     }
@@ -184,7 +184,7 @@ mod tests {
             (State::RiverHolds, SpanIn::Release(Side::Road)),
             (State::Lowering, SpanIn::Raised),
         ] {
-            let mut span = span_in(state);
+            let mut span = span_at(state);
             assert_eq!(span.on_input(input), vec![], "{input:?} in {state:?}");
             assert_eq!(span.state(), state, "{input:?} in {state:?}");
         }
