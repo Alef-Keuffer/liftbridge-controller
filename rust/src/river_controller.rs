@@ -43,7 +43,7 @@ impl RiverController {
     /// the river gives the span back only once the channel is clear and
     /// `SignalRed` has confirmed the last red (P2, P13). A message with no
     /// transition in the current state is ignored (D14).
-    // Implements: P2, P3, P6, P13, D12, D16, E1
+    // Implements: P2, P3, P13, D12, D16, E1; P6 and P8 in part (T22, and the span's and the road's kept messages, come with issue #32)
     pub fn on_input(&mut self, input: RiverIn) -> Vec<RiverOut> {
         use RiverIn as In;
         use State::*;
@@ -51,7 +51,7 @@ impl RiverController {
             // Implements: T9
             (Idle, In::ApproachOccupied) => {
                 self.waiting = true;
-                self.state = Waiting;
+                self.state = State::Waiting;
                 vec![RiverOut::Request]
             }
             // Implements: T23
@@ -75,11 +75,8 @@ impl RiverController {
                 self.confirmed = true;
                 vec![]
             }
-            // Implements: T12, T25 (T24, a boat waiting, comes with issue #32)
-            (Passing, In::ChannelClear) if self.confirmed && !self.waiting => {
-                self.state = Idle;
-                vec![RiverOut::Release]
-            }
+            // Implements: T12
+            (Passing, In::ChannelClear) if self.confirmed => self.give_span_back(),
             // Implements: T35
             (Passing, In::ChannelClear) if !self.confirmed => {
                 self.state = Confirming;
@@ -91,13 +88,32 @@ impl RiverController {
                 self.state = Confirming;
                 vec![RiverOut::Signal(Light::Red)]
             }
-            // Implements: T20, T25 (T24, a boat waiting, comes with issue #32; T19 with issue #30)
-            (Confirming, In::SignalRed) if !self.waiting => {
+            // Implements: T19 (no timer runs in `Confirming`, so no `StopTimer`)
+            (Confirming, In::ChannelOccupied) => {
+                self.state = Passing;
+                vec![]
+            }
+            // Implements: T20
+            (Confirming, In::SignalRed) => {
                 self.confirmed = true;
-                self.state = Idle;
-                vec![RiverOut::Release]
+                self.give_span_back()
             }
             _ => vec![], // ignored (D14)
+        }
+    }
+
+    /// The choice `boatWaits` of M2, after T12 or T20: the channel is clear
+    /// and the red confirmed. If a boat waits, the river asks again at once,
+    /// sending `Request` before the `Release` the span controller acts on
+    /// (T24, D18, D20); otherwise it is idle again (T25).
+    // Implements: T24, T25, D18, D20
+    fn give_span_back(&mut self) -> Vec<RiverOut> {
+        if self.waiting {
+            self.state = State::Waiting;
+            vec![RiverOut::Request, RiverOut::Release]
+        } else {
+            self.state = State::Idle;
+            vec![RiverOut::Release]
         }
     }
 }
@@ -216,7 +232,7 @@ mod tests {
     }
 
     /// E1: no boat entered the channel within the give-up time.
-    // Verifies: T18, E1, P6
+    // Verifies: T18
     #[test]
     fn the_give_up_time_turns_the_signal_red() {
         let mut river = river_at(State::Entering);
@@ -225,21 +241,50 @@ mod tests {
         assert_eq!(river.state(), State::Confirming);
     }
 
-    /// The span goes back only once `SignalRed` has confirmed the red (P13).
+    /// In `Confirming` the span goes back only once `SignalRed` has confirmed
+    /// the red (P13).
     // Verifies: T20, T25, P13
     #[test]
-    fn signal_red_after_a_give_up_gives_the_span_back() {
+    fn signal_red_in_confirming_gives_the_span_back() {
         let mut river = river_at(State::Confirming);
         river.confirmed = false;
-        river.waiting = false;
         assert_eq!(river.on_input(RiverIn::SignalRed), vec![RiverOut::Release]);
         assert!(river.confirmed);
         assert_eq!(river.state(), State::Idle);
     }
 
+    /// With a boat still waiting, the river asks again at once: `Request`
+    /// before `Release` (D20), after T20 as after T12.
+    // Verifies: T20, T12, T24, D18, D20
+    #[test]
+    fn a_boat_still_waiting_gets_the_next_opening() {
+        for (state, input) in [(State::Confirming, RiverIn::SignalRed), (State::Passing, RiverIn::ChannelClear)] {
+            let mut river = river_at(state);
+            river.confirmed = state == State::Passing;
+            river.waiting = true;
+            assert_eq!(river.on_input(input), vec![RiverOut::Request, RiverOut::Release], "{input:?} in {state:?}");
+            assert_eq!(river.state(), State::Waiting, "{input:?} in {state:?}");
+        }
+    }
+
+    /// TEST.md, criterion 1: T19, which S3 takes only in rare orders. A boat
+    /// that passed the signal before the red is seen in the channel before
+    /// `SignalRed` (AS11): the river keeps the span until it has left.
+    // Verifies: T19, P2
+    #[test]
+    fn a_boat_seen_in_the_channel_after_a_give_up_keeps_the_span() {
+        let mut river = river_at(State::Confirming);
+        river.confirmed = false;
+        assert_eq!(river.on_input(RiverIn::ChannelOccupied), vec![], "no StopTimer: no timer runs in Confirming");
+        assert_eq!(river.state(), State::Passing);
+        assert_eq!(river.on_input(RiverIn::SignalRed), vec![], "T36: the red is confirmed, the boat is still in the channel");
+        assert_eq!(river.on_input(RiverIn::ChannelClear), vec![RiverOut::Release], "T12, T25");
+        assert_eq!(river.state(), State::Idle);
+    }
+
     /// In `Confirming` the channel is clear and no timer runs: nothing but
-    /// `SignalRed` (T20), `ChannelOccupied` (T19, issue #30) and the approach
-    /// sensor (T22, T23) has a transition.
+    /// `SignalRed` (T20), `ChannelOccupied` (T19) and the approach sensor
+    /// (T22, T23) has a transition.
     // Verifies: D14, D15
     #[test]
     fn confirming_ignores_the_rest() {
