@@ -6,26 +6,83 @@
 use std::sync::mpsc::{Receiver, SyncSender};
 use std::time::Instant;
 
-use crate::messages::{Entry, RoadHardwareIn, RoadIn, RoadOut, Side, SpanIn};
+use crate::messages::{Barriers, Entry, Light, RoadHardwareIn, RoadIn, RoadOut, Side, SpanIn};
 use crate::run_context::{deadline_in, next, send, Next, RunContext};
 use crate::timing::Timing;
+
+/// The road controller's states (M1, SPEC.md, section 3.3).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum State {
+    Open,      // the road open, for longer than its minimum open time, or since the start
+    Closing,   // the road light red, the barrier going down
+    Closed,    // the road closed, the span given back
+    Reopening, // the barrier going up
+    MinOpen,   // the road open, for less than its minimum open time
+}
 
 /// The road controller's decisions: M1.
 #[derive(Clone, Debug)]
 pub struct RoadController {
-    #[expect(dead_code, reason = "read by M1's transitions, from issue #26")]
+    state: State,
+    clear: bool, // whether the span is clear of cars (true at the start, AS3)
     timing: Timing,
 }
 
 impl RoadController {
     pub fn new(timing: Timing) -> Self {
-        RoadController { timing }
+        RoadController { state: State::Open, clear: true, timing }
     }
 
-    /// Decides nothing yet: M1's transitions come with issue #26. Every
-    /// message is ignored (D14).
-    pub fn on_input(&mut self, _input: RoadIn) -> Vec<RoadOut> {
-        vec![]
+    pub fn state(&self) -> State {
+        self.state
+    }
+
+    /// M1: given a message, the next state and what to do, in order. The road
+    /// gives the span back only once the barrier is down and the span is clear
+    /// (D11), and opens the road only once the barrier is up (D13, P14). A
+    /// message with no transition in the current state is ignored (D14).
+    // Implements: P1, P14, D13; D11 in part (T5 comes with issue #31), P9 in part (the kept `Revoke`, T31 and T32, comes with issue #32)
+    pub fn on_input(&mut self, input: RoadIn) -> Vec<RoadOut> {
+        use RoadIn as In;
+        use State::*;
+        match (self.state, input) {
+            // Implements: T1 (internal, in every state M1 draws it in)
+            (Open | Closing | Closed | Reopening | MinOpen, In::SpanOccupied) => {
+                self.clear = false;
+                vec![]
+            }
+            // Implements: T2 (internal, in every state M1 draws it in)
+            (Open | Closing | Closed | Reopening | MinOpen, In::SpanClear) => {
+                self.clear = true;
+                vec![]
+            }
+            // Implements: T3
+            (Open, In::Revoke) => {
+                self.state = Closing;
+                vec![RoadOut::Light(Light::Red), RoadOut::Barriers(Barriers::Down), RoadOut::StartTimer(self.timing.barrier_time)]
+            }
+            // Implements: T4
+            (Closing, In::BarriersDown) if self.clear => {
+                self.state = Closed;
+                vec![RoadOut::StopTimer, RoadOut::Release]
+            }
+            // Implements: T7
+            (Closed, In::Granted) => {
+                self.state = Reopening;
+                vec![RoadOut::Barriers(Barriers::Up), RoadOut::StartTimer(self.timing.barrier_time)]
+            }
+            // Implements: T8
+            (Reopening, In::BarriersUp) => {
+                self.state = MinOpen;
+                vec![RoadOut::StopTimer, RoadOut::Light(Light::Green), RoadOut::StartTimer(self.timing.road_min_open)]
+            }
+            // Implements: T33
+            (MinOpen, In::Timeout) => {
+                self.state = Open;
+                vec![]
+            }
+            _ => vec![], // ignored (D14)
+        }
     }
 }
 
@@ -61,6 +118,118 @@ pub fn run(
                 RoadOut::StartTimer(ms) => deadline = deadline_in(ms),
                 RoadOut::StopTimer => deadline = None,
             }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const TIMING: Timing = Timing::SPEC;
+
+    fn road_at(state: State) -> RoadController {
+        let mut road = RoadController::new(TIMING);
+        road.state = state;
+        road
+    }
+
+    // Verifies: T1, T2
+    #[test]
+    fn a_car_crossing_at_rest_is_noted() {
+        let mut road = RoadController::new(TIMING);
+        assert_eq!(road.on_input(RoadIn::SpanOccupied), vec![]);
+        assert!(!road.clear);
+        assert_eq!(road.on_input(RoadIn::SpanClear), vec![]);
+        assert!(road.clear);
+        assert_eq!(road.state(), State::Open);
+    }
+
+    /// T1 and T2 keep `clear` in every state M1 draws them in, with no output.
+    // Verifies: T1, T2
+    #[test]
+    fn the_span_sensor_is_noted_in_every_state() {
+        for state in [State::Open, State::Closing, State::Closed, State::Reopening, State::MinOpen] {
+            let mut road = road_at(state);
+            assert_eq!(road.on_input(RoadIn::SpanOccupied), vec![], "{state:?}");
+            assert!(!road.clear, "{state:?}");
+            assert_eq!(road.on_input(RoadIn::SpanClear), vec![], "{state:?}");
+            assert!(road.clear, "{state:?}");
+            assert_eq!(road.state(), state);
+        }
+    }
+
+    /// T4's guard: with a car still on the span, `BarriersDown` gives nothing
+    /// back yet (T5, `WaitingClear`, comes with issue #31).
+    // Verifies: T4, D11
+    #[test]
+    fn barriers_down_with_a_car_on_the_span_give_nothing_back() {
+        let mut road = road_at(State::Closing);
+        road.clear = false;
+        assert!(!road.on_input(RoadIn::BarriersDown).contains(&RoadOut::Release));
+    }
+
+    // Verifies: T3
+    #[test]
+    fn revoke_closes_the_road() {
+        let mut road = RoadController::new(TIMING);
+        assert_eq!(
+            road.on_input(RoadIn::Revoke),
+            vec![RoadOut::Light(Light::Red), RoadOut::Barriers(Barriers::Down), RoadOut::StartTimer(TIMING.barrier_time)]
+        );
+        assert_eq!(road.state(), State::Closing);
+    }
+
+    // Verifies: T4
+    #[test]
+    fn barriers_down_with_the_span_clear_give_the_span_back() {
+        let mut road = road_at(State::Closing);
+        assert_eq!(road.on_input(RoadIn::BarriersDown), vec![RoadOut::StopTimer, RoadOut::Release]);
+        assert_eq!(road.state(), State::Closed);
+    }
+
+    // Verifies: T7
+    #[test]
+    fn granted_raises_the_barriers() {
+        let mut road = road_at(State::Closed);
+        assert_eq!(road.on_input(RoadIn::Granted), vec![RoadOut::Barriers(Barriers::Up), RoadOut::StartTimer(TIMING.barrier_time)]);
+        assert_eq!(road.state(), State::Reopening);
+    }
+
+    // Verifies: T8
+    #[test]
+    fn barriers_up_reopen_the_road_for_its_minimum_open_time() {
+        let mut road = road_at(State::Reopening);
+        assert_eq!(
+            road.on_input(RoadIn::BarriersUp),
+            vec![RoadOut::StopTimer, RoadOut::Light(Light::Green), RoadOut::StartTimer(TIMING.road_min_open)]
+        );
+        assert_eq!(road.state(), State::MinOpen);
+    }
+
+    // Verifies: T33
+    #[test]
+    fn the_minimum_open_time_ends_with_no_revoke_kept() {
+        let mut road = road_at(State::MinOpen);
+        assert_eq!(road.on_input(RoadIn::Timeout), vec![]);
+        assert_eq!(road.state(), State::Open);
+    }
+
+    /// Messages with no transition in the current state are ignored (D14).
+    // Verifies: D14
+    #[test]
+    fn other_messages_are_ignored() {
+        for (state, input) in [
+            (State::Open, RoadIn::Granted),
+            (State::Open, RoadIn::BarriersDown),
+            (State::Closing, RoadIn::Revoke),
+            (State::Closed, RoadIn::BarriersUp),
+            (State::Reopening, RoadIn::Granted),
+            (State::MinOpen, RoadIn::BarriersDown),
+        ] {
+            let mut road = road_at(state);
+            assert_eq!(road.on_input(input), vec![], "{input:?} in {state:?}");
+            assert_eq!(road.state(), state, "{input:?} in {state:?}");
         }
     }
 }

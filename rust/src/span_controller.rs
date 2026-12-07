@@ -8,26 +8,75 @@
 use std::sync::mpsc::{Receiver, SyncSender};
 use std::time::Instant;
 
-use crate::messages::{Entry, RiverIn, RoadIn, Side, SpanHardwareIn, SpanIn, SpanOut};
+use crate::messages::{Entry, Motion, RiverIn, RoadIn, Side, SpanHardwareIn, SpanIn, SpanOut};
 use crate::run_context::{deadline_in, next, send, Next, RunContext};
 use crate::timing::Timing;
+
+/// The span controller's states (M3, SPEC.md, section 3.3). The holder is
+/// part of the state: the road in `RoadHolds` and `Revoking`, the river in
+/// `RiverHolds`; the span moves only in `Raising` and `Lowering` (D3).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum State {
+    RoadHolds,  // the span down, the road its holder
+    Revoking,   // the span down, waiting for the road's `Release`
+    Raising,    // the span rising
+    RiverHolds, // the span raised, the river its holder
+    Lowering,   // the span lowering
+}
 
 /// The span controller's decisions: M3.
 #[derive(Clone, Debug)]
 pub struct SpanController {
-    #[expect(dead_code, reason = "read by M3's transitions, from issue #26")]
+    state: State,
     timing: Timing,
 }
 
 impl SpanController {
     pub fn new(timing: Timing) -> Self {
-        SpanController { timing }
+        SpanController { state: State::RoadHolds, timing }
     }
 
-    /// Decides nothing yet: M3's transitions come with issue #26. Every
-    /// message is ignored (D14).
-    pub fn on_input(&mut self, _input: SpanIn) -> Vec<SpanOut> {
-        vec![]
+    pub fn state(&self) -> State {
+        self.state
+    }
+
+    /// M3: given a message, the next state and what to do, in order. The span
+    /// moves only between a `Release` and the next `Granted` (D3), and each
+    /// movement is timed with `SPAN_TIME` (D19). A `Request` when the road
+    /// does not hold the span, a `Release` from a side that does not hold it,
+    /// and any other message with no transition, are ignored (D14).
+    // Implements: P1, P2, P3, D2, D3, D19
+    pub fn on_input(&mut self, input: SpanIn) -> Vec<SpanOut> {
+        use SpanIn as In;
+        use State::*;
+        match (self.state, input) {
+            // Implements: T13
+            (RoadHolds, In::Request) => {
+                self.state = Revoking;
+                vec![SpanOut::Revoke]
+            }
+            // Implements: T14
+            (Revoking, In::Release(Side::Road)) => {
+                self.state = Raising;
+                vec![SpanOut::Motor(Motion::Raise), SpanOut::StartTimer(self.timing.span_time)]
+            }
+            // Implements: T15
+            (Raising, In::Raised) => {
+                self.state = RiverHolds;
+                vec![SpanOut::StopTimer, SpanOut::Granted(Side::River)]
+            }
+            // Implements: T16
+            (RiverHolds, In::Release(Side::River)) => {
+                self.state = Lowering;
+                vec![SpanOut::Motor(Motion::Lower), SpanOut::StartTimer(self.timing.span_time)]
+            }
+            // Implements: T17 (T34, a kept `Request`, comes with issue #32)
+            (Lowering, In::Down) => {
+                self.state = RoadHolds;
+                vec![SpanOut::StopTimer, SpanOut::Granted(Side::Road)]
+            }
+            _ => vec![], // ignored (D14)
+        }
     }
 }
 
@@ -65,6 +114,79 @@ pub fn run(
                 SpanOut::StartTimer(ms) => deadline = deadline_in(ms),
                 SpanOut::StopTimer => deadline = None,
             }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const TIMING: Timing = Timing::SPEC;
+
+    fn span_at(state: State) -> SpanController {
+        let mut span = SpanController::new(TIMING);
+        span.state = state;
+        span
+    }
+
+    // Verifies: T13
+    #[test]
+    fn a_request_revokes_the_road() {
+        let mut span = SpanController::new(TIMING);
+        assert_eq!(span.on_input(SpanIn::Request), vec![SpanOut::Revoke]);
+        assert_eq!(span.state(), State::Revoking);
+    }
+
+    // Verifies: T14
+    #[test]
+    fn the_roads_release_raises_the_span() {
+        let mut span = span_at(State::Revoking);
+        assert_eq!(span.on_input(SpanIn::Release(Side::Road)), vec![SpanOut::Motor(Motion::Raise), SpanOut::StartTimer(TIMING.span_time)]);
+        assert_eq!(span.state(), State::Raising);
+    }
+
+    // Verifies: T15
+    #[test]
+    fn raised_grants_the_span_to_the_river() {
+        let mut span = span_at(State::Raising);
+        assert_eq!(span.on_input(SpanIn::Raised), vec![SpanOut::StopTimer, SpanOut::Granted(Side::River)]);
+        assert_eq!(span.state(), State::RiverHolds);
+    }
+
+    // Verifies: T16
+    #[test]
+    fn the_rivers_release_lowers_the_span() {
+        let mut span = span_at(State::RiverHolds);
+        assert_eq!(span.on_input(SpanIn::Release(Side::River)), vec![SpanOut::Motor(Motion::Lower), SpanOut::StartTimer(TIMING.span_time)]);
+        assert_eq!(span.state(), State::Lowering);
+    }
+
+    // Verifies: T17
+    #[test]
+    fn down_grants_the_span_back_to_the_road() {
+        let mut span = span_at(State::Lowering);
+        assert_eq!(span.on_input(SpanIn::Down), vec![SpanOut::StopTimer, SpanOut::Granted(Side::Road)]);
+        assert_eq!(span.state(), State::RoadHolds);
+    }
+
+    /// A `Request` when the road does not hold the span, and a `Release`
+    /// from a side that does not hold it, are ignored (D14).
+    // Verifies: D14
+    #[test]
+    fn other_messages_are_ignored() {
+        for (state, input) in [
+            (State::RoadHolds, SpanIn::Release(Side::River)),
+            (State::RoadHolds, SpanIn::Raised),
+            (State::Revoking, SpanIn::Request),
+            (State::Revoking, SpanIn::Release(Side::River)),
+            (State::Raising, SpanIn::Down),
+            (State::RiverHolds, SpanIn::Release(Side::Road)),
+            (State::Lowering, SpanIn::Raised),
+        ] {
+            let mut span = span_at(state);
+            assert_eq!(span.on_input(input), vec![], "{input:?} in {state:?}");
+            assert_eq!(span.state(), state, "{input:?} in {state:?}");
         }
     }
 }

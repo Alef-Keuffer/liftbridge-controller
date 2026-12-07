@@ -6,26 +6,87 @@
 use std::sync::mpsc::{Receiver, SyncSender};
 use std::time::Instant;
 
-use crate::messages::{Entry, RiverHardwareIn, RiverIn, RiverOut, Side, SpanIn};
+use crate::messages::{Entry, Light, RiverHardwareIn, RiverIn, RiverOut, Side, SpanIn};
 use crate::run_context::{deadline_in, next, send, Next, RunContext};
 use crate::timing::Timing;
+
+/// The river controller's states (M2, SPEC.md, section 3.3).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum State {
+    Idle,       // the boat signal red, the river not asking for the span
+    Waiting,    // the river has asked for the span
+    Entering,   // the boat signal green, the channel clear
+    Passing,    // a boat in the channel
+    Confirming, // the signal commanded red and the channel clear: waiting for `SignalRed`
+}
 
 /// The river controller's decisions: M2.
 #[derive(Clone, Debug)]
 pub struct RiverController {
-    #[expect(dead_code, reason = "read by M2's transitions, from issue #26")]
+    state: State,
+    waiting: bool,   // whether a boat waits at the approach (false at the start, AS3)
+    confirmed: bool, // whether `SignalRed` confirmed the last `Signal(Red)`
     timing: Timing,
 }
 
 impl RiverController {
     pub fn new(timing: Timing) -> Self {
-        RiverController { timing }
+        RiverController { state: State::Idle, waiting: false, confirmed: true, timing }
     }
 
-    /// Decides nothing yet: M2's transitions come with issue #26. Every
-    /// message is ignored (D14).
-    pub fn on_input(&mut self, _input: RiverIn) -> Vec<RiverOut> {
-        vec![]
+    pub fn state(&self) -> State {
+        self.state
+    }
+
+    /// M2: given a message, the next state and what to do, in order. The
+    /// boat signal turns red as soon as a boat enters the channel (D12), and
+    /// the river gives the span back only once the channel is clear and
+    /// `SignalRed` has confirmed the last red (P2, P13). A message with no
+    /// transition in the current state is ignored (D14).
+    // Implements: P2, P3, D12; P13 in part (T20, out of `Confirming`, comes with issue #29)
+    pub fn on_input(&mut self, input: RiverIn) -> Vec<RiverOut> {
+        use RiverIn as In;
+        use State::*;
+        match (self.state, input) {
+            // Implements: T9
+            (Idle, In::ApproachOccupied) => {
+                self.waiting = true;
+                self.state = Waiting;
+                vec![RiverOut::Request]
+            }
+            // Implements: T23
+            (_, In::ApproachClear) => {
+                self.waiting = false;
+                vec![]
+            }
+            // Implements: T10
+            (Waiting, In::Granted) => {
+                self.state = Entering;
+                vec![RiverOut::Signal(Light::Green), RiverOut::StartTimer(self.timing.boat_give_up)]
+            }
+            // Implements: T11
+            (Entering, In::ChannelOccupied) => {
+                self.confirmed = false;
+                self.state = Passing;
+                vec![RiverOut::Signal(Light::Red), RiverOut::StopTimer]
+            }
+            // Implements: T36
+            (Passing, In::SignalRed) => {
+                self.confirmed = true;
+                vec![]
+            }
+            // Implements: T12, T25 (T24, a boat waiting, comes with issue #32)
+            (Passing, In::ChannelClear) if self.confirmed && !self.waiting => {
+                self.state = Idle;
+                vec![RiverOut::Release]
+            }
+            // Implements: T35
+            (Passing, In::ChannelClear) if !self.confirmed => {
+                self.state = Confirming;
+                vec![]
+            }
+            _ => vec![], // ignored (D14)
+        }
     }
 }
 
@@ -59,6 +120,103 @@ pub fn run(
                 RiverOut::StartTimer(ms) => deadline = deadline_in(ms),
                 RiverOut::StopTimer => deadline = None,
             }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const TIMING: Timing = Timing::SPEC;
+
+    fn river_at(state: State) -> RiverController {
+        let mut river = RiverController::new(TIMING);
+        river.state = state;
+        river
+    }
+
+    // Verifies: T9
+    #[test]
+    fn a_boat_at_the_approach_asks_for_the_span() {
+        let mut river = RiverController::new(TIMING);
+        assert_eq!(river.on_input(RiverIn::ApproachOccupied), vec![RiverOut::Request]);
+        assert!(river.waiting);
+        assert_eq!(river.state(), State::Waiting);
+    }
+
+    // Verifies: T10
+    #[test]
+    fn granted_turns_the_boat_signal_green() {
+        let mut river = river_at(State::Waiting);
+        assert_eq!(river.on_input(RiverIn::Granted), vec![RiverOut::Signal(Light::Green), RiverOut::StartTimer(TIMING.boat_give_up)]);
+        assert_eq!(river.state(), State::Entering);
+    }
+
+    // Verifies: T23
+    #[test]
+    fn a_boat_leaving_the_approach_is_noted() {
+        let mut river = river_at(State::Entering);
+        river.waiting = true;
+        assert_eq!(river.on_input(RiverIn::ApproachClear), vec![]);
+        assert!(!river.waiting);
+        assert_eq!(river.state(), State::Entering);
+    }
+
+    // Verifies: T11
+    #[test]
+    fn a_boat_in_the_channel_turns_the_signal_red() {
+        let mut river = river_at(State::Entering);
+        assert_eq!(river.on_input(RiverIn::ChannelOccupied), vec![RiverOut::Signal(Light::Red), RiverOut::StopTimer]);
+        assert!(!river.confirmed);
+        assert_eq!(river.state(), State::Passing);
+    }
+
+    // Verifies: T36
+    #[test]
+    fn signal_red_confirms_the_red() {
+        let mut river = river_at(State::Passing);
+        river.confirmed = false;
+        assert_eq!(river.on_input(RiverIn::SignalRed), vec![]);
+        assert!(river.confirmed);
+        assert_eq!(river.state(), State::Passing);
+    }
+
+    // Verifies: T12, T25
+    #[test]
+    fn a_clear_channel_with_the_red_confirmed_gives_the_span_back() {
+        let mut river = river_at(State::Passing);
+        river.confirmed = true;
+        river.waiting = false;
+        assert_eq!(river.on_input(RiverIn::ChannelClear), vec![RiverOut::Release]);
+        assert_eq!(river.state(), State::Idle);
+    }
+
+    /// TEST.md, criterion 1: T35, which no scenario can force.
+    // Verifies: T35, P13
+    #[test]
+    fn a_clear_channel_before_the_red_is_confirmed_waits_for_it() {
+        let mut river = river_at(State::Passing);
+        river.confirmed = false;
+        assert_eq!(river.on_input(RiverIn::ChannelClear), vec![], "no Release before SignalRed");
+        assert_eq!(river.state(), State::Confirming);
+        assert!(!river.confirmed, "the red is still not confirmed");
+    }
+
+    /// Messages with no transition in the current state are ignored (D14).
+    // Verifies: D14
+    #[test]
+    fn other_messages_are_ignored() {
+        for (state, input) in [
+            (State::Idle, RiverIn::Granted),
+            (State::Idle, RiverIn::ChannelClear),
+            (State::Waiting, RiverIn::ChannelOccupied),
+            (State::Entering, RiverIn::ChannelClear),
+            (State::Passing, RiverIn::Granted),
+        ] {
+            let mut river = river_at(state);
+            assert_eq!(river.on_input(input), vec![], "{input:?} in {state:?}");
+            assert_eq!(river.state(), state, "{input:?} in {state:?}");
         }
     }
 }
