@@ -75,6 +75,72 @@ package body Controller_Tests is
          "T12_T25 must emit Release once SignalRed has confirmed red (P13)");
    end Test_River_T35_Unconfirmed_Channel_Clear;
 
+   --  Mandatory TEST.md criterion 1 deterministic unit test for T19
+   --  (Confirming -> Passing on ChannelOccupied with zero actions) for both
+   --  Waiting = False and Waiting = True, plus D14 ChannelOccupied sneak paths.
+   --  Verifies: T19, E1, P2, P13, D14, D15, D16, AS11
+   procedure Test_River_T19_Channel_Occupied_Confirming
+     (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
+      pragma Unreferenced (T);
+      D : River_Controller.Decision;
+   begin
+      --  T19 for both Waiting = False and Waiting = True:
+      --  Confirming -> Passing on ChannelOccupied with 0 actions (no StopTimer,
+      --  no Signal(Red), no Release), Confirmed = False, Timer_Running = False,
+      --  and Waiting preserved.
+      for W in Boolean loop
+         declare
+            S_Confirming : constant River_Controller.State :=
+              (Phase         => River_Controller.Confirming,
+               Waiting       => W,
+               Confirmed     => False,
+               Timer_Running => False);
+         begin
+            D := River_Controller.Step
+              (S_Confirming, River_Controller.Channel_Occupied);
+            Assert
+              (D.Next.Phase = River_Controller.Passing,
+               "T19 must transition Confirming -> Passing on ChannelOccupied");
+            Assert
+              (D.Actions.Count = 0,
+               "T19 must emit zero actions (no StopTimer, no Signal(Red), no Release)");
+            Assert
+              (not D.Next.Confirmed,
+               "T19 must leave Confirmed = False (still awaiting SignalRed, P13)");
+            Assert
+              (not D.Next.Timer_Running,
+               "T19 must keep Timer_Running = False (D15)");
+            Assert
+              (D.Next.Waiting = S_Confirming.Waiting,
+               "T19 must leave Waiting unchanged");
+         end;
+      end loop;
+
+      --  D14 sneak paths (model/LiftBridge.tla line 662): ChannelOccupied is
+      --  ignored in Idle, Waiting, and Passing.
+      for P in River_Controller.Phase_Type loop
+         if P in River_Controller.Idle
+               | River_Controller.Waiting
+               | River_Controller.Passing
+         then
+            declare
+               Base : constant River_Controller.State :=
+                 (Phase         => P,
+                  Waiting       => P = River_Controller.Waiting,
+                  Confirmed     => P /= River_Controller.Passing,
+                  Timer_Running => False);
+            begin
+               D := River_Controller.Step
+                 (Base, River_Controller.Channel_Occupied);
+               Assert
+                 (D.Next = Base and then D.Actions.Count = 0,
+                  "ChannelOccupied outside Entering/Confirming must be ignored (D14)");
+            end;
+         end if;
+      end loop;
+   end Test_River_T19_Channel_Occupied_Confirming;
+
    --  M1 (Road_Controller) S1 main journey, T1/T2 in all 5 phases, explicit
    --  S.Clear guard on T4, and sneak paths (D14).
    --  Verifies: T1, T2, T3, T4, T7, T8, T33, P9, P14, D11, D13, D14, D15
@@ -864,6 +930,9 @@ package body Controller_Tests is
       Register_Routine
         (T, Test_River_T35_Unconfirmed_Channel_Clear'Access,
          "River T35 unconfirmed ChannelClear vs T12_T25 confirmed (TEST.md criterion 1)");
+      Register_Routine
+        (T, Test_River_T19_Channel_Occupied_Confirming'Access,
+         "River T19 Confirming -> Passing on ChannelOccupied (TEST.md criterion 1)");
       Register_Routine
         (T, Test_Road_S1_And_Guards'Access,
          "Road controller S1 transitions, T1/T2, and D14 sneak paths");

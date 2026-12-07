@@ -4,7 +4,7 @@ pragma Ada_2022;
 --  Figure 5). Zero task declarations, zero I/O, and zero clock access;
 --  Bridge owns River_Ctrl_Task.
 --  Implements: J2, A2, E1, P2, P3, P4, P5, P6, P8, P13, D1, D3, D5, D7, D8,
---              D12, D14, D15, D16, D17, D18, D20, D22
+--              D12, D14, D15, D16, D17, D18, D20, D22, AS11
 package River_Controller with SPARK_Mode is
 
    --  All five M2 phases (Idle at rest; AS3).
@@ -94,8 +94,8 @@ package River_Controller with SPARK_Mode is
    --  Pure M2 decision function (SPEC.md section 3.3, Figure 5;
    --  model/LiftBridge.tla lines 449-675).
    --  Implements: A2, E1, P2, P6, P8, P13, D5, D7, D12, D14, D15, D16, D17,
-   --              D18, D20, AS12, T9, T10, T11, T12, T18, T20, T22, T23, T24,
-   --              T25, T35, T36
+   --              D18, D20, AS11, AS12, T9, T10, T11, T12, T18, T19, T20,
+   --              T22, T23, T24, T25, T35, T36
    function Step (S : State; Event : Input) return Decision with
      Global         => null,
      Contract_Cases =>
@@ -172,6 +172,14 @@ package River_Controller with SPARK_Mode is
                Timer_Running => False)
           and then Step'Result.Actions.Count = 1
           and then Step'Result.Actions.Items (1) = Act_Signal_Red,
+
+        --  T19 (model/LiftBridge.tla lines 588-598; E1, P2, P13, D15, D16, AS11):
+        --  Confirming -> Passing: ChannelOccupied (0 actions; no StopTimer
+        --  since no timer runs in Confirming, no Signal(Red) since T18 already
+        --  sent it, no Release; Confirmed, Waiting, and Timer_Running unchanged)
+        Event = Channel_Occupied and then S.Phase = Confirming =>
+          Step'Result.Next = (S with delta Phase => Passing)
+          and then Step'Result.Actions.Count = 0,
 
         --  T20_T24 (model/LiftBridge.tla lines 601-618; D20, AS12):
         --  Confirming -> Waiting: SignalRed [S.Waiting] / confirmed = true, Request, Release

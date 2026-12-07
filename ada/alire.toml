@@ -34,4 +34,4 @@ command = ["alr", "-n", "gnatprove"]
 
 [[actions]]
 type = "test"
-command = ["python3", "../scenariocheck/scenariocheck.py", "target/expected", "target/scenarios"]
+command = ["python3", "../scenariocheck/scenariocheck.py", "../scenarios", "target/scenarios"]

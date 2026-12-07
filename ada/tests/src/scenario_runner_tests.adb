@@ -1,68 +1,36 @@
 pragma Ada_2022;
 with Ada.Directories;
+with Ada.Text_IO;
 with AUnit.Assertions; use AUnit.Assertions;
 with Process_Launcher_Boundary;
 with Timing;
 
 package body Scenario_Runner_Tests is
 
-   Max_Name_Len : constant Positive := 40;
+   Actuals_Dir      : constant String   := "target/scenarios";
+   Sources_Dir      : constant String   := "../scenarios";
+   Bridge_Bin       : constant String   := "bin/bridge_main";
+   Alternative_Runs : constant Positive := 10;
 
-   type Scenario_Entry is record
-      Name_Buf : String (1 .. Max_Name_Len) := [others => ' '];
-      Name_Len : Positive range 1 .. Max_Name_Len := 1;
-      Runs     : Positive := 1;
-      Pending  : Boolean  := True;
+   Max_Scenarios : constant Positive := 64;
+   Max_Name_Len  : constant Positive := 128;
+
+   type Name_Item is record
+      Buf : String (1 .. Max_Name_Len) := [others => ' '];
+      Len : Natural range 0 .. Max_Name_Len := 0;
    end record;
 
-   function Make_Scenario
-     (Name    : String;
-      Runs    : Positive := 1;
-      Pending : Boolean  := True) return Scenario_Entry
-   is
-      Result : Scenario_Entry;
-   begin
-      Result.Name_Buf (1 .. Name'Length) := Name;
-      Result.Name_Len := Name'Length;
-      Result.Runs := Runs;
-      Result.Pending := Pending;
-      return Result;
-   end Make_Scenario;
+   type Name_List is array (1 .. Max_Scenarios) of Name_Item;
 
-   function Scenario_Name (Item : Scenario_Entry) return String is
-     (Item.Name_Buf (1 .. Item.Name_Len));
+   function To_String (Item : Name_Item) return String is
+     (Item.Buf (1 .. Item.Len));
 
-   --  All 19 active scenarios (S1-S3, S5, S7-S21; S4 and S6 withdrawn).
-   --  Temporary pending list: 17 scenarios enabled — S1 (#140), S2 (#141),
-   --  S5 and S16 (#142), S7-S11, S17 and S21 (#143), S12-S15, S18 and S19
-   --  (#144); the remaining 2 (S3, S20) stay Pending => True until #145.
-   type Scenario_Table is array (Positive range <>) of Scenario_Entry;
+   function Ends_With (Text : String; Suffix : String) return Boolean is
+     (Text'Length >= Suffix'Length
+      and then Text (Text'Last - Suffix'Length + 1 .. Text'Last) = Suffix);
 
-   Active_Scenarios : constant Scenario_Table :=
-     [Make_Scenario ("s1_main",                   Runs => 1,  Pending => False),
-      Make_Scenario ("s2_give_up",                Runs => 1,  Pending => False),
-      Make_Scenario ("s3_give_up_race",           Runs => 10, Pending => True),
-      Make_Scenario ("s5_car_stays",              Runs => 1,  Pending => False),
-      Make_Scenario ("s7_two_boats",              Runs => 1,  Pending => False),
-      Make_Scenario ("s8_stays_after_give_up",    Runs => 1,  Pending => False),
-      Make_Scenario ("s9_arrives_lowering",       Runs => 1,  Pending => False),
-      Make_Scenario ("s10_arrives_min_open",      Runs => 1,  Pending => False),
-      Make_Scenario ("s11_arrives_reopening",     Runs => 1,  Pending => False),
-      Make_Scenario ("s12_barriers_stuck_down",   Runs => 1,  Pending => False),
-      Make_Scenario ("s13_barriers_stuck_up",     Runs => 1,  Pending => False),
-      Make_Scenario ("s14_span_stuck_raising",    Runs => 1,  Pending => False),
-      Make_Scenario ("s15_span_stuck_lowering",   Runs => 1,  Pending => False),
-      Make_Scenario ("s16_road_traffic",          Runs => 1,  Pending => False),
-      Make_Scenario ("s17_two_boats_approach",    Runs => 1,  Pending => False),
-      Make_Scenario ("s18_late_barriers_confirm", Runs => 1,  Pending => False),
-      Make_Scenario ("s19_late_span_confirm",     Runs => 1,  Pending => False),
-      Make_Scenario ("s20_combined_stress",       Runs => 1,  Pending => True),
-      Make_Scenario ("s21_arrives_at_green",      Runs => 1,  Pending => False)];
-
-   Actuals_Dir  : constant String := "target/scenarios";
-   Expected_Dir : constant String := "target/expected";
-   Sources_Dir  : constant String := "../scenarios";
-   Bridge_Bin   : constant String := "bin/bridge_main";
+   function Is_Space (C : Character) return Boolean is
+     (C = ' ' or else C = ASCII.HT or else C = ASCII.CR);
 
    function Trim_Positive (N : Positive) return String is
       Img : constant String := Positive'Image (N);
@@ -76,7 +44,7 @@ package body Scenario_Runner_Tests is
      (Directory : String;
       Pattern   : String)
    is
-      Max_Files : constant Positive := 128;
+      Max_Files : constant Positive := 256;
       Max_Path  : constant Positive := 256;
 
       type Path_Item is record
@@ -84,9 +52,9 @@ package body Scenario_Runner_Tests is
          Len : Natural := 0;
       end record;
 
-      Paths  : array (1 .. Max_Files) of Path_Item;
-      Count  : Natural := 0;
-      Search : Ada.Directories.Search_Type;
+      Paths   : array (1 .. Max_Files) of Path_Item;
+      Count   : Natural := 0;
+      Search  : Ada.Directories.Search_Type;
       Entry_D : Ada.Directories.Directory_Entry_Type;
    begin
       Ada.Directories.Create_Path (Directory);
@@ -96,17 +64,20 @@ package body Scenario_Runner_Tests is
          Pattern   => Pattern,
          Filter    => [Ada.Directories.Ordinary_File => True, others => False]);
 
-      while Ada.Directories.More_Entries (Search) and then Count < Max_Files
-      loop
+      while Ada.Directories.More_Entries (Search) loop
          Ada.Directories.Get_Next_Entry (Search, Entry_D);
          declare
             Full : constant String := Ada.Directories.Full_Name (Entry_D);
          begin
-            if Full'Length <= Max_Path then
-               Count := Count + 1;
-               Paths (Count).Buf (1 .. Full'Length) := Full;
-               Paths (Count).Len := Full'Length;
-            end if;
+            Assert
+              (Count < Max_Files,
+               "Too many stale files in " & Directory);
+            Assert
+              (Full'Length <= Max_Path,
+               "Stale actual log path exceeds Max_Path: " & Full);
+            Count := Count + 1;
+            Paths (Count).Buf (1 .. Full'Length) := Full;
+            Paths (Count).Len := Full'Length;
          end;
       end loop;
 
@@ -117,37 +88,171 @@ package body Scenario_Runner_Tests is
       end loop;
    end Clear_Directory_Pattern;
 
-   procedure Stage_Expected (Name : String) is
-      Src : constant String := Sources_Dir & "/" & Name & ".expected.txt";
-      Dst : constant String := Expected_Dir & "/" & Name & ".expected.txt";
+   --  Discover every scenario file (<name>.txt, skipping *.expected.txt) in
+   --  Sources_Dir and sort lexicographically for deterministic execution.
+   procedure Discover_Scenarios
+     (Names : out Name_List;
+      Count : out Natural)
+   is
+      Txt_Suffix      : constant String := ".txt";
+      Expected_Suffix : constant String := ".expected.txt";
+      Search          : Ada.Directories.Search_Type;
+      Entry_D         : Ada.Directories.Directory_Entry_Type;
    begin
-      Ada.Directories.Copy_File (Source_Name => Src, Target_Name => Dst);
-   end Stage_Expected;
+      Names := [others => (Buf => [others => ' '], Len => 0)];
+      Count := 0;
+
+      Ada.Directories.Start_Search
+        (Search    => Search,
+         Directory => Sources_Dir,
+         Pattern   => "*.txt",
+         Filter    => [Ada.Directories.Ordinary_File => True, others => False]);
+
+      while Ada.Directories.More_Entries (Search) loop
+         Ada.Directories.Get_Next_Entry (Search, Entry_D);
+         declare
+            Simple : constant String := Ada.Directories.Simple_Name (Entry_D);
+         begin
+            if not Ends_With (Simple, Expected_Suffix)
+              and then Ends_With (Simple, Txt_Suffix)
+            then
+               declare
+                  Stem : constant String :=
+                    Simple (Simple'First .. Simple'Last - Txt_Suffix'Length);
+               begin
+                  Assert
+                    (Stem'Length > 0 and then Stem'Length <= Max_Name_Len,
+                     "Invalid scenario filename length: " & Simple);
+                  Assert
+                    (Count < Max_Scenarios,
+                     "Scenario count exceeds Max_Scenarios");
+                  Count := Count + 1;
+                  Names (Count).Buf (1 .. Stem'Length) := Stem;
+                  Names (Count).Len := Stem'Length;
+               end;
+            end if;
+         end;
+      end loop;
+
+      Ada.Directories.End_Search (Search);
+
+      --  Insertion sort for deterministic scenario execution order.
+      for I in 2 .. Count loop
+         declare
+            Key : constant Name_Item := Names (I);
+            J   : Natural := I - 1;
+         begin
+            while J >= 1 and then To_String (Names (J)) > To_String (Key) loop
+               Names (J + 1) := Names (J);
+               J := J - 1;
+            end loop;
+            Names (J + 1) := Key;
+         end;
+      end loop;
+   end Discover_Scenarios;
+
+   --  Matches tracecheck.read_expected: an expected log has alternatives iff
+   --  any line equals "or" after stripping `#...` comments and trimming spaces.
+   function Has_Alternatives (Expected_Path : String) return Boolean is
+      File  : Ada.Text_IO.File_Type;
+      Buf   : String (1 .. 512);
+      Last  : Natural;
+      Found : Boolean := False;
+   begin
+      Assert
+        (Ada.Directories.Exists (Expected_Path),
+         "Missing expected log: " & Expected_Path);
+
+      Ada.Text_IO.Open (File, Ada.Text_IO.In_File, Expected_Path);
+      while not Ada.Text_IO.End_Of_File (File) and then not Found loop
+         Ada.Text_IO.Get_Line (File, Buf, Last);
+         if Last = Buf'Last and then not Ada.Text_IO.End_Of_Line (File) then
+            Ada.Text_IO.Skip_Line (File);
+         end if;
+
+         declare
+            Code_Last : Natural := Last;
+            First     : Positive := 1;
+            Trim_Last : Natural;
+         begin
+            for I in 1 .. Last loop
+               if Buf (I) = '#' then
+                  Code_Last := I - 1;
+                  exit;
+               end if;
+            end loop;
+
+            while First <= Code_Last and then Is_Space (Buf (First)) loop
+               First := First + 1;
+            end loop;
+
+            Trim_Last := Code_Last;
+            while Trim_Last >= First and then Is_Space (Buf (Trim_Last)) loop
+               Trim_Last := Trim_Last - 1;
+            end loop;
+
+            if First <= Trim_Last and then Buf (First .. Trim_Last) = "or" then
+               Found := True;
+            end if;
+         end;
+      end loop;
+      Ada.Text_IO.Close (File);
+      return Found;
+   end Has_Alternatives;
 
    --  Verifies: TEST.md section 3.1, 3.3, 3.4
-   procedure Test_Run_Active_Scenarios
+   procedure Test_Run_All_Scenarios
      (T : in out AUnit.Test_Cases.Test_Case'Class)
    is
       pragma Unreferenced (T);
+      Names     : Name_List;
+      Count     : Natural;
       Exit_Code : Integer;
       Spawned   : Boolean;
    begin
       Clear_Directory_Pattern (Actuals_Dir, "*.actual.txt");
-      Clear_Directory_Pattern (Expected_Dir, "*.expected.txt");
+      Discover_Scenarios (Names, Count);
+      Assert (Count > 0, "No scenario files discovered in " & Sources_Dir);
 
-      for Item of Active_Scenarios loop
-         if not Item.Pending then
-            declare
-               Name          : constant String := Scenario_Name (Item);
-               Scenario_Path : constant String :=
-                 Sources_Dir & "/" & Name & ".txt";
-            begin
-               Stage_Expected (Name);
-
-               if Item.Runs = 1 then
+      for Idx in 1 .. Count loop
+         declare
+            Name          : constant String := To_String (Names (Idx));
+            Scenario_Path : constant String :=
+              Sources_Dir & "/" & Name & ".txt";
+            Expected_Path : constant String :=
+              Sources_Dir & "/" & Name & ".expected.txt";
+            Runs          : constant Positive :=
+              (if Has_Alternatives (Expected_Path) then
+                  Alternative_Runs
+               else
+                  1);
+         begin
+            if Runs = 1 then
+               declare
+                  Output_Path : constant String :=
+                    Actuals_Dir & "/" & Name & ".actual.txt";
+               begin
+                  Process_Launcher_Boundary.Run_Bridge_Process
+                    (Bridge_Executable => Bridge_Bin,
+                     Scenario_Path     => Scenario_Path,
+                     Output_Path       => Output_Path,
+                     Speed             => Timing.Reference_Speed,
+                     Exit_Code         => Exit_Code,
+                     Spawned           => Spawned);
+                  Assert
+                    (Spawned,
+                     "Failed to spawn " & Bridge_Bin & " for " & Name);
+                  Assert
+                    (Exit_Code = 0,
+                     Bridge_Bin & " exited" & Integer'Image (Exit_Code)
+                     & " for " & Name);
+               end;
+            else
+               for Run_Idx in 1 .. Runs loop
                   declare
                      Output_Path : constant String :=
-                       Actuals_Dir & "/" & Name & ".actual.txt";
+                       Actuals_Dir & "/" & Name & ".run"
+                       & Trim_Positive (Run_Idx) & ".actual.txt";
                   begin
                      Process_Launcher_Boundary.Run_Bridge_Process
                        (Bridge_Executable => Bridge_Bin,
@@ -158,49 +263,26 @@ package body Scenario_Runner_Tests is
                         Spawned           => Spawned);
                      Assert
                        (Spawned,
-                        "Failed to spawn " & Bridge_Bin & " for " & Name);
+                        "Failed to spawn " & Bridge_Bin & " for " & Name
+                        & " run " & Trim_Positive (Run_Idx));
                      Assert
                        (Exit_Code = 0,
                         Bridge_Bin & " exited" & Integer'Image (Exit_Code)
-                        & " for " & Name);
+                        & " for " & Name & " run "
+                        & Trim_Positive (Run_Idx));
                   end;
-               else
-                  for Run_Idx in 1 .. Item.Runs loop
-                     declare
-                        Output_Path : constant String :=
-                          Actuals_Dir & "/" & Name & ".run"
-                          & Trim_Positive (Run_Idx) & ".actual.txt";
-                     begin
-                        Process_Launcher_Boundary.Run_Bridge_Process
-                          (Bridge_Executable => Bridge_Bin,
-                           Scenario_Path     => Scenario_Path,
-                           Output_Path       => Output_Path,
-                           Speed             => Timing.Reference_Speed,
-                           Exit_Code         => Exit_Code,
-                           Spawned           => Spawned);
-                        Assert
-                          (Spawned,
-                           "Failed to spawn " & Bridge_Bin & " for " & Name
-                           & " run " & Trim_Positive (Run_Idx));
-                        Assert
-                          (Exit_Code = 0,
-                           Bridge_Bin & " exited" & Integer'Image (Exit_Code)
-                           & " for " & Name & " run "
-                           & Trim_Positive (Run_Idx));
-                     end;
-                  end loop;
-               end if;
-            end;
-         end if;
+               end loop;
+            end if;
+         end;
       end loop;
-   end Test_Run_Active_Scenarios;
+   end Test_Run_All_Scenarios;
 
    overriding procedure Register_Tests (T : in out Test_Case) is
       use AUnit.Test_Cases.Registration;
    begin
       Register_Routine
-        (T, Test_Run_Active_Scenarios'Access,
-         "Run all non-pending scenarios via bin/bridge_main (TEST.md 3.1-3.4)");
+        (T, Test_Run_All_Scenarios'Access,
+         "Run all scenarios in ../scenarios via bin/bridge_main (TEST.md 3.1-3.4)");
    end Register_Tests;
 
    overriding function Name (T : Test_Case) return AUnit.Message_String is

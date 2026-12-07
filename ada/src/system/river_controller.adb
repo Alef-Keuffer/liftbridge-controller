@@ -1,8 +1,8 @@
 pragma Ada_2022;
 
 --  Implements: A2, E1, P2, P6, P8, P13, D5, D7, D12, D14, D15, D16, D17, D18,
---              D20, AS12, T9, T10, T11, T12, T18, T20, T22, T23, T24, T25,
---              T35, T36
+--              D20, AS11, AS12, T9, T10, T11, T12, T18, T19, T20, T22, T23,
+--              T24, T25, T35, T36
 package body River_Controller with SPARK_Mode is
 
    function One_Action (A : Action) return Action_List is
@@ -64,8 +64,14 @@ package body River_Controller with SPARK_Mode is
                        Confirmed     => False,
                        Timer_Running => False),
                   Actions => Two_Actions (Act_Signal_Red, Act_Stop_Timer));
+            elsif S.Phase = Confirming then
+               --  Implements: T19, E1, P2, P13, D16, AS11
+               --  (model/LiftBridge.tla lines 588-598)
+               return
+                 (Next    => (S with delta Phase => Passing),
+                  Actions => Empty_Actions);
             else
-               --  Implements: D14 (T19 is added in the S3 give-up race slice)
+               --  Implements: D14 (model/LiftBridge.tla lines 658-674)
                return (Next => S, Actions => Empty_Actions);
             end if;
 
