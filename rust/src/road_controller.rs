@@ -43,7 +43,7 @@ impl RoadController {
     /// gives the span back only once the barrier is down and the span is clear
     /// (D11), and opens the road only once the barrier is up (D13, P14). A
     /// message with no transition in the current state is ignored (D14).
-    // Implements: P1, P9, P14, D11, D13, D18, A1
+    // Implements: P1, P9, P14, D11, D13, D18, D20, A1
     pub fn on_input(&mut self, input: RoadIn) -> Vec<RoadOut> {
         use RoadIn as In;
         use State::*;
@@ -59,10 +59,7 @@ impl RoadController {
                 vec![]
             }
             // Implements: T3
-            (Open, In::Revoke) => {
-                self.state = Closing;
-                vec![RoadOut::Light(Light::Red), RoadOut::Barriers(Barriers::Down), RoadOut::StartTimer(self.timing.barrier_time)]
-            }
+            (Open, In::Revoke) => self.close(),
             // Implements: T4
             (Closing, In::BarriersDown) if self.clear => {
                 self.state = Closed;
@@ -97,8 +94,7 @@ impl RoadController {
             // Implements: T32 (T3's actions)
             (MinOpen, In::Timeout) if self.revoked => {
                 self.revoked = false;
-                self.state = Closing;
-                vec![RoadOut::Light(Light::Red), RoadOut::Barriers(Barriers::Down), RoadOut::StartTimer(self.timing.barrier_time)]
+                self.close()
             }
             // Implements: T33
             (MinOpen, In::Timeout) => {
@@ -107,6 +103,14 @@ impl RoadController {
             }
             _ => vec![], // ignored (D14)
         }
+    }
+
+    /// The road closes, on T3 and T32 alike: the road light turns red and the
+    /// barrier starts down at once (A3, ADR-0009), timed with `BARRIER_TIME`
+    /// (D19).
+    fn close(&mut self) -> Vec<RoadOut> {
+        self.state = State::Closing;
+        vec![RoadOut::Light(Light::Red), RoadOut::Barriers(Barriers::Down), RoadOut::StartTimer(self.timing.barrier_time)]
     }
 }
 
@@ -273,6 +277,19 @@ mod tests {
             let mut road = road_at(state);
             assert_eq!(road.on_input(RoadIn::Revoke), vec![], "{state:?}");
             assert!(road.revoked, "{state:?}");
+            assert_eq!(road.state(), state);
+        }
+    }
+
+    /// A `Revoke` in `Closing` or `WaitingClear` cannot come (the span
+    /// controller sends it only on a `Request`): it is ignored, not kept.
+    // Verifies: T31, D14
+    #[test]
+    fn a_revoke_while_closing_is_ignored() {
+        for state in [State::Closing, State::WaitingClear] {
+            let mut road = road_at(state);
+            assert_eq!(road.on_input(RoadIn::Revoke), vec![], "{state:?}");
+            assert!(!road.revoked, "{state:?}");
             assert_eq!(road.state(), state);
         }
     }

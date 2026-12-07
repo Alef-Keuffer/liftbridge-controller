@@ -39,11 +39,13 @@ impl RiverController {
     }
 
     /// M2: given a message, the next state and what to do, in order. The
-    /// boat signal turns red as soon as a boat enters the channel (D12), and
+    /// river keeps whether a boat waits at the approach, in every state (T22,
+    /// T23); the boat signal turns red as soon as a boat enters the channel
+    /// (D12), and
     /// the river gives the span back only once the channel is clear and
     /// `SignalRed` has confirmed the last red (P2, P13). A message with no
     /// transition in the current state is ignored (D14).
-    // Implements: P2, P3, P6, P8, P13, D12, D16, D18, E1, A2
+    // Implements: P2, P3, P13, D12, D16, D18, D20, E1, A2; P6 and P8 in part (the give-up race, S3, is checked with issue #30)
     pub fn on_input(&mut self, input: RiverIn) -> Vec<RiverOut> {
         use RiverIn as In;
         use State::*;
@@ -317,7 +319,7 @@ mod tests {
 
     /// A2: a boat that arrived during the opening gets the next one: T22
     /// then T24 when the channel is clear and the red confirmed.
-    // Verifies: T22, T24, A2, D18
+    // Verifies: T22, T24, A2, D18, D20
     #[test]
     fn a_boat_arriving_during_an_opening_gets_the_next_one() {
         let mut river = river_at(State::Passing);

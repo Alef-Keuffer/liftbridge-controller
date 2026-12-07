@@ -43,9 +43,11 @@ impl SpanController {
 
     /// M3: given a message, the next state and what to do, in order. The span
     /// moves only between a `Release` and the next `Granted` (D3), and each
-    /// movement is timed with `SPAN_TIME` (D19). A `Request` when the road
-    /// does not hold the span, a `Release` from a side that does not hold it,
-    /// and any other message with no transition, are ignored (D14).
+    /// movement is timed with `SPAN_TIME` (D19). A `Request` while the river
+    /// holds the span or while it lowers is kept, and answered once the span
+    /// is down (T30, T34, D18). Any other `Request` when the road does not hold
+    /// the span, a `Release` from a side that does not hold it, and any other
+    /// message with no transition, are ignored (D14).
     // Implements: P1, P2, P3, D2, D3, D18, D19, D20
     pub fn on_input(&mut self, input: SpanIn) -> Vec<SpanOut> {
         use SpanIn as In;
@@ -190,6 +192,19 @@ mod tests {
             let mut span = span_at(state);
             assert_eq!(span.on_input(SpanIn::Request), vec![], "{state:?}");
             assert!(span.requested, "{state:?}");
+            assert_eq!(span.state(), state);
+        }
+    }
+
+    /// A `Request` while the span is being revoked or rising is ignored, not
+    /// kept: only `RiverHolds` and `Lowering` keep one.
+    // Verifies: T30, D14
+    #[test]
+    fn a_request_while_revoking_or_raising_is_ignored() {
+        for state in [State::Revoking, State::Raising] {
+            let mut span = span_at(state);
+            assert_eq!(span.on_input(SpanIn::Request), vec![], "{state:?}");
+            assert!(!span.requested, "{state:?}");
             assert_eq!(span.state(), state);
         }
     }
