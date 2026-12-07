@@ -124,6 +124,38 @@ jobs:
           print(f"OK: all {len(required)} transitions covered (T1-T36, excluding withdrawn T21), 0 unexpected messages outside Fault.")
           EOF
 
+  rust:
+    runs-on: ubuntu-latest
+    # The oldest Python scenariocheck supports, and the oldest Rust the README
+    # names (TEST.md, 3.2): a pinned toolchain, so a new Clippy lint fails a
+    # change that adds it, not an unrelated one.
+    container: python:3.8
+    env:
+      RUST_VERSION: 1.87.0
+      PYTHON: python3
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Rust ${{ env.RUST_VERSION }} with Clippy
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
+            | sh -s -- -y --no-modify-path --profile minimal \
+                --default-toolchain "${RUST_VERSION}" --component clippy
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+      - name: The one command (unit tests, every scenario, scenariocheck, Clippy)
+        working-directory: rust
+        run: cargo test && cargo clippy --all-targets -- -D warnings
+      - name: Keep the actual logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rust-actual-logs
+          path: |
+            rust/target/scenarios/
+            rust/target/scenarios-pending/
+          if-no-files-found: ignore
+
   ada-test:
     runs-on: ubuntu-latest
     env:
