@@ -93,7 +93,10 @@ package body Controller_Tests is
                     | Road_Controller.Reopening
                     | Road_Controller.Min_Open;
                Base     : constant Road_Controller.State :=
-                 (Phase => P, Clear => True, Timer_Running => Timer_On);
+                 (Phase         => P,
+                  Clear         => True,
+                  Revoked       => False,
+                  Timer_Running => Timer_On);
             begin
                D := Road_Controller.Step (Base, Road_Controller.Span_Occupied);
                Assert
@@ -180,6 +183,7 @@ package body Controller_Tests is
       S_Closing_Occupied : constant Road_Controller.State :=
         (Phase         => Road_Controller.Closing,
          Clear         => False,
+         Revoked       => False,
          Timer_Running => True);
       S : Road_Controller.State;
       D : Road_Controller.Decision;
@@ -204,7 +208,10 @@ package body Controller_Tests is
       --  D14: verify SpanOccupied is ignored in Waiting_Clear even if Clear were True
       declare
          S_Waiting_True : constant Road_Controller.State :=
-           (Phase => Road_Controller.Waiting_Clear, Clear => True, Timer_Running => False);
+           (Phase         => Road_Controller.Waiting_Clear,
+            Clear         => True,
+            Revoked       => False,
+            Timer_Running => False);
       begin
          D := Road_Controller.Step (S_Waiting_True, Road_Controller.Span_Occupied);
          Assert
@@ -316,8 +323,8 @@ package body Controller_Tests is
          "T12_T25 must return to Idle and emit Release");
    end Test_River_S1_And_T23;
 
-   --  M2 (River_Controller) S2 give-up transitions (T18, T20_T25), Waiting = True
-   --  isolation guard for #143, and non-Entering Timeout sneak paths (D14).
+   --  M2 (River_Controller) S2 give-up transitions (T18, T20_T25) and
+   --  non-Entering Timeout sneak paths (D14).
    --  Verifies: E1, P6, P13, D14, D15, D16, T18, T20, T25
    procedure Test_River_S2_Give_Up_And_Guards
      (T : in out AUnit.Test_Cases.Test_Case'Class)
@@ -328,11 +335,6 @@ package body Controller_Tests is
          Waiting       => False,
          Confirmed     => True,
          Timer_Running => True);
-      S_Confirming_Waiting : constant River_Controller.State :=
-        (Phase         => River_Controller.Confirming,
-         Waiting       => True,
-         Confirmed     => False,
-         Timer_Running => False);
       S : River_Controller.State;
       D : River_Controller.Decision;
    begin
@@ -360,13 +362,6 @@ package body Controller_Tests is
          and then D.Actions.Items (1) = River_Controller.Act_Release,
          "T20_T25 must move Confirming -> Idle, set Confirmed = True, keep Timer_Running = False, and emit Release");
 
-      --  Explicit not S.Waiting guard on T20_T25: Waiting = True falls through
-      --  to others until T20_T24 is added in #143
-      D := River_Controller.Step (S_Confirming_Waiting, River_Controller.Signal_Red);
-      Assert
-        (D.Next = S_Confirming_Waiting and then D.Actions.Count = 0,
-         "T20_T25 must not fire when S.Waiting = True (isolated for #143)");
-
       --  Sneak paths (D14): Timeout in non-Entering phases is ignored
       for P in River_Controller.Phase_Type loop
          if P /= River_Controller.Entering then
@@ -385,6 +380,70 @@ package body Controller_Tests is
          end if;
       end loop;
    end Test_River_S2_Give_Up_And_Guards;
+
+   --  M2 (River_Controller) contention transitions: T22 across Waiting | Entering |
+   --  Passing | Confirming, T12_T24, and T20_T24 with strict Request-before-Release
+   --  ordering (D20, AS12).
+   --  Verifies: A2, P2, P8, P13, D7, D12, D17, D18, D20, AS12, T22, T24, T12, T20
+   procedure Test_River_Contention_T22_T24
+     (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
+      pragma Unreferenced (T);
+      S_Passing_Waiting    : constant River_Controller.State :=
+        (Phase         => River_Controller.Passing,
+         Waiting       => True,
+         Confirmed     => True,
+         Timer_Running => False);
+      S_Confirming_Waiting : constant River_Controller.State :=
+        (Phase         => River_Controller.Confirming,
+         Waiting       => True,
+         Confirmed     => False,
+         Timer_Running => False);
+      D                    : River_Controller.Decision;
+   begin
+      --  T22: ApproachOccupied / Waiting := True with 0 actions in all 4 non-Idle phases
+      for P in River_Controller.Phase_Type loop
+         if P /= River_Controller.Idle then
+            declare
+               Base : constant River_Controller.State :=
+                 (Phase         => P,
+                  Waiting       => False,
+                  Confirmed     => P /= River_Controller.Confirming,
+                  Timer_Running => P = River_Controller.Entering);
+            begin
+               D := River_Controller.Step (Base, River_Controller.Approach_Occupied);
+               Assert
+                 (D.Next = (Base with delta Waiting => True)
+                  and then D.Actions.Count = 0,
+                  "T22 must set Waiting = True with 0 actions in Waiting/Entering/Passing/Confirming");
+            end;
+         end if;
+      end loop;
+
+      --  T12_T24: Passing -> Waiting on ChannelClear [Confirmed and Waiting] / Request, Release
+      D := River_Controller.Step (S_Passing_Waiting, River_Controller.Channel_Clear);
+      Assert
+        (D.Next.Phase = River_Controller.Waiting
+         and then D.Next.Waiting
+         and then D.Next.Confirmed
+         and then not D.Next.Timer_Running
+         and then D.Actions.Count = 2
+         and then D.Actions.Items (1) = River_Controller.Act_Request
+         and then D.Actions.Items (2) = River_Controller.Act_Release,
+         "T12_T24 must enter Waiting and emit Request strictly before Release (D20)");
+
+      --  T20_T24: Confirming -> Waiting on SignalRed [Waiting] / Confirmed := True, Request, Release
+      D := River_Controller.Step (S_Confirming_Waiting, River_Controller.Signal_Red);
+      Assert
+        (D.Next.Phase = River_Controller.Waiting
+         and then D.Next.Waiting
+         and then D.Next.Confirmed
+         and then not D.Next.Timer_Running
+         and then D.Actions.Count = 2
+         and then D.Actions.Items (1) = River_Controller.Act_Request
+         and then D.Actions.Items (2) = River_Controller.Act_Release,
+         "T20_T24 must enter Waiting, set Confirmed = True, and emit Request strictly before Release (D20)");
+   end Test_River_Contention_T22_T24;
 
    --  M3 (Span_Controller) S1 main journey and sneak paths (D14)
    --  Verifies: T13, T14, T15, T16, T17, D3, D14, D15
@@ -448,12 +507,151 @@ package body Controller_Tests is
       D := Span_Controller.Step (S, Span_Controller.Down);
       Assert
         (D.Next.Phase = Span_Controller.Road_Holds
+         and then not D.Next.Requested
          and then not D.Next.Timer_Running
          and then D.Actions.Count = 2
          and then D.Actions.Items (1) = Span_Controller.Act_Stop_Timer
          and then D.Actions.Items (2) = Span_Controller.Act_Granted_Road,
          "T17 must emit StopTimer, Granted(Road)");
    end Test_Span_S1_And_Sneak_Paths;
+
+   --  M3 (Span_Controller) contention transitions: T30 in River_Holds | Lowering,
+   --  T34 with strict Stop_Timer, Revoke, Granted(Road) order (D20, AS12), and
+   --  Request ignored in Revoking | Raising (D14).
+   --  Verifies: A2, P8, D14, D18, D20, AS12, T30, T34, T17
+   procedure Test_Span_Contention_T30_T34
+     (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
+      pragma Unreferenced (T);
+      S_River_Holds : constant Span_Controller.State :=
+        (Phase         => Span_Controller.River_Holds,
+         Requested     => False,
+         Timer_Running => False);
+      S_Lowering    : constant Span_Controller.State :=
+        (Phase         => Span_Controller.Lowering,
+         Requested     => False,
+         Timer_Running => True);
+      S_Revoking    : constant Span_Controller.State :=
+        (Phase         => Span_Controller.Revoking,
+         Requested     => False,
+         Timer_Running => False);
+      S_Raising     : constant Span_Controller.State :=
+        (Phase         => Span_Controller.Raising,
+         Requested     => False,
+         Timer_Running => True);
+      D             : Span_Controller.Decision;
+   begin
+      --  T30a: River_Holds internal Request / Requested := True, 0 actions
+      D := Span_Controller.Step (S_River_Holds, Span_Controller.Request);
+      Assert
+        (D.Next = (S_River_Holds with delta Requested => True)
+         and then D.Actions.Count = 0,
+         "T30 in River_Holds must set Requested = True with 0 actions");
+
+      --  T30b: Lowering internal Request / Requested := True, 0 actions
+      D := Span_Controller.Step (S_Lowering, Span_Controller.Request);
+      Assert
+        (D.Next = (S_Lowering with delta Requested => True)
+         and then D.Actions.Count = 0,
+         "T30 in Lowering must set Requested = True with 0 actions");
+
+      --  T34: Lowering -> Revoking on Down [Requested] / StopTimer, Revoke, Granted(Road)
+      D := Span_Controller.Step (D.Next, Span_Controller.Down);
+      Assert
+        (D.Next.Phase = Span_Controller.Revoking
+         and then not D.Next.Requested
+         and then not D.Next.Timer_Running
+         and then D.Actions.Count = 3
+         and then D.Actions.Items (1) = Span_Controller.Act_Stop_Timer
+         and then D.Actions.Items (2) = Span_Controller.Act_Revoke
+         and then D.Actions.Items (3) = Span_Controller.Act_Granted_Road,
+         "T34 must enter Revoking, clear Requested and Timer_Running, and emit StopTimer, Revoke, Granted(Road) in order (D20)");
+
+      --  D14: Request ignored in Revoking and Raising
+      D := Span_Controller.Step (S_Revoking, Span_Controller.Request);
+      Assert
+        (D.Next = S_Revoking and then D.Actions.Count = 0,
+         "Request in Revoking must be ignored (D14)");
+
+      D := Span_Controller.Step (S_Raising, Span_Controller.Request);
+      Assert
+        (D.Next = S_Raising and then D.Actions.Count = 0,
+         "Request in Raising must be ignored (D14)");
+   end Test_Span_Contention_T30_T34;
+
+   --  M1 (Road_Controller) contention transitions: T31 in Closed | Reopening |
+   --  Min_Open, T32 with strict Light(Red), Barriers(Down), StartTimer(Barrier)
+   --  order (P9, P14, D13, D15, D18, AS12), and Revoke ignored in Closing |
+   --  Waiting_Clear (D14).
+   --  Verifies: A2, P8, P9, P14, D13, D14, D15, D18, AS12, T31, T32, T33
+   procedure Test_Road_Contention_T31_T32
+     (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
+      pragma Unreferenced (T);
+      S_Closing       : constant Road_Controller.State :=
+        (Phase         => Road_Controller.Closing,
+         Clear         => True,
+         Revoked       => False,
+         Timer_Running => True);
+      S_Waiting_Clear : constant Road_Controller.State :=
+        (Phase         => Road_Controller.Waiting_Clear,
+         Clear         => False,
+         Revoked       => False,
+         Timer_Running => False);
+      S_Min_Open_Rev  : constant Road_Controller.State :=
+        (Phase         => Road_Controller.Min_Open,
+         Clear         => False,
+         Revoked       => True,
+         Timer_Running => True);
+      D               : Road_Controller.Decision;
+   begin
+      --  T31a/b/c: Revoke / Revoked := True with 0 actions in Closed | Reopening | Min_Open
+      for P in Road_Controller.Phase_Type loop
+         if P in Road_Controller.Closed
+               | Road_Controller.Reopening
+               | Road_Controller.Min_Open
+         then
+            declare
+               Base : constant Road_Controller.State :=
+                 (Phase         => P,
+                  Clear         => True,
+                  Revoked       => False,
+                  Timer_Running => P /= Road_Controller.Closed);
+            begin
+               D := Road_Controller.Step (Base, Road_Controller.Revoke);
+               Assert
+                 (D.Next = (Base with delta Revoked => True)
+                  and then D.Actions.Count = 0,
+                  "T31 must set Revoked = True with 0 actions in Closed/Reopening/Min_Open");
+            end;
+         end if;
+      end loop;
+
+      --  T32: Min_Open -> Closing on Timeout [Revoked] /
+      --  Revoked := False, Light(Red), Barriers(Down), StartTimer(Barrier_Timer)
+      D := Road_Controller.Step (S_Min_Open_Rev, Road_Controller.Timeout);
+      Assert
+        (D.Next.Phase = Road_Controller.Closing
+         and then D.Next.Clear = S_Min_Open_Rev.Clear
+         and then not D.Next.Revoked
+         and then D.Next.Timer_Running
+         and then D.Actions.Count = 3
+         and then D.Actions.Items (1) = Road_Controller.Act_Light_Red
+         and then D.Actions.Items (2) = Road_Controller.Act_Barriers_Down
+         and then D.Actions.Items (3) = Road_Controller.Act_Start_Barrier_Timer,
+         "T32 must enter Closing, clear Revoked, keep Clear and Timer_Running = True, and emit Light(Red), Barriers(Down), StartTimer(Barrier_Timer) in order");
+
+      --  D14: Revoke ignored in Closing and Waiting_Clear
+      D := Road_Controller.Step (S_Closing, Road_Controller.Revoke);
+      Assert
+        (D.Next = S_Closing and then D.Actions.Count = 0,
+         "Revoke in Closing must be ignored (D14)");
+
+      D := Road_Controller.Step (S_Waiting_Clear, Road_Controller.Revoke);
+      Assert
+        (D.Next = S_Waiting_Clear and then D.Actions.Count = 0,
+         "Revoke in Waiting_Clear must be ignored (D14)");
+   end Test_Road_Contention_T31_T32;
 
    overriding procedure Register_Tests (T : in out Test_Case) is
       use AUnit.Test_Cases.Registration;
@@ -468,14 +666,23 @@ package body Controller_Tests is
         (T, Test_Road_Waiting_Clear_T5_T6'Access,
          "Road controller Waiting_Clear (T5, T6) and SpanOccupied ignored (D14)");
       Register_Routine
+        (T, Test_Road_Contention_T31_T32'Access,
+         "Road controller contention (T31, T32) and Revoke ignored in Closing/Waiting_Clear (D14)");
+      Register_Routine
         (T, Test_River_S1_And_T23'Access,
          "River controller S1 transitions and T23 across all five phases");
       Register_Routine
         (T, Test_River_S2_Give_Up_And_Guards'Access,
-         "River controller S2 give-up (T18, T20_T25), Waiting guard, and Timeout sneak paths");
+         "River controller S2 give-up (T18, T20_T25) and Timeout sneak paths");
+      Register_Routine
+        (T, Test_River_Contention_T22_T24'Access,
+         "River controller contention (T22, T12_T24, T20_T24) with Request before Release (D20)");
       Register_Routine
         (T, Test_Span_S1_And_Sneak_Paths'Access,
          "Span controller S1 transitions and D14 sneak paths");
+      Register_Routine
+        (T, Test_Span_Contention_T30_T34'Access,
+         "Span controller contention (T30, T34) and Request ignored in Revoking/Raising (D14)");
    end Register_Tests;
 
    overriding function Name (T : Test_Case) return AUnit.Message_String is

@@ -3,8 +3,8 @@ pragma Ada_2022;
 --  Pure SPARK road controller decision interface (M1, SPEC.md section 3.3,
 --  Figure 4). Zero task declarations, zero I/O, and zero clock access;
 --  Bridge owns Road_Ctrl_Task.
---  Implements: J1, J2, A1, P1, P4, P5, P9, P11, P14, D1, D3, D5, D8, D11,
---              D13, D14, D15, D18, D19, D22
+--  Implements: J1, J2, A1, A2, P1, P4, P5, P8, P9, P11, P14, D1, D3, D5, D8,
+--              D11, D13, D14, D15, D18, D19, D22
 package Road_Controller with SPARK_Mode is
 
    --  M1 phases (Open at rest; AS3). Fault (#144) is added in a downstream
@@ -20,13 +20,15 @@ package Road_Controller with SPARK_Mode is
    type State is record
       Phase         : Phase_Type := Open;
       Clear         : Boolean    := True;
+      Revoked       : Boolean    := False;
       Timer_Running : Boolean    := False;
    end record;
 
-   --  Implements: AS3, D11, D15
+   --  Implements: AS3, D11, D15, D18 (model/LiftBridge.tla lines 118-121)
    Initial_State : constant State :=
      (Phase         => Open,
       Clear         => True,
+      Revoked       => False,
       Timer_Running => False);
 
    type Input is
@@ -104,8 +106,8 @@ package Road_Controller with SPARK_Mode is
 
    --  Pure M1 decision function (SPEC.md section 3.3, Figure 4;
    --  model/LiftBridge.tla lines 171-446).
-   --  Implements: A1, D11, P1, P9, P14, T1, T2, T3, T4, T5, T6, T7, T8, T33,
-   --              D5, D13, D14, D15, D18, D19
+   --  Implements: A1, A2, D11, P1, P8, P9, P14, T1, T2, T3, T4, T5, T6, T7, T8,
+   --              T31, T32, T33, D5, D13, D14, D15, D18, D19, AS12
    function Step (S : State; Event : Input) return Decision with
      Global         => null,
      Contract_Cases =>
@@ -136,6 +138,13 @@ package Road_Controller with SPARK_Mode is
           and then Step'Result.Actions.Items (1) = Act_Light_Red
           and then Step'Result.Actions.Items (2) = Act_Barriers_Down
           and then Step'Result.Actions.Items (3) = Act_Start_Barrier_Timer,
+
+        --  T31 (model/LiftBridge.tla lines 343-367: T31a-T31c):
+        --  Internal in Closed | Reopening | Min_Open: Revoke / revoked = true
+        --  (Revoke in Closing | Waiting_Clear falls into others; D14, line 429)
+        Event = Revoke and then (S.Phase in Closed | Reopening | Min_Open) =>
+          Step'Result.Next = (S with delta Revoked => True)
+          and then Step'Result.Actions.Count = 0,
 
         --  T4 (model/LiftBridge.tla lines 217-234):
         --  Closing -> Closed: BarriersDown [S.Clear] / StopTimer, Release
@@ -195,9 +204,23 @@ package Road_Controller with SPARK_Mode is
           and then Step'Result.Actions.Items (2) = Act_Light_Green
           and then Step'Result.Actions.Items (3) = Act_Start_Min_Open_Timer,
 
+        --  T32 (model/LiftBridge.tla lines 370-387; P9, P14, D13, D15, D18, AS12):
+        --  MinOpen -> Closing: Timeout [S.Revoked] /
+        --    revoked = false, Light(Red), Barriers(Down), StartTimer(BARRIER_TIME)
+        Event = Timeout and then S.Phase = Min_Open and then S.Revoked =>
+          Step'Result.Next =
+            (S with delta
+               Phase         => Closing,
+               Revoked       => False,
+               Timer_Running => True)
+          and then Step'Result.Actions.Count = 3
+          and then Step'Result.Actions.Items (1) = Act_Light_Red
+          and then Step'Result.Actions.Items (2) = Act_Barriers_Down
+          and then Step'Result.Actions.Items (3) = Act_Start_Barrier_Timer,
+
         --  T33 (model/LiftBridge.tla lines 390-400):
-        --  MinOpen -> Open: Timeout (no Revoke kept)
-        Event = Timeout and then S.Phase = Min_Open =>
+        --  MinOpen -> Open: Timeout [not S.Revoked]
+        Event = Timeout and then S.Phase = Min_Open and then not S.Revoked =>
           Step'Result.Next =
             (S with delta
                Phase         => Open,

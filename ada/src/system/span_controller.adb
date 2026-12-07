@@ -1,6 +1,7 @@
 pragma Ada_2022;
 
---  Implements: T13, T14, T15, T16, T17, D2, D3, D5, D14, D15, D19
+--  Implements: T13, T14, T15, T16, T17, T30, T34, A2, P8, D2, D3, D5, D14,
+--              D15, D18, D19, D20, AS12
 package body Span_Controller with SPARK_Mode is
 
    function One_Action (A : Action) return Action_List is
@@ -9,6 +10,10 @@ package body Span_Controller with SPARK_Mode is
 
    function Two_Actions (A1, A2 : Action) return Action_List is
      (Count => 2, Items => [1 => A1, 2 => A2, 3 => No_Action])
+   with Global => null;
+
+   function Three_Actions (A1, A2, A3 : Action) return Action_List is
+     (Count => 3, Items => [1 => A1, 2 => A2, 3 => A3])
    with Global => null;
 
    function Step (S : State; Event : Input) return Decision is
@@ -20,8 +25,15 @@ package body Span_Controller with SPARK_Mode is
                return
                  (Next    => (S with delta Phase => Revoking),
                   Actions => One_Action (Act_Revoke));
+            elsif S.Phase in River_Holds | Lowering then
+               --  Implements: T30, A2, P8, D18
+               --  (model/LiftBridge.tla lines 821-836: T30a/T30b)
+               return
+                 (Next    => (S with delta Requested => True),
+                  Actions => Empty_Actions);
             else
-               --  Implements: D14 (T30 is added in #143)
+               --  Implements: D14 (model/LiftBridge.tla line 858:
+               --  Request ignored in Revoking | Raising)
                return (Next => S, Actions => Empty_Actions);
             end if;
 
@@ -71,15 +83,29 @@ package body Span_Controller with SPARK_Mode is
 
          when Down =>
             if S.Phase = Lowering then
-               --  Implements: T17 (model/LiftBridge.tla lines 751-767)
-               return
-                 (Next    =>
-                    (S with delta
-                       Phase         => Road_Holds,
-                       Timer_Running => False),
-                  Actions => Two_Actions (Act_Stop_Timer, Act_Granted_Road));
+               if S.Requested then
+                  --  Implements: T34, A2, P8, D18, D20, AS12
+                  --  (model/LiftBridge.tla lines 770-786)
+                  return
+                    (Next    =>
+                       (S with delta
+                          Phase         => Revoking,
+                          Requested     => False,
+                          Timer_Running => False),
+                     Actions =>
+                       Three_Actions
+                         (Act_Stop_Timer, Act_Revoke, Act_Granted_Road));
+               else
+                  --  Implements: T17 (model/LiftBridge.tla lines 751-767)
+                  return
+                    (Next    =>
+                       (S with delta
+                          Phase         => Road_Holds,
+                          Timer_Running => False),
+                     Actions => Two_Actions (Act_Stop_Timer, Act_Granted_Road));
+               end if;
             else
-               --  Implements: D14 (T34 is added in #143)
+               --  Implements: D14 (model/LiftBridge.tla line 862)
                return (Next => S, Actions => Empty_Actions);
             end if;
 

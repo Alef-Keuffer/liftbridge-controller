@@ -1,7 +1,8 @@
 pragma Ada_2022;
 
---  Implements: E1, P6, P13, D5, D12, D14, D15, D16, D17, D18,
---              T9, T10, T11, T12, T18, T20, T23, T25, T35, T36
+--  Implements: A2, E1, P2, P6, P8, P13, D5, D7, D12, D14, D15, D16, D17, D18,
+--              D20, AS12, T9, T10, T11, T12, T18, T20, T22, T23, T24, T25,
+--              T35, T36
 package body River_Controller with SPARK_Mode is
 
    function One_Action (A : Action) return Action_List is
@@ -25,8 +26,11 @@ package body River_Controller with SPARK_Mode is
                        Waiting => True),
                   Actions => One_Action (Act_Request));
             else
-               --  Implements: D14 (T22 is added in #143)
-               return (Next => S, Actions => Empty_Actions);
+               --  Implements: T22, A2, D7, D17, D18
+               --  (model/LiftBridge.tla lines 641-647)
+               return
+                 (Next    => (S with delta Waiting => True),
+                  Actions => Empty_Actions);
             end if;
 
          when Approach_Clear =>
@@ -72,14 +76,17 @@ package body River_Controller with SPARK_Mode is
                   return
                     (Next    => (S with delta Phase => Confirming),
                      Actions => Empty_Actions);
-               elsif not S.Waiting then
+               elsif S.Waiting then
+                  --  Implements: T12, T24, A2, P2, P8, P13, D7, D12, D17, D18,
+                  --              D20, AS12 (model/LiftBridge.tla lines 504-521)
+                  return
+                    (Next    => (S with delta Phase => Waiting),
+                     Actions => Two_Actions (Act_Request, Act_Release));
+               else
                   --  Implements: T12, T25 (model/LiftBridge.tla lines 524-541)
                   return
                     (Next    => (S with delta Phase => Idle),
                      Actions => One_Action (Act_Release));
-               else
-                  --  Implements: D14 (T12_T24 is added in #143)
-                  return (Next => S, Actions => Empty_Actions);
                end if;
             else
                --  Implements: D14
@@ -92,17 +99,29 @@ package body River_Controller with SPARK_Mode is
                return
                  (Next    => (S with delta Confirmed => True),
                   Actions => Empty_Actions);
-            elsif S.Phase = Confirming and then not S.Waiting then
-               --  Implements: E1, P6, P13, D16, T20, T25
-               --  (model/LiftBridge.tla lines 621-638)
-               return
-                 (Next    =>
-                    (S with delta
-                       Phase     => Idle,
-                       Confirmed => True),
-                  Actions => One_Action (Act_Release));
+            elsif S.Phase = Confirming then
+               if S.Waiting then
+                  --  Implements: T20, T24, A2, E1, P6, P8, P13, D7, D16, D17,
+                  --              D18, D20, AS12
+                  --  (model/LiftBridge.tla lines 601-618)
+                  return
+                    (Next    =>
+                       (S with delta
+                          Phase     => Waiting,
+                          Confirmed => True),
+                     Actions => Two_Actions (Act_Request, Act_Release));
+               else
+                  --  Implements: E1, P6, P13, D16, T20, T25
+                  --  (model/LiftBridge.tla lines 621-638)
+                  return
+                    (Next    =>
+                       (S with delta
+                          Phase     => Idle,
+                          Confirmed => True),
+                     Actions => One_Action (Act_Release));
+               end if;
             else
-               --  Implements: D14 (T20_T24 with Waiting = True is added in #143)
+               --  Implements: D14 (model/LiftBridge.tla lines 658-674)
                return (Next => S, Actions => Empty_Actions);
             end if;
 

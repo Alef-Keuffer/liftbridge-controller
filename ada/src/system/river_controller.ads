@@ -3,8 +3,8 @@ pragma Ada_2022;
 --  Pure SPARK river controller decision interface (M2, SPEC.md section 3.3,
 --  Figure 5). Zero task declarations, zero I/O, and zero clock access;
 --  Bridge owns River_Ctrl_Task.
---  Implements: J2, E1, P2, P3, P4, P5, P6, P13, D1, D3, D5, D8, D12, D14,
---              D15, D16, D17, D18, D22
+--  Implements: J2, A2, E1, P2, P3, P4, P5, P6, P8, P13, D1, D3, D5, D7, D8,
+--              D12, D14, D15, D16, D17, D18, D20, D22
 package River_Controller with SPARK_Mode is
 
    --  All five M2 phases (Idle at rest; AS3).
@@ -93,8 +93,9 @@ package River_Controller with SPARK_Mode is
 
    --  Pure M2 decision function (SPEC.md section 3.3, Figure 5;
    --  model/LiftBridge.tla lines 449-675).
-   --  Implements: E1, P6, P13, D5, D12, D14, D15, D16, D17, D18,
-   --              T9, T10, T11, T12, T18, T20, T23, T25, T35, T36
+   --  Implements: A2, E1, P2, P6, P8, P13, D5, D7, D12, D14, D15, D16, D17,
+   --              D18, D20, AS12, T9, T10, T11, T12, T18, T20, T22, T23, T24,
+   --              T25, T35, T36
    function Step (S : State; Event : Input) return Decision with
      Global         => null,
      Contract_Cases =>
@@ -107,6 +108,14 @@ package River_Controller with SPARK_Mode is
                Waiting => True)
           and then Step'Result.Actions.Count = 1
           and then Step'Result.Actions.Items (1) = Act_Request,
+
+        --  T22 (model/LiftBridge.tla lines 641-647):
+        --  Internal in Waiting | Entering | Passing | Confirming:
+        --  ApproachOccupied / waiting = true
+        Event = Approach_Occupied
+        and then (S.Phase in Waiting | Entering | Passing | Confirming) =>
+          Step'Result.Next = (S with delta Waiting => True)
+          and then Step'Result.Actions.Count = 0,
 
         --  T10 (model/LiftBridge.tla lines 466-481):
         --  Waiting -> Entering: Granted / Signal(Green), StartTimer(BOAT_GIVE_UP)
@@ -131,6 +140,17 @@ package River_Controller with SPARK_Mode is
           and then Step'Result.Actions.Items (1) = Act_Signal_Red
           and then Step'Result.Actions.Items (2) = Act_Stop_Timer,
 
+        --  T12_T24 (model/LiftBridge.tla lines 504-521; D20, AS12):
+        --  Passing -> Waiting: ChannelClear [S.Confirmed and S.Waiting] / Request, Release
+        Event = Channel_Clear
+        and then S.Phase = Passing
+        and then S.Confirmed
+        and then S.Waiting =>
+          Step'Result.Next = (S with delta Phase => Waiting)
+          and then Step'Result.Actions.Count = 2
+          and then Step'Result.Actions.Items (1) = Act_Request
+          and then Step'Result.Actions.Items (2) = Act_Release,
+
         --  T12_T25 (model/LiftBridge.tla lines 524-541):
         --  Passing -> Idle: ChannelClear [S.Confirmed and not S.Waiting] / Release
         Event = Channel_Clear
@@ -152,6 +172,19 @@ package River_Controller with SPARK_Mode is
                Timer_Running => False)
           and then Step'Result.Actions.Count = 1
           and then Step'Result.Actions.Items (1) = Act_Signal_Red,
+
+        --  T20_T24 (model/LiftBridge.tla lines 601-618; D20, AS12):
+        --  Confirming -> Waiting: SignalRed [S.Waiting] / confirmed = true, Request, Release
+        Event = Signal_Red
+        and then S.Phase = Confirming
+        and then S.Waiting =>
+          Step'Result.Next =
+            (S with delta
+               Phase     => Waiting,
+               Confirmed => True)
+          and then Step'Result.Actions.Count = 2
+          and then Step'Result.Actions.Items (1) = Act_Request
+          and then Step'Result.Actions.Items (2) = Act_Release,
 
         --  T20_T25 (model/LiftBridge.tla lines 621-638):
         --  Confirming -> Idle: SignalRed [not S.Waiting] / confirmed = true, Release

@@ -613,7 +613,6 @@ package body Bridge with SPARK_Mode is
       Shadow         : River_Controller.Log_Shadow :=
         River_Controller.Initial_Shadow
         with Ghost;
-      Dec            : River_Controller.Decision;
       Msg            : Messages.River_Msg;
       Input_Ev       : River_Controller.Input;
       Received       : Boolean;
@@ -621,6 +620,24 @@ package body Bridge with SPARK_Mode is
       Timer_Active   : Boolean := False;
       Timer_Deadline : Ada.Real_Time.Time := Ada.Real_Time.Time_First;
       Stopped        : Boolean;
+
+      procedure Apply_River_Event (Ev : River_Controller.Input) with
+        Pre  => River_Controller.Inv_Timers (State)
+                and then River_Controller.Inv_P13 (Shadow)
+                and then River_Controller.Shadow_Consistent (State, Shadow),
+        Post => River_Controller.Inv_Timers (State)
+                and then River_Controller.Inv_P13 (Shadow)
+                and then River_Controller.Shadow_Consistent (State, Shadow)
+      is
+         Dec : constant River_Controller.Decision :=
+           River_Controller.Step (State, Ev);
+      begin
+         River_Controller.Prove_Step_Invariants (State, Shadow, Ev);
+         Shadow := River_Controller.Update_Shadow (Shadow, Ev, Dec.Actions);
+         State := Dec.Next;
+         Execute_River_Actions
+           (Dec.Actions, Cfg.Times, Timer_Active, Timer_Deadline, Stopped);
+      end Apply_River_Event;
    begin
       loop
          pragma Loop_Invariant (River_Controller.Inv_Timers (State));
@@ -672,13 +689,7 @@ package body Bridge with SPARK_Mode is
                      Messages.Msg_Granted_River);
                   Input_Ev := River_Controller.Granted;
             end case;
-            Dec := River_Controller.Step (State, Input_Ev);
-            River_Controller.Prove_Step_Invariants (State, Shadow, Input_Ev);
-            Shadow :=
-              River_Controller.Update_Shadow (Shadow, Input_Ev, Dec.Actions);
-            State := Dec.Next;
-            Execute_River_Actions
-              (Dec.Actions, Cfg.Times, Timer_Active, Timer_Deadline, Stopped);
+            Apply_River_Event (Input_Ev);
             exit when Stopped;
          end if;
 
@@ -689,19 +700,7 @@ package body Bridge with SPARK_Mode is
                Timer_Active := False;
                Run_Context.Event_Log.Append
                  (Messages.Dir_In, Messages.River, Messages.Msg_Timeout);
-               Dec := River_Controller.Step (State, River_Controller.Timeout);
-               River_Controller.Prove_Step_Invariants
-                 (State, Shadow, River_Controller.Timeout);
-               Shadow :=
-                 River_Controller.Update_Shadow
-                   (Shadow, River_Controller.Timeout, Dec.Actions);
-               State := Dec.Next;
-               Execute_River_Actions
-                 (Dec.Actions,
-                  Cfg.Times,
-                  Timer_Active,
-                  Timer_Deadline,
-                  Stopped);
+               Apply_River_Event (River_Controller.Timeout);
                exit when Stopped;
             end if;
          end if;
@@ -728,7 +727,6 @@ package body Bridge with SPARK_Mode is
       Shadow         : Span_Controller.Log_Shadow :=
         Span_Controller.Initial_Shadow
         with Ghost;
-      Dec            : Span_Controller.Decision;
       Msg            : Messages.Span_Msg;
       Input_Ev       : Span_Controller.Input;
       Received       : Boolean;
@@ -736,6 +734,22 @@ package body Bridge with SPARK_Mode is
       Timer_Active   : Boolean := False;
       Timer_Deadline : Ada.Real_Time.Time := Ada.Real_Time.Time_First;
       Stopped        : Boolean;
+
+      procedure Apply_Span_Event (Ev : Span_Controller.Input) with
+        Pre  => Span_Controller.Inv_Timers (State)
+                and then Span_Controller.Shadow_Consistent (State, Shadow),
+        Post => Span_Controller.Inv_Timers (State)
+                and then Span_Controller.Shadow_Consistent (State, Shadow)
+      is
+         Dec : constant Span_Controller.Decision :=
+           Span_Controller.Step (State, Ev);
+      begin
+         Span_Controller.Prove_Step_Invariants (State, Shadow, Ev);
+         Shadow := Span_Controller.Update_Shadow (Shadow, Ev, Dec.Actions);
+         State := Dec.Next;
+         Execute_Span_Actions
+           (Dec.Actions, Cfg.Times, Timer_Active, Timer_Deadline, Stopped);
+      end Apply_Span_Event;
    begin
       loop
          pragma Loop_Invariant (Span_Controller.Inv_Timers (State));
@@ -776,13 +790,7 @@ package body Bridge with SPARK_Mode is
                     (Messages.Dir_In, Messages.Span, Messages.Msg_Down);
                   Input_Ev := Span_Controller.Down;
             end case;
-            Dec := Span_Controller.Step (State, Input_Ev);
-            Span_Controller.Prove_Step_Invariants (State, Shadow, Input_Ev);
-            Shadow :=
-              Span_Controller.Update_Shadow (Shadow, Input_Ev, Dec.Actions);
-            State := Dec.Next;
-            Execute_Span_Actions
-              (Dec.Actions, Cfg.Times, Timer_Active, Timer_Deadline, Stopped);
+            Apply_Span_Event (Input_Ev);
             exit when Stopped;
          end if;
 
@@ -793,19 +801,7 @@ package body Bridge with SPARK_Mode is
                Timer_Active := False;
                Run_Context.Event_Log.Append
                  (Messages.Dir_In, Messages.Span, Messages.Msg_Timeout);
-               Dec := Span_Controller.Step (State, Span_Controller.Timeout);
-               Span_Controller.Prove_Step_Invariants
-                 (State, Shadow, Span_Controller.Timeout);
-               Shadow :=
-                 Span_Controller.Update_Shadow
-                   (Shadow, Span_Controller.Timeout, Dec.Actions);
-               State := Dec.Next;
-               Execute_Span_Actions
-                 (Dec.Actions,
-                  Cfg.Times,
-                  Timer_Active,
-                  Timer_Deadline,
-                  Stopped);
+               Apply_Span_Event (Span_Controller.Timeout);
                exit when Stopped;
             end if;
          end if;

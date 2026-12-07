@@ -3,8 +3,8 @@ pragma Ada_2022;
 --  Pure SPARK span controller decision interface (M3, SPEC.md section 3.3,
 --  Figure 6). Zero task declarations, zero I/O, and zero clock access;
 --  Bridge owns Span_Ctrl_Task.
---  Implements: J2, P1, P2, P3, P4, P5, P11, D1, D2, D3, D5, D8, D14, D15,
---              D19, D22
+--  Implements: J2, A2, P1, P2, P3, P4, P5, P8, P11, D1, D2, D3, D5, D8, D14,
+--              D15, D18, D19, D20, D22
 package Span_Controller with SPARK_Mode is
 
    --  M3 S1 phases (Road_Holds at rest; AS3). Fault (#144) is added in the
@@ -18,12 +18,14 @@ package Span_Controller with SPARK_Mode is
 
    type State is record
       Phase         : Phase_Type := Road_Holds;
+      Requested     : Boolean    := False;
       Timer_Running : Boolean    := False;
    end record;
 
-   --  Implements: AS3, D3, D15 (model/LiftBridge.tla lines 130-132)
+   --  Implements: AS3, D3, D15, D18 (model/LiftBridge.tla lines 130-132)
    Initial_State : constant State :=
      (Phase         => Road_Holds,
+      Requested     => False,
       Timer_Running => False);
 
    type Input is
@@ -97,7 +99,8 @@ package Span_Controller with SPARK_Mode is
 
    --  Pure M3 decision function (SPEC.md section 3.3, Figure 6;
    --  model/LiftBridge.tla lines 677-870).
-   --  Implements: T13, T14, T15, T16, T17, D2, D3, D5, D14, D15, D19
+   --  Implements: T13, T14, T15, T16, T17, T30, T34, A2, P8, D2, D3, D5, D14,
+   --              D15, D18, D19, D20, AS12
    function Step (S : State; Event : Input) return Decision with
      Global         => null,
      Contract_Cases =>
@@ -107,6 +110,13 @@ package Span_Controller with SPARK_Mode is
           Step'Result.Next = (S with delta Phase => Revoking)
           and then Step'Result.Actions.Count = 1
           and then Step'Result.Actions.Items (1) = Act_Revoke,
+
+        --  T30 (model/LiftBridge.tla lines 821-836: T30a/T30b):
+        --  Internal in River_Holds | Lowering: Request / requested = true
+        --  (Request in Revoking | Raising falls into others; D14, line 858)
+        Event = Request and then (S.Phase in River_Holds | Lowering) =>
+          Step'Result.Next = (S with delta Requested => True)
+          and then Step'Result.Actions.Count = 0,
 
         --  T14 (model/LiftBridge.tla lines 697-712):
         --  Revoking -> Raising: Release(Road) / Motor(Raise), StartTimer(SPAN_TIME)
@@ -141,9 +151,22 @@ package Span_Controller with SPARK_Mode is
           and then Step'Result.Actions.Items (1) = Act_Motor_Lower
           and then Step'Result.Actions.Items (2) = Act_Start_Span_Timer,
 
+        --  T34 (model/LiftBridge.tla lines 770-786; D20, AS12):
+        --  Lowering -> Revoking: Down [S.Requested] / StopTimer, Revoke, Granted(Road), requested = false
+        Event = Down and then S.Phase = Lowering and then S.Requested =>
+          Step'Result.Next =
+            (S with delta
+               Phase         => Revoking,
+               Requested     => False,
+               Timer_Running => False)
+          and then Step'Result.Actions.Count = 3
+          and then Step'Result.Actions.Items (1) = Act_Stop_Timer
+          and then Step'Result.Actions.Items (2) = Act_Revoke
+          and then Step'Result.Actions.Items (3) = Act_Granted_Road,
+
         --  T17 (model/LiftBridge.tla lines 751-767):
-        --  Lowering -> RoadHolds: Down (no Request kept) / StopTimer, Granted(Road)
-        Event = Down and then S.Phase = Lowering =>
+        --  Lowering -> RoadHolds: Down [not S.Requested] / StopTimer, Granted(Road)
+        Event = Down and then S.Phase = Lowering and then not S.Requested =>
           Step'Result.Next =
             (S with delta
                Phase         => Road_Holds,

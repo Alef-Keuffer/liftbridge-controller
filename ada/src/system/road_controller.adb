@@ -1,7 +1,7 @@
 pragma Ada_2022;
 
---  Implements: A1, D11, P1, P9, P14, T1, T2, T3, T4, T5, T6, T7, T8, T33,
---              D5, D13, D14, D15, D18, D19
+--  Implements: A1, A2, D11, P1, P8, P9, P14, T1, T2, T3, T4, T5, T6, T7, T8,
+--              T31, T32, T33, D5, D13, D14, D15, D18, D19, AS12
 package body Road_Controller with SPARK_Mode is
 
    function One_Action (A1 : Action) return Action_List is
@@ -60,8 +60,15 @@ package body Road_Controller with SPARK_Mode is
                       (Act_Light_Red,
                        Act_Barriers_Down,
                        Act_Start_Barrier_Timer));
+            elsif S.Phase in Closed | Reopening | Min_Open then
+               --  Implements: T31, A2, P8, P9, D18
+               --  (model/LiftBridge.tla lines 343-367: T31a-T31c)
+               return
+                 (Next    => (S with delta Revoked => True),
+                  Actions => Empty_Actions);
             else
-               --  Implements: D14 (model/LiftBridge.tla lines 424-446)
+               --  Implements: D14 (model/LiftBridge.tla line 429:
+               --  Revoke ignored in Closing | Waiting_Clear)
                return (Next => S, Actions => Empty_Actions);
             end if;
 
@@ -124,15 +131,31 @@ package body Road_Controller with SPARK_Mode is
 
          when Timeout =>
             if S.Phase = Min_Open then
-               --  Implements: T33 (model/LiftBridge.tla lines 390-400)
-               return
-                 (Next    =>
-                    (S with delta
-                       Phase         => Open,
-                       Timer_Running => False),
-                  Actions => Empty_Actions);
+               if S.Revoked then
+                  --  Implements: T32, A2, P8, P9, P14, D13, D15, D18, AS12
+                  --  (model/LiftBridge.tla lines 370-387)
+                  return
+                    (Next    =>
+                       (S with delta
+                          Phase         => Closing,
+                          Revoked       => False,
+                          Timer_Running => True),
+                     Actions =>
+                       Three_Actions
+                         (Act_Light_Red,
+                          Act_Barriers_Down,
+                          Act_Start_Barrier_Timer));
+               else
+                  --  Implements: T33 (model/LiftBridge.tla lines 390-400)
+                  return
+                    (Next    =>
+                       (S with delta
+                          Phase         => Open,
+                          Timer_Running => False),
+                     Actions => Empty_Actions);
+               end if;
             else
-               --  Implements: D14
+               --  Implements: D14 (model/LiftBridge.tla lines 424-446)
                return (Next => S, Actions => Empty_Actions);
             end if;
       end case;
