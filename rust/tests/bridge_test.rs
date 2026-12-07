@@ -32,10 +32,7 @@ const JUDGED_DIR: &str = "target/scenarios-judged";
 /// removes the scenarios it makes pass, so `main` stays green; when it is
 /// empty, every scenario is judged. `ALL_SCENARIOS=1 cargo test` judges them
 /// all whatever this list says.
-const PENDING: &[&str] = &[
-    "s3_give_up_race",
-    "s20_combined_stress",
-];
+const PENDING: &[&str] = &[];
 
 /// How many runs a scenario gets: 10 if its expected log has alternatives
 /// (an `or` line), otherwise 1 (TEST.md, section 3.3).
