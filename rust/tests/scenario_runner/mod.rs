@@ -139,14 +139,10 @@ impl Scenario {
         cars.chain(boats).max().unwrap_or(0)
     }
 
-    /// The same scenario with every time divided by `speed`. Every time must
-    /// be a multiple of `speed`, or the faster run would not be the same
-    /// scenario.
+    /// The same scenario with every time divided by `speed`, in integer
+    /// arithmetic (TEST.md, section 3.4).
     fn faster(&self, speed: Millis) -> Scenario {
-        let scaled = |ms: Millis| {
-            assert!(ms.is_multiple_of(speed), "{ms} ms is not a multiple of the speed, {speed}: it cannot run that much faster");
-            ms / speed
-        };
+        let scaled = |ms: Millis| ms / speed;
         Scenario {
             cars: self.cars.iter().map(|c| Car { at: scaled(c.at), ..*c }).collect(),
             boats: self.boats.iter().map(|b| Boat { at: scaled(b.at), turns_back: b.turns_back.map(scaled), ..*b }).collect(),
@@ -319,7 +315,6 @@ impl<'a> Traffic<'a> {
             let now = self.context.now();
             while let Some(planned) = self.take_due(now) {
                 self.handle_replies(); // a reply already queued is applied first
-                self.last_action = self.context.now();
                 self.act(planned.action);
             }
             self.handle_replies();
@@ -422,14 +417,15 @@ impl<'a> Traffic<'a> {
 
     /// Reads every reply already queued, then applies them in order.
     fn handle_replies(&mut self) {
-        self.read_replies();
-        while let Some(reply) = self.road_replies.pop_front() {
-            self.on_road_reply(reply);
+        loop {
             self.read_replies();
-        }
-        while let Some(reply) = self.river_replies.pop_front() {
-            self.on_river_reply(reply);
-            self.read_replies();
+            if let Some(reply) = self.road_replies.pop_front() {
+                self.on_road_reply(reply);
+            } else if let Some(reply) = self.river_replies.pop_front() {
+                self.on_river_reply(reply);
+            } else {
+                return; // both reply queues are empty
+            }
         }
     }
 
@@ -529,7 +525,10 @@ impl<'a> Traffic<'a> {
         let mut msg = msg;
         loop {
             match to.try_send(msg) {
-                Ok(()) => return,
+                Ok(()) => {
+                    self.last_action = self.context.now(); // every car or boat action is a message to the hardware
+                    return;
+                }
                 Err(TrySendError::Full(back)) => {
                     msg = back;
                     self.read_replies();

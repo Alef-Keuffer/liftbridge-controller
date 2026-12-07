@@ -74,12 +74,10 @@ impl Bridge {
         let (to_boats, river_replies) = sync_channel(QUEUE);
 
         // Each sender gets its own copy of the queues it sends to (Figure 2).
-        let road = (to_span.clone(), to_road_hardware.clone());
-        let river = (to_span.clone(), to_river_hardware.clone());
-        let span = (to_road.clone(), to_river.clone(), to_span_hardware);
-        let road_hardware = (to_road, to_cars);
-        let river_hardware = (to_river, to_boats);
-        let span_hardware = to_span;
+        let (road_to_span, road_to_hardware) = (to_span.clone(), to_road_hardware.clone());
+        let (river_to_span, river_to_hardware) = (to_span.clone(), to_river_hardware.clone());
+        let (span_to_road, span_to_river, span_to_hardware) = (to_road.clone(), to_river.clone(), to_span_hardware);
+        let (road_hardware_to_road, river_hardware_to_river, span_hardware_to_span) = (to_road, to_river, to_span);
         let Config { barrier_travel, span_travel, stuck } = config;
         let (barriers_stuck, span_stuck) = match stuck {
             Stuck::None => (None, None),
@@ -87,14 +85,18 @@ impl Bridge {
             Stuck::Span(n) => (None, Some(n)),
         };
         let threads = vec![
-            spawn(context, move |c| road_controller::run(timing, road_inbox, road.0, road.1, c)),
-            spawn(context, move |c| river_controller::run(timing, river_inbox, river.0, river.1, c)),
-            spawn(context, move |c| span_controller::run(timing, span_inbox, span.0, span.1, span.2, c)),
+            spawn(context, move |c| road_controller::run(timing, road_inbox, road_to_span, road_to_hardware, c)),
+            spawn(context, move |c| river_controller::run(timing, river_inbox, river_to_span, river_to_hardware, c)),
             spawn(context, move |c| {
-                road_hardware::run(barrier_travel, barriers_stuck, road_hardware_inbox, road_hardware.0, road_hardware.1, c)
+                span_controller::run(timing, span_inbox, span_to_road, span_to_river, span_to_hardware, c)
             }),
-            spawn(context, move |c| river_hardware::run(river_hardware_inbox, river_hardware.0, river_hardware.1, c)),
-            spawn(context, move |c| span_hardware::run(span_travel, span_stuck, span_hardware_inbox, span_hardware, c)),
+            spawn(context, move |c| {
+                road_hardware::run(barrier_travel, barriers_stuck, road_hardware_inbox, road_hardware_to_road, to_cars, c)
+            }),
+            spawn(context, move |c| river_hardware::run(river_hardware_inbox, river_hardware_to_river, to_boats, c)),
+            spawn(context, move |c| {
+                span_hardware::run(span_travel, span_stuck, span_hardware_inbox, span_hardware_to_span, c)
+            }),
         ];
         Bridge {
             road: to_road_hardware,

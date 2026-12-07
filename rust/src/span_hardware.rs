@@ -5,6 +5,7 @@
 //! the same queues.
 
 use std::sync::mpsc::{Receiver, RecvTimeoutError, SyncSender};
+use std::time::{Duration, Instant};
 
 use crate::messages::{Motion, SpanHardwareIn, SpanIn};
 use crate::run_context::{send, RunContext, POLL};
@@ -26,17 +27,16 @@ pub fn run(
     controller: SyncSender<SpanIn>,
     context: &RunContext,
 ) {
-    let mut due: Vec<(Millis, SpanIn)> = vec![]; // confirmations still to send, and when
+    let mut due: Vec<(Instant, SpanIn)> = vec![]; // confirmations still to send, and when
     let mut moves = 0_usize; // span movements commanded so far
     while !context.stopped() {
         // Send what is due.
-        let now = context.now();
-        due.retain(|&(t, event)| {
-            if t <= now {
-                send(&controller, event, context);
-            }
-            t > now
-        });
+        let now = Instant::now();
+        let (ready, moving): (Vec<_>, Vec<_>) = due.into_iter().partition(|&(t, _)| t <= now);
+        due = moving;
+        for (_, event) in ready {
+            send(&controller, event, context);
+        }
         let input = match inbox.recv_timeout(POLL) {
             Ok(input) => input,
             Err(RecvTimeoutError::Timeout) => continue,
@@ -50,7 +50,7 @@ pub fn run(
                         Motion::Raise => SpanIn::Raised,
                         Motion::Lower => SpanIn::Down,
                     };
-                    due.push((context.now() + span_travel, confirmation));
+                    due.push((Instant::now() + Duration::from_millis(span_travel), confirmation));
                 }
             }
             SpanHardwareIn::Alarm => {} // warning-only (SPEC.md, section 3.1)

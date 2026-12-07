@@ -35,6 +35,7 @@ impl SpanController {
 /// the road controller, the river controller and the span hardware, when it
 /// starts. It logs every message it receives and sends, and keeps running
 /// until the stop flag, in `Fault` too (C1, D14).
+// Implements: C1, D5, D8, D14, D15
 pub fn run(
     timing: Timing,
     inbox: Receiver<SpanIn>,

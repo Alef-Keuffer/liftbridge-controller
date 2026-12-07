@@ -16,6 +16,10 @@ pub const BOAT_GIVE_UP: Millis = 20_000;
 pub const ROAD_MIN_OPEN: Millis = 30_000;
 pub const NEXT_BOAT_LIMIT: Millis = ROAD_REOPEN_LIMIT + ROAD_MIN_OPEN + BOAT_WAIT_LIMIT;
 
+/// Milliseconds per second: `speed` must divide it, so that every required
+/// time, a whole number of seconds, divides exactly (TEST.md, section 3.4).
+pub const MILLIS_PER_SECOND: Millis = 1_000;
+
 const fn max(a: Millis, b: Millis) -> Millis {
     if a > b {
         a
@@ -48,7 +52,7 @@ impl Timing {
     /// These times divided by `speed`, exactly: `speed` must divide 1000, and
     /// every required time is a whole number of seconds (TEST.md, section 3.4).
     pub fn faster(self, speed: Millis) -> Timing {
-        assert!(speed > 0 && 1_000_u64.is_multiple_of(speed), "speed must divide 1000, not {speed}");
+        assert!(speed > 0 && MILLIS_PER_SECOND.is_multiple_of(speed), "speed must divide 1000, not {speed}");
         Timing {
             barrier_time: self.barrier_time / speed,
             span_time: self.span_time / speed,

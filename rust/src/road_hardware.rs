@@ -5,6 +5,7 @@
 //! devices would replace this module, behind the same queues.
 
 use std::sync::mpsc::{Receiver, RecvTimeoutError, SyncSender};
+use std::time::{Duration, Instant};
 
 use crate::messages::{Barriers, Light, RoadHardwareIn, RoadIn, RoadReply};
 use crate::run_context::{send, RunContext, POLL};
@@ -41,19 +42,18 @@ pub fn run(
     cars: SyncSender<RoadReply>,
     context: &RunContext,
 ) {
-    let mut due: Vec<(Millis, RoadIn)> = vec![]; // confirmations still to send, and when
+    let mut due: Vec<(Instant, RoadIn)> = vec![]; // confirmations still to send, and when
     let mut light = Light::Green;
     let mut on_span = 0_usize; // cars on the span
     let mut moves = 0_usize; // barrier movements commanded so far
     while !context.stopped() {
         // Send what is due.
-        let now = context.now();
-        due.retain(|&(t, event)| {
-            if t <= now {
-                send(&controller, event, context);
-            }
-            t > now
-        });
+        let now = Instant::now();
+        let (ready, moving): (Vec<_>, Vec<_>) = due.into_iter().partition(|&(t, _)| t <= now);
+        due = moving;
+        for (_, event) in ready {
+            send(&controller, event, context);
+        }
         let input = match inbox.recv_timeout(POLL) {
             Ok(input) => input,
             Err(RecvTimeoutError::Timeout) => continue,
@@ -75,7 +75,7 @@ pub fn run(
                         Barriers::Down => RoadIn::BarriersDown,
                         Barriers::Up => RoadIn::BarriersUp,
                     };
-                    due.push((context.now() + barrier_travel, confirmation));
+                    due.push((Instant::now() + Duration::from_millis(barrier_travel), confirmation));
                 }
             }
             RoadHardwareIn::Alarm => {} // warning-only (SPEC.md, section 3.1)
@@ -106,7 +106,9 @@ mod tests {
     use std::sync::Arc;
     use std::time::Duration;
 
-    const WAIT: Duration = Duration::from_millis(500);
+    const WAIT: Duration = Duration::from_millis(500); // ample for one message on an idle thread
+    const QUIET: Duration = Duration::from_millis(50); // long enough to show that nothing more comes
+    const TEST_TRAVEL: Millis = 10; // a fast barrier, so the test does not wait for BARRIER_TRAVEL
 
     /// TEST.md, criterion 1, the road hardware's road-light check: after
     /// `Light(Red)`, `Enter` gets `Stopped`, nothing reaches the road
@@ -144,13 +146,13 @@ mod tests {
         let (to_hardware, inbox) = sync_channel(QUEUE);
         let (to_controller, controller) = sync_channel(QUEUE);
         let (to_cars, _cars) = sync_channel(QUEUE);
-        let thread = spawn(&context, move |c| run(10, Some(1), inbox, to_controller, to_cars, c));
+        let thread = spawn(&context, move |c| run(TEST_TRAVEL, Some(1), inbox, to_controller, to_cars, c));
 
         to_hardware.send(RoadHardwareIn::Barriers(Barriers::Down)).expect("the hardware is running");
         to_hardware.send(RoadHardwareIn::Alarm).expect("the hardware is running");
         to_hardware.send(RoadHardwareIn::Barriers(Barriers::Up)).expect("the hardware is running");
         assert_eq!(controller.recv_timeout(WAIT), Ok(RoadIn::BarriersUp), "the 1st movement, down, is stuck");
-        assert!(controller.recv_timeout(Duration::from_millis(50)).is_err());
+        assert!(controller.recv_timeout(QUIET).is_err());
 
         context.stop();
         join(thread);

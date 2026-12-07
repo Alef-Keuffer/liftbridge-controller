@@ -62,10 +62,12 @@ pub fn run(inbox: Receiver<RiverHardwareIn>, controller: SyncSender<RiverIn>, bo
                     send(&controller, RiverIn::ApproachClear, context);
                 }
             }
-            RiverHardwareIn::Pass if signal == Light::Green && at_approach > 0 => {
-                at_approach -= 1;
-                if at_approach == 0 {
-                    send(&controller, RiverIn::ApproachClear, context);
+            RiverHardwareIn::Pass if signal == Light::Green => {
+                if at_approach > 0 {
+                    at_approach -= 1;
+                    if at_approach == 0 {
+                        send(&controller, RiverIn::ApproachClear, context);
+                    }
                 }
                 in_channel += 1;
                 if in_channel == 1 {
@@ -169,7 +171,7 @@ mod tests {
         assert_eq!(running.controller.recv_timeout(WAIT), Ok(RiverIn::ApproachClear));
         give(&running, RiverHardwareIn::Leave); // no boat in the channel: nothing
         give(&running, RiverHardwareIn::Signal(Light::Red));
-        assert_eq!(running.controller.recv_timeout(WAIT), Ok(RiverIn::SignalRed), "no ChannelClear: the channel was empty");
+        assert_eq!(running.controller.recv_timeout(WAIT), Ok(RiverIn::SignalRed), "no ChannelClear: the channel was clear");
         stop(running);
     }
 }

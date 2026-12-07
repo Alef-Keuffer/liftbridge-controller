@@ -43,6 +43,7 @@ pub const FINE_PER_MS: u64 = 1_000;
 pub type Trace = Vec<(u64, Entry)>;
 
 /// The state shared by all threads of one run (see the module comment).
+// Implements: C1, D1, D8
 pub struct RunContext {
     start: Instant,      // the start of the run: time 0
     trace: Mutex<Trace>, // the event log; one thread at a time adds to it
@@ -147,6 +148,7 @@ pub fn deadline_in(ms: Millis) -> Option<Instant> {
 /// only when the receiving thread has returned: at the end of a run that is
 /// expected, and the message is no longer needed; before it, the receiver
 /// has panicked, so this panics too, and the test fails.
+// Implements: C1, C2
 pub fn send<T>(to: &SyncSender<T>, msg: T, context: &RunContext) {
     let mut msg = msg;
     loop {
