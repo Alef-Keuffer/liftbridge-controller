@@ -6,6 +6,7 @@ import java.util.Optional;
 import java.util.concurrent.BlockingQueue;
 
 import liftbridge.Messages.Entry;
+import liftbridge.Messages.Light;
 import liftbridge.Messages.RiverHardwareIn;
 import liftbridge.Messages.RiverIn;
 import liftbridge.Messages.RiverOut;
@@ -48,15 +49,92 @@ public final class RiverController {
     private RiverController() {}
 
     /**
-     * Pure decision function for M2 (SPEC.md, D5).
+     * Pure decision function for M2 (SPEC.md, Figure 5, D5).
      *
-     * <p>Skeleton stub: transitions are implemented in controller tickets (J-4 through J-9).
+     * <p>Implements: J2, P2, P4, P13, D3, D5, D12, D14, D15, D17, D18,
+     * T9, T10, T11, T12, T23, T25, T35, T36
      */
     public static Decision onInput(State state, RiverIn input, Timing timing) {
         Objects.requireNonNull(state, "state");
         Objects.requireNonNull(input, "input");
         Objects.requireNonNull(timing, "timing");
-        return new Decision(state, List.of());
+
+        return switch (state.mode()) {
+            case Idle -> switch (input) {
+                // Implements: T9, J2, P4, D3
+                case ApproachOccupied -> new Decision(
+                        new State(Mode.Waiting, true, state.confirmed()),
+                        List.of(new RiverOut.Request()));
+                // Implements: T23, D17
+                case ApproachClear -> new Decision(
+                        new State(Mode.Idle, false, state.confirmed()), List.of());
+                // Implements: D14
+                case ChannelOccupied, ChannelClear, SignalRed, Granted, Timeout ->
+                        new Decision(state, List.of());
+            };
+            case Waiting -> switch (input) {
+                // Implements: T23, D17
+                case ApproachClear -> new Decision(
+                        new State(Mode.Waiting, false, state.confirmed()), List.of());
+                // Implements: T10, J2, P4, D3, D15
+                case Granted -> new Decision(
+                        new State(Mode.Entering, state.waiting(), state.confirmed()),
+                        List.of(
+                                new RiverOut.Signal(Light.Green),
+                                new RiverOut.StartTimer(timing.boatGiveUp())));
+                // Implements: D14
+                case ApproachOccupied, ChannelOccupied, ChannelClear, SignalRed, Timeout ->
+                        new Decision(state, List.of());
+            };
+            case Entering -> switch (input) {
+                // Implements: T23, D17
+                case ApproachClear -> new Decision(
+                        new State(Mode.Entering, false, state.confirmed()), List.of());
+                // Implements: T11, J2, P2, P13, D12, D15
+                case ChannelOccupied -> new Decision(
+                        new State(Mode.Passing, state.waiting(), false),
+                        List.of(
+                                new RiverOut.Signal(Light.Red),
+                                new RiverOut.StopTimer()));
+                // Implements: D14
+                case ApproachOccupied, ChannelClear, SignalRed, Granted, Timeout ->
+                        new Decision(state, List.of());
+            };
+            case Passing -> switch (input) {
+                // Implements: T23, D17
+                case ApproachClear -> new Decision(
+                        new State(Mode.Passing, false, state.confirmed()), List.of());
+                // Implements: T36, J2, P13
+                case SignalRed -> new Decision(
+                        new State(Mode.Passing, state.waiting(), true), List.of());
+                // Implements: T12, T25, T35, J2, P2, P13, D3, D18
+                case ChannelClear -> {
+                    if (!state.confirmed()) {
+                        // Implements: T35, P13
+                        yield new Decision(
+                                new State(Mode.Confirming, state.waiting(), false), List.of());
+                    }
+                    if (!state.waiting()) {
+                        // Implements: T12, T25, J2, P13, D18
+                        yield new Decision(
+                                new State(Mode.Idle, false, true),
+                                List.of(new RiverOut.Release()));
+                    }
+                    yield new Decision(state, List.of());
+                }
+                // Implements: D14
+                case ApproachOccupied, ChannelOccupied, Granted, Timeout ->
+                        new Decision(state, List.of());
+            };
+            case Confirming -> switch (input) {
+                // Implements: T23, D17
+                case ApproachClear -> new Decision(
+                        new State(Mode.Confirming, false, state.confirmed()), List.of());
+                // Implements: D14
+                case ApproachOccupied, ChannelOccupied, ChannelClear, SignalRed, Granted, Timeout ->
+                        new Decision(state, List.of());
+            };
+        };
     }
 
     /** Runs the river controller thread loop until {@code context.stopped()}. */
