@@ -68,8 +68,8 @@ public final class RiverController {
     /**
      * Pure decision function for M2 (SPEC.md, Figure 5, D5).
      *
-     * <p>Implements: J2, P2, P4, P13, D3, D5, D12, D14, D15, D17,
-     * T9, T10, T11, T12, T23, T25, T35, T36
+     * <p>Implements: J2, E1, P2, P4, P6, P13, D3, D5, D12, D14, D15, D16, D17,
+     * T9, T10, T11, T12, T18, T20, T23, T25, T35, T36
      */
     public static Decision onInput(State state, RiverIn input, Timing timing) {
         Objects.requireNonNull(state, "state");
@@ -113,8 +113,14 @@ public final class RiverController {
             case SignalRed -> switch (state.mode()) {
                 // Implements: T36, J2, P13
                 case Passing -> new Decision(state.withConfirmed(true), List.of());
-                // Implements: D14 (T20 in Confirming deferred to J-5)
-                case Idle, Waiting, Entering, Confirming -> ignore(state);
+                // Implements: T20, T25, E1, P6, P13, D16 (T24 when waiting deferred to J-7)
+                case Confirming -> !state.waiting()
+                        ? new Decision(
+                                state.withMode(Mode.Idle).withConfirmed(true),
+                                List.of(new RiverOut.Release()))
+                        : ignore(state);
+                // Implements: D14
+                case Idle, Waiting, Entering -> ignore(state);
             };
             case ChannelClear -> switch (state.mode()) {
                 // Implements: T12, T25, T35, J2, P2, P13, D3 (T24 when waiting deferred to J-7)
@@ -134,9 +140,13 @@ public final class RiverController {
                 // Implements: D14
                 case Idle, Waiting, Entering, Confirming -> ignore(state);
             };
-            // Implements: D14 (T18 in Entering deferred to J-5)
             case Timeout -> switch (state.mode()) {
-                case Idle, Waiting, Entering, Passing, Confirming -> ignore(state);
+                // Implements: T18, E1, P6, D16
+                case Entering -> new Decision(
+                        state.withMode(Mode.Confirming).withConfirmed(false),
+                        List.of(new RiverOut.Signal(Light.Red)));
+                // Implements: D14
+                case Idle, Waiting, Passing, Confirming -> ignore(state);
             };
         };
     }
