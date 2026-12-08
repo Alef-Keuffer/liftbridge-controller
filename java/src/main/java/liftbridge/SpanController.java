@@ -6,6 +6,7 @@ import java.util.Optional;
 import java.util.concurrent.BlockingQueue;
 
 import liftbridge.Messages.Entry;
+import liftbridge.Messages.Motion;
 import liftbridge.Messages.RiverIn;
 import liftbridge.Messages.RoadIn;
 import liftbridge.Messages.Side;
@@ -52,15 +53,73 @@ public final class SpanController {
     private SpanController() {}
 
     /**
-     * Pure decision function for M3 (SPEC.md, D5).
+     * Pure decision function for M3 (SPEC.md, Figure 6, D5).
      *
-     * <p>Skeleton stub: transitions are implemented in controller tickets (J-4 through J-8).
+     * <p>Implements: J2, P1, P2, P3, P4, P5, P11, D3, D5, D14, D15, D18, D19,
+     * T13, T14, T15, T16, T17
      */
     public static Decision onInput(State state, SpanIn input, Timing timing) {
         Objects.requireNonNull(state, "state");
         Objects.requireNonNull(input, "input");
         Objects.requireNonNull(timing, "timing");
-        return new Decision(state, List.of());
+
+        return switch (input) {
+            case SpanIn.Request() -> switch (state.mode()) {
+                // Implements: T13, J2, P4, D3
+                case RoadHolds -> new Decision(
+                        new State(Mode.Revoking, state.requested()),
+                        List.of(new SpanOut.Revoke()));
+                // Implements: D14
+                case Revoking, Raising, RiverHolds, Lowering, Fault ->
+                        new Decision(state, List.of());
+            };
+            case SpanIn.Release(Side side) -> switch (state.mode()) {
+                // Implements: T14, J2, P1, P4, D3, D19
+                case Revoking -> side == Side.Road
+                        ? new Decision(
+                                new State(Mode.Raising, state.requested()),
+                                List.of(
+                                        new SpanOut.Motor(Motion.Raise),
+                                        new SpanOut.StartTimer(timing.spanTime())))
+                        : new Decision(state, List.of());
+                // Implements: T16, J2, P2, P5, D3, D19
+                case RiverHolds -> side == Side.River
+                        ? new Decision(
+                                new State(Mode.Lowering, state.requested()),
+                                List.of(
+                                        new SpanOut.Motor(Motion.Lower),
+                                        new SpanOut.StartTimer(timing.spanTime())))
+                        : new Decision(state, List.of());
+                // Implements: D14
+                case RoadHolds, Raising, Lowering, Fault -> new Decision(state, List.of());
+            };
+            case SpanIn.Raised() -> switch (state.mode()) {
+                // Implements: T15, J2, P2, P4, D3, D19
+                case Raising -> new Decision(
+                        new State(Mode.RiverHolds, state.requested()),
+                        List.of(
+                                new SpanOut.StopTimer(),
+                                new SpanOut.Granted(Side.River)));
+                // Implements: D14
+                case RoadHolds, Revoking, RiverHolds, Lowering, Fault ->
+                        new Decision(state, List.of());
+            };
+            case SpanIn.Down() -> switch (state.mode()) {
+                // Implements: T17, J2, P3, P5, D3, D18, D19
+                case Lowering -> !state.requested()
+                        ? new Decision(
+                                new State(Mode.RoadHolds, false),
+                                List.of(
+                                        new SpanOut.StopTimer(),
+                                        new SpanOut.Granted(Side.Road)))
+                        : new Decision(state, List.of());
+                // Implements: D14
+                case RoadHolds, Revoking, Raising, RiverHolds, Fault ->
+                        new Decision(state, List.of());
+            };
+            // Implements: D14
+            case SpanIn.Timeout() -> new Decision(state, List.of());
+        };
     }
 
     /** Runs the span controller thread loop until {@code context.stopped()}. */
