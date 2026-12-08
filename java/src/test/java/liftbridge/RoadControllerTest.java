@@ -17,8 +17,8 @@ import org.junit.jupiter.api.Test;
 /**
  * Deterministic unit tests for {@link RoadController#onInput} (M1; TEST.md, Criteria 1 and 4).
  *
- * <p>Verifies: T1, T2, T3, T4, T5, T6, T8, T26, T27, T31, T32, T33, A1, A2, E2, X9,
- * P1, P4, P5, P8, P9, P11, P12, P14, D5, D6, D11, D13, D14, D18, D19
+ * <p>Verifies: T1, T2, T3, T4, T5, T6, T7, T8, T26, T27, T31, T32, T33, A1, A2, E2,
+ * X9, P1, P3, P4, P5, P8, P9, P11, P12, P14, D5, D6, D11, D13, D14, D18, D19
  */
 class RoadControllerTest {
     // Verifies: T5, A1, P1, D11
@@ -181,6 +181,49 @@ class RoadControllerTest {
         Decision decision = RoadController.onInput(reopeningRevoked, RoadIn.Timeout, Timing.SPEC);
         assertEquals(reopeningRevoked.withMode(Mode.Fault), decision.next());
         assertEquals(List.of(new RoadOut.Alarm()), decision.outputs());
+    }
+
+    // Verifies: T7, J2, P3, P5, D3, D13, D19
+    @Test
+    void t7GrantedInClosedRaisesBarriersAndStartsTimer() {
+        State closed = new State(Mode.Closed, true, true);
+        Decision decision = RoadController.onInput(closed, RoadIn.Granted, Timing.SPEC);
+        assertEquals(new State(Mode.Reopening, true, true), decision.next());
+        assertEquals(
+                List.of(
+                        new RoadOut.Barriers(Barriers.Up),
+                        new RoadOut.StartTimer(Timing.SPEC.barrierTime())),
+                decision.outputs());
+    }
+
+    // Verifies: D14
+    @Test
+    void sneakPathsAreIgnoredAcrossAllNonFaultStates() {
+        assertIgnored(
+                new State(Mode.Open, true, false),
+                List.of(RoadIn.BarriersDown, RoadIn.BarriersUp, RoadIn.Granted, RoadIn.Timeout));
+        assertIgnored(
+                new State(Mode.Closing, true, false),
+                List.of(RoadIn.BarriersUp, RoadIn.Revoke, RoadIn.Granted));
+        assertIgnored(
+                new State(Mode.Closed, true, false),
+                List.of(RoadIn.BarriersDown, RoadIn.BarriersUp, RoadIn.Timeout));
+        assertIgnored(
+                new State(Mode.Reopening, true, false),
+                List.of(RoadIn.BarriersDown, RoadIn.Granted));
+        assertIgnored(
+                new State(Mode.MinOpen, true, false),
+                List.of(RoadIn.BarriersDown, RoadIn.BarriersUp, RoadIn.Granted));
+    }
+
+    private static void assertIgnored(State state, List<RoadIn> ignoredInputs) {
+        for (RoadIn input : ignoredInputs) {
+            Decision decision = RoadController.onInput(state, input, Timing.SPEC);
+            assertEquals(state, decision.next(), state.mode() + " should ignore " + input);
+            assertTrue(
+                    decision.outputs().isEmpty(),
+                    state.mode() + " should emit nothing on " + input);
+        }
     }
 
     // Verifies: P11, P12, D6, D14, X9

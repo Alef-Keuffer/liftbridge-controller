@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 
+import liftbridge.Messages.Motion;
 import liftbridge.Messages.Side;
 import liftbridge.Messages.SpanIn;
 import liftbridge.Messages.SpanOut;
@@ -16,8 +17,8 @@ import org.junit.jupiter.api.Test;
 /**
  * Deterministic unit tests for {@link SpanController#onInput} (M3; TEST.md, Criteria 1 and 4).
  *
- * <p>Verifies: T17, T28, T29, T30, T34, A2, E3, X9, P4, P5, P8, P11, P12, D3, D5, D6, D14, D18,
- * D19, D20
+ * <p>Verifies: T13, T14, T15, T16, T17, T28, T29, T30, T34, J2, A2, E3, X9, P1, P2, P4, P5, P8,
+ * P11, P12, D3, D5, D6, D14, D18, D19, D20
  */
 class SpanControllerTest {
     // Verifies: T30, A2, P8, D14, D18
@@ -87,6 +88,93 @@ class SpanControllerTest {
                 loweringRequested, new SpanIn.Timeout(), Timing.SPEC);
         assertEquals(loweringRequested.withMode(Mode.Fault), decision.next());
         assertEquals(List.of(new SpanOut.Alarm()), decision.outputs());
+    }
+
+    // Verifies: T13, T14, T15, T16, J2, P1, P2, P4, P5, D3, D19
+    @Test
+    void t13ToT16DriveNormalOpeningCycle() {
+        Decision revoking = SpanController.onInput(
+                State.INITIAL, new SpanIn.Request(), Timing.SPEC);
+        assertEquals(new State(Mode.Revoking, false), revoking.next());
+        assertEquals(List.of(new SpanOut.Revoke()), revoking.outputs());
+
+        Decision raising = SpanController.onInput(
+                revoking.next(), new SpanIn.Release(Side.Road), Timing.SPEC);
+        assertEquals(new State(Mode.Raising, false), raising.next());
+        assertEquals(
+                List.of(
+                        new SpanOut.Motor(Motion.Raise),
+                        new SpanOut.StartTimer(Timing.SPEC.spanTime())),
+                raising.outputs());
+
+        Decision riverHolds = SpanController.onInput(
+                raising.next(), new SpanIn.Raised(), Timing.SPEC);
+        assertEquals(new State(Mode.RiverHolds, false), riverHolds.next());
+        assertEquals(
+                List.of(
+                        new SpanOut.StopTimer(),
+                        new SpanOut.Granted(Side.River)),
+                riverHolds.outputs());
+
+        Decision lowering = SpanController.onInput(
+                riverHolds.next(), new SpanIn.Release(Side.River), Timing.SPEC);
+        assertEquals(new State(Mode.Lowering, false), lowering.next());
+        assertEquals(
+                List.of(
+                        new SpanOut.Motor(Motion.Lower),
+                        new SpanOut.StartTimer(Timing.SPEC.spanTime())),
+                lowering.outputs());
+    }
+
+    // Verifies: D14
+    @Test
+    void sneakPathsAreIgnoredAcrossAllNonFaultStates() {
+        assertIgnored(
+                new State(Mode.RoadHolds, false),
+                List.of(
+                        new SpanIn.Release(Side.Road),
+                        new SpanIn.Release(Side.River),
+                        new SpanIn.Raised(),
+                        new SpanIn.Down(),
+                        new SpanIn.Timeout()));
+        assertIgnored(
+                new State(Mode.Revoking, false),
+                List.of(
+                        new SpanIn.Request(),
+                        new SpanIn.Release(Side.River),
+                        new SpanIn.Raised(),
+                        new SpanIn.Down(),
+                        new SpanIn.Timeout()));
+        assertIgnored(
+                new State(Mode.Raising, false),
+                List.of(
+                        new SpanIn.Request(),
+                        new SpanIn.Release(Side.Road),
+                        new SpanIn.Release(Side.River),
+                        new SpanIn.Down()));
+        assertIgnored(
+                new State(Mode.RiverHolds, false),
+                List.of(
+                        new SpanIn.Release(Side.Road),
+                        new SpanIn.Raised(),
+                        new SpanIn.Down(),
+                        new SpanIn.Timeout()));
+        assertIgnored(
+                new State(Mode.Lowering, false),
+                List.of(
+                        new SpanIn.Release(Side.Road),
+                        new SpanIn.Release(Side.River),
+                        new SpanIn.Raised()));
+    }
+
+    private static void assertIgnored(State state, List<SpanIn> ignoredInputs) {
+        for (SpanIn input : ignoredInputs) {
+            Decision decision = SpanController.onInput(state, input, Timing.SPEC);
+            assertEquals(state, decision.next(), state.mode() + " should ignore " + input);
+            assertTrue(
+                    decision.outputs().isEmpty(),
+                    state.mode() + " should emit nothing on " + input);
+        }
     }
 
     // Verifies: P11, P12, D6, D14, X9
