@@ -16,7 +16,8 @@ import org.junit.jupiter.api.Test;
 /**
  * Deterministic unit tests for {@link SpanController#onInput} (M3; TEST.md, Criteria 1 and 4).
  *
- * <p>Verifies: T17, T30, T34, A2, P5, P8, D3, D5, D14, D18, D19, D20
+ * <p>Verifies: T17, T28, T29, T30, T34, A2, E3, X9, P4, P5, P8, P11, P12, D3, D5, D6, D14, D18,
+ * D19, D20
  */
 class SpanControllerTest {
     // Verifies: T30, A2, P8, D14, D18
@@ -67,5 +68,46 @@ class SpanControllerTest {
                         new SpanOut.StopTimer(),
                         new SpanOut.Granted(Side.Road)),
                 decision.outputs());
+    }
+
+    // Verifies: T28, E3, P4, P11, P12, D6, D19
+    @Test
+    void t28TimeoutInRaisingEntersFaultAndEmitsAlarmWithoutStopTimer() {
+        State raising = new State(Mode.Raising, false);
+        Decision decision = SpanController.onInput(raising, new SpanIn.Timeout(), Timing.SPEC);
+        assertEquals(new State(Mode.Fault, false), decision.next());
+        assertEquals(List.of(new SpanOut.Alarm()), decision.outputs());
+    }
+
+    // Verifies: T29, E3, P5, P8, P11, P12, D6, D19
+    @Test
+    void t29TimeoutInLoweringEntersFaultAndEmitsAlarmWithoutStopTimer() {
+        State loweringRequested = new State(Mode.Lowering, true);
+        Decision decision = SpanController.onInput(
+                loweringRequested, new SpanIn.Timeout(), Timing.SPEC);
+        assertEquals(new State(Mode.Fault, true), decision.next());
+        assertEquals(List.of(new SpanOut.Alarm()), decision.outputs());
+    }
+
+    // Verifies: P11, P12, D6, D14, X9
+    @Test
+    void faultIgnoresEverySpanInput() {
+        List<SpanIn> allInputs = List.of(
+                new SpanIn.Request(),
+                new SpanIn.Release(Side.Road),
+                new SpanIn.Release(Side.River),
+                new SpanIn.Raised(),
+                new SpanIn.Down(),
+                new SpanIn.Timeout());
+        List<State> faultStates = List.of(
+                new State(Mode.Fault, false),
+                new State(Mode.Fault, true));
+        for (State fault : faultStates) {
+            for (SpanIn input : allInputs) {
+                Decision decision = SpanController.onInput(fault, input, Timing.SPEC);
+                assertEquals(fault, decision.next(), "Fault should ignore " + input);
+                assertTrue(decision.outputs().isEmpty(), "Fault should emit nothing on " + input);
+            }
+        }
     }
 }
