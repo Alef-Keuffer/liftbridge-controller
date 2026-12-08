@@ -1,4 +1,8 @@
 
+### Commits & Stacked PRs
+- **One branch per issue, all PRs stacked:** every Java ticket (`J-1`–`J-9`) lives on its own branch stacked linearly via `gh stack` (`docs/agents/stacked-prs.md`).
+- **Small incremental commits preferred:** commit each logical step as you go (config, module, test, refactor, review fix, `agent-log/` entry), even if later commits on the same branch change or refactor earlier content. Do not add agent co-author commit trailers.
+
 ### Forbidden in `java/`
 - **No virtual threads, `ExecutorService`, or async tasks:** use dedicated OS threads (`new Thread(runnable, name)`), as required by `docs/assignment/brief.md` §4.
 - **No unbounded queues:** every queue is `new ArrayBlockingQueue<>(RunContext.QUEUE)` with `QUEUE = 16` (`C1`). Never use `LinkedBlockingQueue` or `ConcurrentLinkedQueue`.
