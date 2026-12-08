@@ -3,7 +3,7 @@
 Read [../AGENTS.md](../AGENTS.md) first: the rules for any language. This file adds the Java rules.
 
 - **Owner:** Diogo Ferreira (`diogo-febra-ferreira`), holding the **test driver** and **controller** roles for `java/` ([ADR-0007](../docs/adr/0007-three-implementations-one-owner-each.md)).
-- **One command (`TEST.md`, section 3.2):** run `mvn verify` from `java/`. It compiles with Java 21 (`-Xlint:all -Werror`), runs JUnit 5 (unit tests and, from Ticket J-2 onward, the system test invoking `../scenariocheck/scenariocheck.py`), and runs SpotBugs at threshold `Low` (`effort=Max`, `includeTests=true`, `failOnError=true`).
+- **One command (`TEST.md`, section 3.2):** run `mvn verify` from `java/`. It compiles with Java 21 (`-Xlint:all -Werror`), runs JUnit 5 (unit tests and `BridgeTest`, which invokes `../scenariocheck/scenariocheck.py ../scenarios target/scenarios`), and runs SpotBugs at threshold `Low` (`effort=Max`, `includeTests=true`, `failOnError=true`).
 
 ## Architecture (`SPEC.md`, section 3.4)
 
@@ -15,15 +15,7 @@ Package `liftbridge`, Java 21, Maven (`java/pom.xml`). Every module keeps the ac
 - `src/main/java/liftbridge/RoadController.java`, `RiverController.java`, `SpanController.java`: one active object per controller (M1–M3). `onInput(state, input, timing)` only decides (pure function); `run(...)` is the component's dedicated OS thread and executes the decided outputs.
 - `src/main/java/liftbridge/RoadHardware.java`, `RiverHardware.java`, `SpanHardware.java`: fake hardware threads behind the same bounded inboxes that real device drivers would use. Barrier and span movements are nanosecond due times (never blocking `Thread.sleep`), and `Alarm` is warning-only.
 - `src/main/java/liftbridge/Bridge.java`: system wiring (`Bridge.start`, environment endpoints, `Bridge.stop`). Creates the 8 bounded `ArrayBlockingQueue<>(RunContext.QUEUE)` queues (6 inboxes + 2 reply queues) and starts/joins the 6 dedicated OS threads. Knows nothing of scenarios.
-- `src/test/java/liftbridge/`: deterministic unit tests (`MessagesTest`, `TimingTest`, `HardwareTest`, plus controller and scenario tests in later tickets) and the single-thread test driver (`Scenario`, `ScenarioRunner`, `BridgeTest` in Ticket J-2).
-
-## Pending Scenarios & Test-First Workflow (Temporary until J-9)
-
-While the controller state machines are being implemented incrementally across Tickets J-4 through J-9, `BridgeTest` maintains a temporary `PENDING` set of not-yet-implemented scenarios so every PR in the stack stays green on `mvn verify`:
-
-- Run `mvn verify` to verify all unit tests and all non-pending scenarios via `scenariocheck`.
-- Run `mvn test -DallScenarios=true` (or `ALL_SCENARIOS=1 mvn test`) to judge every scenario file regardless of `PENDING`.
-- For each controller ticket, remove the ticket's target scenario(s) from `PENDING` first and confirm they fail in `scenariocheck` for the right reason before implementing the transitions. Ticket J-9 removes `PENDING` completely.
+- `src/test/java/liftbridge/`: deterministic unit tests (`MessagesTest`, `TimingTest`, `HardwareTest`, `ScenarioTest`, `RoadControllerTest`, `RiverControllerTest`, `SpanControllerTest`) and the single-thread test driver (`Scenario`, `ScenarioRunner`, `BridgeTest`).
 
 ### Commits & Stacked PRs
 - **One branch per issue, all PRs stacked:** every Java ticket (`J-1`–`J-9`) lives on its own branch stacked linearly via `gh stack` (`docs/agents/stacked-prs.md`).
@@ -46,7 +38,7 @@ While the controller state machines are being implemented incrementally across T
 4. **Integer timestamp scaling (`TEST.md` §3.4):** Compute `bridgeMs = (elapsedFine * speed) / FINE_PER_MS` using `long` arithmetic (multiply first, then integer-divide truncating toward zero; never round, never pre-truncate to real ms). Scenario times not divisible by `speed` use integer division (`time / speed`), never throwing.
 5. **Drain ALL replies before EVERY action (`TEST.md` §3.1):** In `ScenarioRunner`, loop draining both road and river reply queues until *both* are empty before firing any scheduled/planned action, so a reply arriving on one side while processing the other is never missed.
 6. **`QUIET_TIME` tracking:** Any environment action sent as a reaction to a reply (e.g., `Enter` on `Green`, `TurnBack` after `Stopped`) counts as an environment action and must update `lastEnvAction` for `QUIET_TIME`.
-7. **Stale actual logs:** Always delete and recreate `target/scenarios/` (and `target/scenarios-pending/`, `target/scenarios-judged/` while `PENDING` exists) at the start of `BridgeTest.everyScenarioFile()`, because `scenariocheck` fails on any stray `*.actual.txt` with no matching expected log.
+7. **Stale actual logs:** Always delete and recreate `target/scenarios/` at the start of `BridgeTest.everyScenarioFile()`, because `scenariocheck` fails on any stray `*.actual.txt` with no matching expected log.
 8. **SpotBugs at `Low` threshold (`mvn verify`):**
    - Prefer immutable `record`s, `enum`s, sealed interfaces, and `List.copyOf(...)` to avoid `EI_EXPOSE_REP` / `EI_EXPOSE_REP2` defensive-copy findings.
    - Always specify `StandardCharsets.UTF_8` for file I/O and subprocess stream reading (`DM_DEFAULT_ENCODING`).
