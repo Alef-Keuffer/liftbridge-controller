@@ -1,3 +1,29 @@
+# Project rules for AI agents: Java implementation
+
+Read [../AGENTS.md](../AGENTS.md) first: the rules for any language. This file adds the Java rules.
+
+- **Owner:** Diogo Ferreira (`diogo-febra-ferreira`), holding the **test driver** and **controller** roles for `java/` ([ADR-0007](../docs/adr/0007-three-implementations-one-owner-each.md)).
+- **One command (`TEST.md`, section 3.2):** run `mvn verify` from `java/`. It compiles with Java 21 (`-Xlint:all -Werror`), runs JUnit 5 (unit tests and, from Ticket J-2 onward, the system test invoking `../scenariocheck/scenariocheck.py`), and runs SpotBugs at threshold `Low` (`effort=Max`, `includeTests=true`, `failOnError=true`).
+
+## Architecture (`SPEC.md`, section 3.4)
+
+Package `liftbridge`, Java 21, Maven (`java/pom.xml`). Every module keeps the acyclic dependency graph of `SPEC.md`, Figure 7:
+
+- `src/main/java/liftbridge/Messages.java`: every message and log entry of `SPEC.md`, section 3.1, as immutable enums, sealed interfaces, and records. `format()` matches the 42 log strings verbatim; `isReceivedCopy()` identifies inter-controller received copies. Depends on nothing else. Handle messages with exhaustive `switch` pattern matching (no `default`).
+- `src/main/java/liftbridge/Timing.java`: named required times of `SPEC.md`, section 2.2, immutable `Timing` record (`Timing.SPEC`), and `faster(long speed)` scaling.
+- `src/main/java/liftbridge/RunContext.java`: monotonic clock (`System.nanoTime()`), locked event log (`synchronized`, reading the clock inside the lock), atomic stop flag, bounded queue helpers (`QUEUE = 16`, `POLL_MS = 2`), single-timer deadline helper, and dedicated OS thread helpers. Nothing else is shared between threads.
+- `src/main/java/liftbridge/RoadController.java`, `RiverController.java`, `SpanController.java`: one active object per controller (M1–M3). `onInput(state, input, timing)` only decides (pure function); `run(...)` is the component's dedicated OS thread and executes the decided outputs.
+- `src/main/java/liftbridge/RoadHardware.java`, `RiverHardware.java`, `SpanHardware.java`: fake hardware threads behind the same bounded inboxes that real device drivers would use. Barrier and span movements are nanosecond due times (never blocking `Thread.sleep`), and `Alarm` is warning-only.
+- `src/main/java/liftbridge/Bridge.java`: system wiring (`Bridge.start`, environment endpoints, `Bridge.stop`). Creates the 8 bounded `ArrayBlockingQueue<>(RunContext.QUEUE)` queues (6 inboxes + 2 reply queues) and starts/joins the 6 dedicated OS threads. Knows nothing of scenarios.
+- `src/test/java/liftbridge/`: deterministic unit tests (`MessagesTest`, `TimingTest`, `HardwareTest`, plus controller and scenario tests in later tickets) and the single-thread test driver (`Scenario`, `ScenarioRunner`, `BridgeTest` in Ticket J-2).
+
+## Pending Scenarios & Test-First Workflow (Temporary until J-9)
+
+While the controller state machines are being implemented incrementally across Tickets J-4 through J-9, `BridgeTest` maintains a temporary `PENDING` set of not-yet-implemented scenarios so every PR in the stack stays green on `mvn verify`:
+
+- Run `mvn verify` to verify all unit tests and all non-pending scenarios via `scenariocheck`.
+- Run `mvn test -DallScenarios=true` (or `ALL_SCENARIOS=1 mvn test`) to judge every scenario file regardless of `PENDING`.
+- For each controller ticket, remove the ticket's target scenario(s) from `PENDING` first and confirm they fail in `scenariocheck` for the right reason before implementing the transitions. Ticket J-9 removes `PENDING` completely.
 
 ### Commits & Stacked PRs
 - **One branch per issue, all PRs stacked:** every Java ticket (`J-1`–`J-9`) lives on its own branch stacked linearly via `gh stack` (`docs/agents/stacked-prs.md`).
