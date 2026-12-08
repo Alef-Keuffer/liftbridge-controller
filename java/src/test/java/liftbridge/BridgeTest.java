@@ -43,12 +43,6 @@ class BridgeTest {
      */
     private static final Set<String> PENDING = Set.of(
             "s3_give_up_race",
-            "s12_barriers_stuck_down",
-            "s13_barriers_stuck_up",
-            "s14_span_stuck_raising",
-            "s15_span_stuck_lowering",
-            "s18_late_barriers_confirm",
-            "s19_late_span_confirm",
             "s20_combined_stress");
 
     @Test
