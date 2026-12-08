@@ -5,7 +5,9 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.BlockingQueue;
 
+import liftbridge.Messages.Barriers;
 import liftbridge.Messages.Entry;
+import liftbridge.Messages.Light;
 import liftbridge.Messages.RoadHardwareIn;
 import liftbridge.Messages.RoadIn;
 import liftbridge.Messages.RoadOut;
@@ -50,15 +52,105 @@ public final class RoadController {
     private RoadController() {}
 
     /**
-     * Pure decision function for M1 (SPEC.md, D5).
+     * Pure decision function for M1 (SPEC.md, Figure 4, D5).
      *
-     * <p>Skeleton stub: transitions are implemented in controller tickets (J-4 through J-8).
+     * <p>Implements: J1, J2, P1, P3, P4, P5, P9, P11, P14, D3, D5, D11, D13, D14, D15, D18, D19,
+     * T1, T2, T3, T4, T7, T8, T33
      */
     public static Decision onInput(State state, RoadIn input, Timing timing) {
         Objects.requireNonNull(state, "state");
         Objects.requireNonNull(input, "input");
         Objects.requireNonNull(timing, "timing");
-        return new Decision(state, List.of());
+
+        return switch (state.mode()) {
+            case Open -> switch (input) {
+                // Implements: T1, J1
+                case SpanOccupied -> new Decision(
+                        new State(Mode.Open, false, state.revoked()), List.of());
+                // Implements: T2, J1
+                case SpanClear -> new Decision(
+                        new State(Mode.Open, true, state.revoked()), List.of());
+                // Implements: T3, J2, P1, P4, D11, D19
+                case Revoke -> new Decision(
+                        new State(Mode.Closing, state.clear(), state.revoked()),
+                        List.of(
+                                new RoadOut.Light(Light.Red),
+                                new RoadOut.Barriers(Barriers.Down),
+                                new RoadOut.StartTimer(timing.barrierTime())));
+                // Implements: D14
+                case BarriersDown, BarriersUp, Granted, Timeout -> new Decision(state, List.of());
+            };
+            case Closing -> switch (input) {
+                // Implements: T1
+                case SpanOccupied -> new Decision(
+                        new State(Mode.Closing, false, state.revoked()), List.of());
+                // Implements: T2
+                case SpanClear -> new Decision(
+                        new State(Mode.Closing, true, state.revoked()), List.of());
+                // Implements: T4, J2, P1, P4, D3, D11, D19
+                case BarriersDown -> {
+                    if (state.clear()) {
+                        yield new Decision(
+                                new State(Mode.Closed, true, state.revoked()),
+                                List.of(new RoadOut.StopTimer(), new RoadOut.Release()));
+                    }
+                    yield new Decision(state, List.of());
+                }
+                // Implements: D14
+                case BarriersUp, Revoke, Granted, Timeout -> new Decision(state, List.of());
+            };
+            case WaitingClear, Fault -> new Decision(state, List.of());
+            case Closed -> switch (input) {
+                // Implements: T1
+                case SpanOccupied -> new Decision(
+                        new State(Mode.Closed, false, state.revoked()), List.of());
+                // Implements: T2
+                case SpanClear -> new Decision(
+                        new State(Mode.Closed, true, state.revoked()), List.of());
+                // Implements: T7, J2, P3, P5, D3, D13, D19
+                case Granted -> new Decision(
+                        new State(Mode.Reopening, state.clear(), state.revoked()),
+                        List.of(
+                                new RoadOut.Barriers(Barriers.Up),
+                                new RoadOut.StartTimer(timing.barrierTime())));
+                // Implements: D14
+                case BarriersDown, BarriersUp, Revoke, Timeout -> new Decision(state, List.of());
+            };
+            case Reopening -> switch (input) {
+                // Implements: T1
+                case SpanOccupied -> new Decision(
+                        new State(Mode.Reopening, false, state.revoked()), List.of());
+                // Implements: T2
+                case SpanClear -> new Decision(
+                        new State(Mode.Reopening, true, state.revoked()), List.of());
+                // Implements: T8, J2, P5, P9, P14, D13, D15, D18, D19
+                case BarriersUp -> new Decision(
+                        new State(Mode.MinOpen, state.clear(), state.revoked()),
+                        List.of(
+                                new RoadOut.StopTimer(),
+                                new RoadOut.Light(Light.Green),
+                                new RoadOut.StartTimer(timing.roadMinOpen())));
+                // Implements: D14
+                case BarriersDown, Revoke, Granted, Timeout -> new Decision(state, List.of());
+            };
+            case MinOpen -> switch (input) {
+                // Implements: T1
+                case SpanOccupied -> new Decision(
+                        new State(Mode.MinOpen, false, state.revoked()), List.of());
+                // Implements: T2
+                case SpanClear -> new Decision(
+                        new State(Mode.MinOpen, true, state.revoked()), List.of());
+                // Implements: T33, J2, P9, D18
+                case Timeout -> {
+                    if (!state.revoked()) {
+                        yield new Decision(new State(Mode.Open, state.clear(), false), List.of());
+                    }
+                    yield new Decision(state, List.of());
+                }
+                // Implements: D14
+                case BarriersDown, BarriersUp, Revoke, Granted -> new Decision(state, List.of());
+            };
+        };
     }
 
     /** Runs the road controller thread loop until {@code context.stopped()}. */
