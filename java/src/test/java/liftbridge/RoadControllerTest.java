@@ -17,7 +17,8 @@ import org.junit.jupiter.api.Test;
 /**
  * Deterministic unit tests for {@link RoadController#onInput} (M1; TEST.md, Criteria 1 and 4).
  *
- * <p>Verifies: T1, T2, T3, T4, T5, T6, T8, A1, P1, P14, D5, D11, D13, D14
+ * <p>Verifies: T1, T2, T3, T4, T5, T6, T8, T31, T32, T33, A1, A2, P1, P8, P9, P14,
+ * D5, D11, D13, D14, D18, D19
  */
 class RoadControllerTest {
     // Verifies: T5, A1, P1, D11
@@ -107,5 +108,48 @@ class RoadControllerTest {
                         new RoadOut.Light(Light.Green),
                         new RoadOut.StartTimer(Timing.SPEC.roadMinOpen())),
                 minOpen.outputs());
+    }
+
+    // Verifies: T31, A2, P8, P9, D14, D18
+    @Test
+    void t31RevokeInClosedReopeningAndMinOpenSetsRevokedWithoutOutputs() {
+        List<Mode> keepRevokeModes = List.of(Mode.Closed, Mode.Reopening, Mode.MinOpen);
+        for (Mode mode : keepRevokeModes) {
+            State before = new State(mode, true, false);
+            Decision decision = RoadController.onInput(before, RoadIn.Revoke, Timing.SPEC);
+            assertEquals(
+                    new State(mode, true, true),
+                    decision.next(),
+                    "T31 should set revoked=true in " + mode);
+            assertTrue(decision.outputs().isEmpty(), "T31 should emit nothing in " + mode);
+        }
+
+        State closing = new State(Mode.Closing, true, false);
+        Decision closingIgnored = RoadController.onInput(closing, RoadIn.Revoke, Timing.SPEC);
+        assertEquals(closing, closingIgnored.next());
+        assertTrue(closingIgnored.outputs().isEmpty());
+    }
+
+    // Verifies: T32, A2, P8, P9, P14, D11, D18, D19
+    @Test
+    void t32TimeoutInMinOpenWhenRevokedClosesRoadAndClearsRevoked() {
+        State minOpenRevoked = new State(Mode.MinOpen, false, true);
+        Decision decision = RoadController.onInput(minOpenRevoked, RoadIn.Timeout, Timing.SPEC);
+        assertEquals(new State(Mode.Closing, false, false), decision.next());
+        assertEquals(
+                List.of(
+                        new RoadOut.Light(Light.Red),
+                        new RoadOut.Barriers(Barriers.Down),
+                        new RoadOut.StartTimer(Timing.SPEC.barrierTime())),
+                decision.outputs());
+    }
+
+    // Verifies: T33, P9, D18
+    @Test
+    void t33TimeoutInMinOpenWhenNotRevokedTransitionsToOpen() {
+        State minOpenNotRevoked = new State(Mode.MinOpen, false, false);
+        Decision decision = RoadController.onInput(minOpenNotRevoked, RoadIn.Timeout, Timing.SPEC);
+        assertEquals(new State(Mode.Open, false, false), decision.next());
+        assertTrue(decision.outputs().isEmpty());
     }
 }
