@@ -68,8 +68,8 @@ public final class SpanController {
     /**
      * Pure decision function for M3 (SPEC.md, Figure 6, D5).
      *
-     * <p>Implements: J2, A2, P1, P2, P3, P4, P5, P8, D3, D5, D14, D15, D18, D19, D20,
-     * T13, T14, T15, T16, T17, T30, T34
+     * <p>Implements: J2, A2, E3, P1, P2, P3, P4, P5, P8, P11, P12, X9, D3, D5, D6, D14, D15, D18,
+     * D19, D20, T13, T14, T15, T16, T17, T28, T29, T30, T34
      */
     public static Decision onInput(State state, SpanIn input, Timing timing) {
         Objects.requireNonNull(state, "state");
@@ -136,8 +136,14 @@ public final class SpanController {
                 // Implements: D14
                 case RoadHolds, Revoking, Raising, RiverHolds, Fault -> ignore(state);
             };
-            // Implements: D14 (T28 in Raising and T29 in Lowering deferred to J-8)
-            case SpanIn.Timeout() -> ignore(state);
+            case SpanIn.Timeout() -> switch (state.mode()) {
+                // Implements: T28, T29, E3, P4, P5, P8, P11, P12, D6, D19
+                case Raising, Lowering -> new Decision(
+                        state.withMode(Mode.Fault),
+                        List.of(new SpanOut.Alarm()));
+                // Implements: D6, D14, P12, X9
+                case RoadHolds, Revoking, RiverHolds, Fault -> ignore(state);
+            };
         };
     }
 
