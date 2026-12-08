@@ -81,7 +81,7 @@ public final class RiverController {
      * Pure decision function for M2 (SPEC.md, Figure 5, D5).
      *
      * <p>Implements: J2, A2, E1, P2, P4, P6, P8, P13, D3, D5, D7, D12, D14, D15, D16, D17, D18,
-     * D20, T9, T10, T11, T12, T18, T20, T22, T23, T24, T25, T35, T36
+     * D20, T9, T10, T11, T12, T18, T19, T20, T22, T23, T24, T25, T35, T36
      */
     public static Decision onInput(State state, RiverIn input, Timing timing) {
         Objects.requireNonNull(state, "state");
@@ -120,8 +120,10 @@ public final class RiverController {
                         List.of(
                                 new RiverOut.Signal(Light.Red),
                                 new RiverOut.StopTimer()));
-                // Implements: D14 (T19 in Confirming deferred to J-9)
-                case Idle, Waiting, Passing, Confirming -> ignore(state);
+                // Implements: T19, E1, P2, P13, D16
+                case Confirming -> new Decision(state.withMode(Mode.Passing), List.of());
+                // Implements: D14
+                case Idle, Waiting, Passing -> ignore(state);
             };
             case SignalRed -> switch (state.mode()) {
                 // Implements: T36, J2, P13

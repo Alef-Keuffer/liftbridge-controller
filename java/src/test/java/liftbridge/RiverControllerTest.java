@@ -16,7 +16,8 @@ import org.junit.jupiter.api.Test;
 /**
  * Deterministic unit tests for {@link RiverController#onInput} (M2; TEST.md, Criterion 1).
  *
- * <p>Verifies: T12, T18, T20, T22, T24, T25, T35, T36, A2, E1, P8, P13, D5, D16, D17, D18, D20
+ * <p>Verifies: T12, T18, T19, T20, T22, T24, T25, T35, T36, A2, E1, P2, P8, P13, D5, D16,
+ * D17, D18, D20
  */
 class RiverControllerTest {
     // Verifies: T35, P13
@@ -121,6 +122,22 @@ class RiverControllerTest {
         assertEquals(
                 List.of(new RiverOut.Request(), new RiverOut.Release()),
                 decision.outputs());
+    }
+
+    // Verifies: T19, E1, P2, P13, D16
+    @Test
+    void t19ChannelOccupiedInConfirmingEntersPassingWithNoOutputs() {
+        State confirmingNoBoat = new State(Mode.Confirming, false, false);
+        Decision decisionNoBoat = RiverController.onInput(
+                confirmingNoBoat, RiverIn.ChannelOccupied, Timing.SPEC);
+        assertEquals(new State(Mode.Passing, false, false), decisionNoBoat.next());
+        assertTrue(decisionNoBoat.outputs().isEmpty());
+
+        State confirmingBoatWaiting = new State(Mode.Confirming, true, false);
+        Decision decisionBoatWaiting = RiverController.onInput(
+                confirmingBoatWaiting, RiverIn.ChannelOccupied, Timing.SPEC);
+        assertEquals(new State(Mode.Passing, true, false), decisionBoatWaiting.next());
+        assertTrue(decisionBoatWaiting.outputs().isEmpty());
     }
 
     // Verifies: T20, T24, A2, E1, P8, P13, D16, D18, D20
