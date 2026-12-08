@@ -65,21 +65,23 @@ public final class RiverController {
         return new Decision(state, List.of());
     }
 
-    // Implements: T25, P13, D3 (boatWaits choice in SPEC.md, Figure 5; T24 when waiting deferred to J-7)
+    // Implements: T24, T25, A2, P8, P13, D3, D18, D20 (boatWaits choice in SPEC.md, Figure 5)
     private static Decision boatWaits(State state) {
-        if (!state.waiting()) {
-            // Implements: T25, P13, D3
-            return new Decision(state.withMode(Mode.Idle), List.of(new RiverOut.Release()));
+        if (state.waiting()) {
+            // Implements: T24, A2, P8, P13, D18, D20
+            return new Decision(
+                    state.withMode(Mode.Waiting),
+                    List.of(new RiverOut.Request(), new RiverOut.Release()));
         }
-        // T24 ([waiting] -> Waiting / Request, Release) deferred to J-7
-        return new Decision(state, List.of());
+        // Implements: T25, P13, D3
+        return new Decision(state.withMode(Mode.Idle), List.of(new RiverOut.Release()));
     }
 
     /**
      * Pure decision function for M2 (SPEC.md, Figure 5, D5).
      *
-     * <p>Implements: J2, E1, P2, P4, P6, P13, D3, D5, D12, D14, D15, D16, D17,
-     * T9, T10, T11, T12, T18, T20, T23, T25, T35, T36
+     * <p>Implements: J2, A2, E1, P2, P4, P6, P8, P13, D3, D5, D7, D12, D14, D15, D16, D17, D18,
+     * D20, T9, T10, T11, T12, T18, T20, T22, T23, T24, T25, T35, T36
      */
     public static Decision onInput(State state, RiverIn input, Timing timing) {
         Objects.requireNonNull(state, "state");
@@ -92,8 +94,9 @@ public final class RiverController {
                 case Idle -> new Decision(
                         state.withMode(Mode.Waiting).withWaiting(true),
                         List.of(new RiverOut.Request()));
-                // Implements: D14 (T22 in Waiting, Entering, Passing, Confirming deferred to J-7)
-                case Waiting, Entering, Passing, Confirming -> ignore(state);
+                // Implements: T22, A2, D17, D18
+                case Waiting, Entering, Passing, Confirming ->
+                        new Decision(state.withWaiting(true), List.of());
             };
             case ApproachClear -> switch (state.mode()) {
                 // Implements: T23, D17
