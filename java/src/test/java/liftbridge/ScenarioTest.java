@@ -12,6 +12,12 @@ import java.util.OptionalLong;
 import java.util.stream.Stream;
 
 import liftbridge.Bridge.Stuck;
+import liftbridge.Messages.Entry;
+import liftbridge.Messages.RiverOut;
+import liftbridge.Messages.RoadIn;
+import liftbridge.Messages.RoadOut;
+import liftbridge.Messages.SpanIn;
+import liftbridge.Messages.SpanOut;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -133,5 +139,42 @@ class ScenarioTest {
     private static String fileName(Path path) {
         Path name = path.getFileName();
         return name == null ? "" : name.toString();
+    }
+
+    @Test
+    void convertsTimestampsByMultiplyingBeforeTruncatingIntegerDivision() {
+        // Verifies: D9 (TEST.md, section 3.4)
+        assertEquals(0L, ScenarioRunner.toBridgeMs(0L, 10L));
+        // 150 us * 10 = 1.5 ms -> truncates to 1 ms (would be 0 if pre-truncated to real ms)
+        assertEquals(1L, ScenarioRunner.toBridgeMs(150_000L, 10L));
+        // 999.999 us * 10 = 9.99999 ms -> truncates toward zero to 9 ms (not rounded to 10)
+        assertEquals(9L, ScenarioRunner.toBridgeMs(999_999L, 10L));
+        assertEquals(24_691L, ScenarioRunner.toBridgeMs(1_234_567_890L, 20L));
+
+        // Scenario durations use integer division and do not throw when not divisible by speed.
+        assertEquals(500_000_000L, ScenarioRunner.scaleToNanos(5_000L, 10L));
+        assertEquals(12_000_000L, ScenarioRunner.scaleToNanos(123L, 10L));
+    }
+
+    @Test
+    void rescalesStartTimersAndOmitsReceivedCopiesInActualLog() {
+        // Verifies: D8, D9 (SPEC.md, section 3.1; TEST.md, section 3.4)
+        RunContext.Run run = new RunContext.Run(
+                List.of(
+                        new RunContext.Logged(150_000L, new Entry.RoadOutput(new RoadOut.StartTimer(500L))),
+                        new RunContext.Logged(200_000L, new Entry.SpanInput(new SpanIn.Request())),
+                        new RunContext.Logged(300_000L, new Entry.RiverOutput(new RiverOut.StartTimer(2_000L))),
+                        new RunContext.Logged(400_000L, new Entry.RoadInput(RoadIn.Revoke)),
+                        new RunContext.Logged(999_999L, new Entry.SpanOutput(new SpanOut.StartTimer(2_000L)))),
+                1_000_000L);
+
+        String formatted = ScenarioRunner.formatActualLog(run, 10L);
+        assertEquals(
+                """
+                Out(Road, StartTimer(5000))  # 1 ms
+                Out(River, StartTimer(20000))  # 3 ms
+                Out(Span, StartTimer(20000))  # 9 ms
+                """,
+                formatted);
     }
 }
