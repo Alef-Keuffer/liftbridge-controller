@@ -42,7 +42,6 @@ class BridgeTest {
      * to judge every scenario regardless).
      */
     private static final Set<String> PENDING = Set.of(
-            "s2_give_up",
             "s3_give_up_race",
             "s5_car_stays",
             "s7_two_boats",
