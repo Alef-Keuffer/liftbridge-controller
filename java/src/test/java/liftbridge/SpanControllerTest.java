@@ -95,12 +95,12 @@ class SpanControllerTest {
     void t13ToT16DriveNormalOpeningCycle() {
         Decision revoking = SpanController.onInput(
                 State.INITIAL, new SpanIn.Request(), Timing.SPEC);
-        assertEquals(new State(Mode.Revoking, false), revoking.next());
+        assertEquals(State.INITIAL.withMode(Mode.Revoking), revoking.next());
         assertEquals(List.of(new SpanOut.Revoke()), revoking.outputs());
 
         Decision raising = SpanController.onInput(
                 revoking.next(), new SpanIn.Release(Side.Road), Timing.SPEC);
-        assertEquals(new State(Mode.Raising, false), raising.next());
+        assertEquals(revoking.next().withMode(Mode.Raising), raising.next());
         assertEquals(
                 List.of(
                         new SpanOut.Motor(Motion.Raise),
@@ -109,7 +109,7 @@ class SpanControllerTest {
 
         Decision riverHolds = SpanController.onInput(
                 raising.next(), new SpanIn.Raised(), Timing.SPEC);
-        assertEquals(new State(Mode.RiverHolds, false), riverHolds.next());
+        assertEquals(raising.next().withMode(Mode.RiverHolds), riverHolds.next());
         assertEquals(
                 List.of(
                         new SpanOut.StopTimer(),
@@ -118,7 +118,7 @@ class SpanControllerTest {
 
         Decision lowering = SpanController.onInput(
                 riverHolds.next(), new SpanIn.Release(Side.River), Timing.SPEC);
-        assertEquals(new State(Mode.Lowering, false), lowering.next());
+        assertEquals(riverHolds.next().withMode(Mode.Lowering), lowering.next());
         assertEquals(
                 List.of(
                         new SpanOut.Motor(Motion.Lower),
@@ -130,7 +130,7 @@ class SpanControllerTest {
     @Test
     void sneakPathsAreIgnoredAcrossAllNonFaultStates() {
         assertIgnored(
-                new State(Mode.RoadHolds, false),
+                State.INITIAL.withMode(Mode.RoadHolds),
                 List.of(
                         new SpanIn.Release(Side.Road),
                         new SpanIn.Release(Side.River),
@@ -138,7 +138,7 @@ class SpanControllerTest {
                         new SpanIn.Down(),
                         new SpanIn.Timeout()));
         assertIgnored(
-                new State(Mode.Revoking, false),
+                State.INITIAL.withMode(Mode.Revoking),
                 List.of(
                         new SpanIn.Request(),
                         new SpanIn.Release(Side.River),
@@ -146,21 +146,21 @@ class SpanControllerTest {
                         new SpanIn.Down(),
                         new SpanIn.Timeout()));
         assertIgnored(
-                new State(Mode.Raising, false),
+                State.INITIAL.withMode(Mode.Raising),
                 List.of(
                         new SpanIn.Request(),
                         new SpanIn.Release(Side.Road),
                         new SpanIn.Release(Side.River),
                         new SpanIn.Down()));
         assertIgnored(
-                new State(Mode.RiverHolds, false),
+                State.INITIAL.withMode(Mode.RiverHolds),
                 List.of(
                         new SpanIn.Release(Side.Road),
                         new SpanIn.Raised(),
                         new SpanIn.Down(),
                         new SpanIn.Timeout()));
         assertIgnored(
-                new State(Mode.Lowering, false),
+                State.INITIAL.withMode(Mode.Lowering),
                 List.of(
                         new SpanIn.Release(Side.Road),
                         new SpanIn.Release(Side.River),
@@ -168,13 +168,13 @@ class SpanControllerTest {
     }
 
     private static void assertIgnored(State state, List<SpanIn> ignoredInputs) {
-        for (SpanIn input : ignoredInputs) {
-            Decision decision = SpanController.onInput(state, input, Timing.SPEC);
-            assertEquals(state, decision.next(), state.mode() + " should ignore " + input);
-            assertTrue(
-                    decision.outputs().isEmpty(),
-                    state.mode() + " should emit nothing on " + input);
-        }
+        ControllerTestSupport.assertIgnored(
+                state,
+                ignoredInputs,
+                (s, in) -> SpanController.onInput(s, in, Timing.SPEC),
+                Decision::next,
+                Decision::outputs,
+                State::mode);
     }
 
     // Verifies: P11, P12, D6, D14, X9
@@ -191,11 +191,7 @@ class SpanControllerTest {
                 State.INITIAL.withMode(Mode.Fault).withRequested(false),
                 State.INITIAL.withMode(Mode.Fault).withRequested(true));
         for (State fault : faultStates) {
-            for (SpanIn input : allInputs) {
-                Decision decision = SpanController.onInput(fault, input, Timing.SPEC);
-                assertEquals(fault, decision.next(), "Fault should ignore " + input);
-                assertTrue(decision.outputs().isEmpty(), "Fault should emit nothing on " + input);
-            }
+            assertIgnored(fault, allInputs);
         }
     }
 }
