@@ -2,6 +2,7 @@ package liftbridge;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.concurrent.BlockingQueue;
 
 import liftbridge.Messages.RiverHardwareIn;
@@ -194,19 +195,20 @@ public final class Bridge {
         return context.send(riverHardware, new RiverHardwareIn.Leave());
     }
 
-    /** Non-blocking poll for the next reply from the fake road hardware, or {@code null} if empty. */
-    public RoadReply pollRoadReply() {
-        return roadReplies.poll();
+    /** Non-blocking poll for the next reply from the fake road hardware. */
+    public Optional<RoadReply> pollRoadReply() {
+        return RunContext.pollNow(roadReplies);
     }
 
-    /** Non-blocking poll for the next reply from the fake river hardware, or {@code null} if empty. */
-    public RiverReply pollRiverReply() {
-        return riverReplies.poll();
+    /** Non-blocking poll for the next reply from the fake river hardware. */
+    public Optional<RiverReply> pollRiverReply() {
+        return RunContext.pollNow(riverReplies);
     }
 
-    /** Signals all 6 threads to stop and waits until every thread has terminated. */
+    /** Signals all 6 threads to stop, waits until all terminate, and rethrows any worker failure. */
     public void stop() {
         context.stop();
         RunContext.joinAll(threads);
+        context.throwIfFailed();
     }
 }

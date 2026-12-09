@@ -1,6 +1,7 @@
 package liftbridge;
 
 import java.util.Objects;
+import java.util.Optional;
 import java.util.concurrent.BlockingQueue;
 
 import liftbridge.Messages.Light;
@@ -35,10 +36,11 @@ public final class RiverHardware {
         int channelBoats = 0;
 
         while (!context.stopped()) {
-            RiverHardwareIn msg = RunContext.poll(inbox);
-            if (msg == null) {
+            Optional<RiverHardwareIn> next = context.poll(inbox);
+            if (next.isEmpty()) {
                 continue;
             }
+            RiverHardwareIn msg = next.get();
 
             switch (msg) {
                 case RiverHardwareIn.Signal signalCmd -> {

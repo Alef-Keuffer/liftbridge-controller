@@ -3,10 +3,12 @@ package liftbridge;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 
 import liftbridge.Messages.Entry;
 
@@ -36,17 +38,11 @@ public final class RunContext {
         }
     }
 
-    /** Snapshot of a finished run's trace and end time in nanoseconds. */
-    public record Run(List<Logged> trace, long endNanos) {
-        public Run {
-            trace = List.copyOf(trace);
-        }
-    }
-
     private final long startNanos = System.nanoTime();
     private final List<Logged> trace = new ArrayList<>();
     private long lastLoggedNanos;
     private final AtomicBoolean stop = new AtomicBoolean(false);
+    private final AtomicReference<Optional<Throwable>> failure = new AtomicReference<>(Optional.empty());
 
     /** Returns nanoseconds elapsed since this run started. */
     public long elapsedNanos() {
@@ -83,10 +79,31 @@ public final class RunContext {
         return stop.get();
     }
 
-    /** Returns an immutable snapshot of the event log with the given end timestamp. */
-    public Run run(long endNanos) {
+    /**
+     * Records the first unexpected worker-thread exception (such as an interrupt
+     * while the run is active) and stops the run so callers never drop messages
+     * or spin silently.
+     */
+    public void fail(Throwable cause) {
+        Objects.requireNonNull(cause, "cause");
+        failure.updateAndGet(prev -> prev.isPresent() ? prev : Optional.of(cause));
+        stop();
+    }
+
+    /**
+     * Throws an {@link IllegalStateException} if any worker thread recorded an
+     * unexpected exception via {@link #fail(Throwable)}.
+     */
+    public void throwIfFailed() {
+        failure.get().ifPresent(cause -> {
+            throw new IllegalStateException("Bridge worker thread failed unexpectedly", cause);
+        });
+    }
+
+    /** Returns an immutable snapshot of the event log. */
+    public List<Logged> trace() {
         synchronized (trace) {
-            return new Run(trace, endNanos);
+            return List.copyOf(trace);
         }
     }
 
@@ -107,8 +124,45 @@ public final class RunContext {
             return false;
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
+            if (!stopped()) {
+                fail(e);
+            }
             return false;
         }
+    }
+
+    /**
+     * Polls a queue for at most {@link #POLL_NANOS}. Returns {@link Optional#empty()}
+     * on timeout, or records an unexpected interrupt via {@link #fail(Throwable)} if
+     * the run is still active.
+     */
+    public <T> Optional<T> poll(BlockingQueue<T> from) {
+        return poll(from, POLL_NANOS);
+    }
+
+    /**
+     * Polls a queue for at most {@code min(maxWaitNanos, POLL_NANOS)} nanoseconds.
+     * Returns {@link Optional#empty()} on timeout, or records an unexpected interrupt
+     * via {@link #fail(Throwable)} if the run is still active.
+     */
+    public <T> Optional<T> poll(BlockingQueue<T> from, long maxWaitNanos) {
+        Objects.requireNonNull(from, "from");
+        long wait = Math.max(0L, Math.min(maxWaitNanos, POLL_NANOS));
+        try {
+            return Optional.ofNullable(from.poll(wait, TimeUnit.NANOSECONDS));
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            if (!stopped()) {
+                fail(e);
+            }
+            return Optional.empty();
+        }
+    }
+
+    /** Non-blocking poll of {@code from}, returning {@link Optional#empty()} when none is queued. */
+    public static <T> Optional<T> pollNow(BlockingQueue<T> from) {
+        Objects.requireNonNull(from, "from");
+        return Optional.ofNullable(from.poll());
     }
 
     /** Creates a new bounded FIFO queue of capacity {@link #QUEUE} (SPEC.md, C1). */
@@ -130,26 +184,6 @@ public final class RunContext {
         return deadlineNanos - System.nanoTime();
     }
 
-    /** Polls a queue for at most {@link #POLL_NANOS}. Returns {@code null} on timeout or interrupt. */
-    public static <T> T poll(BlockingQueue<T> from) {
-        return poll(from, POLL_NANOS);
-    }
-
-    /**
-     * Polls a queue for at most {@code min(maxWaitNanos, POLL_NANOS)} nanoseconds.
-     * Returns {@code null} on timeout or interrupt.
-     */
-    public static <T> T poll(BlockingQueue<T> from, long maxWaitNanos) {
-        Objects.requireNonNull(from, "from");
-        long wait = Math.max(0L, Math.min(maxWaitNanos, POLL_NANOS));
-        try {
-            return from.poll(wait, TimeUnit.NANOSECONDS);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            return null;
-        }
-    }
-
     /** Starts a dedicated OS thread with the given name and task. */
     public static Thread startThread(String name, Runnable task) {
         Objects.requireNonNull(name, "name");
@@ -159,15 +193,26 @@ public final class RunContext {
         return thread;
     }
 
-    /** Joins every thread in {@code threads} until all have terminated. */
+    /**
+     * Joins every thread in {@code threads} uninterruptibly until all have terminated,
+     * restoring the caller's interrupt flag afterwards if interrupted (SPEC.md, section 3.4).
+     */
     public static void joinAll(List<Thread> threads) {
         Objects.requireNonNull(threads, "threads");
+        boolean interrupted = false;
         for (Thread thread : threads) {
-            try {
-                thread.join();
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
+            boolean joined = false;
+            while (!joined) {
+                try {
+                    thread.join();
+                    joined = true;
+                } catch (InterruptedException e) {
+                    interrupted = true;
+                }
             }
+        }
+        if (interrupted) {
+            Thread.currentThread().interrupt();
         }
     }
 }

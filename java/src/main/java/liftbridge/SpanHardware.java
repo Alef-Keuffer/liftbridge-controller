@@ -1,6 +1,7 @@
 package liftbridge;
 
 import java.util.Objects;
+import java.util.Optional;
 import java.util.concurrent.BlockingQueue;
 
 import liftbridge.Messages.Motion;
@@ -60,12 +61,13 @@ public final class SpanHardware {
                 continue;
             }
 
-            SpanHardwareIn msg = moving != null
-                    ? RunContext.poll(inbox, RunContext.remainingNanos(moveDueNanos))
-                    : RunContext.poll(inbox);
-            if (msg == null) {
+            Optional<SpanHardwareIn> next = moving != null
+                    ? context.poll(inbox, RunContext.remainingNanos(moveDueNanos))
+                    : context.poll(inbox);
+            if (next.isEmpty()) {
                 continue;
             }
+            SpanHardwareIn msg = next.get();
 
             switch (msg) {
                 case SpanHardwareIn.Motor motorCmd -> {

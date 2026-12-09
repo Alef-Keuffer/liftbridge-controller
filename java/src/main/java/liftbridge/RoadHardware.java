@@ -1,6 +1,7 @@
 package liftbridge;
 
 import java.util.Objects;
+import java.util.Optional;
 import java.util.concurrent.BlockingQueue;
 
 import liftbridge.Messages.Barriers;
@@ -67,12 +68,13 @@ public final class RoadHardware {
                 continue;
             }
 
-            RoadHardwareIn msg = movingTo != null
-                    ? RunContext.poll(inbox, RunContext.remainingNanos(moveDueNanos))
-                    : RunContext.poll(inbox);
-            if (msg == null) {
+            Optional<RoadHardwareIn> next = movingTo != null
+                    ? context.poll(inbox, RunContext.remainingNanos(moveDueNanos))
+                    : context.poll(inbox);
+            if (next.isEmpty()) {
                 continue;
             }
+            RoadHardwareIn msg = next.get();
 
             switch (msg) {
                 case RoadHardwareIn.Light lightCmd -> {

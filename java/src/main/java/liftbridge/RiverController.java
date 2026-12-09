@@ -2,6 +2,7 @@ package liftbridge;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.concurrent.BlockingQueue;
 
 import liftbridge.Messages.Entry;
@@ -81,12 +82,13 @@ public final class RiverController {
                 timerActive = false;
                 input = RiverIn.Timeout;
             } else {
-                input = timerActive
-                        ? RunContext.poll(inbox, RunContext.remainingNanos(timerDeadlineNanos))
-                        : RunContext.poll(inbox);
-                if (input == null) {
+                Optional<RiverIn> next = timerActive
+                        ? context.poll(inbox, RunContext.remainingNanos(timerDeadlineNanos))
+                        : context.poll(inbox);
+                if (next.isEmpty()) {
                     continue;
                 }
+                input = next.get();
             }
 
             context.log(new Entry.RiverInput(input));
