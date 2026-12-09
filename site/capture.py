@@ -81,7 +81,7 @@ def main():
     date = datetime.datetime.fromtimestamp(newest, datetime.timezone.utc).strftime('%Y-%m-%d')
     out = Path(__file__).resolve().parent / 'runs'
     for old in out.glob('*'):  # a stale run of a renamed scenario must not survive
-        if old.name != 'model.json':  # capture_model.py's TLC run
+        if old.is_file() and old.name != 'model.json':  # model.json, model/: capture_model.py, tlctrace.py
             old.unlink()
     capture(ROOT / 'scenarios', actuals, out, sha, date)
     print(f'captured {len(logs)} actual logs at {sha[:7]} ({date}) into {out}')

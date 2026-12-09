@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """tlctrace: runs TLC on every demo in model/demos/ and captures its trace.
 
-    python site/tlctrace.py [path/to/tla2tools.jar]
+    python site/tlctrace.py [path/to/tla2tools.jar]   (default: $TLA2TOOLS, else the v1.7.4 cache)
 
 Each demo must fail with its named invariant (ADR-0015, Showcase Q16, Q17):
 a trap over the unchanged model gives a witness trace, and the mutant model
@@ -12,6 +12,7 @@ for the player's model mode. Only the Python standard library is used.
 """
 
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -119,7 +120,7 @@ def run_tlc(jar, demo, module):
 
 
 def main(argv):
-    jar = Path(argv[1]) if len(argv) > 1 else JAR
+    jar = Path(argv[1] if len(argv) > 1 else os.environ.get('TLA2TOOLS', JAR))
     out = ROOT / 'site' / 'runs' / 'model'
     out.mkdir(parents=True, exist_ok=True)
     sha = subprocess.run(['git', '-C', str(ROOT), 'rev-parse', 'HEAD'], check=True,
