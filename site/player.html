@@ -136,6 +136,13 @@
   .log button .t { text-align: right; font-variant-numeric: tabular-nums; }
   .foot { margin: 10px 0 0; font-size: 12px; color: var(--muted-foreground, var(--muted)); }
   .foot code { font-family: var(--font-mono); }
+  .log button .ids { margin-left: 8px; color: var(--primary); }
+  .idlink { padding: 2px 6px; font-size: 12px; margin: 0 2px; }
+  .idpanel h2 { margin: 0 0 6px; font-size: 14px; }
+  .idpanel dl { display: grid; grid-template-columns: 6em 1fr; gap: 4px 8px; margin: 0 0 12px; font-size: 12px; }
+  .idpanel dt { color: var(--muted-foreground, var(--muted)); }
+  .idpanel dd { margin: 0; font-family: var(--font-mono, ui-monospace, monospace); overflow-wrap: anywhere; }
+  .idpanel dd a { margin-right: 10px; }
   @media (max-width: 560px) {
     .boxes { grid-template-columns: 1fr; }
   }
@@ -153,6 +160,7 @@
     <div class="verdicts" id="verdicts"></div>
     <ul class="problems" id="problems"></ul>
     <p class="meta" id="provenance"></p>
+    <p class="meta" id="verifies"></p>
   </section>
 
   <section class="card" id="scene" data-span="down" data-barriers="up" data-road="green" data-signal="red" data-car="clear" data-approach="clear" data-channel="clear">
@@ -222,9 +230,11 @@
 
   <section class="boxes" id="boxes"></section>
 
+  <section class="card idpanel" id="idPanel" aria-live="polite" hidden></section>
+
   <section class="card">
     <div class="log" id="log" role="list"></div>
-    <p class="foot">Plays the actual log that the Ada/SPARK implementation wrote for this scenario, captured by <code>site/capture.py</code>. The drawing follows only the commands and sensor reports in those lines. It does not decide, and it rechecks nothing: the verdicts above were computed at capture time.</p>
+    <p class="foot">Plays the actual log that the Ada/SPARK implementation wrote for this scenario, captured by <code>site/capture.py</code>. The drawing follows only the commands and sensor reports in those lines. It does not decide, and it rechecks nothing: the verdicts above were computed at capture time. Clicking a line with ids shows where each id lives, pinned to the captured commit.</p>
   </section>
 </div>
 </main>
@@ -257,7 +267,7 @@ function apply(state, ms, line) {
 
 const $ = (id) => document.getElementById(id);
 const scene = $("scene"), log = $("log"), scrub = $("scrub"), playBtn = $("play");
-let snaps = [REST], index = 0, playing = null, data = null;
+let snaps = [REST], index = 0, playing = null, data = null, lineIds = [], idIndex = { base: "", ids: {} };
 
 function el(tag, cls, text) {
   const e = document.createElement(tag);
@@ -308,6 +318,7 @@ function render() {
     boxes.appendChild(box);
   }
 
+  if (lineIds[index - 1] && lineIds[index - 1].length) showIds(lineIds[index - 1]);
   for (const btn of log.querySelectorAll("button")) btn.classList.toggle("current", Number(btn.dataset.i) === index);
   const current = log.querySelector("button.current");
   if (current) current.scrollIntoView({ block: "nearest" });
@@ -327,13 +338,41 @@ function stop() {
   playBtn.textContent = "Play";
 }
 
+// Where each id lives, as permalinks pinned to the captured commit (ids.json, from capture.py).
+const KINDS = [["spec", "SPEC.md"], ["tla", "TLA+"], ["ada", "Ada"], ["aunit", "AUnit"]];
+function showIds(ids) {
+  const panel = $("idPanel");
+  panel.replaceChildren();
+  for (const id of ids) {
+    const where = idIndex.ids[id] || {};
+    panel.appendChild(el("h2", "", id));
+    const dl = el("dl");
+    for (const [kind, label] of KINDS) {
+      dl.appendChild(el("dt", "", label));
+      const dd = el("dd", "", (where[kind] || []).length ? undefined : "none");
+      for (const [path, n] of where[kind] || []) {
+        const a = el("a", "", path + ":" + n);
+        a.href = idIndex.base + path + "#L" + n;
+        a.target = "_blank";
+        a.rel = "noopener";
+        dd.appendChild(a);
+      }
+      dl.appendChild(dd);
+    }
+    panel.appendChild(dl);
+  }
+  panel.hidden = !ids.length;
+}
+
 function row(i, ms, line) {
   const b = el("button");
   b.type = "button";
   b.dataset.i = String(i);
   b.appendChild(el("span", "n", i === 0 ? "—" : String(i)));
   b.appendChild(el("span", "t", i === 0 ? "" : ms + " ms"));
-  b.appendChild(el("span", "", line));
+  const text = el("span", "", line);
+  if (lineIds[i - 1] && lineIds[i - 1].length) text.appendChild(el("span", "ids", lineIds[i - 1].join(" ")));
+  b.appendChild(text);
   b.addEventListener("click", () => { stop(); go(i); });
   return b;
 }
@@ -346,6 +385,8 @@ function loadRun(k) {
   stop();
   const run = data.runs[k];
   snaps = [REST];
+  lineIds = run.ids || [];
+  $("idPanel").hidden = true;
   for (const [ms, line] of run.lines) snaps.push(apply(snaps[snaps.length - 1], ms, line));
   log.replaceChildren(row(0, 0, "at rest: span down, road open, boat signal red"));
   run.lines.forEach(([ms, line], i) => log.appendChild(row(i + 1, ms, line)));
@@ -366,6 +407,18 @@ function provenance() {
   a.href = REPO + "/commit/" + data.sha;
   p.appendChild(a);
   p.appendChild(document.createTextNode(" · " + data.runs.length + (data.runs.length > 1 ? " runs" : " run")));
+  // The scenario's Verifies: list; each id opens its locations.
+  const v = $("verifies");
+  v.replaceChildren();
+  if (!data.verifies) return;
+  v.appendChild(document.createTextNode("Verifies: "));
+  for (const part of data.verifies.split(/(\b(?:AS|[JAEPCXTDSM])\d+\b)/)) {
+    if (!/^(?:AS|[JAEPCXTDSM])\d+$/.test(part)) { v.appendChild(document.createTextNode(part)); continue; }
+    const b = el("button", "idlink", part);
+    b.type = "button";
+    b.addEventListener("click", () => showIds([part]));
+    v.appendChild(b);
+  }
 }
 
 async function main() {
@@ -384,6 +437,8 @@ async function main() {
   const res = await fetch("runs/" + encodeURIComponent(name) + ".json");
   if (!res.ok) throw new Error("no captured run for " + name);
   data = await res.json();
+  const ids = await fetch("runs/ids.json");
+  if (ids.ok) idIndex = await ids.json();
   document.title = name + " · Scenario player";
   $("title").textContent = name;
   provenance();

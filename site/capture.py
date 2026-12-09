@@ -10,7 +10,10 @@ site/runs/ a copy of each actual log, one `<name>.json` per scenario and
 `index.json` (ADR-0015). Each run gets its tracecheck and safetycheck verdicts,
 computed here by importing both packages unchanged; the player rechecks
 nothing. The snapshot carries the commit SHA and the date of the run (the
-newest actual log's modification time). Only the Python standard library is used.
+newest actual log's modification time). Each line carries the ids of the
+expected line it matched, each scenario its `Verifies:` list, and `ids.json`
+says where each id lives, as GitHub permalinks pinned to that SHA. Only the
+Python standard library is used.
 """
 
 import datetime
@@ -28,6 +31,10 @@ import tracecheck  # noqa: E402
 
 EXPECTED = '.expected.txt'
 ACTUAL = '.actual.txt'
+REPO = 'https://github.com/Alef-Keuffer/liftbridge-controller'  # where the permalinks point
+ID = re.compile(r'\b(?:AS|[JAEPCXTDSM])\d+\b')  # the id kinds of SPEC.md and TEST.md
+SPEC_ROW = re.compile(r'^\|\s*((?:AS|[A-Z])\d+)\s*\||:\s(T\d+)\b')  # a table row, or a transition in a figure
+COMMENT = re.compile(r'^\s*(--|\\\*)')  # an Ada or TLA+ comment's start
 
 
 def number_order(name):
@@ -46,6 +53,77 @@ def verdicts(expected, actual):
     return {'matched': matched, 'problems': problems or []}, [str(v) for v in safetycheck.check(actual)]
 
 
+def ids_in(text):
+    """The ids in a text, in order, each once."""
+    return list(dict.fromkeys(ID.findall(text)))
+
+
+def line_ids(expected, log, matched):
+    """For each log line, the ids in the comment of the expected line that
+    `tracecheck.align` matched it to: none in a `...` gap, or if no alternative matched."""
+    ids = [[] for _ in log]
+    if matched:
+        comments = [raw.partition('#')[2] for raw in expected.read_text(encoding='utf-8').splitlines()]
+        alternative = tracecheck.read_expected(expected)[matched - 1]
+        for line, at in zip(alternative, tracecheck.align(log, alternative)):
+            if at is not None:
+                ids[at] = ids_in(comments[line.number - 1])
+    return ids
+
+
+def verifies(expected):
+    """The expected log's header `# Verifies:` list, joined over its comment lines."""
+    parts = []
+    for raw in expected.read_text(encoding='utf-8').splitlines():
+        text = raw[1:].strip() if raw.startswith('#') else ''
+        if not parts and text.startswith('Verifies:'):
+            parts.append(text[len('Verifies:'):].strip())
+        elif parts and text:
+            parts.append(text)
+        elif parts:
+            break
+    return ' '.join(parts)
+
+
+def tags(path, marker):
+    """(line number, ids) of each `marker` tag in a file: a tag goes on over the next
+    comment lines while it ends with a comma, and ids in parentheses are notes."""
+    lines = path.read_text(encoding='utf-8').splitlines()
+    for number, raw in enumerate(lines, 1):
+        if marker not in raw:
+            continue
+        text = raw.split(marker, 1)[1].strip()
+        follow = number
+        while text.endswith(',') and follow < len(lines):
+            text += ' ' + COMMENT.sub('', lines[follow]).strip()
+            follow += 1
+        yield number, ids_in(re.sub(r'\([^)]*\)', '', text))
+
+
+def id_index(root):
+    """Where each id lives: its SPEC.md (or TEST.md) row, its TLA+ actions
+    (`\\* Implements:`), its Ada code (`Implements:`) and its AUnit tests (`Verifies:`),
+    as [path, line] pairs relative to `root`."""
+    index = {}
+
+    def add(kind, path, number, found):
+        for i in found:
+            entry = index.setdefault(i, {'spec': [], 'tla': [], 'ada': [], 'aunit': []})
+            entry[kind].append([path.relative_to(root).as_posix(), number])
+
+    for doc in (root / 'SPEC.md', root / 'TEST.md'):
+        for number, raw in enumerate(doc.read_text(encoding='utf-8').splitlines(), 1):
+            add('spec', doc, number, [i for m in SPEC_ROW.findall(raw) for i in m if i])
+    sources = [('tla', [root / 'model' / 'LiftBridge.tla'], 'Implements:'),
+               ('ada', sorted((root / 'ada' / 'src').rglob('*.ad[sb]')), 'Implements:'),
+               ('aunit', sorted((root / 'ada' / 'tests' / 'src').rglob('*.ad[sb]')), 'Verifies:')]
+    for kind, paths, marker in sources:
+        for path in paths:
+            for number, found in tags(path, marker):
+                add(kind, path, number, found)
+    return index
+
+
 def capture(scenarios, actuals, out, sha, date):
     """Write the snapshot of `actuals` into `out`. An expected log with no actual
     log raises FileNotFoundError, so a capture is never partial."""
@@ -57,10 +135,12 @@ def capture(scenarios, actuals, out, sha, date):
         runs = []
         for path in run_files(actuals, name):
             trace, safety = verdicts(expected, path)
-            lines = [list(line) for line in tracecheck.read_actual(path)]
+            log = tracecheck.read_actual(path)
             shutil.copyfile(path, out / path.name)
-            runs.append({'file': path.name, 'lines': lines, 'tracecheck': trace, 'safetycheck': safety})
-        scenario = {'name': name, 'sha': sha, 'date': date,
+            runs.append({'file': path.name, 'lines': [list(line) for line in log],
+                         'ids': line_ids(expected, log, trace['matched']),
+                         'tracecheck': trace, 'safetycheck': safety})
+        scenario = {'name': name, 'sha': sha, 'date': date, 'verifies': verifies(expected),
                     'alternatives': len(tracecheck.read_expected(expected)), 'runs': runs}
         (out / f'{name}.json').write_text(json.dumps(scenario, indent=1) + '\n', encoding='utf-8')
         passed = all(r['tracecheck']['matched'] and not r['safetycheck'] for r in runs)
@@ -82,6 +162,8 @@ def main():
     out = Path(__file__).resolve().parent / 'runs'
     shutil.rmtree(out, ignore_errors=True)  # a stale run of a renamed scenario must not survive
     capture(ROOT / 'scenarios', actuals, out, sha, date)
+    ids = {'base': f'{REPO}/blob/{sha}/', 'ids': id_index(ROOT)}
+    (out / 'ids.json').write_text(json.dumps(ids, indent=1) + '\n', encoding='utf-8')
     print(f'captured {len(logs)} actual logs at {sha[:7]} ({date}) into {out}')
     return 0
 
