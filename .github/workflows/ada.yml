@@ -1,0 +1,172 @@
+name: ada
+
+on:
+  pull_request:
+    paths:
+      - 'ada/**'
+      - 'scenarios/**'
+      - 'scenariocheck/**'
+      - 'safetycheck/**'
+      - 'tracecheck/**'
+      - '.github/workflows/ada.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'ada/**'
+      - 'scenarios/**'
+      - 'scenariocheck/**'
+      - 'safetycheck/**'
+      - 'tracecheck/**'
+      - '.github/workflows/ada.yml'
+
+jobs:
+  ada-test:
+    runs-on: ubuntu-latest
+    env:
+      ALR_VERSION: 2.1.1
+      ALR_SHA256: 09c66bcd8c35dd4b97b72c3d9b76e44caa6964a2db35aba069f396f00f1f64c7
+      ALR_INDEX_BRANCH: stable-1.4.0
+      GNAT_VERSION: 16.1.0
+      GPRBUILD_VERSION: 26.0.1
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cache Alire binary, settings, toolchain, and crates
+        id: cache-alire
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.local/alr-${{ env.ALR_VERSION }}
+            ~/.config/alire
+            ~/.local/share/alire
+          key: alire-${{ runner.os }}-${{ runner.arch }}-alr-${{ env.ALR_VERSION }}-gnat_native-${{ env.GNAT_VERSION }}-gprbuild-${{ env.GPRBUILD_VERSION }}-${{ hashFiles('ada/alire.toml', 'ada/alire.lock') }}
+          restore-keys: |
+            alire-${{ runner.os }}-${{ runner.arch }}-alr-${{ env.ALR_VERSION }}-gnat_native-${{ env.GNAT_VERSION }}-gprbuild-${{ env.GPRBUILD_VERSION }}-
+      - name: Install Alire ${{ env.ALR_VERSION }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ ! -x "$HOME/.local/alr-${ALR_VERSION}/bin/alr" ]; then
+            ZIP="alr-${ALR_VERSION}-bin-x86_64-linux.zip"
+            curl -fsSL -o "/tmp/${ZIP}" \
+              "https://github.com/alire-project/alire/releases/download/v${ALR_VERSION}/${ZIP}"
+            echo "${ALR_SHA256}  /tmp/${ZIP}" | sha256sum -c -
+            mkdir -p "$HOME/.local/alr-${ALR_VERSION}"
+            unzip -qo "/tmp/${ZIP}" -d "$HOME/.local/alr-${ALR_VERSION}"
+            rm -f "/tmp/${ZIP}"
+          fi
+          echo "$HOME/.local/alr-${ALR_VERSION}/bin" >> "$GITHUB_PATH"
+      - name: Configure Alire and pinned toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          alr -n settings --global --set index.auto_update_asked true
+          alr -n settings --global --set toolchain.assistant false
+          if ! alr -n index --list | grep -qE "[[:space:]]community[[:space:]]+git\+https://github\.com/alire-project/alire-index#${ALR_INDEX_BRANCH}([[:space:]]|$)"; then
+            alr -n index --del community 2>/dev/null || true
+            alr -n index --add "git+https://github.com/alire-project/alire-index#${ALR_INDEX_BRANCH}" --name community
+          fi
+          alr -n toolchain --select "gnat_native=${GNAT_VERSION}" "gprbuild=${GPRBUILD_VERSION}"
+          alr --version
+          alr -n toolchain
+      - name: Verify Python 3.8+ availability
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 --version
+          python3 -c 'import sys; assert sys.version_info >= (3, 8), f"Python 3.8+ required, got {sys.version}"'
+      - name: Build bridge.gpr
+        working-directory: ada
+        run: alr -n build
+      - name: Build tests/tests.gpr
+        working-directory: ada
+        run: alr -n exec -- gprbuild -P tests/tests.gpr
+      - name: Run unit and scenario tests
+        working-directory: ada
+        run: tests/bin/test_runner
+      - name: Run scenariocheck on actual logs
+        working-directory: ada
+        run: python3 ../scenariocheck/scenariocheck.py ../scenarios target/scenarios
+      - name: Print Alire test log on failure
+        if: failure()
+        shell: bash
+        run: |
+          if [ -f ada/alire/alr_test_local.log ]; then
+            cat ada/alire/alr_test_local.log
+          fi
+
+  ada-prove:
+    runs-on: ubuntu-latest
+    env:
+      ALR_VERSION: 2.1.1
+      ALR_SHA256: 09c66bcd8c35dd4b97b72c3d9b76e44caa6964a2db35aba069f396f00f1f64c7
+      ALR_INDEX_BRANCH: stable-1.4.0
+      GNAT_VERSION: 16.1.0
+      GPRBUILD_VERSION: 26.0.1
+      GNATPROVE_VERSION: 16.2.0
+      GNATPROVE_CACHE_DIR: /home/runner/.cache/gnatprove
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cache Alire binary, settings, toolchain, and crates
+        id: cache-alire
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.local/alr-${{ env.ALR_VERSION }}
+            ~/.config/alire
+            ~/.local/share/alire
+          key: alire-${{ runner.os }}-${{ runner.arch }}-alr-${{ env.ALR_VERSION }}-gnat_native-${{ env.GNAT_VERSION }}-gprbuild-${{ env.GPRBUILD_VERSION }}-${{ hashFiles('ada/alire.toml', 'ada/alire.lock') }}
+          restore-keys: |
+            alire-${{ runner.os }}-${{ runner.arch }}-alr-${{ env.ALR_VERSION }}-gnat_native-${{ env.GNAT_VERSION }}-gprbuild-${{ env.GPRBUILD_VERSION }}-
+      - name: Install Alire ${{ env.ALR_VERSION }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ ! -x "$HOME/.local/alr-${ALR_VERSION}/bin/alr" ]; then
+            ZIP="alr-${ALR_VERSION}-bin-x86_64-linux.zip"
+            curl -fsSL -o "/tmp/${ZIP}" \
+              "https://github.com/alire-project/alire/releases/download/v${ALR_VERSION}/${ZIP}"
+            echo "${ALR_SHA256}  /tmp/${ZIP}" | sha256sum -c -
+            mkdir -p "$HOME/.local/alr-${ALR_VERSION}"
+            unzip -qo "/tmp/${ZIP}" -d "$HOME/.local/alr-${ALR_VERSION}"
+            rm -f "/tmp/${ZIP}"
+          fi
+          echo "$HOME/.local/alr-${ALR_VERSION}/bin" >> "$GITHUB_PATH"
+      - name: Configure Alire and pinned toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          alr -n settings --global --set index.auto_update_asked true
+          alr -n settings --global --set toolchain.assistant false
+          if ! alr -n index --list | grep -qE "[[:space:]]community[[:space:]]+git\+https://github\.com/alire-project/alire-index#${ALR_INDEX_BRANCH}([[:space:]]|$)"; then
+            alr -n index --del community 2>/dev/null || true
+            alr -n index --add "git+https://github.com/alire-project/alire-index#${ALR_INDEX_BRANCH}" --name community
+          fi
+          alr -n toolchain --select "gnat_native=${GNAT_VERSION}" "gprbuild=${GPRBUILD_VERSION}"
+          alr --version
+          alr -n toolchain
+      - name: Cache GNATprove proof results
+        id: cache-gnatprove
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.GNATPROVE_CACHE_DIR }}
+          key: gnatprove-${{ runner.os }}-${{ runner.arch }}-gnatprove-${{ env.GNATPROVE_VERSION }}-${{ hashFiles('ada/bridge.gpr', 'ada/alire.toml', 'ada/alire.lock', 'ada/gnat.adc', 'ada/spark.adc') }}-${{ hashFiles('ada/src/**') }}
+          restore-keys: |
+            gnatprove-${{ runner.os }}-${{ runner.arch }}-gnatprove-${{ env.GNATPROVE_VERSION }}-${{ hashFiles('ada/bridge.gpr', 'ada/alire.toml', 'ada/alire.lock', 'ada/gnat.adc', 'ada/spark.adc') }}-
+            gnatprove-${{ runner.os }}-${{ runner.arch }}-gnatprove-${{ env.GNATPROVE_VERSION }}-
+      - name: Build dependencies and bridge.gpr
+        working-directory: ada
+        run: alr -n build
+      - name: Prove Ada/SPARK crate with GNATprove
+        working-directory: ada
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "${GNATPROVE_CACHE_DIR}"
+          alr -n gnatprove --memcached-server="file:${GNATPROVE_CACHE_DIR}"
+      - name: Print GNATprove summary on failure
+        if: failure()
+        shell: bash
+        run: |
+          if [ -f ada/obj/gnatprove/gnatprove.out ]; then
+            cat ada/obj/gnatprove/gnatprove.out
+          fi
