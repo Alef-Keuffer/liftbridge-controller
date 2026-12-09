@@ -80,7 +80,9 @@ def main():
     newest = max(p.stat().st_mtime for p in logs)
     date = datetime.datetime.fromtimestamp(newest, datetime.timezone.utc).strftime('%Y-%m-%d')
     out = Path(__file__).resolve().parent / 'runs'
-    shutil.rmtree(out, ignore_errors=True)  # a stale run of a renamed scenario must not survive
+    for old in out.glob('*'):  # a stale run of a renamed scenario must not survive
+        if old.name != 'model.json':  # capture_model.py's TLC run
+            old.unlink()
     capture(ROOT / 'scenarios', actuals, out, sha, date)
     print(f'captured {len(logs)} actual logs at {sha[:7]} ({date}) into {out}')
     return 0
