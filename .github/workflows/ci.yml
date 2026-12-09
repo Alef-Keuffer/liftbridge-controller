@@ -22,3 +22,5 @@ jobs:
         run: python -m unittest discover scenariocheck
       - name: finishsession tests
         run: python -m unittest discover finishsession
+      - name: Showcase capture tests
+        run: python -m unittest discover site
