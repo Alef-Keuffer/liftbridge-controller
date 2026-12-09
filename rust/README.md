@@ -7,13 +7,13 @@ The Rust implementation of the lift bridge controller. The specification, the te
 Rust stable (1.87 or later). The test runs the shared checking step, `../scenariocheck/scenariocheck.py`: it needs Python 3.8 or later, as `python3` (or set `PYTHON`).
 
 ```
-cargo test && cargo clippy --all-targets -- -D warnings   # the one command (TEST.md, section 3.2): a few minutes
+cargo test && cargo clippy --all-targets -- -D warnings   # the one command (TEST.md, section 3.2): about a minute
 ALL_SCENARIOS=1 cargo test                                 # judges every scenario, whatever the pending list says
 ```
 
 Each scenario's actual log goes to `target/scenarios/` (or `target/scenarios-pending/` while it is pending).
 
-CI runs the same one command, in the `rust` job of [../.github/workflows/rust.yml](../.github/workflows/rust.yml), on every pull request and every push to `main` that changes `rust/`, `scenarios/`, `scenariocheck/`, `safetycheck/`, `tracecheck/` or that workflow, with the oldest Rust and Python named above. A failing unit test, a failing scenario or a Clippy warning fails it; on failure, the actual logs are kept as the job's `rust-actual-logs` artifact.
+CI runs the same one command, in the `rust` job of [../.github/workflows/rust.yml](../.github/workflows/rust.yml), on every pull request and every push to `main` that changes `rust/`, `scenarios/`, `scenariocheck/`, `safetycheck/`, `tracecheck/` or that workflow, with the oldest Rust and Python named above. A failing unit test, a failing scenario or a Clippy warning fails it. Every run prints scenariocheck's report (also written to `target/scenariocheck.txt`) and keeps the actual logs as the job's `rust-actual-logs` artifact.
 
 ## Where things are
 

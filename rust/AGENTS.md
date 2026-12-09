@@ -21,7 +21,7 @@ The ten modules of SPEC.md, section 3.4, one file each:
 
 ## Conventions
 
-- The one command, from `rust/`: `cargo test && cargo clippy --all-targets -- -D warnings`. Run it before reporting a task as finished; it takes a few minutes.
+- The one command, from `rust/`: `cargo test && cargo clippy --all-targets -- -D warnings`. Run it before reporting a task as finished; it takes about a minute.
 - Every timing value is a named constant: required times in `src/timing.rs` (SPEC.md), test and fake-hardware values in the test driver and the hardware modules (TEST.md, section 3.4).
 - The mandatory unit tests of TEST.md, criterion 1: the fake-hardware checks are in `src/road_hardware.rs` and `src/river_hardware.rs`; T19 and T35 go with the river's decision function.
 
