@@ -355,8 +355,8 @@ function loadRun(k) {
   scrub.max = String(run.lines.length);
 
   $("verdicts").replaceChildren();
-  const t = run.tracecheck;
-  verdict(t.matched ? "tracecheck: matches" + (data.alternatives > 1 ? " alternative " + t.matched + " of " + data.alternatives : "") : "tracecheck: fails", Boolean(t.matched));
+  const t = run.tracecheck || { problems: [] };  // a live run (site/serve.py) has no expected log
+  if (run.tracecheck) verdict(t.matched ? "tracecheck: matches" + (data.alternatives > 1 ? " alternative " + t.matched + " of " + data.alternatives : "") : "tracecheck: fails", Boolean(t.matched));
   verdict(run.safetycheck.length ? "safetycheck: " + run.safetycheck.length + " violation(s)" : "safetycheck: safe", !run.safetycheck.length);
   $("problems").replaceChildren(...t.problems.concat(run.safetycheck).map((p) => el("li", "", p)));
   go(0);
@@ -376,6 +376,7 @@ async function main() {
   const catalog = await (await fetch("runs/index.json")).json();
   const name = params.get("run") || catalog.scenarios[0].name;
   const pick = $("scenarioPick");
+  if (name === "live") catalog.scenarios.unshift({ name, passed: true });
   for (const s of catalog.scenarios) {
     const o = el("option", "", s.name + (s.passed ? "" : " (fails)"));
     o.value = s.name;
