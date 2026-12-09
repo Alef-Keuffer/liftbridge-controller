@@ -43,7 +43,7 @@ Every agent session executing a step from this plan **must** follow this checkli
 5. **Traceability, glossary, and forbidden constructs:**
    - Tag production code with `// Implements: <IDs>` (e.g. `// Implements: T3, P14, D11`) and tests with `// Verifies: <IDs>`.
    - Use exact `GLOSSARY.md` terms for domain concepts; never use its avoided words **as stand-ins for those domain concepts** (`vehicle`/`driver` for `Car`, `ship`/`vessel`/`skipper` for `Boat`, `deck`/`leaf` for `Span`, `gate`/`boom` for `Barriers`, `empty`/`free` for `Clear`, `owner` for `Holder`, `error`/`failure` for `Fault`, `coordinator`/`interlocker`/`bridge controller` for `Span controller`, `traffic light`/`road signal` for `Road light`, `river light`/`boat light` for `Boat signal`, `bridge open`/`bridge closed` for `Road open`/`Road closed`). Repository terms required by `AGENTS.md` outside those domain concepts — such as the `test driver` role and an implementation's `owner` — are not domain stand-ins and stay as named in `AGENTS.md`.
-   - Respect all forbidden constructs (`AGENTS.md` + Section 6 below).
+   - Respect all forbidden constructs ([AGENTS.md](../AGENTS.md) and [java/AGENTS.md](AGENTS.md)).
 6. **Verification & design-conformance review:**
    - Run `mvn verify` from `java/` and report exact results (no warnings, zero SpotBugs findings, all tests + `scenariocheck` passing).
    - After any change to a decision function, review it line by line against `SPEC.md` §3.3 (Figures 4–6) and `model/LiftBridge.tla` — every transition, guard, output order, next state, and every ignored message (sneak paths, `TEST.md` Criterion 4).
@@ -407,31 +407,8 @@ java/
 
 ---
 
-## 6. Java-Specific Architecture Rules & Known Pitfalls
+## 6. Architecture Rules & Airlock Departures
 
-These rules are already in `java/AGENTS.md` (expanded with the package layout and build workflow in Ticket J-1) and must be verified in every review:
-
-### Forbidden in `java/`
-- **No virtual threads, `ExecutorService`, or async tasks:** use dedicated OS threads (`new Thread(runnable, name)`), as required by `docs/assignment/brief.md` §4.
-- **No unbounded queues:** every queue is `new ArrayBlockingQueue<>(RunContext.QUEUE)` with `QUEUE = 16` (`C1`). Never use `LinkedBlockingQueue` or `ConcurrentLinkedQueue`.
-- **No shared mutable state** outside `RunContext` and the 8 bounded queues (`C1`, `D1`).
-- **No I/O, threads, sleeping, or clock reads** inside `RoadController.onInput`, `RiverController.onInput`, or `SpanController.onInput` (`D5`).
-- **No `null` as a message** (`ArrayBlockingQueue` rejects `null` anyway; use `Optional` or explicit enums/records for state/returns).
-- **No caught-and-ignored exceptions** (including `InterruptedException`: restore `Thread.currentThread().interrupt()` and exit cleanly if stopped, or fail the run).
-- **No external libraries** beyond the Java 21 standard library and JUnit 5 (`C3`).
-- **No safety checker in Java** (`ADR-0008`): `BridgeTest` invokes `../scenariocheck/scenariocheck.py`, which runs both `tracecheck` and `safetycheck`.
-
-### Pitfalls Learned from Spec & Rust Review (Avoid Repeating!)
-1. **Clock monotonicity & log ordering (`SPEC.md` §3.4):** Always read `System.nanoTime()` **inside** the `synchronized` block in `RunContext.log(...)`. Never use `System.currentTimeMillis()`.
-2. **Timer ordering (`TEST.md` §3.4):** Always log `Out(..., StartTimer(ms))` **before** setting the deadline (`System.nanoTime() + ms * 1_000_000L`) so no timer ever fires earlier than an `after` bound.
-3. **Sub-millisecond hardware due times:** Store barrier and span travel due times in nanoseconds (`System.nanoTime() + travelMs * 1_000_000L`), not truncated milliseconds, so confirmations never arrive 1 ms early.
-4. **Integer timestamp scaling (`TEST.md` §3.4):** Compute `bridgeMs = (elapsedFine * speed) / FINE_PER_MS` using `long` arithmetic (multiply first, then integer-divide truncating toward zero; never round, never pre-truncate to real ms). Scenario times not divisible by `speed` use integer division (`time / speed`), never throwing.
-5. **Drain ALL replies before EVERY action (`TEST.md` §3.1):** In `ScenarioRunner`, loop draining both road and river reply queues until *both* are empty before firing any scheduled/planned action, so a reply arriving on one side while processing the other is never missed.
-6. **`QUIET_TIME` tracking:** Any environment action sent as a reaction to a reply (e.g., `Enter` on `Green`, `TurnBack` after `Stopped`) counts as an environment action and must update `lastEnvAction` for `QUIET_TIME`.
-7. **Stale actual logs:** Always delete and recreate `target/scenarios/` (and `target/scenarios-pending/`, `target/scenarios-judged/` while `PENDING` exists) at the start of `BridgeTest.everyScenarioFile()`, because `scenariocheck` fails on any stray `*.actual.txt` with no matching expected log.
-8. **SpotBugs at `Low` threshold (`mvn verify`):**
-   - Prefer immutable `record`s, `enum`s, sealed interfaces, and `List.copyOf(...)` to avoid `EI_EXPOSE_REP` / `EI_EXPOSE_REP2` defensive-copy findings.
-   - Always specify `StandardCharsets.UTF_8` for file I/O and subprocess stream reading (`DM_DEFAULT_ENCODING`).
-   - Never start threads inside a constructor (`SC_START_IN_CTOR`); start them in `Bridge.start(...)`.
-   - Always inspect the boolean return value of `BlockingQueue.offer(...)` (`RV_RETURN_VALUE_IGNORED`).
-9. **Watch for airlock two-door assumptions (`AGENTS.md`):** If referencing `reference/airlock/java/`, remember the lift bridge is asymmetric (road holds span at rest, `Revoke` protocol, two distinct traffic types, reply queues for cars/boats, and no in-language safety checker). Log every copied/adapted piece in the session's `agent-log/` entry.
+- **Single source of truth for rules and pitfalls:** All repository-wide forbidden constructs live in [AGENTS.md](../AGENTS.md), and all Java-specific architecture rules, forbidden constructs, SpotBugs `Low` guidelines, and implementation pitfalls live in [java/AGENTS.md](AGENTS.md) (expanded with the package layout and build workflow in Ticket J-1). They are not duplicated here; verify every PR against both files.
+- **Airlock two-door assumptions and departures (`AGENTS.md`, `ADR-0008`):** When using `reference/airlock/java/` as a structural reference, watch for two-door assumptions that do not apply to the lift bridge: the bridge is asymmetric (road holds the span at rest and yields on `Revoke`, rather than two symmetric doors passing one token), has two distinct traffic types (`Car` and `Boat`) with hardware reply queues back to the test driver, and has **no** in-language safety checker (`BridgeTest` invokes `../scenariocheck/scenariocheck.py`, which runs both `tracecheck` and `safetycheck`). Log every file copied or adapted from `reference/airlock/java/` in the session's `agent-log/` entry.
+- **`QUIET_TIME` field naming (J-2):** `ScenarioRunner` tracks the last environment action in nanoseconds as `lastEnvActionNanos` (updated on every sent environment action, including reply-triggered actions such as `Enter` on `Green` or `TurnBack` after `Stopped`), matching J-2's `elapsedNanos` / `lastLoggedNanos` convention.
