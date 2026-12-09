@@ -35,6 +35,7 @@
   }
   .pickers { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 14px; }
   .pickers label { display: flex; gap: 6px; align-items: center; }
+  .pickers label[hidden] { display: none; }
   .verdicts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
   .verdict { font-size: 12px; padding: 4px 8px; border-radius: var(--radius); color: var(--card); }
   .verdict.pass { background: var(--success); }
@@ -149,6 +150,7 @@
     <div class="pickers">
       <label>Scenario <select id="scenarioPick"></select></label>
       <label id="runLabel" hidden>Run <select id="runPick"></select></label>
+      <a id="modeLink" href="player.html?model">TLA+ traces</a>
     </div>
     <div class="verdicts" id="verdicts"></div>
     <ul class="problems" id="problems"></ul>
@@ -313,6 +315,7 @@ function render() {
   if (current) current.scrollIntoView({ block: "nearest" });
   scrub.value = String(index);
   $("stepcount").textContent = index === 0 ? "Rest" : (index + " / " + (snaps.length - 1));
+  if (modelView) modelView(s);
 }
 
 function go(n) {
@@ -412,7 +415,103 @@ playBtn.addEventListener("click", () => {
 });
 scrub.addEventListener("input", () => { stop(); go(Number(scrub.value)); });
 
-main().catch((e) => {
+// ---- Model mode (?model=<demo>): steps through a TLC trace captured by site/tlctrace.py.
+// The model has no time, so it steps and never plays. The drawing reads the physical
+// variables only; the controllers' own variables show in the side panel.
+let modelView = null;
+const PHYSICAL = {
+  hwSpanPos: { Down: "down", Raising: "rising", Raised: "raised", Lowering: "lowering" },
+  hwBarriers: { Up: "up", Down: "down", Lowering: "moving-down", Raising: "moving-up" }
+};
+const CONTROLLER_VARS = {
+  Road: ["roadCtrl", "clear", "revoked", "roadTimer", "roadInbox"],
+  Span: ["spanCtrl", "requested", "spanTimer", "spanInbox"],
+  River: ["riverCtrl", "waiting", "confirmed", "riverTimer", "riverInbox"]
+};
+
+function modelSnap(step, i) {
+  const v = step.state, occupied = (n) => (n > 0 ? "occupied" : "clear");
+  return Object.assign({}, REST, {
+    span: PHYSICAL.hwSpanPos[v.hwSpanPos], barriers: PHYSICAL.hwBarriers[v.hwBarriers],
+    roadLight: v.hwRoadLight.toLowerCase(), boatSignal: v.hwBoatSignal.toLowerCase(),
+    car: occupied(v.spanCars), approach: occupied(v.approachBoats), channel: occupied(v.channelBoats),
+    line: i === 0 ? null : step.action, step
+  });
+}
+
+function showValue(x) {
+  return Array.isArray(x) ? "<<" + x.join(", ") + ">>" : String(x);
+}
+
+async function mainModel() {
+  const catalog = await (await fetch("runs/model/index.json")).json();
+  const name = new URLSearchParams(location.search).get("model") || catalog.demos[0].demo;
+  const pick = $("scenarioPick");
+  pick.parentNode.firstChild.textContent = "TLA+ trace ";
+  for (const d of catalog.demos) {
+    const o = el("option", "", d.demo + " (" + d.kind + ")");
+    o.value = d.demo;
+    o.selected = d.demo === name;
+    pick.appendChild(o);
+  }
+  pick.addEventListener("change", () => { location.search = "?model=" + encodeURIComponent(pick.value); });
+  $("modeLink").textContent = "Scenario runs";
+  $("modeLink").href = "player.html";
+
+  const res = await fetch("runs/model/" + encodeURIComponent(name) + ".json");
+  if (!res.ok) throw new Error("no captured trace for " + name);
+  const trace = await res.json();
+  document.title = name + " · TLA+ trace";
+  $("title").textContent = name + " · " + trace.module + ".tla";
+  playBtn.hidden = true;
+  verdict(trace.kind + ": TLC finds " + trace.invariant + " violated", trace.kind === "witness");
+  const p = $("provenance");
+  p.replaceChildren(document.createTextNode(trace.title + " Traced by TLC from commit "));
+  const a = el("a", "", trace.sha.slice(0, 7));
+  a.href = REPO + "/commit/" + trace.sha;
+  p.appendChild(a);
+  document.querySelector(".foot").textContent = "Steps through the trace that TLC printed for model/demos/" + name +
+    ".cfg, captured by site/tlctrace.py. Each step is one action of the model, which has no time. The drawing reads only the hardware and environment variables; the controllers' variables are in the panels above.";
+
+  snaps = trace.steps.map(modelSnap);
+  log.replaceChildren();
+  trace.steps.forEach((step, i) => {
+    const b = el("button");
+    b.type = "button";
+    b.dataset.i = String(i);
+    b.appendChild(el("span", "n", String(i + 1)));
+    b.appendChild(el("span", "t", ""));
+    b.appendChild(el("span", "", step.action));
+    b.addEventListener("click", () => go(i));
+    log.appendChild(b);
+  });
+  scrub.max = String(snaps.length - 1);
+
+  modelView = (s) => {
+    const v = s.step.state, before = index > 0 ? snaps[index - 1].step.state : v;
+    $("sentence").textContent = index === 0 ? "Initial state: the bridge at rest."
+      : "Step " + (index + 1) + ": action " + s.step.action + ".";
+    $("meta").textContent = "cars on span " + v.spanCars + " · boats at approach " + v.approachBoats +
+      " · boats in channel " + v.channelBoats;
+    $("clock").textContent = "";
+    $("stepcount").textContent = "Step " + (index + 1) + " / " + snaps.length;
+    const boxes = $("boxes");
+    boxes.replaceChildren();
+    for (const who of ["Road", "Span", "River"]) {
+      const vars = CONTROLLER_VARS[who];
+      const changed = vars.filter((k) => showValue(v[k]) !== showValue(before[k]));
+      const box = el("article", "box" + (changed.length ? " on" : ""));
+      box.appendChild(el("h2", "", NAMES[who] + ": " + v[vars[0]]));
+      for (const k of vars.slice(1)) {
+        box.appendChild(el("div", "msg", (changed.includes(k) ? "▸ " : "") + k + " = " + showValue(v[k])));
+      }
+      boxes.appendChild(box);
+    }
+  };
+  go(0);
+}
+
+(new URLSearchParams(location.search).has("model") ? mainModel() : main()).catch((e) => {
   $("title").textContent = "Could not load the run";
   $("sentence").textContent = String(e.message || e);
 });
