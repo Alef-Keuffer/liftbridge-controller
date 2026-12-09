@@ -36,6 +36,18 @@ public final class RiverController {
         public State {
             Objects.requireNonNull(mode, "mode");
         }
+
+        public State withMode(Mode nextMode) {
+            return new State(nextMode, waiting, confirmed);
+        }
+
+        public State withWaiting(boolean nextWaiting) {
+            return new State(mode, nextWaiting, confirmed);
+        }
+
+        public State withConfirmed(boolean nextConfirmed) {
+            return new State(mode, waiting, nextConfirmed);
+        }
     }
 
     /** Result of one pure decision step: next state and ordered outputs. */
@@ -48,10 +60,15 @@ public final class RiverController {
 
     private RiverController() {}
 
+    // Implements: D14
+    private static Decision ignore(State state) {
+        return new Decision(state, List.of());
+    }
+
     /**
      * Pure decision function for M2 (SPEC.md, Figure 5, D5).
      *
-     * <p>Implements: J2, P2, P4, P13, D3, D5, D12, D14, D15, D17, D18,
+     * <p>Implements: J2, P2, P4, P13, D3, D5, D12, D14, D15, D17,
      * T9, T10, T11, T12, T23, T25, T35, T36
      */
     public static Decision onInput(State state, RiverIn input, Timing timing) {
@@ -59,80 +76,67 @@ public final class RiverController {
         Objects.requireNonNull(input, "input");
         Objects.requireNonNull(timing, "timing");
 
-        return switch (state.mode()) {
-            case Idle -> switch (input) {
+        return switch (input) {
+            case ApproachOccupied -> switch (state.mode()) {
                 // Implements: T9, J2, P4, D3
-                case ApproachOccupied -> new Decision(
-                        new State(Mode.Waiting, true, state.confirmed()),
+                case Idle -> new Decision(
+                        state.withMode(Mode.Waiting).withWaiting(true),
                         List.of(new RiverOut.Request()));
-                // Implements: T23, D17
-                case ApproachClear -> new Decision(
-                        new State(Mode.Idle, false, state.confirmed()), List.of());
-                // Implements: D14
-                case ChannelOccupied, ChannelClear, SignalRed, Granted, Timeout ->
-                        new Decision(state, List.of());
+                // Implements: D14 (T22 in Waiting, Entering, Passing, Confirming deferred to J-7)
+                case Waiting, Entering, Passing, Confirming -> ignore(state);
             };
-            case Waiting -> switch (input) {
+            case ApproachClear -> switch (state.mode()) {
                 // Implements: T23, D17
-                case ApproachClear -> new Decision(
-                        new State(Mode.Waiting, false, state.confirmed()), List.of());
+                case Idle, Waiting, Entering, Passing, Confirming ->
+                        new Decision(state.withWaiting(false), List.of());
+            };
+            case Granted -> switch (state.mode()) {
                 // Implements: T10, J2, P4, D3, D15
-                case Granted -> new Decision(
-                        new State(Mode.Entering, state.waiting(), state.confirmed()),
+                case Waiting -> new Decision(
+                        state.withMode(Mode.Entering),
                         List.of(
                                 new RiverOut.Signal(Light.Green),
                                 new RiverOut.StartTimer(timing.boatGiveUp())));
                 // Implements: D14
-                case ApproachOccupied, ChannelOccupied, ChannelClear, SignalRed, Timeout ->
-                        new Decision(state, List.of());
+                case Idle, Entering, Passing, Confirming -> ignore(state);
             };
-            case Entering -> switch (input) {
-                // Implements: T23, D17
-                case ApproachClear -> new Decision(
-                        new State(Mode.Entering, false, state.confirmed()), List.of());
+            case ChannelOccupied -> switch (state.mode()) {
                 // Implements: T11, J2, P2, P13, D12, D15
-                case ChannelOccupied -> new Decision(
-                        new State(Mode.Passing, state.waiting(), false),
+                case Entering -> new Decision(
+                        state.withMode(Mode.Passing).withConfirmed(false),
                         List.of(
                                 new RiverOut.Signal(Light.Red),
                                 new RiverOut.StopTimer()));
-                // Implements: D14
-                case ApproachOccupied, ChannelClear, SignalRed, Granted, Timeout ->
-                        new Decision(state, List.of());
+                // Implements: D14 (T19 in Confirming deferred to J-9)
+                case Idle, Waiting, Passing, Confirming -> ignore(state);
             };
-            case Passing -> switch (input) {
-                // Implements: T23, D17
-                case ApproachClear -> new Decision(
-                        new State(Mode.Passing, false, state.confirmed()), List.of());
+            case SignalRed -> switch (state.mode()) {
                 // Implements: T36, J2, P13
-                case SignalRed -> new Decision(
-                        new State(Mode.Passing, state.waiting(), true), List.of());
-                // Implements: T12, T25, T35, J2, P2, P13, D3, D18
-                case ChannelClear -> {
+                case Passing -> new Decision(state.withConfirmed(true), List.of());
+                // Implements: D14 (T20 in Confirming deferred to J-5)
+                case Idle, Waiting, Entering, Confirming -> ignore(state);
+            };
+            case ChannelClear -> switch (state.mode()) {
+                // Implements: T12, T25, T35, J2, P2, P13, D3 (T24 when waiting deferred to J-7)
+                case Passing -> {
                     if (!state.confirmed()) {
                         // Implements: T35, P13
-                        yield new Decision(
-                                new State(Mode.Confirming, state.waiting(), false), List.of());
+                        yield new Decision(state.withMode(Mode.Confirming), List.of());
                     }
                     if (!state.waiting()) {
-                        // Implements: T12, T25, J2, P13, D18
+                        // Implements: T12, T25, J2, P13
                         yield new Decision(
-                                new State(Mode.Idle, false, true),
+                                state.withMode(Mode.Idle),
                                 List.of(new RiverOut.Release()));
                     }
-                    yield new Decision(state, List.of());
+                    yield ignore(state);
                 }
                 // Implements: D14
-                case ApproachOccupied, ChannelOccupied, Granted, Timeout ->
-                        new Decision(state, List.of());
+                case Idle, Waiting, Entering, Confirming -> ignore(state);
             };
-            case Confirming -> switch (input) {
-                // Implements: T23, D17
-                case ApproachClear -> new Decision(
-                        new State(Mode.Confirming, false, state.confirmed()), List.of());
-                // Implements: D14
-                case ApproachOccupied, ChannelOccupied, ChannelClear, SignalRed, Granted, Timeout ->
-                        new Decision(state, List.of());
+            // Implements: D14 (T18 in Entering deferred to J-5)
+            case Timeout -> switch (state.mode()) {
+                case Idle, Waiting, Entering, Passing, Confirming -> ignore(state);
             };
         };
     }
