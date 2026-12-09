@@ -3,7 +3,7 @@
  "module": "Traps",
  "kind": "witness",
  "title": "The span gets stuck rising: the movement timer runs out and the span controller latches Fault.",
- "sha": "dfb964996c230baa3bf3b8115daa5a8e1ca64315",
+ "sha": "64db24d7e6c418daa95d279779d9a3ff6f5ca5e9",
  "invariant": "Trap_NoSpanFault",
  "steps": [
   {

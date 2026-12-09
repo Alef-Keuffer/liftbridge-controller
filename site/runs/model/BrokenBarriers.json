@@ -3,7 +3,7 @@
  "module": "BrokenBarriers",
  "kind": "mutant",
  "title": "A broken road controller releases the span before the barriers are down; TLC finds the span rising while the barriers are still up.",
- "sha": "dfb964996c230baa3bf3b8115daa5a8e1ca64315",
+ "sha": "64db24d7e6c418daa95d279779d9a3ff6f5ca5e9",
  "invariant": "Inv_Phys_P1",
  "steps": [
   {

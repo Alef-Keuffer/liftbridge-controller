@@ -3,7 +3,7 @@
  "module": "Traps",
  "kind": "witness",
  "title": "A boat asks for the span, the road closes, the span rises and the boat passes.",
- "sha": "dfb964996c230baa3bf3b8115daa5a8e1ca64315",
+ "sha": "64db24d7e6c418daa95d279779d9a3ff6f5ca5e9",
  "invariant": "Trap_NoBoatPasses",
  "steps": [
   {
