@@ -1,0 +1,58 @@
+{
+ "name": "s12_barriers_stuck_down",
+ "sha": "749c5301989a16999ffc305867c51c5ad1443e78",
+ "date": "2026-12-09",
+ "alternatives": 1,
+ "runs": [
+  {
+   "file": "s12_barriers_stuck_down.actual.txt",
+   "lines": [
+    [
+     49,
+     "In(Road, SpanOccupied)"
+    ],
+    [
+     1202,
+     "In(River, ApproachOccupied)"
+    ],
+    [
+     1202,
+     "Out(River, Request)"
+    ],
+    [
+     1362,
+     "Out(Span, Revoke)"
+    ],
+    [
+     1363,
+     "Out(Road, Light(Red))"
+    ],
+    [
+     1363,
+     "Out(Road, Barriers(Down))"
+    ],
+    [
+     1363,
+     "Out(Road, StartTimer(5000))"
+    ],
+    [
+     6370,
+     "In(Road, Timeout)"
+    ],
+    [
+     6370,
+     "Out(Road, Alarm)"
+    ],
+    [
+     10222,
+     "In(Road, SpanClear)"
+    ]
+   ],
+   "tracecheck": {
+    "matched": 1,
+    "problems": []
+   },
+   "safetycheck": []
+  }
+ ]
+}

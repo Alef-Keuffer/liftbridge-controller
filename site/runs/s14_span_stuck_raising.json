@@ -1,0 +1,70 @@
+{
+ "name": "s14_span_stuck_raising",
+ "sha": "749c5301989a16999ffc305867c51c5ad1443e78",
+ "date": "2026-12-09",
+ "alternatives": 1,
+ "runs": [
+  {
+   "file": "s14_span_stuck_raising.actual.txt",
+   "lines": [
+    [
+     45,
+     "In(River, ApproachOccupied)"
+    ],
+    [
+     45,
+     "Out(River, Request)"
+    ],
+    [
+     90,
+     "Out(Span, Revoke)"
+    ],
+    [
+     135,
+     "Out(Road, Light(Red))"
+    ],
+    [
+     135,
+     "Out(Road, Barriers(Down))"
+    ],
+    [
+     135,
+     "Out(Road, StartTimer(5000))"
+    ],
+    [
+     4156,
+     "In(Road, BarriersDown)"
+    ],
+    [
+     4156,
+     "Out(Road, StopTimer)"
+    ],
+    [
+     4156,
+     "Out(Road, Release)"
+    ],
+    [
+     4202,
+     "Out(Span, Motor(Raise))"
+    ],
+    [
+     4202,
+     "Out(Span, StartTimer(20000))"
+    ],
+    [
+     24229,
+     "In(Span, Timeout)"
+    ],
+    [
+     24229,
+     "Out(Span, Alarm)"
+    ]
+   ],
+   "tracecheck": {
+    "matched": 1,
+    "problems": []
+   },
+   "safetycheck": []
+  }
+ ]
+}

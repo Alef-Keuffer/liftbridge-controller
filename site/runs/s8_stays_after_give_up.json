@@ -1,0 +1,274 @@
+{
+ "name": "s8_stays_after_give_up",
+ "sha": "749c5301989a16999ffc305867c51c5ad1443e78",
+ "date": "2026-12-09",
+ "alternatives": 1,
+ "runs": [
+  {
+   "file": "s8_stays_after_give_up.actual.txt",
+   "lines": [
+    [
+     90,
+     "In(River, ApproachOccupied)"
+    ],
+    [
+     90,
+     "Out(River, Request)"
+    ],
+    [
+     90,
+     "Out(Span, Revoke)"
+    ],
+    [
+     90,
+     "Out(Road, Light(Red))"
+    ],
+    [
+     90,
+     "Out(Road, Barriers(Down))"
+    ],
+    [
+     90,
+     "Out(Road, StartTimer(5000))"
+    ],
+    [
+     4194,
+     "In(Road, BarriersDown)"
+    ],
+    [
+     4194,
+     "Out(Road, StopTimer)"
+    ],
+    [
+     4194,
+     "Out(Road, Release)"
+    ],
+    [
+     4195,
+     "Out(Span, Motor(Raise))"
+    ],
+    [
+     4195,
+     "Out(Span, StartTimer(20000))"
+    ],
+    [
+     19299,
+     "In(Span, Raised)"
+    ],
+    [
+     19300,
+     "Out(Span, StopTimer)"
+    ],
+    [
+     19300,
+     "Out(Span, Granted(River))"
+    ],
+    [
+     19346,
+     "Out(River, Signal(Green))"
+    ],
+    [
+     19346,
+     "Out(River, StartTimer(20000))"
+    ],
+    [
+     39356,
+     "In(River, Timeout)"
+    ],
+    [
+     39356,
+     "Out(River, Signal(Red))"
+    ],
+    [
+     39401,
+     "In(River, SignalRed)"
+    ],
+    [
+     39401,
+     "Out(River, Request)"
+    ],
+    [
+     39401,
+     "Out(River, Release)"
+    ],
+    [
+     39429,
+     "Out(Span, Motor(Lower))"
+    ],
+    [
+     39429,
+     "Out(Span, StartTimer(20000))"
+    ],
+    [
+     54503,
+     "In(Span, Down)"
+    ],
+    [
+     54503,
+     "Out(Span, StopTimer)"
+    ],
+    [
+     54503,
+     "Out(Span, Revoke)"
+    ],
+    [
+     54503,
+     "Out(Span, Granted(Road))"
+    ],
+    [
+     54515,
+     "Out(Road, Barriers(Up))"
+    ],
+    [
+     54515,
+     "Out(Road, StartTimer(5000))"
+    ],
+    [
+     58596,
+     "In(Road, BarriersUp)"
+    ],
+    [
+     58597,
+     "Out(Road, StopTimer)"
+    ],
+    [
+     58597,
+     "Out(Road, Light(Green))"
+    ],
+    [
+     58597,
+     "Out(Road, StartTimer(30000))"
+    ],
+    [
+     88610,
+     "In(Road, Timeout)"
+    ],
+    [
+     88610,
+     "Out(Road, Light(Red))"
+    ],
+    [
+     88610,
+     "Out(Road, Barriers(Down))"
+    ],
+    [
+     88610,
+     "Out(Road, StartTimer(5000))"
+    ],
+    [
+     92699,
+     "In(Road, BarriersDown)"
+    ],
+    [
+     92699,
+     "Out(Road, StopTimer)"
+    ],
+    [
+     92699,
+     "Out(Road, Release)"
+    ],
+    [
+     92716,
+     "Out(Span, Motor(Raise))"
+    ],
+    [
+     92716,
+     "Out(Span, StartTimer(20000))"
+    ],
+    [
+     108011,
+     "In(Span, Raised)"
+    ],
+    [
+     108011,
+     "Out(Span, StopTimer)"
+    ],
+    [
+     108011,
+     "Out(Span, Granted(River))"
+    ],
+    [
+     108256,
+     "Out(River, Signal(Green))"
+    ],
+    [
+     108256,
+     "Out(River, StartTimer(20000))"
+    ],
+    [
+     117051,
+     "In(River, ApproachClear)"
+    ],
+    [
+     128286,
+     "In(River, Timeout)"
+    ],
+    [
+     128286,
+     "Out(River, Signal(Red))"
+    ],
+    [
+     128331,
+     "In(River, SignalRed)"
+    ],
+    [
+     128331,
+     "Out(River, Release)"
+    ],
+    [
+     128332,
+     "Out(Span, Motor(Lower))"
+    ],
+    [
+     128332,
+     "Out(Span, StartTimer(20000))"
+    ],
+    [
+     143821,
+     "In(Span, Down)"
+    ],
+    [
+     143821,
+     "Out(Span, StopTimer)"
+    ],
+    [
+     143821,
+     "Out(Span, Granted(Road))"
+    ],
+    [
+     144181,
+     "Out(Road, Barriers(Up))"
+    ],
+    [
+     144181,
+     "Out(Road, StartTimer(5000))"
+    ],
+    [
+     148223,
+     "In(Road, BarriersUp)"
+    ],
+    [
+     148223,
+     "Out(Road, StopTimer)"
+    ],
+    [
+     148223,
+     "Out(Road, Light(Green))"
+    ],
+    [
+     148223,
+     "Out(Road, StartTimer(30000))"
+    ],
+    [
+     178260,
+     "In(Road, Timeout)"
+    ]
+   ],
+   "tracecheck": {
+    "matched": 1,
+    "problems": []
+   },
+   "safetycheck": []
+  }
+ ]
+}

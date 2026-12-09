@@ -1,0 +1,101 @@
+{
+ "sha": "749c5301989a16999ffc305867c51c5ad1443e78",
+ "date": "2026-12-09",
+ "scenarios": [
+  {
+   "name": "s1_main",
+   "runs": 1,
+   "passed": true
+  },
+  {
+   "name": "s2_give_up",
+   "runs": 1,
+   "passed": true
+  },
+  {
+   "name": "s3_give_up_race",
+   "runs": 10,
+   "passed": true
+  },
+  {
+   "name": "s5_car_stays",
+   "runs": 1,
+   "passed": true
+  },
+  {
+   "name": "s7_two_boats",
+   "runs": 1,
+   "passed": true
+  },
+  {
+   "name": "s8_stays_after_give_up",
+   "runs": 1,
+   "passed": true
+  },
+  {
+   "name": "s9_arrives_lowering",
+   "runs": 1,
+   "passed": true
+  },
+  {
+   "name": "s10_arrives_min_open",
+   "runs": 1,
+   "passed": true
+  },
+  {
+   "name": "s11_arrives_reopening",
+   "runs": 1,
+   "passed": true
+  },
+  {
+   "name": "s12_barriers_stuck_down",
+   "runs": 1,
+   "passed": true
+  },
+  {
+   "name": "s13_barriers_stuck_up",
+   "runs": 1,
+   "passed": true
+  },
+  {
+   "name": "s14_span_stuck_raising",
+   "runs": 1,
+   "passed": true
+  },
+  {
+   "name": "s15_span_stuck_lowering",
+   "runs": 1,
+   "passed": true
+  },
+  {
+   "name": "s16_road_traffic",
+   "runs": 1,
+   "passed": true
+  },
+  {
+   "name": "s17_two_boats_approach",
+   "runs": 1,
+   "passed": true
+  },
+  {
+   "name": "s18_late_barriers_confirm",
+   "runs": 1,
+   "passed": true
+  },
+  {
+   "name": "s19_late_span_confirm",
+   "runs": 1,
+   "passed": true
+  },
+  {
+   "name": "s20_combined_stress",
+   "runs": 1,
+   "passed": true
+  },
+  {
+   "name": "s21_arrives_at_green",
+   "runs": 1,
+   "passed": true
+  }
+ ]
+}

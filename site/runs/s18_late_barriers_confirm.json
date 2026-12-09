@@ -1,0 +1,54 @@
+{
+ "name": "s18_late_barriers_confirm",
+ "sha": "749c5301989a16999ffc305867c51c5ad1443e78",
+ "date": "2026-12-09",
+ "alternatives": 1,
+ "runs": [
+  {
+   "file": "s18_late_barriers_confirm.actual.txt",
+   "lines": [
+    [
+     90,
+     "In(River, ApproachOccupied)"
+    ],
+    [
+     90,
+     "Out(River, Request)"
+    ],
+    [
+     136,
+     "Out(Span, Revoke)"
+    ],
+    [
+     181,
+     "Out(Road, Light(Red))"
+    ],
+    [
+     181,
+     "Out(Road, Barriers(Down))"
+    ],
+    [
+     181,
+     "Out(Road, StartTimer(5000))"
+    ],
+    [
+     5190,
+     "In(Road, Timeout)"
+    ],
+    [
+     5190,
+     "Out(Road, Alarm)"
+    ],
+    [
+     8295,
+     "In(Road, BarriersDown)"
+    ]
+   ],
+   "tracecheck": {
+    "matched": 1,
+    "problems": []
+   },
+   "safetycheck": []
+  }
+ ]
+}

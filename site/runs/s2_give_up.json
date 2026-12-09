@@ -1,0 +1,150 @@
+{
+ "name": "s2_give_up",
+ "sha": "749c5301989a16999ffc305867c51c5ad1443e78",
+ "date": "2026-12-09",
+ "alternatives": 1,
+ "runs": [
+  {
+   "file": "s2_give_up.actual.txt",
+   "lines": [
+    [
+     45,
+     "In(River, ApproachOccupied)"
+    ],
+    [
+     45,
+     "Out(River, Request)"
+    ],
+    [
+     45,
+     "Out(Span, Revoke)"
+    ],
+    [
+     45,
+     "Out(Road, Light(Red))"
+    ],
+    [
+     45,
+     "Out(Road, Barriers(Down))"
+    ],
+    [
+     45,
+     "Out(Road, StartTimer(5000))"
+    ],
+    [
+     4165,
+     "In(Road, BarriersDown)"
+    ],
+    [
+     4165,
+     "Out(Road, StopTimer)"
+    ],
+    [
+     4165,
+     "Out(Road, Release)"
+    ],
+    [
+     4208,
+     "Out(Span, Motor(Raise))"
+    ],
+    [
+     4208,
+     "Out(Span, StartTimer(20000))"
+    ],
+    [
+     10406,
+     "In(River, ApproachClear)"
+    ],
+    [
+     19612,
+     "In(Span, Raised)"
+    ],
+    [
+     19612,
+     "Out(Span, StopTimer)"
+    ],
+    [
+     19612,
+     "Out(Span, Granted(River))"
+    ],
+    [
+     19640,
+     "Out(River, Signal(Green))"
+    ],
+    [
+     19640,
+     "Out(River, StartTimer(20000))"
+    ],
+    [
+     39660,
+     "In(River, Timeout)"
+    ],
+    [
+     39661,
+     "Out(River, Signal(Red))"
+    ],
+    [
+     39749,
+     "In(River, SignalRed)"
+    ],
+    [
+     39749,
+     "Out(River, Release)"
+    ],
+    [
+     39794,
+     "Out(Span, Motor(Lower))"
+    ],
+    [
+     39794,
+     "Out(Span, StartTimer(20000))"
+    ],
+    [
+     54852,
+     "In(Span, Down)"
+    ],
+    [
+     54852,
+     "Out(Span, StopTimer)"
+    ],
+    [
+     54852,
+     "Out(Span, Granted(Road))"
+    ],
+    [
+     54890,
+     "Out(Road, Barriers(Up))"
+    ],
+    [
+     54890,
+     "Out(Road, StartTimer(5000))"
+    ],
+    [
+     58951,
+     "In(Road, BarriersUp)"
+    ],
+    [
+     58951,
+     "Out(Road, StopTimer)"
+    ],
+    [
+     58951,
+     "Out(Road, Light(Green))"
+    ],
+    [
+     58951,
+     "Out(Road, StartTimer(30000))"
+    ],
+    [
+     88984,
+     "In(Road, Timeout)"
+    ]
+   ],
+   "tracecheck": {
+    "matched": 1,
+    "problems": []
+   },
+   "safetycheck": []
+  }
+ ]
+}

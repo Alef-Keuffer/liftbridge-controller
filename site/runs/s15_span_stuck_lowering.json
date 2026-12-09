@@ -1,0 +1,134 @@
+{
+ "name": "s15_span_stuck_lowering",
+ "sha": "749c5301989a16999ffc305867c51c5ad1443e78",
+ "date": "2026-12-09",
+ "alternatives": 1,
+ "runs": [
+  {
+   "file": "s15_span_stuck_lowering.actual.txt",
+   "lines": [
+    [
+     90,
+     "In(River, ApproachOccupied)"
+    ],
+    [
+     90,
+     "Out(River, Request)"
+    ],
+    [
+     135,
+     "Out(Span, Revoke)"
+    ],
+    [
+     136,
+     "Out(Road, Light(Red))"
+    ],
+    [
+     136,
+     "Out(Road, Barriers(Down))"
+    ],
+    [
+     136,
+     "Out(Road, StartTimer(5000))"
+    ],
+    [
+     4260,
+     "In(Road, BarriersDown)"
+    ],
+    [
+     4260,
+     "Out(Road, StopTimer)"
+    ],
+    [
+     4260,
+     "Out(Road, Release)"
+    ],
+    [
+     4304,
+     "Out(Span, Motor(Raise))"
+    ],
+    [
+     4304,
+     "Out(Span, StartTimer(20000))"
+    ],
+    [
+     19357,
+     "In(Span, Raised)"
+    ],
+    [
+     19357,
+     "Out(Span, StopTimer)"
+    ],
+    [
+     19357,
+     "Out(Span, Granted(River))"
+    ],
+    [
+     19402,
+     "Out(River, Signal(Green))"
+    ],
+    [
+     19402,
+     "Out(River, StartTimer(20000))"
+    ],
+    [
+     24831,
+     "In(River, ApproachClear)"
+    ],
+    [
+     24831,
+     "In(River, ChannelOccupied)"
+    ],
+    [
+     24831,
+     "Out(River, Signal(Red))"
+    ],
+    [
+     24831,
+     "Out(River, StopTimer)"
+    ],
+    [
+     25322,
+     "In(River, SignalRed)"
+    ],
+    [
+     30497,
+     "In(River, ApproachOccupied)"
+    ],
+    [
+     34886,
+     "In(River, ChannelClear)"
+    ],
+    [
+     34886,
+     "Out(River, Request)"
+    ],
+    [
+     34886,
+     "Out(River, Release)"
+    ],
+    [
+     34923,
+     "Out(Span, Motor(Lower))"
+    ],
+    [
+     34923,
+     "Out(Span, StartTimer(20000))"
+    ],
+    [
+     54978,
+     "In(Span, Timeout)"
+    ],
+    [
+     54978,
+     "Out(Span, Alarm)"
+    ]
+   ],
+   "tracecheck": {
+    "matched": 1,
+    "problems": []
+   },
+   "safetycheck": []
+  }
+ ]
+}

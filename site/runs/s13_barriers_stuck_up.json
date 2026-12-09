@@ -1,0 +1,158 @@
+{
+ "name": "s13_barriers_stuck_up",
+ "sha": "749c5301989a16999ffc305867c51c5ad1443e78",
+ "date": "2026-12-09",
+ "alternatives": 1,
+ "runs": [
+  {
+   "file": "s13_barriers_stuck_up.actual.txt",
+   "lines": [
+    [
+     45,
+     "In(River, ApproachOccupied)"
+    ],
+    [
+     45,
+     "Out(River, Request)"
+    ],
+    [
+     90,
+     "Out(Span, Revoke)"
+    ],
+    [
+     99,
+     "Out(Road, Light(Red))"
+    ],
+    [
+     99,
+     "Out(Road, Barriers(Down))"
+    ],
+    [
+     99,
+     "Out(Road, StartTimer(5000))"
+    ],
+    [
+     4214,
+     "In(Road, BarriersDown)"
+    ],
+    [
+     4214,
+     "Out(Road, StopTimer)"
+    ],
+    [
+     4214,
+     "Out(Road, Release)"
+    ],
+    [
+     4228,
+     "Out(Span, Motor(Raise))"
+    ],
+    [
+     4228,
+     "Out(Span, StartTimer(20000))"
+    ],
+    [
+     19298,
+     "In(Span, Raised)"
+    ],
+    [
+     19298,
+     "Out(Span, StopTimer)"
+    ],
+    [
+     19298,
+     "Out(Span, Granted(River))"
+    ],
+    [
+     19298,
+     "Out(River, Signal(Green))"
+    ],
+    [
+     19298,
+     "Out(River, StartTimer(20000))"
+    ],
+    [
+     24493,
+     "In(River, ApproachClear)"
+    ],
+    [
+     24493,
+     "In(River, ChannelOccupied)"
+    ],
+    [
+     24493,
+     "Out(River, Signal(Red))"
+    ],
+    [
+     24493,
+     "Out(River, StopTimer)"
+    ],
+    [
+     24542,
+     "In(River, SignalRed)"
+    ],
+    [
+     34511,
+     "In(River, ChannelClear)"
+    ],
+    [
+     34511,
+     "Out(River, Release)"
+    ],
+    [
+     34516,
+     "Out(Span, Motor(Lower))"
+    ],
+    [
+     34516,
+     "Out(Span, StartTimer(20000))"
+    ],
+    [
+     49570,
+     "In(Span, Down)"
+    ],
+    [
+     49570,
+     "Out(Span, StopTimer)"
+    ],
+    [
+     49570,
+     "Out(Span, Granted(Road))"
+    ],
+    [
+     49605,
+     "Out(Road, Barriers(Up))"
+    ],
+    [
+     49605,
+     "Out(Road, StartTimer(5000))"
+    ],
+    [
+     54632,
+     "In(Road, Timeout)"
+    ],
+    [
+     54632,
+     "Out(Road, Alarm)"
+    ],
+    [
+     60079,
+     "In(River, ApproachOccupied)"
+    ],
+    [
+     60079,
+     "Out(River, Request)"
+    ],
+    [
+     60110,
+     "Out(Span, Revoke)"
+    ]
+   ],
+   "tracecheck": {
+    "matched": 1,
+    "problems": []
+   },
+   "safetycheck": []
+  }
+ ]
+}
