@@ -2,9 +2,9 @@
 //! real time. It runs every scenario file in `../scenarios/`, a few runs at a
 //! time, and writes each run's actual log; then, in the same test so that it
 //! comes last, the shared Python step `scenariocheck` judges them with
-//! tracecheck and safetycheck (TEST.md, section 3.2; ADR-0008). There is no safety check in Rust. The
-//! tools need Python 3.8 or later: `python3`, or the program named by the
-//! environment variable `PYTHON`.
+//! tracecheck and safetycheck (TEST.md, section 3.2; ADR-0008). There is no
+//! safety check in Rust. The tools need Python 3.8 or later: `python3`, or the
+//! program named by the environment variable `PYTHON`.
 
 mod scenario_runner; // the test driver: a scenario, and running it (tests/scenario_runner/)
 
@@ -84,6 +84,13 @@ struct Job<'a> {
     dir: &'static str,
 }
 
+impl Job<'_> {
+    /// Where its actual log goes, from `rust/`.
+    fn path(&self) -> String {
+        format!("{}/{}", self.dir, self.file)
+    }
+}
+
 /// Runs every job, `RUNS_AT_A_TIME` at a time, and writes each actual log.
 /// Returns the runs that reached `RUN_LIMIT`, in the jobs' order.
 fn run_all(jobs: &[Job]) -> Vec<String> {
@@ -97,9 +104,9 @@ fn run_all(jobs: &[Job]) -> Vec<String> {
                         let i = next.fetch_add(1, Ordering::Relaxed);
                         let Some(job) = jobs.get(i) else { return limits };
                         let run = scenario_runner::run(job.scenario, SPEED);
-                        write_actual(&format!("{}/{}", job.dir, job.file), job.name, &run);
+                        write_actual(&job.path(), job.name, &run);
                         if run.limit_reached {
-                            limits.push((i, format!("{}: reached RUN_LIMIT (log in rust/{}/{})", job.file, job.dir, job.file)));
+                            limits.push((i, format!("{}: reached RUN_LIMIT (log in rust/{})", job.file, job.path())));
                         }
                     }
                 })

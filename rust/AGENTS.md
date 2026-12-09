@@ -13,7 +13,7 @@ The ten modules of SPEC.md, section 3.4, one file each:
 - `src/road_hardware.rs`, `src/river_hardware.rs`, `src/span_hardware.rs`: fake hardware, one thread each, as SPEC.md sections 3.1 and 3.4 say. Part of the system, in place of the real devices' software (D4).
 - `src/run_context.rs`: clock (microseconds), event log (in a `Mutex`) and stop flag (atomic), and the helpers for queues, the one timer per controller, and threads. Nothing else is shared.
 - `tests/scenario_runner/mod.rs`: the test driver of TEST.md, section 3.1. A `Scenario` (cars, boats, times, `stuck`) and its file format, and `run`, which starts the bridge, plays the cars and boats on the calling thread, and stops the bridge. Environment, not system: it talks only to the fake hardware.
-- `tests/bridge_test.rs`: the one system test, `every_scenario_file`. It runs every scenario file (10 runs for one with alternatives), writes the actual logs, and then runs `../scenariocheck/scenariocheck.py` on them, in the same test so that it comes last. There is no safety check in Rust (ADR-0008): scenariocheck runs tracecheck and safetycheck. Do not reimplement either.
+- `tests/bridge_test.rs`: the one system test, `every_scenario_file`. It runs every scenario file (10 runs for one with alternatives) at `SPEED` 20, `RUNS_AT_A_TIME` (4) runs at a time, writes the actual logs, and then runs `../scenariocheck/scenariocheck.py` on them, in the same test so that it comes last. There is no safety check in Rust (ADR-0008): scenariocheck runs tracecheck and safetycheck. Do not reimplement either.
 
 ## The pending list
 

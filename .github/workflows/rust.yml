@@ -50,11 +50,11 @@ jobs:
         working-directory: rust
         run: cargo test && cargo clippy --all-targets -- -D warnings
       - name: scenariocheck's report (every scenario, and how often each alternative matched)
-        if: always()
+        if: ${{ !cancelled() }}
         run: |
           cat rust/target/scenariocheck.txt || echo "no report, since scenariocheck did not run"
       - name: Keep the actual logs
-        if: always()
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
           name: rust-actual-logs
@@ -63,3 +63,4 @@ jobs:
             rust/target/scenarios-pending/
             rust/target/scenariocheck.txt
           if-no-files-found: ignore
+          retention-days: 14
