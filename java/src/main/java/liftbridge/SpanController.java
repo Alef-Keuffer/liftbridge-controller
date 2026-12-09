@@ -38,6 +38,14 @@ public final class SpanController {
         public State {
             Objects.requireNonNull(mode, "mode");
         }
+
+        public State withMode(Mode nextMode) {
+            return new State(nextMode, requested);
+        }
+
+        public State withRequested(boolean nextRequested) {
+            return new State(mode, nextRequested);
+        }
     }
 
     /** Result of one pure decision step: next state and ordered outputs. */
@@ -52,10 +60,15 @@ public final class SpanController {
 
     private SpanController() {}
 
+    // Implements: D14
+    private static Decision ignore(State state) {
+        return new Decision(state, List.of());
+    }
+
     /**
      * Pure decision function for M3 (SPEC.md, Figure 6, D5).
      *
-     * <p>Implements: J2, P1, P2, P3, P4, P5, P11, D3, D5, D14, D15, D18, D19,
+     * <p>Implements: J2, P1, P2, P3, P4, P5, D3, D5, D14, D15, D19,
      * T13, T14, T15, T16, T17
      */
     public static Decision onInput(State state, SpanIn input, Timing timing) {
@@ -67,58 +80,55 @@ public final class SpanController {
             case SpanIn.Request() -> switch (state.mode()) {
                 // Implements: T13, J2, P4, D3
                 case RoadHolds -> new Decision(
-                        new State(Mode.Revoking, state.requested()),
+                        state.withMode(Mode.Revoking),
                         List.of(new SpanOut.Revoke()));
-                // Implements: D14
-                case Revoking, Raising, RiverHolds, Lowering, Fault ->
-                        new Decision(state, List.of());
+                // Implements: D14 (T30 in RiverHolds and Lowering deferred to J-7)
+                case Revoking, Raising, RiverHolds, Lowering, Fault -> ignore(state);
             };
             case SpanIn.Release(Side side) -> switch (state.mode()) {
                 // Implements: T14, J2, P1, P4, D3, D19
                 case Revoking -> side == Side.Road
                         ? new Decision(
-                                new State(Mode.Raising, state.requested()),
+                                state.withMode(Mode.Raising),
                                 List.of(
                                         new SpanOut.Motor(Motion.Raise),
                                         new SpanOut.StartTimer(timing.spanTime())))
-                        : new Decision(state, List.of());
+                        : ignore(state);
                 // Implements: T16, J2, P2, P5, D3, D19
                 case RiverHolds -> side == Side.River
                         ? new Decision(
-                                new State(Mode.Lowering, state.requested()),
+                                state.withMode(Mode.Lowering),
                                 List.of(
                                         new SpanOut.Motor(Motion.Lower),
                                         new SpanOut.StartTimer(timing.spanTime())))
-                        : new Decision(state, List.of());
+                        : ignore(state);
                 // Implements: D14
-                case RoadHolds, Raising, Lowering, Fault -> new Decision(state, List.of());
+                case RoadHolds, Raising, Lowering, Fault -> ignore(state);
             };
             case SpanIn.Raised() -> switch (state.mode()) {
                 // Implements: T15, J2, P2, P4, D3, D19
                 case Raising -> new Decision(
-                        new State(Mode.RiverHolds, state.requested()),
+                        state.withMode(Mode.RiverHolds),
                         List.of(
                                 new SpanOut.StopTimer(),
                                 new SpanOut.Granted(Side.River)));
                 // Implements: D14
-                case RoadHolds, Revoking, RiverHolds, Lowering, Fault ->
-                        new Decision(state, List.of());
+                case RoadHolds, Revoking, RiverHolds, Lowering, Fault -> ignore(state);
             };
             case SpanIn.Down() -> switch (state.mode()) {
-                // Implements: T17, J2, P3, P5, D3, D18, D19
+                // Implements: T17, J2, P3, P5, D3, D19 (T34 when requested deferred to J-7)
                 case Lowering -> !state.requested()
                         ? new Decision(
-                                new State(Mode.RoadHolds, false),
+                                state.withMode(Mode.RoadHolds),
                                 List.of(
                                         new SpanOut.StopTimer(),
                                         new SpanOut.Granted(Side.Road)))
-                        : new Decision(state, List.of());
+                        : ignore(state);
                 // Implements: D14
-                case RoadHolds, Revoking, Raising, RiverHolds, Fault ->
-                        new Decision(state, List.of());
+                case RoadHolds, Revoking, Raising, RiverHolds, Fault -> ignore(state);
             };
-            // Implements: D14
-            case SpanIn.Timeout() -> new Decision(state, List.of());
+            // Implements: D14 (T28 in Raising and T29 in Lowering deferred to J-8)
+            case SpanIn.Timeout() -> ignore(state);
         };
     }
 
