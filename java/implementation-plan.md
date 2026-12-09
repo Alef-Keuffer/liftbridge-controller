@@ -40,7 +40,7 @@ Every agent session executing a step from this plan **must** follow this checkli
    - Implement just enough decision logic (plus mandatory Criterion 1 unit tests if assigned to that ticket) to make the scenarios pass, then refactor with all enabled scenarios passing.
 5. **Traceability, glossary, and forbidden constructs:**
    - Tag production code with `// Implements: <IDs>` (e.g. `// Implements: T3, P14, D11`) and tests with `// Verifies: <IDs>`.
-   - Use exact `GLOSSARY.md` terms; never use avoided words (`vehicle`, `driver`, `ship`, `vessel`, `deck`, `leaf`, `gate`, `boom`, `empty`, `free`, `error`, `failure`, `owner`, `coordinator`, `traffic light`, `road signal`, `river light`, `bridge open/closed`).
+   - Use exact `GLOSSARY.md` terms for domain concepts; never use its avoided words **as stand-ins for those domain concepts** (`vehicle`/`driver` for `Car`, `ship`/`vessel`/`skipper` for `Boat`, `deck`/`leaf` for `Span`, `gate`/`boom` for `Barriers`, `empty`/`free` for `Clear`, `owner` for `Holder`, `error`/`failure` for `Fault`, `coordinator`/`interlocker`/`bridge controller` for `Span controller`, `traffic light`/`road signal` for `Road light`, `river light`/`boat light` for `Boat signal`, `bridge open`/`bridge closed` for `Road open`/`Road closed`). Repository terms required by `AGENTS.md` outside those domain concepts — such as the `test driver` role and an implementation's `owner` — are not domain stand-ins and stay as named in `AGENTS.md`.
    - Respect all forbidden constructs (`AGENTS.md` + Section 6 below).
 6. **Verification & design-conformance review:**
    - Run `mvn verify` from `java/` and report exact results (no warnings, zero SpotBugs findings, all tests + `scenariocheck` passing).
