@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>About the model</title>
+<link rel="stylesheet" href="site.css">
+<style>
+  h2 { font-size: 1.2rem; font-weight: 600; margin: 2rem 0 0.5rem; }
+  .stats { display: flex; flex-wrap: wrap; gap: 1.5rem; margin: 1.75rem 0 0; }
+  .stats div { display: flex; flex-direction: column; }
+  .stats dt { color: var(--muted-foreground); font-size: 0.9rem; }
+  .stats dd { margin: 0; font-size: 1.5rem; font-variant-numeric: tabular-nums; }
+  .names { list-style: none; padding: 0; margin: 0; columns: 2 14rem; }
+  .names li { padding: 0.2rem 0; break-inside: avoid; }
+  .names a { font-family: var(--font-mono); font-size: 0.95rem; }
+  .names .line { color: var(--muted-foreground); font-size: 0.85rem; }
+  code { font-family: var(--font-mono); font-size: 0.9em; }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <a class="home" href="index.html">Lift bridge</a>
+  <h1>About the model</h1>
+  <p class="lede">The protocol is written in TLA+ in <code>model/LiftBridge.tla</code>. The TLC model checker explores every state the model can reach with the bounds in <code>model/LiftBridge.cfg</code>, and checks that each invariant holds in every one of them and that each property holds on every behaviour. Each name below links to its definition.</p>
+  <dl class="stats" id="stats" aria-live="polite"></dl>
+  <h2>Invariants</h2>
+  <ul class="names" id="invariants"></ul>
+  <h2>Properties</h2>
+  <ul class="names" id="properties"></ul>
+  <p class="note" id="note">The run is captured by <code>site/capture_model.py</code>, which runs TLC on the unchanged model.</p>
+</main>
+<script>
+  "use strict";
+  function el(tag, text, cls) {
+    const e = document.createElement(tag);
+    if (text !== undefined) e.textContent = text;
+    if (cls) e.className = cls;
+    return e;
+  }
+  function stat(label, value) {
+    const d = el("div");
+    d.append(el("dt", label), el("dd", value));
+    return d;
+  }
+  function names(id, list) {
+    for (const item of list) {
+      const li = el("li");
+      const a = el("a", item.name);
+      a.href = item.url;
+      li.append(a, " ", el("span", "line " + item.line, "line"));
+      document.getElementById(id).append(li);
+    }
+  }
+  (async () => {
+    try {
+      const res = await fetch("runs/model.json");
+      if (!res.ok) throw new Error(res.status + " " + res.statusText);
+      const m = await res.json();
+      const date = new Date(m.date + "T00:00:00Z").toLocaleDateString("en-GB",
+        { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+      const stats = document.getElementById("stats");
+      stats.append(
+        stat("Distinct states", m.distinct.toLocaleString("en-GB")),
+        stat("Checked on", date),
+        stat("Verdict", m.passed ? "No error found" : "Error found"));
+      names("invariants", m.invariants);
+      names("properties", m.properties);
+      const note = document.getElementById("note");
+      note.append(" TLC " + m.version + " (tla2tools " + m.tla2tools + "), model at commit ");
+      const c = el("a", m.sha.slice(0, 7));
+      c.href = "https://github.com/" + m.repo + "/tree/" + m.sha + "/model";
+      note.append(c, ".");
+    } catch (err) {
+      document.getElementById("stats").append(stat("Captured run", "not found (" + err.message + ")"));
+    }
+  })();
+</script>
+</body>
+</html>

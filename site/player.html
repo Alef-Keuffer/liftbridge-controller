@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scenario player</title>
+<link rel="stylesheet" href="site.css">
+<style>
+  body { padding-bottom: 48px; }
+  .player { max-width: 880px; }
+  button, input, select { font: inherit; color: inherit; }
+  button, select {
+    background: var(--secondary);
+    color: var(--secondary-foreground, var(--foreground));
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 6px 12px;
+    cursor: pointer;
+  }
+  button:focus-visible, input:focus-visible, select:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  button[aria-pressed="true"] {
+    background: var(--primary);
+    color: var(--primary-foreground, var(--background));
+    border-color: transparent;
+  }
+  .sheet { display: flex; flex-direction: column; gap: 12px; }
+  .card {
+    background: var(--card);
+    color: var(--card-foreground, var(--foreground));
+    border-radius: var(--radius);
+    padding: 16px;
+  }
+  .pickers { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 14px; }
+  .pickers label { display: flex; gap: 6px; align-items: center; }
+  .pickers label[hidden] { display: none; }
+  .verdicts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .verdict { font-size: 12px; padding: 4px 8px; border-radius: var(--radius); color: var(--card); }
+  .verdict.pass { background: var(--success); }
+  .verdict.fail { background: var(--destructive); }
+  .problems { margin: 6px 0 0; padding-left: 1.2em; font-family: var(--font-mono); font-size: 12px; color: var(--destructive); }
+  .kicker {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    align-items: baseline;
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--muted-foreground, var(--muted));
+  }
+  .sentence { margin: 8px 0 0; font-size: 16px; line-height: 1.4; }
+  .meta {
+    margin: 4px 0 0;
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 12px;
+    color: var(--muted-foreground, var(--muted));
+  }
+  svg.bridge { width: 100%; height: auto; display: block; }
+  .label { font-size: 11px; fill: var(--muted-foreground, var(--muted)); font-family: var(--font-sans, system-ui, sans-serif); }
+  .bank { fill: color-mix(in srgb, var(--muted) 70%, var(--card)); }
+  .road { fill: color-mix(in srgb, var(--foreground) 16%, var(--card)); }
+  .canal { fill: color-mix(in srgb, var(--info) 32%, var(--card)); }
+  .tower { fill: color-mix(in srgb, var(--foreground) 55%, var(--card)); }
+  .span-body { fill: color-mix(in srgb, var(--foreground) 72%, var(--card)); }
+  .cable { stroke: color-mix(in srgb, var(--foreground) 45%, var(--card)); stroke-width: 1.5; }
+  .lane { stroke: color-mix(in srgb, var(--foreground) 35%, var(--card)); stroke-width: 1.25; stroke-dasharray: 6 7; }
+  .arm { fill: var(--warning, var(--chart-4, var(--foreground))); }
+  .car-body { fill: var(--chart-1); }
+  .boat-hull { fill: var(--chart-3); }
+  .on-span { fill: var(--card); font-size: 12px; font-family: var(--font-sans, system-ui, sans-serif); }
+  #spanBody, #approachBoat, #channelBoat, #car, #roadLamp, #signalLamp { transition: transform 0.35s ease, opacity 0.25s ease, fill 0.2s ease; }
+  #scene[data-span="rising"] #spanBody,
+  #scene[data-span="lowering"] #spanBody { transform: translateY(-36px); }
+  #scene[data-span="raised"] #spanBody { transform: translateY(-74px); }
+  #scene[data-road="green"] #roadLamp { fill: var(--success); }
+  #scene[data-road="red"] #roadLamp { fill: var(--destructive); }
+  #scene[data-signal="green"] #signalLamp { fill: var(--success); }
+  #scene[data-signal="red"] #signalLamp { fill: var(--destructive); }
+  #scene[data-car="clear"] #car,
+  #scene[data-approach="clear"] #approachBoat,
+  #scene[data-channel="clear"] #channelBoat { opacity: 0; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip {
+    font-size: 12px;
+    padding: 4px 8px;
+    border-radius: var(--radius);
+    background: var(--secondary);
+    color: var(--secondary-foreground, var(--foreground));
+  }
+  .chip.alarm { background: var(--destructive); color: var(--card); }
+  .chip strong { font-weight: 600; }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .controls input[type="range"] { flex: 1 1 140px; min-width: 120px; accent-color: var(--primary); }
+  .stepcount { font-variant-numeric: tabular-nums; font-size: 13px; min-width: 7.5em; }
+  .boxes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .box {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px;
+    min-height: 72px;
+    background: var(--background);
+  }
+  .box.on { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary); }
+  .box h2 { margin: 0; font-size: 13px; font-weight: 600; }
+  .box .msg {
+    margin-top: 8px;
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 11px;
+    line-height: 1.35;
+    color: var(--foreground);
+  }
+  .log {
+    max-height: 220px;
+    overflow: auto;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--code-background, var(--muted));
+  }
+  .log button {
+    display: grid;
+    grid-template-columns: 2.2em 5.5em 1fr;
+    gap: 8px;
+    width: 100%;
+    text-align: left;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    padding: 4px 8px;
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 11.5px;
+  }
+  .log button.current { background: color-mix(in srgb, var(--primary) 18%, transparent); }
+  .log button .n, .log button .t { color: var(--muted-foreground, var(--muted)); }
+  .log button .t { text-align: right; font-variant-numeric: tabular-nums; }
+  .foot { margin: 10px 0 0; font-size: 12px; color: var(--muted-foreground, var(--muted)); }
+  .foot code { font-family: var(--font-mono); }
+  .log button .ids { margin-left: 8px; color: var(--primary); }
+  .idlink { padding: 2px 6px; font-size: 12px; margin: 0 2px; }
+  .idpanel h2 { margin: 0 0 6px; font-size: 14px; }
+  .idpanel dl { display: grid; grid-template-columns: 6em 1fr; gap: 4px 8px; margin: 0 0 12px; font-size: 12px; }
+  .idpanel dt { color: var(--muted-foreground, var(--muted)); }
+  .idpanel dd { margin: 0; font-family: var(--font-mono, ui-monospace, monospace); overflow-wrap: anywhere; }
+  .idpanel dd a { margin-right: 10px; }
+  @media (max-width: 560px) {
+    .boxes { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<main class="wrap player">
+<a class="home" href="index.html">Lift bridge</a>
+<div class="sheet">
+  <section class="card" aria-label="Run">
+    <div class="pickers">
+      <label>Scenario <select id="scenarioPick"></select></label>
+      <label id="runLabel" hidden>Run <select id="runPick"></select></label>
+      <a id="modeLink" href="player.html?model">TLA+ traces</a>
+    </div>
+    <div class="verdicts" id="verdicts"></div>
+    <ul class="problems" id="problems"></ul>
+    <p class="meta" id="provenance"></p>
+    <p class="meta" id="verifies"></p>
+  </section>
+
+  <section class="card" id="scene" data-span="down" data-barriers="up" data-road="green" data-signal="red" data-car="clear" data-approach="clear" data-channel="clear">
+    <div class="kicker">
+      <span id="title">Loading</span>
+      <span id="clock"></span>
+    </div>
+    <p class="sentence" id="sentence">The span is down, the road is open, and the boat signal is red.</p>
+    <p class="meta" id="meta">before any message</p>
+    <svg class="bridge" viewBox="0 0 640 340" role="img" aria-labelledby="bridgeTitle">
+      <title id="bridgeTitle">Lift bridge, top view, cars from the left, boats from below</title>
+      <rect class="canal" x="248" y="0" width="144" height="340"/>
+      <rect class="bank" x="0" y="0" width="248" height="340"/>
+      <rect class="bank" x="392" y="0" width="248" height="340"/>
+      <rect class="road" x="0" y="148" width="248" height="52"/>
+      <rect class="road" x="392" y="148" width="248" height="52"/>
+      <line class="lane" x1="16" y1="174" x2="236" y2="174"/>
+      <line class="lane" x1="404" y1="174" x2="624" y2="174"/>
+      <rect class="tower" x="236" y="28" width="14" height="120" rx="2"/>
+      <rect class="tower" x="390" y="28" width="14" height="120" rx="2"/>
+      <line class="cable" id="cableL" x1="243" y1="28" x2="250" y2="148"/>
+      <line class="cable" id="cableR" x1="397" y1="28" x2="390" y2="148"/>
+      <g id="approachBoat" transform="translate(292 278)">
+        <path class="boat-hull" d="M28 4 L48 16 L44 28 L12 28 L8 16 Z"/>
+      </g>
+      <g id="channelBoat" transform="translate(292 156)">
+        <path class="boat-hull" d="M28 4 L48 16 L44 28 L12 28 L8 16 Z"/>
+      </g>
+      <g id="spanBody">
+        <rect class="span-body" x="242" y="148" width="156" height="52" rx="3"/>
+        <line class="lane" x1="250" y1="174" x2="390" y2="174"/>
+        <text class="on-span" x="320" y="170" text-anchor="middle">span</text>
+      </g>
+      <g id="car" transform="translate(300 158)">
+        <rect class="car-body" x="0" y="0" width="36" height="16" rx="3"/>
+        <circle cx="8" cy="16" r="3" fill="var(--foreground)"/>
+        <circle cx="28" cy="16" r="3" fill="var(--foreground)"/>
+      </g>
+      <g id="barrier" transform="translate(230 148)">
+        <g id="barrierArm" transform="rotate(0)">
+          <rect class="arm" x="-46" y="-4" width="46" height="8" rx="2"/>
+        </g>
+        <circle cx="0" cy="0" r="3.5" fill="var(--foreground)"/>
+      </g>
+      <circle id="roadLamp" cx="168" cy="174" r="8" fill="var(--success)"/>
+      <circle id="signalLamp" cx="320" cy="242" r="8" fill="var(--destructive)"/>
+      <text class="label" x="78" y="140" text-anchor="middle">cars →</text>
+      <text class="label" x="100" y="132" text-anchor="middle">road light</text>
+      <text class="label" x="205" y="124" text-anchor="middle">barrier</text>
+      <text class="label" x="520" y="140" text-anchor="middle">exit only</text>
+      <text class="label" x="378" y="246">boat signal</text>
+      <text class="label" x="320" y="328" text-anchor="middle">approach ↑</text>
+      <text class="label" x="320" y="18" text-anchor="middle">channel</text>
+    </svg>
+    <div class="chips" id="chips"></div>
+  </section>
+
+  <section class="card">
+    <div class="controls">
+      <button type="button" id="prev">Previous</button>
+      <button type="button" id="play" aria-pressed="false">Play</button>
+      <button type="button" id="next">Step</button>
+      <input id="scrub" type="range" min="0" max="0" value="0" aria-label="Step through the run">
+      <span class="stepcount" id="stepcount">Rest</span>
+    </div>
+  </section>
+
+  <section class="boxes" id="boxes"></section>
+
+  <section class="card idpanel" id="idPanel" aria-live="polite" hidden></section>
+
+  <section class="card">
+    <div class="log" id="log" role="list"></div>
+    <p class="foot">Plays the actual log that the Ada/SPARK implementation wrote for this scenario, captured by <code>site/capture.py</code>. The drawing follows only the commands and sensor reports in those lines. It does not decide, and it rechecks nothing: the verdicts above were computed at capture time. Clicking a line with ids shows where each id lives, pinned to the captured commit.</p>
+  </section>
+</div>
+</main>
+<script>
+"use strict";
+const REPO = "https://github.com/Alef-Keuffer/liftbridge-controller";
+const NAMES = { Road: "Road controller", River: "River controller", Span: "Span controller" };
+const BAR = { up: "up", down: "down", "moving-down": "moving down", "moving-up": "moving up" };
+// What each command or sensor report says about the bridge. Any other line is a message only.
+const SAYS = {
+  "Light(Red)": { roadLight: "red" }, "Light(Green)": { roadLight: "green" },
+  "Barriers(Down)": { barriers: "moving-down" }, "BarriersDown": { barriers: "down" },
+  "Barriers(Up)": { barriers: "moving-up" }, "BarriersUp": { barriers: "up" },
+  "Motor(Raise)": { span: "rising" }, "Raised": { span: "raised" },
+  "Motor(Lower)": { span: "lowering" }, "Down": { span: "down" },
+  "Signal(Green)": { boatSignal: "green" }, "Signal(Red)": { boatSignal: "red" },
+  "SpanOccupied": { car: "occupied" }, "SpanClear": { car: "clear" },
+  "ApproachOccupied": { approach: "occupied" }, "ApproachClear": { approach: "clear" },
+  "ChannelOccupied": { channel: "occupied" }, "ChannelClear": { channel: "clear" },
+  "Alarm": { alarm: true }
+};
+const REST = { span: "down", barriers: "up", roadLight: "green", boatSignal: "red",
+  car: "clear", approach: "clear", channel: "clear", alarm: false, line: null };
+
+function apply(state, ms, line) {
+  const m = /^(In|Out)\((Road|River|Span), (.+)\)$/.exec(line);
+  const s = Object.assign({}, state, { line, ms, dir: m && m[1], actor: m && m[2], payload: m && m[3] });
+  return m && SAYS[m[3]] ? Object.assign(s, SAYS[m[3]]) : s;
+}
+
+const $ = (id) => document.getElementById(id);
+const scene = $("scene"), log = $("log"), scrub = $("scrub"), playBtn = $("play");
+let snaps = [REST], index = 0, playing = null, data = null, lineIds = [], idIndex = { base: "", ids: {} };
+
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+
+function render() {
+  const s = snaps[index];
+  for (const k of ["span", "barriers", "car", "approach", "channel"]) scene.dataset[k] = s[k];
+  scene.dataset.road = s.roadLight;
+  scene.dataset.signal = s.boatSignal;
+  const lift = s.span === "raised" ? 74 : (s.span === "down" ? 0 : 36);
+  $("cableL").setAttribute("y2", String(148 - lift));
+  $("cableR").setAttribute("y2", String(148 - lift));
+  const barRot = { up: 0, down: -90, "moving-down": -48, "moving-up": -48 }[s.barriers];
+  $("barrierArm").setAttribute("transform", "rotate(" + barRot + ")");
+
+  $("sentence").textContent = s.line
+    ? (s.actor ? NAMES[s.actor] + (s.dir === "Out" ? " sends " : " receives ") + s.payload + "." : s.line)
+    : "The span is down, the road is open, and the boat signal is red.";
+  $("meta").textContent = s.line ? s.line : "before any message";
+  $("clock").textContent = s.line ? (s.ms / 1000).toFixed(1) + " s" : "";
+
+  const chips = $("chips");
+  chips.replaceChildren();
+  const chip = (label, text, cls) => {
+    const c = el("span", "chip" + (cls ? " " + cls : ""));
+    c.appendChild(el("strong", "", label + ". "));
+    c.appendChild(document.createTextNode(text));
+    chips.appendChild(c);
+  };
+  chip("Span", s.span);
+  chip("Road", "light " + s.roadLight + ", barriers " + BAR[s.barriers]);
+  chip("Boat signal", s.boatSignal);
+  chip("Span sensor", s.car);
+  chip("Approach", s.approach);
+  chip("Channel", s.channel);
+  if (s.alarm) chip("Alarm", "raised", "alarm");
+
+  const boxes = $("boxes");
+  boxes.replaceChildren();
+  for (const who of ["Road", "Span", "River"]) {
+    const box = el("article", "box" + (s.actor === who ? " on" : ""));
+    box.appendChild(el("h2", "", NAMES[who]));
+    if (s.actor === who) box.appendChild(el("div", "msg", (s.dir === "Out" ? "sends " : "receives ") + s.payload));
+    boxes.appendChild(box);
+  }
+
+  if (lineIds[index - 1] && lineIds[index - 1].length) showIds(lineIds[index - 1]);
+  for (const btn of log.querySelectorAll("button")) btn.classList.toggle("current", Number(btn.dataset.i) === index);
+  const current = log.querySelector("button.current");
+  if (current) current.scrollIntoView({ block: "nearest" });
+  scrub.value = String(index);
+  $("stepcount").textContent = index === 0 ? "Rest" : (index + " / " + (snaps.length - 1));
+  if (modelView) modelView(s);
+}
+
+function go(n) {
+  index = Math.max(0, Math.min(snaps.length - 1, n));
+  render();
+}
+
+function stop() {
+  if (playing) clearInterval(playing);
+  playing = null;
+  playBtn.setAttribute("aria-pressed", "false");
+  playBtn.textContent = "Play";
+}
+
+// Where each id lives, as permalinks pinned to the captured commit (ids.json, from capture.py).
+const KINDS = [["spec", "SPEC.md"], ["tla", "TLA+"], ["ada", "Ada"], ["aunit", "AUnit"]];
+function showIds(ids) {
+  const panel = $("idPanel");
+  panel.replaceChildren();
+  for (const id of ids) {
+    const where = idIndex.ids[id] || {};
+    panel.appendChild(el("h2", "", id));
+    const dl = el("dl");
+    for (const [kind, label] of KINDS) {
+      dl.appendChild(el("dt", "", label));
+      const dd = el("dd", "", (where[kind] || []).length ? undefined : "none");
+      for (const [path, n] of where[kind] || []) {
+        const a = el("a", "", path + ":" + n);
+        a.href = idIndex.base + path + "#L" + n;
+        a.target = "_blank";
+        a.rel = "noopener";
+        dd.appendChild(a);
+      }
+      dl.appendChild(dd);
+    }
+    panel.appendChild(dl);
+  }
+  panel.hidden = !ids.length;
+}
+
+function row(i, ms, line) {
+  const b = el("button");
+  b.type = "button";
+  b.dataset.i = String(i);
+  b.appendChild(el("span", "n", i === 0 ? "—" : String(i)));
+  b.appendChild(el("span", "t", i === 0 ? "" : ms + " ms"));
+  const text = el("span", "", line);
+  if (lineIds[i - 1] && lineIds[i - 1].length) text.appendChild(el("span", "ids", lineIds[i - 1].join(" ")));
+  b.appendChild(text);
+  b.addEventListener("click", () => { stop(); go(i); });
+  return b;
+}
+
+function verdict(text, pass) {
+  $("verdicts").appendChild(el("span", "verdict " + (pass ? "pass" : "fail"), text));
+}
+
+function loadRun(k) {
+  stop();
+  const run = data.runs[k];
+  snaps = [REST];
+  lineIds = run.ids || [];
+  $("idPanel").hidden = true;
+  for (const [ms, line] of run.lines) snaps.push(apply(snaps[snaps.length - 1], ms, line));
+  log.replaceChildren(row(0, 0, "at rest: span down, road open, boat signal red"));
+  run.lines.forEach(([ms, line], i) => log.appendChild(row(i + 1, ms, line)));
+  scrub.max = String(run.lines.length);
+
+  $("verdicts").replaceChildren();
+  const t = run.tracecheck || { problems: [] };  // a live run (site/serve.py) has no expected log
+  if (run.tracecheck) verdict(t.matched ? "tracecheck: matches" + (data.alternatives > 1 ? " alternative " + t.matched + " of " + data.alternatives : "") : "tracecheck: fails", Boolean(t.matched));
+  verdict(run.safetycheck.length ? "safetycheck: " + run.safetycheck.length + " violation(s)" : "safetycheck: safe", !run.safetycheck.length);
+  $("problems").replaceChildren(...t.problems.concat(run.safetycheck).map((p) => el("li", "", p)));
+  go(0);
+}
+
+function provenance() {
+  const p = $("provenance");
+  p.replaceChildren(document.createTextNode("Captured " + data.date + " from commit "));
+  const a = el("a", "", data.sha.slice(0, 7));
+  a.href = REPO + "/commit/" + data.sha;
+  p.appendChild(a);
+  p.appendChild(document.createTextNode(" · " + data.runs.length + (data.runs.length > 1 ? " runs" : " run")));
+  // The scenario's Verifies: list; each id opens its locations.
+  const v = $("verifies");
+  v.replaceChildren();
+  if (!data.verifies) return;
+  v.appendChild(document.createTextNode("Verifies: "));
+  for (const part of data.verifies.split(/(\b(?:AS|[JAEPCXTDSM])\d+\b)/)) {
+    if (!/^(?:AS|[JAEPCXTDSM])\d+$/.test(part)) { v.appendChild(document.createTextNode(part)); continue; }
+    const b = el("button", "idlink", part);
+    b.type = "button";
+    b.addEventListener("click", () => showIds([part]));
+    v.appendChild(b);
+  }
+}
+
+async function main() {
+  const params = new URLSearchParams(location.search);
+  const catalog = await (await fetch("runs/index.json")).json();
+  const name = params.get("run") || catalog.scenarios[0].name;
+  const pick = $("scenarioPick");
+  if (name === "live") catalog.scenarios.unshift({ name, passed: true });
+  for (const s of catalog.scenarios) {
+    const o = el("option", "", s.name + (s.passed ? "" : " (fails)"));
+    o.value = s.name;
+    o.selected = s.name === name;
+    pick.appendChild(o);
+  }
+  pick.addEventListener("change", () => { location.search = "?run=" + encodeURIComponent(pick.value); });
+
+  const res = await fetch("runs/" + encodeURIComponent(name) + ".json");
+  if (!res.ok) throw new Error("no captured run for " + name);
+  data = await res.json();
+  const ids = await fetch("runs/ids.json");
+  if (ids.ok) idIndex = await ids.json();
+  document.title = name + " · Scenario player";
+  $("title").textContent = name;
+  provenance();
+  const runPick = $("runPick");
+  data.runs.forEach((r, k) => {
+    const o = el("option", "", r.file.replace(name + ".", "").replace(".actual.txt", ""));
+    o.value = String(k);
+    runPick.appendChild(o);
+  });
+  $("runLabel").hidden = data.runs.length < 2;
+  runPick.addEventListener("change", () => loadRun(Number(runPick.value)));
+  loadRun(0);
+}
+
+$("prev").addEventListener("click", () => { stop(); go(index - 1); });
+$("next").addEventListener("click", () => { stop(); go(index + 1); });
+playBtn.addEventListener("click", () => {
+  if (playing) { stop(); return; }
+  if (index >= snaps.length - 1) go(0);
+  playBtn.setAttribute("aria-pressed", "true");
+  playBtn.textContent = "Pause";
+  playing = setInterval(() => {
+    if (index >= snaps.length - 1) { stop(); return; }
+    go(index + 1);
+  }, 700);
+});
+scrub.addEventListener("input", () => { stop(); go(Number(scrub.value)); });
+
+// ---- Model mode (?model=<demo>): steps through a TLC trace captured by site/tlctrace.py.
+// The model has no time, so it steps and never plays. The drawing reads the physical
+// variables only; the controllers' own variables show in the side panel.
+let modelView = null;
+const PHYSICAL = {
+  hwSpanPos: { Down: "down", Raising: "rising", Raised: "raised", Lowering: "lowering" },
+  hwBarriers: { Up: "up", Down: "down", Lowering: "moving-down", Raising: "moving-up" }
+};
+const CONTROLLER_VARS = {
+  Road: ["roadCtrl", "clear", "revoked", "roadTimer", "roadInbox"],
+  Span: ["spanCtrl", "requested", "spanTimer", "spanInbox"],
+  River: ["riverCtrl", "waiting", "confirmed", "riverTimer", "riverInbox"]
+};
+
+function modelSnap(step, i) {
+  const v = step.state, occupied = (n) => (n > 0 ? "occupied" : "clear");
+  return Object.assign({}, REST, {
+    span: PHYSICAL.hwSpanPos[v.hwSpanPos], barriers: PHYSICAL.hwBarriers[v.hwBarriers],
+    roadLight: v.hwRoadLight.toLowerCase(), boatSignal: v.hwBoatSignal.toLowerCase(),
+    car: occupied(v.spanCars), approach: occupied(v.approachBoats), channel: occupied(v.channelBoats),
+    line: i === 0 ? null : step.action, step
+  });
+}
+
+function showValue(x) {
+  return Array.isArray(x) ? "<<" + x.join(", ") + ">>" : String(x);
+}
+
+async function mainModel() {
+  const catalog = await (await fetch("runs/model/index.json")).json();
+  const name = new URLSearchParams(location.search).get("model") || catalog.demos[0].demo;
+  const pick = $("scenarioPick");
+  pick.parentNode.firstChild.textContent = "TLA+ trace ";
+  for (const d of catalog.demos) {
+    const o = el("option", "", d.demo + " (" + d.kind + ")");
+    o.value = d.demo;
+    o.selected = d.demo === name;
+    pick.appendChild(o);
+  }
+  pick.addEventListener("change", () => { location.search = "?model=" + encodeURIComponent(pick.value); });
+  $("modeLink").textContent = "Scenario runs";
+  $("modeLink").href = "player.html";
+
+  const res = await fetch("runs/model/" + encodeURIComponent(name) + ".json");
+  if (!res.ok) throw new Error("no captured trace for " + name);
+  const trace = await res.json();
+  document.title = name + " · TLA+ trace";
+  $("title").textContent = name + " · " + trace.module + ".tla";
+  playBtn.hidden = true;
+  verdict(trace.kind + ": TLC finds " + trace.invariant + " violated", trace.kind === "witness");
+  const p = $("provenance");
+  p.replaceChildren(document.createTextNode(trace.title + " Traced by TLC from commit "));
+  const a = el("a", "", trace.sha.slice(0, 7));
+  a.href = REPO + "/commit/" + trace.sha;
+  p.appendChild(a);
+  document.querySelector(".foot").textContent = "Steps through the trace that TLC printed for model/demos/" + name +
+    ".cfg, captured by site/tlctrace.py. Each step is one action of the model, which has no time. The drawing reads only the hardware and environment variables; the controllers' variables are in the panels above.";
+
+  snaps = trace.steps.map(modelSnap);
+  log.replaceChildren();
+  trace.steps.forEach((step, i) => {
+    const b = el("button");
+    b.type = "button";
+    b.dataset.i = String(i);
+    b.appendChild(el("span", "n", String(i + 1)));
+    b.appendChild(el("span", "t", ""));
+    b.appendChild(el("span", "", step.action));
+    b.addEventListener("click", () => go(i));
+    log.appendChild(b);
+  });
+  scrub.max = String(snaps.length - 1);
+
+  modelView = (s) => {
+    const v = s.step.state, before = index > 0 ? snaps[index - 1].step.state : v;
+    $("sentence").textContent = index === 0 ? "Initial state: the bridge at rest."
+      : "Step " + (index + 1) + ": action " + s.step.action + ".";
+    $("meta").textContent = "cars on span " + v.spanCars + " · boats at approach " + v.approachBoats +
+      " · boats in channel " + v.channelBoats;
+    $("clock").textContent = "";
+    $("stepcount").textContent = "Step " + (index + 1) + " / " + snaps.length;
+    const boxes = $("boxes");
+    boxes.replaceChildren();
+    for (const who of ["Road", "Span", "River"]) {
+      const vars = CONTROLLER_VARS[who];
+      const changed = vars.filter((k) => showValue(v[k]) !== showValue(before[k]));
+      const box = el("article", "box" + (changed.length ? " on" : ""));
+      box.appendChild(el("h2", "", NAMES[who] + ": " + v[vars[0]]));
+      for (const k of vars.slice(1)) {
+        box.appendChild(el("div", "msg", (changed.includes(k) ? "▸ " : "") + k + " = " + showValue(v[k])));
+      }
+      boxes.appendChild(box);
+    }
+  };
+  go(0);
+}
+
+(new URLSearchParams(location.search).has("model") ? mainModel() : main()).catch((e) => {
+  $("title").textContent = "Could not load the run";
+  $("sentence").textContent = String(e.message || e);
+});
+</script>
+</body>
+</html>

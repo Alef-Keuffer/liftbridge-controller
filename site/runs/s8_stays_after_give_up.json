@@ -1,0 +1,424 @@
+{
+ "name": "s8_stays_after_give_up",
+ "sha": "7360820e0605372f8ad36417b4a6e51395cd6eae",
+ "date": "2026-12-09",
+ "verifies": "E1, A2, D16, D18, D20, P4, P6, P8, P9, P13, P14; T3, T4, T7 to T10, T13 to T18, T20, T23 to T25, T30 (in RiverHolds), T31 (in Closed), T32 to T34.",
+ "alternatives": 1,
+ "runs": [
+  {
+   "file": "s8_stays_after_give_up.actual.txt",
+   "lines": [
+    [
+     90,
+     "In(River, ApproachOccupied)"
+    ],
+    [
+     90,
+     "Out(River, Request)"
+    ],
+    [
+     135,
+     "Out(Span, Revoke)"
+    ],
+    [
+     135,
+     "Out(Road, Light(Red))"
+    ],
+    [
+     135,
+     "Out(Road, Barriers(Down))"
+    ],
+    [
+     135,
+     "Out(Road, StartTimer(5000))"
+    ],
+    [
+     4191,
+     "In(Road, BarriersDown)"
+    ],
+    [
+     4191,
+     "Out(Road, StopTimer)"
+    ],
+    [
+     4191,
+     "Out(Road, Release)"
+    ],
+    [
+     4236,
+     "Out(Span, Motor(Raise))"
+    ],
+    [
+     4236,
+     "Out(Span, StartTimer(20000))"
+    ],
+    [
+     19313,
+     "In(Span, Raised)"
+    ],
+    [
+     19313,
+     "Out(Span, StopTimer)"
+    ],
+    [
+     19313,
+     "Out(Span, Granted(River))"
+    ],
+    [
+     19314,
+     "Out(River, Signal(Green))"
+    ],
+    [
+     19314,
+     "Out(River, StartTimer(20000))"
+    ],
+    [
+     39322,
+     "In(River, Timeout)"
+    ],
+    [
+     39322,
+     "Out(River, Signal(Red))"
+    ],
+    [
+     39367,
+     "In(River, SignalRed)"
+    ],
+    [
+     39367,
+     "Out(River, Request)"
+    ],
+    [
+     39367,
+     "Out(River, Release)"
+    ],
+    [
+     39392,
+     "Out(Span, Motor(Lower))"
+    ],
+    [
+     39392,
+     "Out(Span, StartTimer(20000))"
+    ],
+    [
+     54481,
+     "In(Span, Down)"
+    ],
+    [
+     54481,
+     "Out(Span, StopTimer)"
+    ],
+    [
+     54481,
+     "Out(Span, Revoke)"
+    ],
+    [
+     54481,
+     "Out(Span, Granted(Road))"
+    ],
+    [
+     54506,
+     "Out(Road, Barriers(Up))"
+    ],
+    [
+     54506,
+     "Out(Road, StartTimer(5000))"
+    ],
+    [
+     58601,
+     "In(Road, BarriersUp)"
+    ],
+    [
+     58601,
+     "Out(Road, StopTimer)"
+    ],
+    [
+     58601,
+     "Out(Road, Light(Green))"
+    ],
+    [
+     58601,
+     "Out(Road, StartTimer(30000))"
+    ],
+    [
+     88626,
+     "In(Road, Timeout)"
+    ],
+    [
+     88626,
+     "Out(Road, Light(Red))"
+    ],
+    [
+     88626,
+     "Out(Road, Barriers(Down))"
+    ],
+    [
+     88626,
+     "Out(Road, StartTimer(5000))"
+    ],
+    [
+     92704,
+     "In(Road, BarriersDown)"
+    ],
+    [
+     92704,
+     "Out(Road, StopTimer)"
+    ],
+    [
+     92704,
+     "Out(Road, Release)"
+    ],
+    [
+     92722,
+     "Out(Span, Motor(Raise))"
+    ],
+    [
+     92722,
+     "Out(Span, StartTimer(20000))"
+    ],
+    [
+     107745,
+     "In(Span, Raised)"
+    ],
+    [
+     107745,
+     "Out(Span, StopTimer)"
+    ],
+    [
+     107745,
+     "Out(Span, Granted(River))"
+    ],
+    [
+     107791,
+     "Out(River, Signal(Green))"
+    ],
+    [
+     107791,
+     "Out(River, StartTimer(20000))"
+    ],
+    [
+     117015,
+     "In(River, ApproachClear)"
+    ],
+    [
+     127821,
+     "In(River, Timeout)"
+    ],
+    [
+     127821,
+     "Out(River, Signal(Red))"
+    ],
+    [
+     127866,
+     "In(River, SignalRed)"
+    ],
+    [
+     127866,
+     "Out(River, Release)"
+    ],
+    [
+     127889,
+     "Out(Span, Motor(Lower))"
+    ],
+    [
+     127889,
+     "Out(Span, StartTimer(20000))"
+    ],
+    [
+     142933,
+     "In(Span, Down)"
+    ],
+    [
+     142933,
+     "Out(Span, StopTimer)"
+    ],
+    [
+     142933,
+     "Out(Span, Granted(Road))"
+    ],
+    [
+     142947,
+     "Out(Road, Barriers(Up))"
+    ],
+    [
+     142947,
+     "Out(Road, StartTimer(5000))"
+    ],
+    [
+     147052,
+     "In(Road, BarriersUp)"
+    ],
+    [
+     147052,
+     "Out(Road, StopTimer)"
+    ],
+    [
+     147052,
+     "Out(Road, Light(Green))"
+    ],
+    [
+     147052,
+     "Out(Road, StartTimer(30000))"
+    ],
+    [
+     177068,
+     "In(Road, Timeout)"
+    ]
+   ],
+   "ids": [
+    [
+     "T9"
+    ],
+    [],
+    [
+     "T13"
+    ],
+    [
+     "T3"
+    ],
+    [],
+    [],
+    [
+     "T4"
+    ],
+    [],
+    [],
+    [
+     "T14"
+    ],
+    [],
+    [
+     "T15"
+    ],
+    [],
+    [],
+    [
+     "T10",
+     "P4"
+    ],
+    [],
+    [
+     "T18"
+    ],
+    [
+     "P6"
+    ],
+    [
+     "T20"
+    ],
+    [
+     "T24",
+     "D18",
+     "D20",
+     "T30"
+    ],
+    [
+     "P13"
+    ],
+    [
+     "T16"
+    ],
+    [],
+    [
+     "T34",
+     "D20"
+    ],
+    [],
+    [
+     "T34",
+     "T31"
+    ],
+    [],
+    [
+     "T7"
+    ],
+    [],
+    [
+     "T8"
+    ],
+    [],
+    [
+     "P6",
+     "P14"
+    ],
+    [],
+    [
+     "T32",
+     "D18"
+    ],
+    [
+     "P9"
+    ],
+    [],
+    [],
+    [
+     "T4"
+    ],
+    [],
+    [],
+    [
+     "T14"
+    ],
+    [],
+    [
+     "T15"
+    ],
+    [],
+    [],
+    [
+     "T10",
+     "P8"
+    ],
+    [],
+    [
+     "T23"
+    ],
+    [
+     "T18"
+    ],
+    [
+     "P6"
+    ],
+    [
+     "T20"
+    ],
+    [
+     "T25",
+     "D18",
+     "P13"
+    ],
+    [
+     "T16"
+    ],
+    [],
+    [
+     "T17"
+    ],
+    [],
+    [],
+    [
+     "T7"
+    ],
+    [],
+    [
+     "T8"
+    ],
+    [],
+    [
+     "P6",
+     "P14"
+    ],
+    [],
+    [
+     "T33",
+     "D18"
+    ]
+   ],
+   "tracecheck": {
+    "matched": 1,
+    "problems": []
+   },
+   "safetycheck": []
+  }
+ ]
+}
