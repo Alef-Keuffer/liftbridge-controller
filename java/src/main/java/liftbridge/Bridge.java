@@ -3,6 +3,7 @@ package liftbridge;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.concurrent.BlockingQueue;
 
 import liftbridge.Messages.RiverHardwareIn;
@@ -59,12 +60,16 @@ public final class Bridge {
         }
 
         RoadHardware.Config roadConfig() {
-            int stuckMovement = stuck instanceof Stuck.Barriers b ? b.movement() : 0;
+            OptionalInt stuckMovement = stuck instanceof Stuck.Barriers b
+                    ? OptionalInt.of(b.movement())
+                    : OptionalInt.empty();
             return new RoadHardware.Config(barrierTravelMs, stuckMovement);
         }
 
         SpanHardware.Config spanConfig() {
-            int stuckMovement = stuck instanceof Stuck.Span s ? s.movement() : 0;
+            OptionalInt stuckMovement = stuck instanceof Stuck.Span s
+                    ? OptionalInt.of(s.movement())
+                    : OptionalInt.empty();
             return new SpanHardware.Config(spanTravelMs, stuckMovement);
         }
     }

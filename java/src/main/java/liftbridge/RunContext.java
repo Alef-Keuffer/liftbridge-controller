@@ -1,9 +1,12 @@
 package liftbridge;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.TimeUnit;
@@ -227,6 +230,86 @@ public final class RunContext {
                 return context.poll(inbox, remaining);
             }
             return context.poll(inbox);
+        }
+    }
+
+    /**
+     * Event yielded by {@link PendingMovements#nextEvent}: either an inbox message
+     * or a due-time movement completion.
+     */
+    sealed interface HardwareEvent<I, M> {
+        record Message<I, M>(I message) implements HardwareEvent<I, M> {
+            public Message {
+                Objects.requireNonNull(message, "message");
+            }
+        }
+
+        record Completed<I, M>(M target) implements HardwareEvent<I, M> {
+            public Completed {
+                Objects.requireNonNull(target, "target");
+            }
+        }
+    }
+
+    /**
+     * Tracks non-blocking fake-hardware movements as nanosecond due times with
+     * optional 1-based stuck-movement fault injection (SPEC.md, AS10, section 3.1;
+     * TEST.md, section 3.1).
+     *
+     * <p>Non-stuck movements are kept in FIFO order so a later stuck command never
+     * cancels an already-in-flight non-stuck movement. Already-queued inbox messages
+     * are always delivered before emitting any due-time confirmation.
+     */
+    static final class PendingMovements<M> {
+        private record Pending<M>(M target, long dueNanos) {}
+
+        private final long travelMs;
+        private final OptionalInt stuckMovement;
+        private final Deque<Pending<M>> pending = new ArrayDeque<>();
+        private int movementCount;
+
+        PendingMovements(long travelMs, OptionalInt stuckMovement) {
+            if (travelMs < 0L) {
+                throw new IllegalArgumentException("travelMs must be non-negative: " + travelMs);
+            }
+            Objects.requireNonNull(stuckMovement, "stuckMovement");
+            if (stuckMovement.isPresent() && stuckMovement.getAsInt() < 1) {
+                throw new IllegalArgumentException(
+                        "stuckMovement must be >= 1 when present: " + stuckMovement.getAsInt());
+            }
+            this.travelMs = travelMs;
+            this.stuckMovement = stuckMovement;
+        }
+
+        void start(M target) {
+            Objects.requireNonNull(target, "target");
+            movementCount++;
+            if (stuckMovement.isPresent() && movementCount == stuckMovement.getAsInt()) {
+                return;
+            }
+            pending.addLast(new Pending<>(target, deadlineInMs(travelMs)));
+        }
+
+        <I> Optional<HardwareEvent<I, M>> nextEvent(RunContext context, BlockingQueue<I> inbox) {
+            Objects.requireNonNull(context, "context");
+            Objects.requireNonNull(inbox, "inbox");
+
+            Optional<I> queued = pollNow(inbox);
+            if (queued.isPresent()) {
+                return Optional.of(new HardwareEvent.Message<>(queued.get()));
+            }
+
+            if (!pending.isEmpty()) {
+                Pending<M> earliest = pending.getFirst();
+                long remaining = remainingNanos(earliest.dueNanos());
+                if (remaining <= 0L) {
+                    pending.removeFirst();
+                    return Optional.of(new HardwareEvent.Completed<>(earliest.target()));
+                }
+                return context.poll(inbox, remaining).map(HardwareEvent.Message::new);
+            }
+
+            return context.poll(inbox).map(HardwareEvent.Message::new);
         }
     }
 
