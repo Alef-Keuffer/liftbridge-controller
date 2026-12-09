@@ -62,7 +62,7 @@ package body Environment with SPARK_Mode is
    --  A bounded FIFO in-flight queue mapping anonymous hardware replies back
    --  to the oldest in-flight car or boat (TEST.md section 3.1): Items (1)
    --  is the oldest of Count indices.
-   --  Implements: C1
+   --  Implements: TEST.md section 3.1 (in-flight queues)
    generic
       Capacity : Positive;
    package Index_FIFOs is
@@ -215,7 +215,7 @@ package body Environment with SPARK_Mode is
 
    --  F is the first boat waiting: the oldest arrival still at the approach,
    --  the lowest index breaking a tie; 0 when no boat is at the approach.
-   --  Implements: D17
+   --  Implements: TEST.md section 3.1 (first boat waiting)
    function Is_First_Waiting
      (S : Env_State;
       F : Scenario_Reader.Boat_Count) return Boolean
@@ -234,7 +234,7 @@ package body Environment with SPARK_Mode is
 
    --  Ghost invariant: the road in-flight queue holds distinct cars, each
    --  with its Enter in flight, oldest first (TEST.md section 3.1).
-   --  Implements: C1
+   --  Implements: TEST.md section 3.1 (in-flight queues)
    function Inv_Road_Inflight (S : Env_State) return Boolean is
      ((for all P in 1 .. S.Road_Inflight.Count =>
          Car_FIFOs.Element (S.Road_Inflight, P) <= S.Num_Cars
@@ -245,7 +245,7 @@ package body Environment with SPARK_Mode is
 
    --  Ghost invariant: the river in-flight queue holds distinct boats, each
    --  with its Pass in flight, oldest first (TEST.md section 3.1).
-   --  Implements: C1
+   --  Implements: TEST.md section 3.1 (in-flight queues)
    function Inv_River_Inflight (S : Env_State) return Boolean is
      ((for all P in 1 .. S.River_Inflight.Count =>
          Boat_FIFOs.Element (S.River_Inflight, P) <= S.Num_Boats
@@ -256,7 +256,7 @@ package body Environment with SPARK_Mode is
 
    --  Ghost invariant: at most one planned Pass, and only for the first
    --  boat waiting (TEST.md section 3.1).
-   --  Implements: D17
+   --  Implements: TEST.md section 3.1 (first boat waiting)
    function Inv_Pass_Plan (S : Env_State) return Boolean is
      (Is_First_Waiting (S, S.Current_First_Boat)
       and then (for all J in Scenario_Reader.Boat_Index =>
@@ -363,7 +363,7 @@ package body Environment with SPARK_Mode is
 
    --  Boat J's TurnBack, once due while it is at the approach with no Pass
    --  in flight; it goes before a Pass due at the same time.
-   --  Implements: E1
+   --  Implements: AS9, TEST.md section 3.1 (turn-back)
    function Boat_Turn_Back_Candidate
      (S      : Env_State;
       J      : Scenario_Reader.Boat_Index;
@@ -383,7 +383,7 @@ package body Environment with SPARK_Mode is
 
    --  Boat J's other action, once due: Arrive, its planned Pass, or Leave
    --  boat_pass after Passed.
-   --  Implements: AS2, D17
+   --  Implements: AS2, AS8, TEST.md section 3.1 (first boat waiting)
    function Boat_Candidate
      (S      : Env_State;
       J      : Scenario_Reader.Boat_Index;
@@ -464,7 +464,7 @@ package body Environment with SPARK_Mode is
 
    --  Clean completion: nothing planned, and QUIET_TIME since the later of
    --  the last log line and the last action (TEST.md section 3.1).
-   --  Implements: AS8
+   --  Implements: TEST.md section 3.1 (ending and RUN_LIMIT)
    function Is_Quiet
      (S           : Env_State;
       Last_Log_Us : Timing.Elapsed_Us_Type;
@@ -617,7 +617,7 @@ package body Environment with SPARK_Mode is
    --  The earliest due action, tie-broken by scenario-file order; TurnBack
    --  before Pass at the exact same timestamp for one boat. An action whose
    --  in-flight queue is full is not picked.
-   --  Implements: AS1, AS2, D17, E1
+   --  Implements: AS1, AS2, AS9, TEST.md section 3.1 (tie-break in scenario-file order)
    function Select_Action
      (S      : Env_State;
       Now_Us : Timing.Elapsed_Us_Type) return Candidate_Action
@@ -756,7 +756,7 @@ package body Environment with SPARK_Mode is
              and then Step'Result.Outcome = Running),
 
         --  Boat signal Green: the first boat waiting may plan its Pass.
-        --  Implements: D17
+        --  Implements: TEST.md section 3.1 (first boat waiting)
         Input.Kind = In_River_Reply and then Input.River = Messages.Green =>
           Step'Result.Next =
             (S with delta
@@ -767,7 +767,7 @@ package body Environment with SPARK_Mode is
 
         --  Boat signal Red: every planned Pass is cancelled; a Pass in
         --  flight is not recalled.
-        --  Implements: D17, AS2
+        --  Implements: AS2, TEST.md section 3.1 (planned Pass cancelled by Red)
         Input.Kind = In_River_Reply and then Input.River = Messages.Red =>
           Step'Result.Next =
             (S with delta
@@ -785,7 +785,7 @@ package body Environment with SPARK_Mode is
         --  Passed: the oldest in-flight boat is in the channel; its TurnBack
         --  is cancelled, its Leave is due boat_pass later, and the next boat
         --  at the approach is promoted to first waiting.
-        --  Implements: AS2, D17
+        --  Implements: AS2, AS8, D17, TEST.md section 3.1 (Passed)
         Input.Kind = In_River_Reply
         and then Input.River = Messages.Passed
         and then S.River_Inflight.Count > 0 =>
@@ -803,6 +803,12 @@ package body Environment with SPARK_Mode is
              and then Is_First_Waiting
                         (Step'Result.Next,
                          Step'Result.Next.Current_First_Boat)
+             and then Step'Result.Next.Became_First_Us =
+                        (if Step'Result.Next.Current_First_Boat
+                              /= S.Current_First_Boat
+                           and then Step'Result.Next.Current_First_Boat /= 0
+                         then Now_Us
+                         else S.Became_First_Us)
              and then Step'Result.Next.Cars = S.Cars
              and then Step'Result.Next.Road_Inflight = S.Road_Inflight
              and then Step'Result.Action = No_Action
@@ -810,7 +816,7 @@ package body Environment with SPARK_Mode is
 
         --  Stopped: the oldest in-flight boat stays at the approach and its
         --  TurnBack stays planned.
-        --  Implements: E1
+        --  Implements: E1, TEST.md section 3.1 (Stopped)
         Input.Kind = In_River_Reply
         and then Input.River = Messages.Stopped
         and then S.River_Inflight.Count > 0 =>
@@ -830,7 +836,7 @@ package body Environment with SPARK_Mode is
              and then Step'Result.Outcome = Running),
 
         --  RUN_LIMIT after the last scenario timestamp: the run fails.
-        --  Implements: AS8
+        --  Implements: TEST.md section 3.1 (ending and RUN_LIMIT)
         Input.Kind = In_Tick and then Now_Us >= S.Run_Limit_Deadline =>
           Step'Result.Action = No_Action
           and then Step'Result.Outcome = Failed,
@@ -838,7 +844,7 @@ package body Environment with SPARK_Mode is
         --  The first boat waiting plans its Pass boat_enter after the later
         --  of the signal turning Green and its becoming first; then the
         --  earliest due action is picked, tie-broken in scenario-file order.
-        --  Implements: D17
+        --  Implements: TEST.md section 3.1 (first boat waiting)
         Input.Kind = In_Tick
         and then Now_Us < S.Run_Limit_Deadline
         and then Should_Plan_Pass (S) =>
@@ -862,7 +868,7 @@ package body Environment with SPARK_Mode is
 
         --  The earliest due action is picked, tie-broken in scenario-file
         --  order.
-        --  Implements: AS1, AS2, E1
+        --  Implements: AS1, AS2, AS9, TEST.md section 3.1 (tie-break in scenario-file order)
         Input.Kind = In_Tick
         and then Now_Us < S.Run_Limit_Deadline
         and then not Should_Plan_Pass (S) =>
@@ -918,7 +924,7 @@ package body Environment with SPARK_Mode is
 
         --  Arrive sent: the boat is at the approach, behind every boat
         --  already there.
-        --  Implements: AS2, D17
+        --  Implements: AS2, D17, TEST.md section 3.1 (first boat waiting)
         Input.Kind = In_Action_Done
         and then Input.Done.Kind = Act_Boat_Arrive =>
           Step'Result.Next.Boats (Input.Done.Boat_Idx).State =
@@ -930,6 +936,12 @@ package body Environment with SPARK_Mode is
                      = Step'Result.Next.Approach_Seq_Counter
           and then Is_First_Waiting
                      (Step'Result.Next, Step'Result.Next.Current_First_Boat)
+          and then Step'Result.Next.Became_First_Us =
+                     (if Step'Result.Next.Current_First_Boat
+                           /= S.Current_First_Boat
+                        and then Step'Result.Next.Current_First_Boat /= 0
+                      then Now_Us
+                      else S.Became_First_Us)
           and then Step'Result.Next.Last_Action_Us = Now_Us
           and then Step'Result.Next.Cars = S.Cars
           and then Step'Result.Next.Road_Inflight = S.Road_Inflight
@@ -938,7 +950,7 @@ package body Environment with SPARK_Mode is
           and then Step'Result.Outcome = Running,
 
         --  TurnBack sent: the boat is done and its planned Pass cancelled.
-        --  Implements: E1, D17
+        --  Implements: AS9, TEST.md section 3.1 (turn-back cancels a planned Pass)
         Input.Kind = In_Action_Done
         and then Input.Done.Kind = Act_Boat_Turn_Back =>
           Step'Result.Next.Boats (Input.Done.Boat_Idx).State = Boat_Done
@@ -948,6 +960,12 @@ package body Environment with SPARK_Mode is
                          .Turn_Back_Pending
           and then Is_First_Waiting
                      (Step'Result.Next, Step'Result.Next.Current_First_Boat)
+          and then Step'Result.Next.Became_First_Us =
+                     (if Step'Result.Next.Current_First_Boat
+                           /= S.Current_First_Boat
+                        and then Step'Result.Next.Current_First_Boat /= 0
+                      then Now_Us
+                      else S.Became_First_Us)
           and then Step'Result.Next.Last_Action_Us = Now_Us
           and then Step'Result.Next.Cars = S.Cars
           and then Step'Result.Next.Road_Inflight = S.Road_Inflight
@@ -957,7 +975,7 @@ package body Environment with SPARK_Mode is
 
         --  Pass sent: the planned Pass is in flight, in the river in-flight
         --  queue.
-        --  Implements: AS2, D17
+        --  Implements: AS2, TEST.md section 3.1 (planned Pass)
         Input.Kind = In_Action_Done
         and then Input.Done.Kind = Act_Boat_Pass =>
           Step'Result.Next =
@@ -975,7 +993,7 @@ package body Environment with SPARK_Mode is
           and then Step'Result.Outcome = Running,
 
         --  Leave sent: the boat is done.
-        --  Implements: AS2
+        --  Implements: AS2, AS8
         Input.Kind = In_Action_Done
         and then Input.Done.Kind = Act_Boat_Leave =>
           Step'Result.Next =
@@ -991,7 +1009,7 @@ package body Environment with SPARK_Mode is
 
         --  Nothing planned and QUIET_TIME without a log line or an action:
         --  the run completes.
-        --  Implements: AS8
+        --  Implements: TEST.md section 3.1 (ending and RUN_LIMIT)
         Input.Kind = In_Idle
         and then Is_Quiet (S, Input.Last_Log_Us, Now_Us) =>
           Step'Result.Next = S
