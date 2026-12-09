@@ -1,0 +1,70 @@
+"""Tests of tlctrace: TLC's text output for a violated invariant gives the steps
+the player's model mode reads.
+Run: python3 -m unittest discover site
+"""
+
+import unittest
+
+import tlctrace
+
+# Trimmed from TLC 2.19's output for model/demos/BrokenBarriers.cfg; the last
+# state's long sequence is wrapped the way TLC wraps a value past its line width.
+VIOLATED = '''TLC2 Version 2.19 of 08 August 2024 (rev: 5a47802)
+Starting... (2026-12-09 19:38:52)
+Error: Invariant Inv_Phys_P1 is violated.
+Error: The behavior up to this point is:
+State 1: <Initial predicate>
+/\\ roadCtrl = "Open"
+/\\ spanCars = 0
+/\\ clear = TRUE
+/\\ roadInbox = <<>>
+
+State 2: <BoatArrive line 959, col 5 to line 964, col 60 of module LiftBridge>
+/\\ roadCtrl = "Open"
+/\\ spanCars = 0
+/\\ clear = TRUE
+/\\ roadInbox = <<"Revoke">>
+
+State 3: <T3_BrokenRevokeOpen line 16, col 5 to line 31, col 66 of module BrokenBarriers>
+/\\ roadCtrl = "Closed"
+/\\ spanCars = 2
+/\\ clear = FALSE
+/\\ roadInbox = << "SpanOccupied",
+   "SpanClear" >>
+
+7096 states generated, 1729 distinct states found, 194 states left on queue.
+'''
+
+
+class Parse(unittest.TestCase):
+    def test_a_violated_invariant_gives_its_name_and_every_step_in_order(self):
+        trace = tlctrace.parse(VIOLATED)
+        self.assertEqual(trace['invariant'], 'Inv_Phys_P1')
+        self.assertEqual([s['action'] for s in trace['steps']], ['Init', 'BoatArrive', 'T3_BrokenRevokeOpen'])
+
+    def test_values_become_json_strings_numbers_booleans_and_lists(self):
+        steps = tlctrace.parse(VIOLATED)['steps']
+        self.assertEqual(steps[0]['state'], {'roadCtrl': 'Open', 'spanCars': 0, 'clear': True, 'roadInbox': []})
+        self.assertEqual(steps[1]['state']['roadInbox'], ['Revoke'])
+
+    def test_a_value_wrapped_over_lines_is_joined(self):
+        last = tlctrace.parse(VIOLATED)['steps'][-1]['state']
+        self.assertEqual(last, {'roadCtrl': 'Closed', 'spanCars': 2, 'clear': False,
+                                'roadInbox': ['SpanOccupied', 'SpanClear']})
+
+    def test_output_with_no_violated_invariant_is_refused(self):
+        with self.assertRaises(ValueError):
+            tlctrace.parse('Model checking completed. No error has been found.\n')
+
+
+class Check(unittest.TestCase):
+    def test_the_named_invariant_passes(self):
+        self.assertEqual(tlctrace.check(VIOLATED, 'Inv_Phys_P1')['invariant'], 'Inv_Phys_P1')
+
+    def test_another_invariant_fails_the_demo(self):
+        with self.assertRaises(ValueError):
+            tlctrace.check(VIOLATED, 'Trap_NoBoatPasses')
+
+
+if __name__ == '__main__':
+    unittest.main()

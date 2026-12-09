@@ -160,7 +160,9 @@ def main():
     newest = max(p.stat().st_mtime for p in logs)
     date = datetime.datetime.fromtimestamp(newest, datetime.timezone.utc).strftime('%Y-%m-%d')
     out = Path(__file__).resolve().parent / 'runs'
-    shutil.rmtree(out, ignore_errors=True)  # a stale run of a renamed scenario must not survive
+    for old in out.glob('*'):  # a stale run of a renamed scenario must not survive
+        if old.is_file() and old.name != 'model.json':  # model.json, model/: capture_model.py, tlctrace.py
+            old.unlink()
     capture(ROOT / 'scenarios', actuals, out, sha, date)
     ids = {'base': f'{REPO}/blob/{sha}/', 'ids': id_index(ROOT)}
     (out / 'ids.json').write_text(json.dumps(ids, indent=1) + '\n', encoding='utf-8')

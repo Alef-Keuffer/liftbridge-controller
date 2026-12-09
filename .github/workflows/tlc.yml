@@ -4,11 +4,13 @@ on:
   pull_request:
     paths:
       - 'model/**'
+      - 'site/tlctrace.py'
       - '.github/workflows/tlc.yml'
   push:
     branches: [main]
     paths:
       - 'model/**'
+      - 'site/tlctrace.py'
       - '.github/workflows/tlc.yml'
 
 jobs:
@@ -112,3 +114,5 @@ jobs:
 
           print(f"OK: all {len(required)} transitions covered (T1-T36, excluding withdrawn T21), 0 unexpected messages outside Fault.")
           EOF
+      - name: Each demo in model/demos fails with its named invariant
+        run: python3 site/tlctrace.py "${TLA_CACHE_DIR}/${TLA_VERSION}/tla2tools.jar"
