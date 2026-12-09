@@ -72,7 +72,7 @@ flowchart LR
     J6 --> J7["J-7: S7-S11, S17, S21<br/>Contention & MinOpen<br/>(controller + sep. test driver · base: J-6)"]
     J7 --> J8["J-8: S12-S15, S18, S19<br/>Faults & Late Confirms<br/>(controller + sep. test driver · base: J-7)"]
     J8 --> J9["J-9: S3 Race, S20 Stress & T19<br/>(controller + sep. test driver · base: J-8)"]
-    J9 --> W["Step 10: Final Wrap-Up,<br/>AGENT_LOG & Retrospective"]
+    J9 --> W["Step 10: Final Wrap-Up &<br/>Main Verification"]
 ```
 
 ### Coverage Verification (Zero Gaps, Zero Overlaps)
@@ -344,15 +344,13 @@ flowchart LR
 
 ---
 
-### Step 10 — Final Wrap-Up & Team Deliverables Check (Human-Led)
+### Step 10 — Final Wrap-Up & Main Verification (Human-Led)
 
-- **Role:** Human review (or a separate documentation-only session for drafting `AGENT_LOG.md`).
+- **Role:** Human review (and a separate documentation-only session if drafting `AGENT_LOG.md` per `AGENTS.md`).
 - **Blocked by:** Full PR stack (`J-1`–`J-9`) reviewed and merged on `main`.
 - **Checklist:**
   1. Pull `main` and run `mvn verify` in `java/` one final time; confirm GitHub Actions CI (`safetycheck`, `tlc`, `java`, and any other implementation jobs) is completely green on `main`.
-  2. Run the coalescing prompt in `AGENT_LOG.md` for Week 4 (covering all `java/` agent-log entries) and review/edit the draft by hand.
-  3. Verify **at least two corrected or rejected agent entries** are listed under `### Diogo Ferreira` in `AGENT_LOG.md` (`docs/assignment/brief.md` §7). Whenever you catch an agent mistake during Steps 1–9 (e.g., a SpotBugs violation, a test-driver reply-draining bug, a missing sneak-path check, a wrong glossary term, or a timer-ordering bug), record it honestly in `Where it was wrong` / `Caught by` / `Harness fix`!
-  4. Write Diogo's personal reflection section in `RETROSPECTIVE.md` (written by a human, short per `RETROSPECTIVE.md` and `docs/assignment/brief.md` §5, covering what worked, agent mistakes caught, and lessons learned).
+  2. Confirm every session's entry is committed in `agent-log/` (and draft the weekly overview in `AGENT_LOG.md` using the prompt it holds, per `AGENTS.md`).
 
 ---
 
