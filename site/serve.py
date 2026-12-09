@@ -109,9 +109,10 @@ def form_page(text=EXAMPLE, error=''):
 
 
 def commit():
-    done = subprocess.run(['git', '-C', str(capture.ROOT), 'rev-parse', 'HEAD'],
-                          capture_output=True, text=True, check=False)
-    return done.stdout.strip() or 'unknown'
+    try:
+        return capture.head_sha() or 'unknown'
+    except (OSError, subprocess.CalledProcessError):
+        return 'unknown'
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):

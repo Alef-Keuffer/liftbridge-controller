@@ -5,12 +5,16 @@ on:
     paths:
       - 'model/**'
       - 'site/tlctrace.py'
+      - 'site/capture.py'
+      - 'site/capture_model.py'
       - '.github/workflows/tlc.yml'
   push:
     branches: [main]
     paths:
       - 'model/**'
       - 'site/tlctrace.py'
+      - 'site/capture.py'
+      - 'site/capture_model.py'
       - '.github/workflows/tlc.yml'
 
 jobs:

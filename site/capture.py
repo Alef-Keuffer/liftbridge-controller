@@ -149,14 +149,18 @@ def capture(scenarios, actuals, out, sha, date):
     (out / 'index.json').write_text(text, encoding='utf-8')
 
 
+def head_sha():
+    return subprocess.run(['git', '-C', str(ROOT), 'rev-parse', 'HEAD'], check=True,
+                          capture_output=True, text=True).stdout.strip()
+
+
 def main():
     actuals = ROOT / 'ada' / 'target' / 'scenarios'
     logs = list(actuals.glob('*' + ACTUAL))
     if not logs:
         print(f'ERROR {actuals}: no *{ACTUAL} files; run `alr test` in ada/ first', file=sys.stderr)
         return 2
-    sha = subprocess.run(['git', '-C', str(ROOT), 'rev-parse', 'HEAD'], check=True,
-                         capture_output=True, text=True).stdout.strip()
+    sha = head_sha()
     newest = max(p.stat().st_mtime for p in logs)
     date = datetime.datetime.fromtimestamp(newest, datetime.timezone.utc).strftime('%Y-%m-%d')
     out = Path(__file__).resolve().parent / 'runs'

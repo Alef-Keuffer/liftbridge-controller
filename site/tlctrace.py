@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """tlctrace: runs TLC on every demo in model/demos/ and captures its trace.
 
-    python site/tlctrace.py [path/to/tla2tools.jar]   (default: $TLA2TOOLS, else the v1.7.4 cache)
+    python site/tlctrace.py [path/to/tla2tools.jar]   (default: $TLA2TOOLS, else the cache of the version tlc.yml pins)
 
 Each demo must fail with its named invariant (ADR-0015, Showcase Q16, Q17):
 a trap over the unchanged model gives a witness trace, and the mutant model
@@ -20,8 +20,10 @@ import sys
 import tempfile
 from pathlib import Path
 
+import capture
+import capture_model
+
 ROOT = Path(__file__).resolve().parent.parent
-JAR = Path.home() / '.cache' / 'tla2tools' / 'v1.7.4' / 'tla2tools.jar'
 
 # (demo = its .cfg, module, the invariant it must violate, kind, what the trace shows)
 DEMOS = [
@@ -119,12 +121,24 @@ def run_tlc(jar, demo, module):
         return result.stdout
 
 
+def unlisted(names):
+    """Demo configs the guard would skip: every .cfg in model/demos/ must be in DEMOS."""
+    listed = {demo for demo, *_ in DEMOS}
+    return sorted(name for name in names if name not in listed)
+
+
 def main(argv):
-    jar = Path(argv[1] if len(argv) > 1 else os.environ.get('TLA2TOOLS', JAR))
+    missing = unlisted(p.stem for p in (ROOT / 'model' / 'demos').glob('*.cfg'))
+    if missing:
+        print(f'FAIL model/demos: {", ".join(missing)} not in DEMOS; add each with its invariant',
+              file=sys.stderr)
+        return 1
+    version = capture_model.tlc_version((ROOT / '.github/workflows/tlc.yml').read_text(encoding='utf-8'))
+    cached = Path.home() / '.cache' / 'tla2tools' / version / 'tla2tools.jar'
+    jar = Path(argv[1] if len(argv) > 1 else os.environ.get('TLA2TOOLS', cached))
     out = ROOT / 'site' / 'runs' / 'model'
     out.mkdir(parents=True, exist_ok=True)
-    sha = subprocess.run(['git', '-C', str(ROOT), 'rev-parse', 'HEAD'], check=True,
-                         stdout=subprocess.PIPE, universal_newlines=True).stdout.strip()
+    sha = capture.head_sha()
     index, failed = [], 0
     for demo, module, invariant, kind, title in DEMOS:
         text = run_tlc(jar, demo, module)

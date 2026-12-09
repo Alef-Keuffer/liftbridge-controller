@@ -5,7 +5,7 @@
  * On Revoke, the broken road controller commands Light(Red) and Barriers(Down)
  * and releases the span at once, without waiting for BarriersDown (T3 and T4
  * merged into one step). The span controller may then raise the span while
- * the barriers are still lowering, which breaks the physical P1 invariant.
+ * the barriers are still up, which breaks the physical P1 invariant.
  * Everything else is the unchanged model; tlc.yml asserts that TLC fails
  * with Inv_Phys_P1.
  *)

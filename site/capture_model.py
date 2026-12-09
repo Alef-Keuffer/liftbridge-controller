@@ -83,6 +83,14 @@ def snapshot(cfg, tla, log, repo, sha):
     return snap
 
 
+def tlc_version(workflow):
+    """The tla2tools version tlc.yml pins."""
+    found = re.search(r'TLA_VERSION:\s*(\S+)', workflow)
+    if not found:
+        raise ValueError('no TLA_VERSION in tlc.yml')
+    return found.group(1)
+
+
 def git(*args):
     return subprocess.run(['git', '-C', str(ROOT), *args], check=True,
                           capture_output=True, text=True).stdout.strip()
@@ -92,7 +100,11 @@ def main():
     if git('status', '--porcelain', '--', MODEL, CONFIG):
         print(f'ERROR {MODEL}: uncommitted changes; the permalinks would not match', file=sys.stderr)
         return 2
-    version = re.search(r'TLA_VERSION:\s*(\S+)', (ROOT / '.github/workflows/tlc.yml').read_text()).group(1)
+    try:
+        version = tlc_version((ROOT / '.github/workflows/tlc.yml').read_text(encoding='utf-8'))
+    except ValueError as e:
+        print(f'ERROR {e}', file=sys.stderr)
+        return 2
     jar = os.environ.get('TLA2TOOLS', str(Path.home() / '.cache' / 'tla2tools' / version / 'tla2tools.jar'))
     if not Path(jar).is_file():
         print(f'ERROR {jar}: no tla2tools.jar {version}; set $TLA2TOOLS', file=sys.stderr)
@@ -103,7 +115,7 @@ def main():
     sha = git('log', '-1', '--format=%H', '--', MODEL, CONFIG)
     repo = subprocess.run(['gh', 'repo', 'view', '--json', 'nameWithOwner', '-q', '.nameWithOwner'],
                           cwd=str(ROOT), check=True, capture_output=True, text=True).stdout.strip()
-    snap = snapshot((ROOT / CONFIG).read_text(), (ROOT / MODEL).read_text(), run.stdout, repo, sha)
+    snap = snapshot((ROOT / CONFIG).read_text(encoding='utf-8'), (ROOT / MODEL).read_text(encoding='utf-8'), run.stdout, repo, sha)
     snap['tla2tools'] = version
     if not snap['passed'] or run.returncode:
         print(run.stdout[-2000:], file=sys.stderr)

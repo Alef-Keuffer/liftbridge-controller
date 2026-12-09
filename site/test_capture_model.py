@@ -95,5 +95,14 @@ class Snapshot(unittest.TestCase):
         self.assertEqual([p['name'] for p in snap['properties']], ['Prop_RoadReopens'])
 
 
+class TlcVersion(unittest.TestCase):
+    def test_reads_the_pinned_version(self):
+        self.assertEqual(capture_model.tlc_version('env:\n  TLA_VERSION: v1.7.4\n'), 'v1.7.4')
+
+    def test_missing_version_raises(self):
+        with self.assertRaises(ValueError):
+            capture_model.tlc_version('env: {}\n')
+
+
 if __name__ == '__main__':
     unittest.main()

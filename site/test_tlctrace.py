@@ -66,5 +66,15 @@ class Check(unittest.TestCase):
             tlctrace.check(VIOLATED, 'Trap_NoBoatPasses')
 
 
+class Unlisted(unittest.TestCase):
+    def test_a_cfg_missing_from_demos_is_reported(self):
+        names = ['BoatPasses', 'SpanFault', 'BrokenBarriers', 'NewDemo']
+        self.assertEqual(tlctrace.unlisted(names), ['NewDemo'])
+
+    def test_the_shipped_demos_are_all_listed(self):
+        names = [p.stem for p in (tlctrace.ROOT / 'model' / 'demos').glob('*.cfg')]
+        self.assertEqual(tlctrace.unlisted(names), [])
+
+
 if __name__ == '__main__':
     unittest.main()
