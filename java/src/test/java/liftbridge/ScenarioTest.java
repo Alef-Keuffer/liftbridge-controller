@@ -1,6 +1,8 @@
 package liftbridge;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -8,6 +10,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Optional;
 import java.util.OptionalLong;
 import java.util.stream.Stream;
 
@@ -18,6 +21,9 @@ import liftbridge.Messages.RoadIn;
 import liftbridge.Messages.RoadOut;
 import liftbridge.Messages.SpanIn;
 import liftbridge.Messages.SpanOut;
+import liftbridge.ScenarioRunner.CarTracker;
+import liftbridge.ScenarioRunner.PlannedAction;
+import liftbridge.ScenarioRunner.RoadCars;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -169,5 +175,65 @@ class ScenarioTest {
                 Out(Span, StartTimer(20000))  # 9 ms
                 """,
                 formatted);
+    }
+
+    @Test
+    void stoppedCarsKeepArrivalOrderAcrossMultipleInFlightEnters() {
+        // Verifies: AS1 (TEST.md, section 3.1)
+        CarTracker car1 = new CarTracker(0, 0L);
+        CarTracker car2 = new CarTracker(1, 1_000L);
+        CarTracker car3 = new CarTracker(2, 2_000L);
+        RoadCars roadCars = new RoadCars(List.of(car1, car2, car3));
+
+        // car1 and car2 both send Enter before Red arrives; car3 arrives after Red and waits.
+        roadCars.onArrive(car1, true);
+        roadCars.onArrive(car2, true);
+        roadCars.onArrive(car3, false);
+
+        // Both in-flight Enters lose the race to Red and receive Stopped in FIFO order.
+        assertSame(car1, roadCars.onStopped());
+        assertSame(car2, roadCars.onStopped());
+        assertTrue(roadCars.hasWaiting());
+        assertFalse(roadCars.hasPlannedAction());
+
+        // On the next Green, cars enter in strict arrival order (car1, car2, car3).
+        assertSame(car1, roadCars.startNextWaiting());
+        assertSame(car2, roadCars.startNextWaiting());
+        assertSame(car3, roadCars.startNextWaiting());
+        assertFalse(roadCars.hasWaiting());
+        assertTrue(roadCars.hasPlannedAction());
+
+        assertSame(car1, roadCars.onEntered(5_000L));
+        assertEquals(
+                Optional.of(new PlannedAction.CarLeave(5_000L, 0, car1)),
+                car1.nextPlannedAction());
+    }
+
+    @Test
+    void stoppedCarsTieBreakByScenarioOrderWhenArrivalTimesMatch() {
+        // Verifies: AS1 (TEST.md, section 3.1)
+        CarTracker car1 = new CarTracker(0, 1_000L);
+        CarTracker car2 = new CarTracker(1, 1_000L);
+        CarTracker car3 = new CarTracker(2, 1_000L);
+        RoadCars roadCars = new RoadCars(List.of(car1, car2, car3));
+
+        roadCars.onArrive(car1, true);
+        roadCars.onArrive(car2, true);
+        roadCars.onArrive(car3, false);
+
+        assertSame(car1, roadCars.onStopped());
+        assertSame(car2, roadCars.onStopped());
+
+        assertSame(car1, roadCars.startNextWaiting());
+        assertSame(car2, roadCars.startNextWaiting());
+        assertSame(car3, roadCars.startNextWaiting());
+    }
+
+    @Test
+    void unexpectedRoadRepliesWithoutInFlightCarFail() {
+        RoadCars roadCars = new RoadCars(List.of());
+        assertThrows(IllegalStateException.class, () -> roadCars.onEntered(1_000L));
+        assertThrows(IllegalStateException.class, roadCars::onStopped);
+        assertThrows(IllegalStateException.class, roadCars::startNextWaiting);
     }
 }
