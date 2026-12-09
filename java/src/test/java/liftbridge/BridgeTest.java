@@ -19,7 +19,7 @@ import org.junit.jupiter.api.Test;
  * threads and judging the actual logs with {@code ../scenariocheck/scenariocheck.py}
  * (TEST.md, sections 3.1 to 3.4; ADR-0008).
  *
- * <p>Verifies: D8, D9
+ * <p>Verifies: D8, D9, D10, S1–S3, S5, S7–S21
  */
 class BridgeTest {
     static final long SPEED = 10L;
