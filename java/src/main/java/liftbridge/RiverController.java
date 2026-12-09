@@ -73,23 +73,14 @@ public final class RiverController {
         Objects.requireNonNull(context, "context");
 
         State state = State.INITIAL;
-        boolean timerActive = false;
-        long timerDeadlineNanos = 0L;
+        RunContext.ControllerTimer timer = new RunContext.ControllerTimer();
 
         while (!context.stopped()) {
-            RiverIn input;
-            if (timerActive && RunContext.remainingNanos(timerDeadlineNanos) <= 0L) {
-                timerActive = false;
-                input = RiverIn.Timeout;
-            } else {
-                Optional<RiverIn> next = timerActive
-                        ? context.poll(inbox, RunContext.remainingNanos(timerDeadlineNanos))
-                        : context.poll(inbox);
-                if (next.isEmpty()) {
-                    continue;
-                }
-                input = next.get();
+            Optional<RiverIn> next = timer.nextInput(context, inbox, RiverIn.Timeout);
+            if (next.isEmpty()) {
+                continue;
             }
+            RiverIn input = next.get();
 
             context.log(new Entry.RiverInput(input));
             Decision decision = onInput(state, input, timing);
@@ -101,11 +92,8 @@ public final class RiverController {
                     case RiverOut.Signal signal -> context.send(toHardware, new RiverHardwareIn.Signal(signal.light()));
                     case RiverOut.Request request -> context.send(toSpan, new SpanIn.Request());
                     case RiverOut.Release release -> context.send(toSpan, new SpanIn.Release(Side.River));
-                    case RiverOut.StartTimer startTimer -> {
-                        timerDeadlineNanos = RunContext.deadlineInMs(startTimer.ms());
-                        timerActive = true;
-                    }
-                    case RiverOut.StopTimer stopTimer -> timerActive = false;
+                    case RiverOut.StartTimer startTimer -> timer.startMs(startTimer.ms());
+                    case RiverOut.StopTimer stopTimer -> timer.stop();
                 }
             }
         }

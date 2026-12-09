@@ -194,6 +194,43 @@ public final class RunContext {
     }
 
     /**
+     * Single-timer deadline helper for a controller thread (SPEC.md, D15; TEST.md, section 3.4).
+     *
+     * <p>Call {@link #startMs(long)} <em>after</em> logging {@code StartTimer(ms)}; starting a
+     * timer replaces any running deadline, {@link #stop()} clears any active deadline so a
+     * stopped timer never fires, and {@link #nextInput} clears an expired deadline before
+     * returning {@code timeoutInput}.
+     */
+    static final class ControllerTimer {
+        private boolean active;
+        private long deadlineNanos;
+
+        void startMs(long ms) {
+            deadlineNanos = deadlineInMs(ms);
+            active = true;
+        }
+
+        void stop() {
+            active = false;
+        }
+
+        <T> Optional<T> nextInput(RunContext context, BlockingQueue<T> inbox, T timeoutInput) {
+            Objects.requireNonNull(context, "context");
+            Objects.requireNonNull(inbox, "inbox");
+            Objects.requireNonNull(timeoutInput, "timeoutInput");
+            if (active) {
+                long remaining = remainingNanos(deadlineNanos);
+                if (remaining <= 0L) {
+                    active = false;
+                    return Optional.of(timeoutInput);
+                }
+                return context.poll(inbox, remaining);
+            }
+            return context.poll(inbox);
+        }
+    }
+
+    /**
      * Joins every thread in {@code threads} uninterruptibly until all have terminated,
      * restoring the caller's interrupt flag afterwards if interrupted (SPEC.md, section 3.4).
      */

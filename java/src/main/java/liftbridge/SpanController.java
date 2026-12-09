@@ -47,6 +47,8 @@ public final class SpanController {
         }
     }
 
+    private static final SpanIn TIMEOUT = new SpanIn.Timeout();
+
     private SpanController() {}
 
     /**
@@ -77,23 +79,14 @@ public final class SpanController {
         Objects.requireNonNull(context, "context");
 
         State state = State.INITIAL;
-        boolean timerActive = false;
-        long timerDeadlineNanos = 0L;
+        RunContext.ControllerTimer timer = new RunContext.ControllerTimer();
 
         while (!context.stopped()) {
-            SpanIn input;
-            if (timerActive && RunContext.remainingNanos(timerDeadlineNanos) <= 0L) {
-                timerActive = false;
-                input = new SpanIn.Timeout();
-            } else {
-                Optional<SpanIn> next = timerActive
-                        ? context.poll(inbox, RunContext.remainingNanos(timerDeadlineNanos))
-                        : context.poll(inbox);
-                if (next.isEmpty()) {
-                    continue;
-                }
-                input = next.get();
+            Optional<SpanIn> next = timer.nextInput(context, inbox, TIMEOUT);
+            if (next.isEmpty()) {
+                continue;
             }
+            SpanIn input = next.get();
 
             context.log(new Entry.SpanInput(input));
             Decision decision = onInput(state, input, timing);
@@ -112,11 +105,8 @@ public final class SpanController {
                             context.send(toRiver, RiverIn.Granted);
                         }
                     }
-                    case SpanOut.StartTimer startTimer -> {
-                        timerDeadlineNanos = RunContext.deadlineInMs(startTimer.ms());
-                        timerActive = true;
-                    }
-                    case SpanOut.StopTimer stopTimer -> timerActive = false;
+                    case SpanOut.StartTimer startTimer -> timer.startMs(startTimer.ms());
+                    case SpanOut.StopTimer stopTimer -> timer.stop();
                 }
             }
         }

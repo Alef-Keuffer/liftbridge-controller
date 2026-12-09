@@ -75,23 +75,14 @@ public final class RoadController {
         Objects.requireNonNull(context, "context");
 
         State state = State.INITIAL;
-        boolean timerActive = false;
-        long timerDeadlineNanos = 0L;
+        RunContext.ControllerTimer timer = new RunContext.ControllerTimer();
 
         while (!context.stopped()) {
-            RoadIn input;
-            if (timerActive && RunContext.remainingNanos(timerDeadlineNanos) <= 0L) {
-                timerActive = false;
-                input = RoadIn.Timeout;
-            } else {
-                Optional<RoadIn> next = timerActive
-                        ? context.poll(inbox, RunContext.remainingNanos(timerDeadlineNanos))
-                        : context.poll(inbox);
-                if (next.isEmpty()) {
-                    continue;
-                }
-                input = next.get();
+            Optional<RoadIn> next = timer.nextInput(context, inbox, RoadIn.Timeout);
+            if (next.isEmpty()) {
+                continue;
             }
+            RoadIn input = next.get();
 
             context.log(new Entry.RoadInput(input));
             Decision decision = onInput(state, input, timing);
@@ -105,11 +96,8 @@ public final class RoadController {
                             context.send(toHardware, new RoadHardwareIn.Barriers(barriers.barriers()));
                     case RoadOut.Alarm alarm -> context.send(toHardware, new RoadHardwareIn.Alarm());
                     case RoadOut.Release release -> context.send(toSpan, new SpanIn.Release(Side.Road));
-                    case RoadOut.StartTimer startTimer -> {
-                        timerDeadlineNanos = RunContext.deadlineInMs(startTimer.ms());
-                        timerActive = true;
-                    }
-                    case RoadOut.StopTimer stopTimer -> timerActive = false;
+                    case RoadOut.StartTimer startTimer -> timer.startMs(startTimer.ms());
+                    case RoadOut.StopTimer stopTimer -> timer.stop();
                 }
             }
         }
