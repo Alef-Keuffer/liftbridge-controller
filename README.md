@@ -20,7 +20,7 @@ Requires Rust stable 1.87 or later (CI pins 1.87.0), and Python 3.8+ as `python3
 
 ```
 cd rust
-cargo test && cargo clippy --all-targets -- -D warnings   # unit tests, every scenario, scenariocheck, then Clippy with warnings as errors: a few minutes
+cargo test && cargo clippy --all-targets -- -D warnings   # unit tests, every scenario, scenariocheck, then Clippy with warnings as errors: about a minute
 ```
 
 The actual logs go to `rust/target/scenarios/`. See [`rust/README.md`](rust/README.md) for where things are, and [`TEST.md`](TEST.md) section 3.2 for details.
