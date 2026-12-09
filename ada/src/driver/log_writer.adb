@@ -6,15 +6,29 @@ package body Log_Writer with SPARK_Mode is
 
    use type Messages.Log_Msg_Kind;
 
-   Max_Bridge_Ms : constant Long_Long_Integer :=
-     (Timing.Max_Elapsed_Us * 1_000) / 1_000;
+   --  To_Bridge_Ms = Elapsed_Us * Speed / 1_000 with Speed <= 1_000, so a
+   --  bridge time in ms never exceeds Max_Elapsed_Us (in us).
+   Max_Bridge_Ms : constant Long_Long_Integer := Timing.Max_Elapsed_Us;
 
+   --  Messages.Format_Natural's postcondition, over 11 digits (a bridge time
+   --  can exceed Natural'Last), with Messages.Parse_Natural as ghost inverse.
+   --  Implements: D9
    function Format_Bridge_Ms (N : Long_Long_Integer) return String with
      Global => null,
-     Pre    => N >= 0 and then N <= Max_Bridge_Ms
+     Pre    => N >= 0 and then N <= Max_Bridge_Ms,
+     Post   =>
+       Format_Bridge_Ms'Result'Length in 1 .. 11
+       and then (for all I in Format_Bridge_Ms'Result'Range =>
+                   Format_Bridge_Ms'Result (I) in Messages.Digit_Char)
+       and then (if N = 0 then
+                    Format_Bridge_Ms'Result = "0"
+                 else
+                    Format_Bridge_Ms'Result (Format_Bridge_Ms'Result'First)
+                    /= '0')
+       and then Messages.Parse_Natural (Format_Bridge_Ms'Result) = N
    is
-      Buf   : String (1 .. 12) := [others => '0'];
-      Pos   : Positive range 1 .. 12 := 12;
+      Buf   : String (1 .. 11) := [others => '0'];
+      Pos   : Positive range 1 .. 11 := 11;
       Rem_V : Long_Long_Integer := N;
       Digit : Long_Long_Integer range 0 .. 9;
    begin
@@ -24,38 +38,98 @@ package body Log_Writer with SPARK_Mode is
 
       Digit := Rem_V mod 10;
       Rem_V := Rem_V / 10;
-      Buf (12) := Character'Val (Character'Pos ('0') + Integer (Digit));
+      Buf (11) := Character'Val (Character'Pos ('0') + Integer (Digit));
 
-      while Rem_V > 0 and then Pos > 1 loop
+      while Rem_V > 0 loop
          pragma Loop_Variant (Decreases => Rem_V);
+         pragma Loop_Invariant
+           (for all I in Pos .. 11 => Buf (I) in Messages.Digit_Char);
+         pragma Loop_Invariant
+           (Rem_V >= 0
+            and then N =
+              Rem_V * Messages.Pow10 (12 - Pos)
+              + Messages.Parse_Natural (Buf (Pos .. 11)));
+         pragma Loop_Invariant (Rem_V < Messages.Pow10 (Pos - 1));
+         pragma Loop_Invariant (if Rem_V = 0 then Buf (Pos) /= '0');
+
          Pos := Pos - 1;
          Digit := Rem_V mod 10;
          Rem_V := Rem_V / 10;
          Buf (Pos) := Character'Val (Character'Pos ('0') + Integer (Digit));
       end loop;
 
-      return Buf (Pos .. 12);
+      return Buf (Pos .. 11);
    end Format_Bridge_Ms;
 
-   procedure Write_Actual_Log
-     (Output_Path : String;
-      Speed       : Timing.Speed_Factor;
-      OK          : out Boolean)
+   --  One line of the actual log: a received copy gives no line (SPEC.md
+   --  section 3.1); otherwise the message, with a StartTimer duration
+   --  multiplied back by Speed, then its bridge time (TEST.md section 3.4).
+   --  Implements: D8, D9
+   function Format_Line
+     (E     : Messages.Log_Entry;
+      Speed : Timing.Speed_Factor) return String
+   with
+     Global         => null,
+     Pre            =>
+       Messages.Is_Valid_Log_Entry (E)
+       and then (if E.Kind = Messages.Msg_Start_Timer then
+                    E.Timer_Ms <= Natural'Last / Speed),
+     Contract_Cases =>
+       (Messages.Is_Received_Copy (E) =>
+          Format_Line'Result = "",
+        not Messages.Is_Received_Copy (E)
+        and then E.Kind = Messages.Msg_Start_Timer =>
+          Format_Line'Result =
+            Messages.Format_Message
+              ((E with delta
+                  Timer_Ms => Timing.Unscale_Timer_Ms (E.Timer_Ms, Speed)))
+            & " # "
+            & Format_Bridge_Ms (Timing.To_Bridge_Ms (E.Elapsed_Us, Speed))
+            & " ms",
+        not Messages.Is_Received_Copy (E)
+        and then E.Kind /= Messages.Msg_Start_Timer =>
+          Format_Line'Result =
+            Messages.Format_Message (E)
+            & " # "
+            & Format_Bridge_Ms (Timing.To_Bridge_Ms (E.Elapsed_Us, Speed))
+            & " ms")
    is
-      File            : Ada.Text_IO.File_Type;
-      Opened          : Boolean;
-      Count           : Run_Context.Log_Count;
-      Entry_Item      : Messages.Log_Entry;
-      Formatted_Entry : Messages.Log_Entry;
-      Found           : Boolean;
-      Overflowed      : Boolean;
-      Bridge_Ms       : Long_Long_Integer;
+   begin
+      if Messages.Is_Received_Copy (E) then
+         return "";
+      elsif E.Kind = Messages.Msg_Start_Timer then
+         return
+           Messages.Format_Message
+             ((E with delta
+                 Timer_Ms => Timing.Unscale_Timer_Ms (E.Timer_Ms, Speed)))
+           & " # "
+           & Format_Bridge_Ms (Timing.To_Bridge_Ms (E.Elapsed_Us, Speed))
+           & " ms";
+      else
+         return
+           Messages.Format_Message (E)
+           & " # "
+           & Format_Bridge_Ms (Timing.To_Bridge_Ms (E.Elapsed_Us, Speed))
+           & " ms";
+      end if;
+   end Format_Line;
+
+   procedure Write_Actual_Log
+     (Output_Path    : String;
+      Speed          : Timing.Speed_Factor;
+      Log_Overflowed : Boolean;
+      OK             : out Boolean)
+   is
+      File       : Ada.Text_IO.File_Type;
+      Opened     : Boolean;
+      Count      : Run_Context.Log_Count;
+      Entry_Item : Messages.Log_Entry;
+      Found      : Boolean;
    begin
       OK := False;
 
       --  Never silently truncate an overflowed Event_Log.
-      Overflowed := Run_Context.Event_Log.Has_Overflowed;
-      if Overflowed then
+      if Log_Overflowed then
          Ada.Text_IO.Flush;
          return;
       end if;
@@ -76,26 +150,21 @@ package body Log_Writer with SPARK_Mode is
               (Ada.Text_IO.Mode (File), Ada.Text_IO.Out_File));
 
          Run_Context.Event_Log.Read_Entry (I, Entry_Item, Found);
-         if Found and then not Messages.Is_Received_Copy (Entry_Item) then
-            Bridge_Ms := Timing.To_Bridge_Ms (Entry_Item.Elapsed_Us, Speed);
-
-            if Entry_Item.Kind = Messages.Msg_Start_Timer then
-               if Entry_Item.Timer_Ms > Natural'Last / Speed then
-                  OK := False;
-                  exit;
-               end if;
-               Formatted_Entry :=
-                 (Entry_Item with delta
-                    Timer_Ms =>
-                      Timing.Unscale_Timer_Ms (Entry_Item.Timer_Ms, Speed));
-            else
-               Formatted_Entry := Entry_Item;
+         if Found then
+            if Entry_Item.Kind = Messages.Msg_Start_Timer
+              and then Entry_Item.Timer_Ms > Natural'Last / Speed
+            then
+               OK := False;
+               exit;
             end if;
 
-            Ada.Text_IO.Put (File, Messages.Format_Message (Formatted_Entry));
-            Ada.Text_IO.Put (File, " # ");
-            Ada.Text_IO.Put (File, Format_Bridge_Ms (Bridge_Ms));
-            Ada.Text_IO.Put_Line (File, " ms");
+            declare
+               Line : constant String := Format_Line (Entry_Item, Speed);
+            begin
+               if Line'Length > 0 then
+                  Ada.Text_IO.Put_Line (File, Line);
+               end if;
+            end;
          end if;
       end loop;
 

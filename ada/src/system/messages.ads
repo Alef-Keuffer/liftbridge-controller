@@ -193,11 +193,12 @@ package Messages with SPARK_Mode is
         when 7      => 10_000_000,
         when 8      => 100_000_000,
         when 9      => 1_000_000_000,
-        when others => 10_000_000_000)
+        when 10     => 10_000_000_000,
+        when others => 100_000_000_000)
    with
      Ghost,
      Global => null,
-     Pre    => E <= 10;
+     Pre    => E <= 11;
 
    function Digit_Value (C : Digit_Char) return Long_Long_Integer is
      (Long_Long_Integer (Character'Pos (C) - Character'Pos ('0')))
@@ -215,7 +216,9 @@ package Messages with SPARK_Mode is
      Ghost,
      Global             => null,
      Subprogram_Variant => (Decreases => S'Length),
-     Pre                => S'Length in 1 .. 10
+     --  11 digits, not 10: Log_Writer.Format_Bridge_Ms reuses this inverse
+     --  for bridge times up to Timing.Max_Elapsed_Us (86_400_000_000 ms).
+     Pre                => S'Length in 1 .. 11
                            and then (for all I in S'Range =>
                                        S (I) in Digit_Char),
      Post               => Parse_Natural'Result in 0 .. Pow10 (S'Length) - 1;
@@ -240,6 +243,11 @@ package Messages with SPARK_Mode is
    function Format_Message (E : Log_Entry) return String with
      Global         => null,
      Pre            => Is_Valid_Log_Entry (E),
+     --  Bound for Log_Writer.Format_Line's concatenation: the longest line is
+     --  "Out(River, StartTimer(" (22) & 10 digits & "))" (2).
+     Post           =>
+       Format_Message'Result'First = 1
+       and then Format_Message'Result'Length <= 34,
      Contract_Cases =>
        (E.Kind = Msg_Span_Occupied =>
           Format_Message'Result = "In(Road, SpanOccupied)",

@@ -55,6 +55,7 @@ package body Messages with SPARK_Mode is
          Rem_V := Rem_V / 10;
          Buf (Pos) := Character'Val (Character'Pos ('0') + Digit);
       end loop;
+      pragma Assert (Long_Long_Integer (N) = Parse_Natural (Buf (Pos .. 10)));
 
       declare
          Len    : constant Positive range 1 .. 10 := 11 - Pos;
