@@ -1,455 +1,716 @@
 {
  "name": "s20_combined_stress",
- "sha": "749c5301989a16999ffc305867c51c5ad1443e78",
+ "sha": "7360820e0605372f8ad36417b4a6e51395cd6eae",
  "date": "2026-12-09",
+ "verifies": "J1, J2, A1, A2, D7, D11 to D13, D17 to D21, P1 to P5, P8, P9, P11, P13, P14; T1 (in Open and MinOpen), T2 (in Open and MinOpen), T3 to T17, T22 to T25, T30 (in RiverHolds), T31 (in Closed), T32 to T34, T36.",
  "alternatives": 1,
  "runs": [
   {
    "file": "s20_combined_stress.actual.txt",
    "lines": [
     [
-     45,
+     90,
      "In(Road, SpanOccupied)"
     ],
     [
-     13039,
+     13157,
      "In(Road, SpanClear)"
     ],
     [
-     15091,
+     15080,
      "In(River, ApproachOccupied)"
     ],
     [
-     15091,
+     15080,
      "Out(River, Request)"
     ],
     [
-     15091,
+     15125,
      "Out(Span, Revoke)"
     ],
     [
-     15136,
+     15170,
      "Out(Road, Light(Red))"
     ],
     [
-     15136,
+     15170,
      "Out(Road, Barriers(Down))"
     ],
     [
-     15136,
+     15170,
      "Out(Road, StartTimer(5000))"
     ],
     [
-     19179,
+     19226,
      "In(Road, BarriersDown)"
     ],
     [
-     19179,
+     19226,
      "Out(Road, StopTimer)"
     ],
     [
-     19179,
+     19226,
      "Out(Road, Release)"
     ],
     [
-     19205,
+     19226,
      "Out(Span, Motor(Raise))"
     ],
     [
-     19205,
+     19226,
      "Out(Span, StartTimer(20000))"
     ],
     [
-     34301,
+     34283,
      "In(Span, Raised)"
     ],
     [
-     34301,
+     34283,
      "Out(Span, StopTimer)"
     ],
     [
-     34301,
+     34283,
      "Out(Span, Granted(River))"
     ],
     [
-     34336,
+     34283,
      "Out(River, Signal(Green))"
     ],
     [
-     34336,
+     34283,
      "Out(River, StartTimer(20000))"
     ],
     [
-     42479,
+     42364,
      "In(River, ApproachClear)"
     ],
     [
-     42479,
+     42364,
      "In(River, ChannelOccupied)"
     ],
     [
-     42479,
+     42364,
      "Out(River, Signal(Red))"
     ],
     [
-     42479,
+     42364,
      "Out(River, StopTimer)"
     ],
     [
-     42523,
+     42409,
      "In(River, SignalRed)"
     ],
     [
-     46054,
+     46063,
      "In(River, ApproachOccupied)"
     ],
     [
-     52572,
+     52477,
      "In(River, ChannelClear)"
     ],
     [
-     52572,
+     52477,
      "Out(River, Request)"
     ],
     [
-     52572,
+     52477,
      "Out(River, Release)"
     ],
     [
-     52572,
+     52521,
      "Out(Span, Motor(Lower))"
     ],
     [
-     52572,
+     52521,
      "Out(Span, StartTimer(20000))"
     ],
     [
-     67675,
+     67596,
      "In(Span, Down)"
     ],
     [
-     67675,
+     67596,
      "Out(Span, StopTimer)"
     ],
     [
-     67675,
+     67596,
      "Out(Span, Revoke)"
     ],
     [
-     67675,
+     67596,
      "Out(Span, Granted(Road))"
     ],
     [
-     67693,
+     67604,
      "Out(Road, Barriers(Up))"
     ],
     [
-     67693,
+     67604,
      "Out(Road, StartTimer(5000))"
     ],
     [
-     71810,
+     72025,
      "In(Road, BarriersUp)"
     ],
     [
-     71810,
+     72025,
      "Out(Road, StopTimer)"
     ],
     [
-     71810,
+     72025,
      "Out(Road, Light(Green))"
     ],
     [
-     71810,
+     72025,
      "Out(Road, StartTimer(30000))"
     ],
     [
-     72061,
+     72260,
      "In(Road, SpanOccupied)"
     ],
     [
-     81933,
+     82440,
      "In(Road, SpanClear)"
     ],
     [
-     98222,
+     98051,
      "In(Road, SpanOccupied)"
     ],
     [
-     101923,
+     102050,
      "In(Road, Timeout)"
     ],
     [
-     101923,
+     102050,
      "Out(Road, Light(Red))"
     ],
     [
-     101923,
+     102050,
      "Out(Road, Barriers(Down))"
     ],
     [
-     101923,
+     102050,
      "Out(Road, StartTimer(5000))"
     ],
     [
-     106083,
+     106077,
      "In(Road, BarriersDown)"
     ],
     [
-     106083,
+     106077,
      "Out(Road, StopTimer)"
     ],
     [
-     108782,
+     108147,
      "In(Road, SpanClear)"
     ],
     [
-     108782,
+     108147,
      "Out(Road, Release)"
     ],
     [
-     108784,
+     108147,
      "Out(Span, Motor(Raise))"
     ],
     [
-     108784,
+     108147,
      "Out(Span, StartTimer(20000))"
     ],
     [
-     124073,
+     123258,
      "In(Span, Raised)"
     ],
     [
-     124073,
+     123258,
      "Out(Span, StopTimer)"
     ],
     [
-     124073,
+     123258,
      "Out(Span, Granted(River))"
     ],
     [
-     124119,
+     123284,
      "Out(River, Signal(Green))"
     ],
     [
-     124119,
+     123284,
      "Out(River, StartTimer(20000))"
     ],
     [
-     135377,
+     135127,
      "In(River, ApproachClear)"
     ],
     [
-     135377,
+     135127,
      "In(River, ChannelOccupied)"
     ],
     [
-     135377,
+     135127,
      "Out(River, Signal(Red))"
     ],
     [
-     135377,
+     135127,
      "Out(River, StopTimer)"
     ],
     [
-     135623,
+     135173,
      "In(River, SignalRed)"
     ],
     [
-     140543,
+     140078,
      "In(River, ApproachOccupied)"
     ],
     [
-     145411,
+     145120,
      "In(River, ChannelClear)"
     ],
     [
-     145411,
+     145120,
      "Out(River, Request)"
     ],
     [
-     145411,
+     145120,
      "Out(River, Release)"
     ],
     [
-     145424,
+     145165,
      "Out(Span, Motor(Lower))"
     ],
     [
-     145424,
+     145165,
      "Out(Span, StartTimer(20000))"
     ],
     [
-     160771,
+     160188,
      "In(Span, Down)"
     ],
     [
-     160771,
+     160188,
      "Out(Span, StopTimer)"
     ],
     [
-     160771,
+     160188,
      "Out(Span, Revoke)"
     ],
     [
-     160771,
+     160188,
      "Out(Span, Granted(Road))"
     ],
     [
-     160833,
+     160233,
      "Out(Road, Barriers(Up))"
     ],
     [
-     160833,
+     160233,
      "Out(Road, StartTimer(5000))"
     ],
     [
-     165083,
+     164324,
      "In(Road, BarriersUp)"
     ],
     [
-     165083,
+     164324,
      "Out(Road, StopTimer)"
     ],
     [
-     165084,
+     164324,
      "Out(Road, Light(Green))"
     ],
     [
-     165084,
+     164324,
      "Out(Road, StartTimer(30000))"
     ],
     [
-     195103,
+     194353,
      "In(Road, Timeout)"
     ],
     [
-     195103,
+     194353,
      "Out(Road, Light(Red))"
     ],
     [
-     195103,
+     194353,
      "Out(Road, Barriers(Down))"
     ],
     [
-     195103,
+     194353,
      "Out(Road, StartTimer(5000))"
     ],
     [
-     199199,
+     198391,
      "In(Road, BarriersDown)"
     ],
     [
-     199200,
+     198391,
      "Out(Road, StopTimer)"
     ],
     [
-     199200,
+     198391,
      "Out(Road, Release)"
     ],
     [
-     199200,
+     198391,
      "Out(Span, Motor(Raise))"
     ],
     [
-     199200,
+     198391,
      "Out(Span, StartTimer(20000))"
     ],
     [
-     214272,
+     213487,
      "In(Span, Raised)"
     ],
     [
-     214272,
+     213487,
      "Out(Span, StopTimer)"
     ],
     [
-     214272,
+     213487,
      "Out(Span, Granted(River))"
     ],
     [
-     214274,
+     213505,
      "Out(River, Signal(Green))"
     ],
     [
-     214274,
+     213505,
      "Out(River, StartTimer(20000))"
     ],
     [
-     222388,
+     221640,
      "In(River, ApproachClear)"
     ],
     [
-     222388,
+     221640,
      "In(River, ChannelOccupied)"
     ],
     [
-     222388,
+     221640,
      "Out(River, Signal(Red))"
     ],
     [
-     222388,
+     221640,
      "Out(River, StopTimer)"
     ],
     [
-     222433,
+     221685,
      "In(River, SignalRed)"
     ],
     [
-     232486,
+     231667,
      "In(River, ChannelClear)"
     ],
     [
-     232486,
+     231667,
      "Out(River, Release)"
     ],
     [
-     232489,
+     231711,
      "Out(Span, Motor(Lower))"
     ],
     [
-     232489,
+     231711,
      "Out(Span, StartTimer(20000))"
     ],
     [
-     247544,
+     246760,
      "In(Span, Down)"
     ],
     [
-     247544,
+     246760,
      "Out(Span, StopTimer)"
     ],
     [
-     247544,
+     246760,
      "Out(Span, Granted(Road))"
     ],
     [
-     247587,
+     246784,
      "Out(Road, Barriers(Up))"
     ],
     [
-     247587,
+     246784,
      "Out(Road, StartTimer(5000))"
     ],
     [
-     251737,
+     250864,
      "In(Road, BarriersUp)"
     ],
     [
-     251737,
+     250864,
      "Out(Road, StopTimer)"
     ],
     [
-     251737,
+     250864,
      "Out(Road, Light(Green))"
     ],
     [
-     251737,
+     250864,
      "Out(Road, StartTimer(30000))"
     ],
     [
-     281764,
+     280883,
      "In(Road, Timeout)"
+    ]
+   ],
+   "ids": [
+    [
+     "T1"
+    ],
+    [
+     "T2"
+    ],
+    [
+     "T9"
+    ],
+    [],
+    [
+     "T13"
+    ],
+    [
+     "T3"
+    ],
+    [],
+    [],
+    [
+     "T4"
+    ],
+    [],
+    [],
+    [
+     "T14"
+    ],
+    [],
+    [
+     "T15"
+    ],
+    [],
+    [],
+    [
+     "T10",
+     "P4"
+    ],
+    [],
+    [
+     "T23"
+    ],
+    [
+     "T11"
+    ],
+    [],
+    [],
+    [
+     "T36"
+    ],
+    [
+     "T22"
+    ],
+    [
+     "T12"
+    ],
+    [
+     "T24",
+     "D18",
+     "D20",
+     "T30"
+    ],
+    [
+     "P13"
+    ],
+    [
+     "T16"
+    ],
+    [],
+    [
+     "T34",
+     "D20"
+    ],
+    [],
+    [
+     "T34",
+     "T31"
+    ],
+    [],
+    [
+     "T7"
+    ],
+    [],
+    [
+     "T8"
+    ],
+    [],
+    [
+     "P5",
+     "P14"
+    ],
+    [],
+    [
+     "T1"
+    ],
+    [
+     "T2"
+    ],
+    [
+     "T1"
+    ],
+    [
+     "T32",
+     "D18"
+    ],
+    [
+     "P9"
+    ],
+    [],
+    [],
+    [
+     "T5"
+    ],
+    [],
+    [
+     "T6"
+    ],
+    [
+     "P1"
+    ],
+    [
+     "T14"
+    ],
+    [],
+    [
+     "T15"
+    ],
+    [],
+    [],
+    [
+     "T10",
+     "P8"
+    ],
+    [],
+    [
+     "T23"
+    ],
+    [
+     "T11"
+    ],
+    [],
+    [],
+    [
+     "T36"
+    ],
+    [
+     "T22"
+    ],
+    [
+     "T12"
+    ],
+    [
+     "T24",
+     "D18",
+     "D20",
+     "T30"
+    ],
+    [
+     "P13"
+    ],
+    [
+     "T16"
+    ],
+    [],
+    [
+     "T34",
+     "D20"
+    ],
+    [],
+    [
+     "T34",
+     "T31"
+    ],
+    [],
+    [
+     "T7"
+    ],
+    [],
+    [
+     "T8"
+    ],
+    [],
+    [
+     "P5",
+     "P14"
+    ],
+    [],
+    [
+     "T32",
+     "D18"
+    ],
+    [
+     "P9"
+    ],
+    [],
+    [],
+    [
+     "T4"
+    ],
+    [],
+    [],
+    [
+     "T14"
+    ],
+    [],
+    [
+     "T15"
+    ],
+    [],
+    [],
+    [
+     "T10",
+     "P8"
+    ],
+    [],
+    [
+     "T23"
+    ],
+    [
+     "T11"
+    ],
+    [],
+    [],
+    [
+     "T36"
+    ],
+    [
+     "T12"
+    ],
+    [
+     "T25",
+     "D18",
+     "P13"
+    ],
+    [
+     "T16"
+    ],
+    [],
+    [
+     "T17"
+    ],
+    [],
+    [],
+    [
+     "T7"
+    ],
+    [],
+    [
+     "T8"
+    ],
+    [],
+    [
+     "P5",
+     "P14"
+    ],
+    [],
+    [
+     "T33",
+     "D18"
     ]
    ],
    "tracecheck": {

@@ -1,167 +1,260 @@
 {
  "name": "s16_road_traffic",
- "sha": "749c5301989a16999ffc305867c51c5ad1443e78",
+ "sha": "7360820e0605372f8ad36417b4a6e51395cd6eae",
  "date": "2026-12-09",
+ "verifies": "J1, J2, C8, AS1, D11, D13, D17, D18, D19, D21, P1 to P5, P9, P11, P13, P14; T1 (in Open and MinOpen), T2 (in Closing and MinOpen), T3, T4, T7 to T17, T23, T25, T33, T36.",
  "alternatives": 1,
  "runs": [
   {
    "file": "s16_road_traffic.actual.txt",
    "lines": [
     [
-     46,
+     45,
      "In(Road, SpanOccupied)"
     ],
     [
-     12494,
+     12108,
      "In(River, ApproachOccupied)"
     ],
     [
-     12495,
+     12108,
      "Out(River, Request)"
     ],
     [
-     12740,
+     12109,
      "Out(Span, Revoke)"
     ],
     [
-     12784,
+     12131,
      "Out(Road, Light(Red))"
     ],
     [
-     12785,
+     12131,
      "Out(Road, Barriers(Down))"
     ],
     [
-     12785,
+     12131,
      "Out(Road, StartTimer(5000))"
     ],
     [
-     14502,
+     14153,
      "In(Road, SpanClear)"
     ],
     [
-     16865,
+     16176,
      "In(Road, BarriersDown)"
     ],
     [
-     16866,
+     16176,
      "Out(Road, StopTimer)"
     ],
     [
-     16866,
+     16176,
      "Out(Road, Release)"
     ],
     [
-     16887,
+     16216,
      "Out(Span, Motor(Raise))"
     ],
     [
-     16887,
+     16216,
      "Out(Span, StartTimer(20000))"
     ],
     [
-     31937,
+     31280,
      "In(Span, Raised)"
     ],
     [
-     31938,
+     31280,
      "Out(Span, StopTimer)"
     ],
     [
-     31938,
+     31280,
      "Out(Span, Granted(River))"
     ],
     [
-     31981,
+     31325,
      "Out(River, Signal(Green))"
     ],
     [
-     31981,
+     31325,
      "Out(River, StartTimer(20000))"
     ],
     [
-     37386,
+     36412,
      "In(River, ApproachClear)"
     ],
     [
-     37386,
+     36412,
      "In(River, ChannelOccupied)"
     ],
     [
-     37386,
+     36412,
      "Out(River, Signal(Red))"
     ],
     [
-     37386,
+     36412,
      "Out(River, StopTimer)"
     ],
     [
-     37432,
+     36457,
      "In(River, SignalRed)"
     ],
     [
-     47651,
+     46451,
      "In(River, ChannelClear)"
     ],
     [
-     47652,
+     46451,
      "Out(River, Release)"
     ],
     [
-     47674,
+     46496,
      "Out(Span, Motor(Lower))"
     ],
     [
-     47674,
+     46496,
      "Out(Span, StartTimer(20000))"
     ],
     [
-     63201,
+     61674,
      "In(Span, Down)"
     ],
     [
-     63201,
+     61674,
      "Out(Span, StopTimer)"
     ],
     [
-     63201,
+     61674,
      "Out(Span, Granted(Road))"
     ],
     [
-     63373,
+     61674,
      "Out(Road, Barriers(Up))"
     ],
     [
-     63373,
+     61675,
      "Out(Road, StartTimer(5000))"
     ],
     [
-     67407,
+     65964,
      "In(Road, BarriersUp)"
     ],
     [
-     67407,
+     65965,
      "Out(Road, StopTimer)"
     ],
     [
-     67407,
+     65965,
      "Out(Road, Light(Green))"
     ],
     [
-     67407,
+     65965,
      "Out(Road, StartTimer(30000))"
     ],
     [
-     67499,
+     66100,
      "In(Road, SpanOccupied)"
     ],
     [
-     77595,
+     76110,
      "In(Road, SpanClear)"
     ],
     [
-     97442,
+     95983,
      "In(Road, Timeout)"
+    ]
+   ],
+   "ids": [
+    [
+     "T1"
+    ],
+    [
+     "T9"
+    ],
+    [],
+    [
+     "T13"
+    ],
+    [
+     "T3"
+    ],
+    [],
+    [],
+    [
+     "T2"
+    ],
+    [
+     "T4"
+    ],
+    [],
+    [
+     "P1"
+    ],
+    [
+     "T14"
+    ],
+    [],
+    [
+     "T15"
+    ],
+    [],
+    [],
+    [
+     "T10",
+     "P4"
+    ],
+    [],
+    [
+     "T23"
+    ],
+    [
+     "T11"
+    ],
+    [],
+    [],
+    [
+     "T36"
+    ],
+    [
+     "T12"
+    ],
+    [
+     "T25",
+     "D18",
+     "P13"
+    ],
+    [
+     "T16"
+    ],
+    [],
+    [
+     "T17"
+    ],
+    [],
+    [],
+    [
+     "T7"
+    ],
+    [],
+    [
+     "T8"
+    ],
+    [],
+    [
+     "P5",
+     "P14"
+    ],
+    [],
+    [
+     "T1"
+    ],
+    [
+     "T2"
+    ],
+    [
+     "T33",
+     "D18"
     ]
    ],
    "tracecheck": {

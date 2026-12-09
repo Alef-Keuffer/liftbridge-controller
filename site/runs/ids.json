@@ -1,0 +1,5391 @@
+{
+ "base": "https://github.com/Alef-Keuffer/liftbridge-controller/blob/7360820e0605372f8ad36417b4a6e51395cd6eae/",
+ "ids": {
+  "J1": {
+   "spec": [
+    [
+     "SPEC.md",
+     39
+    ]
+   ],
+   "tla": [],
+   "ada": [
+    [
+     "ada/src/system/road_controller.ads",
+     6
+    ]
+   ],
+   "aunit": []
+  },
+  "J2": {
+   "spec": [
+    [
+     "SPEC.md",
+     40
+    ]
+   ],
+   "tla": [],
+   "ada": [
+    [
+     "ada/src/system/river_controller.ads",
+     6
+    ],
+    [
+     "ada/src/system/road_controller.ads",
+     6
+    ],
+    [
+     "ada/src/system/span_controller.ads",
+     6
+    ]
+   ],
+   "aunit": []
+  },
+  "A1": {
+   "spec": [
+    [
+     "SPEC.md",
+     46
+    ]
+   ],
+   "tla": [],
+   "ada": [
+    [
+     "ada/src/system/road_controller.adb",
+     3
+    ],
+    [
+     "ada/src/system/road_controller.ads",
+     6
+    ],
+    [
+     "ada/src/system/road_controller.ads",
+     114
+    ]
+   ],
+   "aunit": [
+    [
+     "ada/tests/src/controller_tests.adb",
+     251
+    ]
+   ]
+  },
+  "A2": {
+   "spec": [
+    [
+     "SPEC.md",
+     47
+    ]
+   ],
+   "tla": [],
+   "ada": [
+    [
+     "ada/src/system/river_controller.adb",
+     3
+    ],
+    [
+     "ada/src/system/river_controller.adb",
+     29
+    ],
+    [
+     "ada/src/system/river_controller.adb",
+     86
+    ],
+    [
+     "ada/src/system/river_controller.adb",
+     110
+    ],
+    [
+     "ada/src/system/river_controller.ads",
+     6
+    ],
+    [
+     "ada/src/system/river_controller.ads",
+     96
+    ],
+    [
+     "ada/src/system/road_controller.adb",
+     3
+    ],
+    [
+     "ada/src/system/road_controller.adb",
+     70
+    ],
+    [
+     "ada/src/system/road_controller.adb",
+     159
+    ],
+    [
+     "ada/src/system/road_controller.ads",
+     6
+    ],
+    [
+     "ada/src/system/road_controller.ads",
+     114
+    ],
+    [
+     "ada/src/system/span_controller.adb",
+     3
+    ],
+    [
+     "ada/src/system/span_controller.adb",
+     30
+    ],
+    [
+     "ada/src/system/span_controller.adb",
+     88
+    ],
+    [
+     "ada/src/system/span_controller.ads",
+     6
+    ],
+    [
+     "ada/src/system/span_controller.ads",
+     107
+    ]
+   ],
+   "aunit": [
+    [
+     "ada/tests/src/controller_tests.adb",
+     460
+    ],
+    [
+     "ada/tests/src/controller_tests.adb",
+     594
+    ],
+    [
+     "ada/tests/src/controller_tests.adb",
+     659
+    ]
+   ]
+  },
+  "A3": {
+   "spec": [
+    [
+     "SPEC.md",
+     48
+    ]
+   ],
+   "tla": [],
+   "ada": [],
+   "aunit": []
+  },
+  "E1": {
+   "spec": [
+    [
+     "SPEC.md",
+     49
+    ]
+   ],
+   "tla": [],
+   "ada": [
+    [
+     "ada/src/driver/environment.adb",
+     819
+    ],
+    [
+     "ada/src/driver/environment.ads",
+     10
+    ],
+    [
+     "ada/src/system/river_controller.adb",
+     3
+    ],
+    [
+     "ada/src/system/river_controller.adb",
+     68
+    ],
+    [
+     "ada/src/system/river_controller.adb",
+     110
+    ],
+    [
+     "ada/src/system/river_controller.adb",
+     120
+    ],
+    [
+     "ada/src/system/river_controller.adb",
+     136
+    ],
+    [
+     "ada/src/system/river_controller.ads",
+     6
+    ],
+    [
+     "ada/src/system/river_controller.ads",
+     96
+    ]
+   ],
+   "aunit": [
+    [
+     "ada/tests/src/controller_tests.adb",
+     81
+    ],
+    [
+     "ada/tests/src/controller_tests.adb",
+     401
+    ],
+    [
+     "ada/tests/src/controller_tests.ads",
+     8
+    ]
+   ]
+  },
+  "E2": {
+   "spec": [
+    [
+     "SPEC.md",
+     50
+    ]
+   ],
+   "tla": [],
+   "ada": [
+    [
+     "ada/src/system/road_controller.adb",
+     3
+    ],
+    [
+     "ada/src/system/road_controller.adb",
+     140
+    ],
+    [
+     "ada/src/system/road_controller.adb",
+     149
+    ],
+    [
+     "ada/src/system/road_controller.ads",
+     6
+    ],
+    [
+     "ada/src/system/road_controller.ads",
+     114
+    ]
+   ],
+   "aunit": [
+    [
+     "ada/tests/src/controller_tests.adb",
+     732
+    ],
+    [
+     "ada/tests/src/controller_tests.ads",
+     8
+    ]
+   ]
+  },
+  "E3": {
+   "spec": [
+    [
+     "SPEC.md",
+     51
+    ]
+   ],
+   "tla": [],
+   "ada": [
+    [
+     "ada/src/system/span_controller.adb",
+     3
+    ],
+    [
+     "ada/src/system/span_controller.adb",
+     115
+    ],
+    [
+     "ada/src/system/span_controller.adb",
+     124
+    ],
+    [
+     "ada/src/system/span_controller.ads",
+     6
+    ],
+    [
+     "ada/src/system/span_controller.ads",
+     107
+    ]
+   ],
+   "aunit": [
+    [
+     "ada/tests/src/controller_tests.adb",
+     837
+    ],
+    [
+     "ada/tests/src/controller_tests.ads",
+     8
+    ]
+   ]
+  },
+  "P1": {
+   "spec": [
+    [
+     "SPEC.md",
+     61
+    ]
+   ],
+   "tla": [],
+   "ada": [
+    [
+     "ada/src/system/road_controller.adb",
+     3
+    ],
+    [
+     "ada/src/system/road_controller.ads",
+     6
+    ],
+    [
+     "ada/src/system/road_controller.ads",
+     114
+    ],
+    [
+     "ada/src/system/span_controller.ads",
+     6
+    ]
+   ],
+   "aunit": [
+    [
+     "ada/tests/src/controller_tests.adb",
+     251
+    ]
+   ]
+  },
+  "P2": {
+   "spec": [
+    [
+     "SPEC.md",
+     62
+    ]
+   ],
+   "tla": [],
+   "ada": [
+    [
+     "ada/src/system/river_controller.adb",
+     3
+    ],
+    [
+     "ada/src/system/river_controller.adb",
+     68
+    ],
+    [
+     "ada/src/system/river_controller.adb",
+     86
+    ],
+    [
+     "ada/src/system/river_controller.ads",
+     6
+    ],
+    [
+     "ada/src/system/river_controller.ads",
+     96
+    ],
+    [
+     "ada/src/system/span_controller.ads",
+     6
+    ]
+   ],
+   "aunit": [
+    [
+     "ada/tests/src/controller_tests.adb",
+     81
+    ],
+    [
+     "ada/tests/src/controller_tests.adb",
+     460
+    ],
+    [
+     "ada/tests/src/controller_tests.ads",
+     8
+    ]
+   ]
+  },
+  "P3": {
+   "spec": [
+    [
+     "SPEC.md",
+     63
+    ]
+   ],
+   "tla": [],
+   "ada": [
+    [
+     "ada/src/system/river_controller.ads",
+     6
+    ],
+    [
+     "ada/src/system/span_controller.ads",
+     6
+    ]
+   ],
+   "aunit": []
+  },
+  "P4": {
+   "spec": [
+    [
+     "SPEC.md",
+     64
+    ]
+   ],
+   "tla": [],
+   "ada": [
+    [
+     "ada/src/system/river_controller.ads",
+     6
+    ],
+    [
+     "ada/src/system/road_controller.adb",
+     3
+    ],
+    [
+     "ada/src/system/road_controller.ads",
+     6
+    ],
+    [
+     "ada/src/system/road_controller.ads",
+     114
+    ],
+    [
+     "ada/src/system/span_controller.adb",
+     3
+    ],
+    [
+     "ada/src/system/span_controller.ads",
+     6
+    ],
+    [
+     "ada/src/system/span_controller.ads",
+     107
+    ]
+   ],
+   "aunit": []
+  },
+  "P5": {
+   "spec": [
+    [
+     "SPEC.md",
+     65
+    ]
+   ],
+   "tla": [],
+   "ada": [
+    [
+     "ada/src/system/river_controller.ads",
+     6
+    ],
+    [
+     "ada/src/system/road_controller.adb",
+     3
+    ],
+    [
+     "ada/src/system/road_controller.ads",
+     6
+    ],
+    [
+     "ada/src/system/road_controller.ads",
+     114
+    ],
+    [
+     "ada/src/system/span_controller.adb",
+     3
+    ],
+    [
+     "ada/src/system/span_controller.ads",
+     6
+    ],
+    [
+     "ada/src/system/span_controller.ads",
+     107
+    ]
+   ],
+   "aunit": []
+  },
+  "P6": {
+   "spec": [
+    [
+     "SPEC.md",
+     66
+    ]
+   ],
+   "tla": [],
+   "ada": [
+    [
+     "ada/src/system/river_controller.adb",
+     3
+    ],
+    [
+     "ada/src/system/river_controller.adb",
+     110
+    ],
+    [
+     "ada/src/system/river_controller.adb",
+     120
+    ],
+    [
+     "ada/src/system/river_controller.adb",
+     136
+    ],
+    [
+     "ada/src/system/river_controller.ads",
+     6
+    ],
+    [
+     "ada/src/system/river_controller.ads",
+     96
+    ]
+   ],
+   "aunit": [
+    [
+     "ada/tests/src/controller_tests.adb",
+     401
+    ]
+   ]
+  },
+  "P7": {
+   "spec": [
+    [
+     "SPEC.md",
+     67
+    ]
+   ],
+   "tla": [],
+   "ada": [],
+   "aunit": []
+  },
+  "P8": {
+   "spec": [
+    [
+     "SPEC.md",
+     68
+    ]
+   ],
+   "tla": [],
+   "ada": [
+    [
+     "ada/src/system/river_controller.adb",
+     3
+    ],
+    [
+     "ada/src/system/river_controller.adb",
+     86
+    ],
+    [
+     "ada/src/system/river_controller.adb",
+     110
+    ],
+    [
+     "ada/src/system/river_controller.ads",
+     6
+    ],
+    [
+     "ada/src/system/river_controller.ads",
+     96
+    ],
+    [
+     "ada/src/system/road_controller.adb",
+     3
+    ],
+    [
+     "ada/src/system/road_controller.adb",
+     70
+    ],
+    [
+     "ada/src/system/road_controller.adb",
+     159
+    ],
+    [
+     "ada/src/system/road_controller.ads",
+     6
+    ],
+    [
+     "ada/src/system/road_controller.ads",
+     114
+    ],
+    [
+     "ada/src/system/span_controller.adb",
+     3
+    ],
+    [
+     "ada/src/system/span_controller.adb",
+     30
+    ],
+    [
+     "ada/src/system/span_controller.adb",
+     88
+    ],
+    [
+     "ada/src/system/span_controller.ads",
+     6
+    ],
+    [
+     "ada/src/system/span_controller.ads",
+     107
+    ]
+   ],
+   "aunit": [
+    [
+     "ada/tests/src/controller_tests.adb",
+     460
+    ],
+    [
+     "ada/tests/src/controller_tests.adb",
+     594
+    ],
+    [
+     "ada/tests/src/controller_tests.adb",
+     659
+    ]
+   ]
+  },
+  "P9": {
+   "spec": [
+    [
+     "SPEC.md",
+     69
+    ]
+   ],
+   "tla": [],
+   "ada": [
+    [
+     "ada/src/system/road_controller.adb",
+     3
+    ],
+    [
+     "ada/src/system/road_controller.adb",
+     70
+    ],
+    [
+     "ada/src/system/road_controller.adb",
+     159
+    ],
+    [
+     "ada/src/system/road_controller.ads",
+     6
+    ],
+    [
+     "ada/src/system/road_controller.ads",
+     114
+    ],
+    [
+     "ada/src/system/road_controller.ads",
+     356
+    ],
+    [
+     "ada/src/system/road_controller.ads",
+     384
+    ],
+    [
+     "ada/src/system/road_controller.ads",
+     409
+    ],
+    [
+     "ada/src/system/road_controller.ads",
+     447
+    ]
+   ],
+   "aunit": [
+    [
+     "ada/tests/src/controller_tests.adb",
+     146
+    ],
+    [
+     "ada/tests/src/controller_tests.adb",
+     251
+    ],
+    [
+     "ada/tests/src/controller_tests.adb",
+     659
+    ],
+    [
+     "ada/tests/src/controller_tests.ads",
+     8
+    ]
+   ]
+  },
+  "P10": {
+   "spec": [
+    [
+     "SPEC.md",
+     70
+    ]
+   ],
+   "tla": [],
+   "ada": [],
+   "aunit": []
+  },
+  "P11": {
+   "spec": [
+    [
+     "SPEC.md",
+     71
+    ]
+   ],
+   "tla": [],
+   "ada": [
+    [
+     "ada/src/driver/scenario_reader.ads",
+     9
+    ],
+    [
+     "ada/src/driver/scenario_reader.ads",
+     446
+    ],
+    [
+     "ada/src/driver/scenario_reader.ads",
+     452
+    ],
+    [
+     "ada/src/system/road_controller.adb",
+     3
+    ],
+    [
+     "ada/src/system/road_controller.adb",
+     140
+    ],
+    [
+     "ada/src/system/road_controller.adb",
+     149
+    ],
+    [
+     "ada/src/system/road_controller.ads",
+     6
+    ],
+    [
+     "ada/src/system/road_controller.ads",
+     107
+    ],
+    [
+     "ada/src/system/road_controller.ads",
+     114
+    ],
+    [
+     "ada/src/system/road_controller.ads",
+     120
+    ],
+    [
+     "ada/src/system/road_hardware.ads",
+     5
+    ],
+    [
+     "ada/src/system/road_hardware.ads",
+     69
+    ],
+    [
+     "ada/src/system/span_controller.adb",
+     3
+    ],
+    [
+     "ada/src/system/span_controller.adb",
+     115
+    ],
+    [
+     "ada/src/system/span_controller.adb",
+     124
+    ],
+    [
+     "ada/src/system/span_controller.ads",
+     6
+    ],
+    [
+     "ada/src/system/span_controller.ads",
+     100
+    ],
+    [
+     "ada/src/system/span_controller.ads",
+     107
+    ],
+    [
+     "ada/src/system/span_controller.ads",
+     113
+    ],
+    [
+     "ada/src/system/span_hardware.ads",
+     5
+    ],
+    [
+     "ada/src/system/span_hardware.ads",
+     54
+    ]
+   ],
+   "aunit": [
+    [
+     "ada/tests/src/controller_tests.adb",
+     732
+    ],
+    [
+     "ada/tests/src/controller_tests.adb",
+     837
+    ],
+    [
+     "ada/tests/src/controller_tests.ads",
+     8
+    ],
+    [
+     "ada/tests/src/hardware_tests.adb",
+     192
+    ],
+    [
+     "ada/tests/src/hardware_tests.adb",
+     245
+    ],
+    [
+     "ada/tests/src/hardware_tests.ads",
+     6
+    ],
+    [
+     "ada/tests/src/scenario_reader_tests.adb",
+     62
+    ],
+    [
+     "ada/tests/src/scenario_reader_tests.ads",
+     6
+    ]
+   ]
+  },
+  "P12": {
+   "spec": [
+    [
+     "SPEC.md",
+     72
+    ]
+   ],
+   "tla": [],
+   "ada": [
+    [
+     "ada/src/system/bridge.adb",
+     9
+    ],
+    [
+     "ada/src/system/road_controller.adb",
+     3
+    ],
+    [
+     "ada/src/system/road_controller.adb",
+     140
+    ],
+    [
+     "ada/src/system/road_controller.adb",
+     149
+    ],
+    [
+     "ada/src/system/road_controller.ads",
+     6
+    ],
+    [
+     "ada/src/system/road_controller.ads",
+     114
+    ],
+    [
+     "ada/src/system/road_controller.ads",
+     287
+    ],
+    [
+     "ada/src/system/road_controller.ads",
+     356
+    ],
+    [
+     "ada/src/system/road_controller.ads",
+     394
+    ],
+    [
+     "ada/src/system/road_controller.ads",
+     409
+    ],
+    [
+     "ada/src/system/road_controller.ads",
+     447
+    ],
+    [
+     "ada/src/system/road_hardware.ads",
+     5
+    ],
+    [
+     "ada/src/system/road_hardware.ads",
+     69
+    ],
+    [
+     "ada/src/system/span_controller.adb",
+     3
+    ],
+    [
+     "ada/src/system/span_controller.adb",
+     115
+    ],
+    [
+     "ada/src/system/span_controller.adb",
+     124
+    ],
+    [
+     "ada/src/system/span_controller.ads",
+     6
+    ],
+    [
+     "ada/src/system/span_controller.ads",
+     107
+    ],
+    [
+     "ada/src/system/span_controller.ads",
+     282
+    ],
+    [
+     "ada/src/system/span_controller.ads",
+     310
+    ],
+    [
+     "ada/src/system/span_controller.ads",
+     320
+    ],
+    [
+     "ada/src/system/span_controller.ads",
+     330
+    ],
+    [
+     "ada/src/system/span_hardware.ads",
+     5
+    ],
+    [
+     "ada/src/system/span_hardware.ads",
+     54
+    ]
+   ],
+   "aunit": [
+    [
+     "ada/tests/src/controller_tests.adb",
+     732
+    ],
+    [
+     "ada/tests/src/controller_tests.adb",
+     837
+    ],
+    [
+     "ada/tests/src/controller_tests.ads",
+     8
+    ],
+    [
+     "ada/tests/src/hardware_tests.adb",
+     192
+    ],
+    [
+     "ada/tests/src/hardware_tests.adb",
+     245
+    ],
+    [
+     "ada/tests/src/hardware_tests.ads",
+     6
+    ]
+   ]
+  },
+  "P13": {
+   "spec": [
+    [
+     "SPEC.md",
+     73
+    ]
+   ],
+   "tla": [],
+   "ada": [
+    [
+     "ada/src/system/river_controller.adb",
+     3
+    ],
+    [
+     "ada/src/system/river_controller.adb",
+     68
+    ],
+    [
+     "ada/src/system/river_controller.adb",
+     86
+    ],
+    [
+     "ada/src/system/river_controller.adb",
+     110
+    ],
+    [
+     "ada/src/system/river_controller.adb",
+     120
+    ],
+    [
+     "ada/src/system/river_controller.adb",
+     136
+    ],
+    [
+     "ada/src/system/river_controller.ads",
+     6
+    ],
+    [
+     "ada/src/system/river_controller.ads",
+     96
+    ],
+    [
+     "ada/src/system/river_controller.ads",
+     243
+    ],
+    [
+     "ada/src/system/river_controller.ads",
+     278
+    ],
+    [
+     "ada/src/system/river_controller.ads",
+     306
+    ],
+    [
+     "ada/src/system/river_controller.ads",
+     312
+    ],
+    [
+     "ada/src/system/river_controller.ads",
+     337
+    ]
+   ],
+   "aunit": [
+    [
+     "ada/tests/src/controller_tests.adb",
+     23
+    ],
+    [
+     "ada/tests/src/controller_tests.adb",
+     81
+    ],
+    [
+     "ada/tests/src/controller_tests.adb",
+     317
+    ],
+    [
+     "ada/tests/src/controller_tests.adb",
+     401
+    ],
+    [
+     "ada/tests/src/controller_tests.adb",
+     460
+    ],
+    [
+     "ada/tests/src/controller_tests.ads",
+     8
+    ]
+   ]
+  },
+  "P14": {
+   "spec": [
+    [
+     "SPEC.md",
+     74
+    ]
+   ],
+   "tla": [],
+   "ada": [
+    [
+     "ada/src/system/road_controller.adb",
+     3
+    ],
+    [
+     "ada/src/system/road_controller.adb",
+     159
+    ],
+    [
+     "ada/src/system/road_controller.ads",
+     6
+    ],
+    [
+     "ada/src/system/road_controller.ads",
+     114
+    ],
+    [
+     "ada/src/system/road_controller.ads",
+     356
+    ],
+    [
+     "ada/src/system/road_controller.ads",
+     403
+    ],
+    [
+     "ada/src/system/road_controller.ads",
+     409
+    ],
+    [
+     "ada/src/system/road_controller.ads",
+     447
+    ],
+    [
+     "ada/src/system/road_hardware.ads",
+     5
+    ],
+    [
+     "ada/src/system/road_hardware.ads",
+     161
+    ],
+    [
+     "ada/src/system/road_hardware.ads",
+     168
+    ]
+   ],
+   "aunit": [
+    [
+     "ada/tests/src/controller_tests.adb",
+     146
+    ],
+    [
+     "ada/tests/src/controller_tests.adb",
+     251
+    ],
+    [
+     "ada/tests/src/controller_tests.adb",
+     659
+    ],
+    [
+     "ada/tests/src/controller_tests.ads",
+     8
+    ]
+   ]
+  },
+  "C1": {
+   "spec": [
+    [
+     "SPEC.md",
+     122
+    ]
+   ],
+   "tla": [
+    [
+     "model/LiftBridge.tla",
+     402
+    ],
+    [
+     "model/LiftBridge.tla",
+     838
+    ]
+   ],
+   "ada": [
+    [
+     "ada/src/driver/bridge_main.adb",
+     20
+    ],
+    [
+     "ada/src/system/bounded_queue.ads",
+     11
+    ],
+    [
+     "ada/src/system/bridge.adb",
+     9
+    ],
+    [
+     "ada/src/system/bridge.ads",
+     12
+    ],
+    [
+     "ada/src/system/queues.ads",
+     9
+    ],
+    [
+     "ada/src/system/run_context.ads",
+     9
+    ],
+    [
+     "ada/src/system/timing.ads",
+     6
+    ]
+   ],
+   "aunit": []
+  },
+  "C2": {
+   "spec": [
+    [
+     "SPEC.md",
+     123
+    ]
+   ],
+   "tla": [],
+   "ada": [
+    [
+     "ada/src/driver/bridge_main.adb",
+     20
+    ],
+    [
+     "ada/src/system/bridge.adb",
+     9
+    ],
+    [
+     "ada/src/system/bridge.ads",
+     12
+    ],
+    [
+     "ada/src/system/river_hardware.ads",
+     5
+    ],
+    [
+     "ada/src/system/river_hardware.ads",
+     57
+    ],
+    [
+     "ada/src/system/road_hardware.ads",
+     5
+    ],
+    [
+     "ada/src/system/road_hardware.ads",
+     69
+    ],
+    [
+     "ada/src/system/run_context.ads",
+     9
+    ],
+    [
+     "ada/src/system/span_hardware.ads",
+     5
+    ],
+    [
+     "ada/src/system/span_hardware.ads",
+     54
+    ],
+    [
+     "ada/src/system/timing.ads",
+     6
+    ]
+   ],
+   "aunit": []
+  },
+  "C3": {
+   "spec": [
+    [
+     "SPEC.md",
+     124
+    ]
+   ],
+   "tla": [],
+   "ada": [
+    [
+     "ada/src/boundaries/file_io_boundary.ads",
+     7
+    ],
+    [
+     "ada/src/boundaries/os_exit_boundary.ads",
+     3
+    ],
+    [
+     "ada/src/boundaries/process_launcher_boundary.ads",
+     6
+    ]
+   ],
+   "aunit": []
+  },
+  "C4": {
+   "spec": [
+    [
+     "SPEC.md",
+     125
+    ]
+   ],
+   "tla": [],
+   "ada": [
+    [
+     "ada/src/system/road_hardware.ads",
+     5
+    ],
+    [
+     "ada/src/system/road_hardware.ads",
+     69
+    ]
+   ],
+   "aunit": [
+    [
+     "ada/tests/src/hardware_tests.adb",
+     192
+    ],
+    [
+     "ada/tests/src/hardware_tests.ads",
+     6
+    ]
+   ]
+  },
+  "C5": {
+   "spec": [
+    [
+     "SPEC.md",
+     126
+    ]
+   ],
+   "tla": [],
+   "ada": [
+    [
+     "ada/src/system/road_hardware.ads",
+     5
+    ]
+   ],
+   "aunit": []
+  },
+  "C6": {
+   "spec": [
+    [
+     "SPEC.md",
+     127
+    ]
+   ],
+   "tla": [],
+   "ada": [
+    [
+     "ada/src/system/road_hardware.ads",
+     5
+    ]
+   ],
+   "aunit": []
+  },
+  "C7": {
+   "spec": [
+    [
+     "SPEC.md",
+     128
+    ]
+   ],
+   "tla": [],
+   "ada": [
+    [
+     "ada/src/system/river_hardware.ads",
+     5
+    ],
+    [
+     "ada/src/system/river_hardware.ads",
+     57
+    ]
+   ],
+   "aunit": []
+  },
+  "C8": {
+   "spec": [
+    [
+     "SPEC.md",
+     129
+    ]
+   ],
+   "tla": [],
+   "ada": [
+    [
+     "ada/src/driver/environment.adb",
+     321
+    ],
+    [
+     "ada/src/driver/environment.adb",
+     720
+    ],
+    [
+     "ada/src/driver/environment.adb",
+     911
+    ],
+    [
+     "ada/src/driver/environment.ads",
+     10
+    ],
+    [
+     "ada/src/system/road_hardware.ads",
+     5
+    ],
+    [
+     "ada/src/system/road_hardware.ads",
+     69
+    ]
+   ],
+   "aunit": [
+    [
+     "ada/tests/src/hardware_tests.adb",
+     192
+    ],
+    [
+     "ada/tests/src/hardware_tests.ads",
+     6
+    ]
+   ]
+  },
+  "AS1": {
+   "spec": [
+    [
+     "SPEC.md",
+     135
+    ]
+   ],
+   "tla": [
+    [
+     "model/LiftBridge.tla",
+     940
+    ]
+   ],
+   "ada": [
+    [
+     "ada/src/driver/environment.adb",
+     321
+    ],
+    [
+     "ada/src/driver/environment.adb",
+     620
+    ],
+    [
+     "ada/src/driver/environment.adb",
+     702
+    ],
+    [
+     "ada/src/driver/environment.adb",
+     712
+    ],
+    [
+     "ada/src/driver/environment.adb",
+     741
+    ],
+    [
+     "ada/src/driver/environment.adb",
+     871
+    ],
+    [
+     "ada/src/driver/environment.adb",
+     880
+    ],
+    [
+     "ada/src/driver/environment.adb",
+     894
+    ],
+    [
+     "ada/src/driver/environment.ads",
+     10
+    ],
+    [
+     "ada/src/driver/scenario_reader.ads",
+     9
+    ],
+    [
+     "ada/src/system/road_hardware.ads",
+     5
+    ],
+    [
+     "ada/src/system/road_hardware.ads",
+     69
+    ]
+   ],
+   "aunit": [
+    [
+     "ada/tests/src/hardware_tests.adb",
+     82
+    ],
+    [
+     "ada/tests/src/hardware_tests.ads",
+     6
+    ]
+   ]
+  },
+  "AS2": {
+   "spec": [
+    [
+     "SPEC.md",
+     136
+    ]
+   ],
+   "tla": [
+    [
+     "model/LiftBridge.tla",
+     974
+    ]
+   ],
+   "ada": [
+    [
+     "ada/src/driver/environment.adb",
+     386
+    ],
+    [
+     "ada/src/driver/environment.adb",
+     620
+    ],
+    [
+     "ada/src/driver/environment.adb",
+     770
+    ],
+    [
+     "ada/src/driver/environment.adb",
+     788
+    ],
+    [
+     "ada/src/driver/environment.adb",
+     871
+    ],
+    [
+     "ada/src/driver/environment.adb",
+     927
+    ],
+    [
+     "ada/src/driver/environment.adb",
+     978
+    ],
+    [
+     "ada/src/driver/environment.adb",
+     996
+    ],
+    [
+     "ada/src/driver/environment.ads",
+     10
+    ],
+    [
+     "ada/src/driver/scenario_reader.ads",
+     9
+    ],
+    [
+     "ada/src/system/river_hardware.ads",
+     5
+    ],
+    [
+     "ada/src/system/river_hardware.ads",
+     57
+    ]
+   ],
+   "aunit": [
+    [
+     "ada/tests/src/hardware_tests.adb",
+     18
+    ],
+    [
+     "ada/tests/src/hardware_tests.adb",
+     125
+    ],
+    [
+     "ada/tests/src/hardware_tests.adb",
+     157
+    ],
+    [
+     "ada/tests/src/hardware_tests.ads",
+     6
+    ]
+   ]
+  },
+  "AS3": {
+   "spec": [
+    [
+     "SPEC.md",
+     137
+    ]
+   ],
+   "tla": [],
+   "ada": [
+    [
+     "ada/src/driver/environment.ads",
+     10
+    ],
+    [
+     "ada/src/driver/scenario_reader.ads",
+     9
+    ],
+    [
+     "ada/src/system/river_controller.ads",
+     25
+    ],
+    [
+     "ada/src/system/river_controller.ads",
+     243
+    ],
+    [
+     "ada/src/system/river_hardware.ads",
+     5
+    ],
+    [
+     "ada/src/system/road_controller.ads",
+     27
+    ],
+    [
+     "ada/src/system/road_controller.ads",
+     287
+    ],
+    [
+     "ada/src/system/road_hardware.ads",
+     5
+    ],
+    [
+     "ada/src/system/span_controller.ads",
+     25
+    ],
+    [
+     "ada/src/system/span_controller.ads",
+     231
+    ],
+    [
+     "ada/src/system/span_hardware.ads",
+     5
+    ]
+   ],
+   "aunit": []
+  },
+  "AS4": {
+   "spec": [
+    [
+     "SPEC.md",
+     138
+    ]
+   ],
+   "tla": [],
+   "ada": [
+    [
+     "ada/src/driver/environment.ads",
+     10
+    ],
+    [
+     "ada/src/driver/scenario_reader.ads",
+     9
+    ]
+   ],
+   "aunit": []
+  },
+  "AS5": {
+   "spec": [
+    [
+     "SPEC.md",
+     139
+    ]
+   ],
+   "tla": [],
+   "ada": [
+    [
+     "ada/src/driver/scenario_reader.ads",
+     9
+    ]
+   ],
+   "aunit": []
+  },
+  "AS6": {
+   "spec": [
+    [
+     "SPEC.md",
+     140
+    ]
+   ],
+   "tla": [],
+   "ada": [],
+   "aunit": []
+  },
+  "AS7": {
+   "spec": [
+    [
+     "SPEC.md",
+     141
+    ]
+   ],
+   "tla": [],
+   "ada": [],
+   "aunit": []
+  },
+  "AS8": {
+   "spec": [
+    [
+     "SPEC.md",
+     142
+    ]
+   ],
+   "tla": [],
+   "ada": [
+    [
+     "ada/src/driver/environment.adb",
+     386
+    ],
+    [
+     "ada/src/driver/environment.adb",
+     788
+    ],
+    [
+     "ada/src/driver/environment.adb",
+     996
+    ],
+    [
+     "ada/src/driver/environment.ads",
+     10
+    ]
+   ],
+   "aunit": []
+  },
+  "AS9": {
+   "spec": [
+    [
+     "SPEC.md",
+     143
+    ]
+   ],
+   "tla": [],
+   "ada": [
+    [
+     "ada/src/driver/environment.adb",
+     366
+    ],
+    [
+     "ada/src/driver/environment.adb",
+     620
+    ],
+    [
+     "ada/src/driver/environment.adb",
+     871
+    ],
+    [
+     "ada/src/driver/environment.adb",
+     953
+    ],
+    [
+     "ada/src/driver/environment.ads",
+     10
+    ]
+   ],
+   "aunit": []
+  },
+  "AS10": {
+   "spec": [
+    [
+     "SPEC.md",
+     144
+    ]
+   ],
+   "tla": [],
+   "ada": [
+    [
+     "ada/src/system/queues.ads",
+     9
+    ],
+    [
+     "ada/src/system/road_hardware.ads",
+     5
+    ],
+    [
+     "ada/src/system/road_hardware.ads",
+     69
+    ]
+   ],
+   "aunit": []
+  },
+  "AS11": {
+   "spec": [
+    [
+     "SPEC.md",
+     145
+    ]
+   ],
+   "tla": [],
+   "ada": [
+    [
+     "ada/src/system/queues.ads",
+     9
+    ],
+    [
+     "ada/src/system/river_controller.adb",
+     3
+    ],
+    [
+     "ada/src/system/river_controller.adb",
+     68
+    ],
+    [
+     "ada/src/system/river_controller.ads",
+     6
+    ],
+    [
+     "ada/src/system/river_controller.ads",
+     96
+    ],
+    [
+     "ada/src/system/river_hardware.ads",
+     5
+    ],
+    [
+     "ada/src/system/river_hardware.ads",
+     57
+    ]
+   ],
+   "aunit": [
+    [
+     "ada/tests/src/controller_tests.adb",
+     81
+    ],
+    [
+     "ada/tests/src/controller_tests.ads",
+     8
+    ]
+   ]
+  },
+  "AS12": {
+   "spec": [
+    [
+     "SPEC.md",
+     146
+    ]
+   ],
+   "tla": [],
+   "ada": [
+    [
+     "ada/src/system/bounded_queue.ads",
+     11
+    ],
+    [
+     "ada/src/system/queues.ads",
+     9
+    ],
+    [
+     "ada/src/system/river_controller.adb",
+     3
+    ],
+    [
+     "ada/src/system/river_controller.adb",
+     86
+    ],
+    [
+     "ada/src/system/river_controller.adb",
+     110
+    ],
+    [
+     "ada/src/system/river_controller.ads",
+     96
+    ],
+    [
+     "ada/src/system/road_controller.adb",
+     3
+    ],
+    [
+     "ada/src/system/road_controller.adb",
+     159
+    ],
+    [
+     "ada/src/system/road_controller.ads",
+     114
+    ],
+    [
+     "ada/src/system/span_controller.adb",
+     3
+    ],
+    [
+     "ada/src/system/span_controller.adb",
+     88
+    ],
+    [
+     "ada/src/system/span_controller.ads",
+     107
+    ]
+   ],
+   "aunit": [
+    [
+     "ada/tests/src/controller_tests.adb",
+     460
+    ],
+    [
+     "ada/tests/src/controller_tests.adb",
+     594
+    ],
+    [
+     "ada/tests/src/controller_tests.adb",
+     659
+    ],
+    [
+     "ada/tests/src/controller_tests.ads",
+     8
+    ]
+   ]
+  },
+  "X1": {
+   "spec": [
+    [
+     "SPEC.md",
+     154
+    ]
+   ],
+   "tla": [],
+   "ada": [],
+   "aunit": []
+  },
+  "X2": {
+   "spec": [
+    [
+     "SPEC.md",
+     155
+    ]
+   ],
+   "tla": [],
+   "ada": [],
+   "aunit": []
+  },
+  "X3": {
+   "spec": [
+    [
+     "SPEC.md",
+     156
+    ]
+   ],
+   "tla": [],
+   "ada": [],
+   "aunit": []
+  },
+  "X4": {
+   "spec": [
+    [
+     "SPEC.md",
+     157
+    ]
+   ],
+   "tla": [],
+   "ada": [],
+   "aunit": []
+  },
+  "X5": {
+   "spec": [
+    [
+     "SPEC.md",
+     158
+    ]
+   ],
+   "tla": [],
+   "ada": [],
+   "aunit": []
+  },
+  "X6": {
+   "spec": [
+    [
+     "SPEC.md",
+     159
+    ]
+   ],
+   "tla": [],
+   "ada": [],
+   "aunit": []
+  },
+  "X7": {
+   "spec": [
+    [
+     "SPEC.md",
+     160
+    ]
+   ],
+   "tla": [],
+   "ada": [],
+   "aunit": []
+  },
+  "X8": {
+   "spec": [
+    [
+     "SPEC.md",
+     161
+    ]
+   ],
+   "tla": [],
+   "ada": [],
+   "aunit": []
+  },
+  "X9": {
+   "spec": [
+    [
+     "SPEC.md",
+     162
+    ]
+   ],
+   "tla": [],
+   "ada": [
+    [
+     "ada/src/system/road_controller.adb",
+     3
+    ],
+    [
+     "ada/src/system/road_controller.ads",
+     6
+    ],
+    [
+     "ada/src/system/road_controller.ads",
+     114
+    ],
+    [
+     "ada/src/system/span_controller.adb",
+     3
+    ],
+    [
+     "ada/src/system/span_controller.ads",
+     6
+    ],
+    [
+     "ada/src/system/span_controller.ads",
+     107
+    ]
+   ],
+   "aunit": [
+    [
+     "ada/tests/src/controller_tests.adb",
+     732
+    ],
+    [
+     "ada/tests/src/controller_tests.adb",
+     837
+    ]
+   ]
+  },
+  "X10": {
+   "spec": [
+    [
+     "SPEC.md",
+     163
+    ]
+   ],
+   "tla": [],
+   "ada": [],
+   "aunit": []
+  },
+  "X11": {
+   "spec": [
+    [
+     "SPEC.md",
+     164
+    ]
+   ],
+   "tla": [],
+   "ada": [],
+   "aunit": []
+  },
+  "X12": {
+   "spec": [
+    [
+     "SPEC.md",
+     165
+    ]
+   ],
+   "tla": [],
+   "ada": [],
+   "aunit": []
+  },
+  "X13": {
+   "spec": [
+    [
+     "SPEC.md",
+     166
+    ]
+   ],
+   "tla": [],
+   "ada": [],
+   "aunit": []
+  },
+  "X14": {
+   "spec": [
+    [
+     "SPEC.md",
+     167
+    ]
+   ],
+   "tla": [],
+   "ada": [
+    [
+     "ada/src/system/road_controller.adb",
+     3
+    ],
+    [
+     "ada/src/system/road_controller.ads",
+     6
+    ],
+    [
+     "ada/src/system/road_controller.ads",
+     114
+    ],
+    [
+     "ada/src/system/span_controller.adb",
+     3
+    ],
+    [
+     "ada/src/system/span_controller.ads",
+     6
+    ],
+    [
+     "ada/src/system/span_controller.ads",
+     107
+    ]
+   ],
+   "aunit": [
+    [
+     "ada/tests/src/controller_tests.adb",
+     732
+    ],
+    [
+     "ada/tests/src/controller_tests.adb",
+     837
+    ]
+   ]
+  },
+  "M1": {
+   "spec": [
+    [
+     "SPEC.md",
+     326
+    ],
+    [
+     "SPEC.md",
+     327
+    ]
+   ],
+   "tla": [],
+   "ada": [],
+   "aunit": []
+  },
+  "M2": {
+   "spec": [
+    [
+     "SPEC.md",
+     328
+    ],
+    [
+     "SPEC.md",
+     329
+    ]
+   ],
+   "tla": [],
+   "ada": [],
+   "aunit": []
+  },
+  "M3": {
+   "spec": [
+    [
+     "SPEC.md",
+     330
+    ]
+   ],
+   "tla": [],
+   "ada": [],
+   "aunit": []
+  },
+  "T1": {
+   "spec": [
+    [
+     "SPEC.md",
+     343
+    ],
+    [
+     "SPEC.md",
+     346
+    ],
+    [
+     "SPEC.md",
+     352
+    ],
+    [
+     "SPEC.md",
+     356
+    ],
+    [
+     "SPEC.md",
+     360
+    ]
+   ],
+   "tla": [
+    [
+     "model/LiftBridge.tla",
+     171
+    ]
+   ],
+   "ada": [
+    [
+     "ada/src/system/road_controller.adb",
+     3
+    ],
+    [
+     "ada/src/system/road_controller.adb",
+     25
+    ],
+    [
+     "ada/src/system/road_controller.ads",
+     114
+    ]
+   ],
+   "aunit": [
+    [
+     "ada/tests/src/controller_tests.adb",
+     146
+    ],
+    [
+     "ada/tests/src/controller_tests.adb",
+     251
+    ],
+    [
+     "ada/tests/src/controller_tests.ads",
+     8
+    ]
+   ]
+  },
+  "T2": {
+   "spec": [
+    [
+     "SPEC.md",
+     344
+    ],
+    [
+     "SPEC.md",
+     347
+    ],
+    [
+     "SPEC.md",
+     353
+    ],
+    [
+     "SPEC.md",
+     357
+    ],
+    [
+     "SPEC.md",
+     361
+    ]
+   ],
+   "tla": [
+    [
+     "model/LiftBridge.tla",
+     184
+    ]
+   ],
+   "ada": [
+    [
+     "ada/src/system/road_controller.adb",
+     3
+    ],
+    [
+     "ada/src/system/road_controller.adb",
+     46
+    ],
+    [
+     "ada/src/system/road_controller.ads",
+     114
+    ]
+   ],
+   "aunit": [
+    [
+     "ada/tests/src/controller_tests.adb",
+     146
+    ],
+    [
+     "ada/tests/src/controller_tests.adb",
+     251
+    ],
+    [
+     "ada/tests/src/controller_tests.ads",
+     8
+    ]
+   ]
+  },
+  "T3": {
+   "spec": [
+    [
+     "SPEC.md",
+     345
+    ]
+   ],
+   "tla": [
+    [
+     "model/LiftBridge.tla",
+     197
+    ]
+   ],
+   "ada": [
+    [
+     "ada/src/system/road_controller.adb",
+     3
+    ],
+    [
+     "ada/src/system/road_controller.adb",
+     58
+    ],
+    [
+     "ada/src/system/road_controller.ads",
+     114
+    ]
+   ],
+   "aunit": [
+    [
+     "ada/tests/src/controller_tests.adb",
+     146
+    ],
+    [
+     "ada/tests/src/controller_tests.ads",
+     8
+    ]
+   ]
+  },
+  "T4": {
+   "spec": [
+    [
+     "SPEC.md",
+     349
+    ]
+   ],
+   "tla": [
+    [
+     "model/LiftBridge.tla",
+     216
+    ]
+   ],
+   "ada": [
+    [
+     "ada/src/system/road_controller.adb",
+     3
+    ],
+    [
+     "ada/src/system/road_controller.adb",
+     84
+    ],
+    [
+     "ada/src/system/road_controller.ads",
+     114
+    ]
+   ],
+   "aunit": [
+    [
+     "ada/tests/src/controller_tests.adb",
+     146
+    ],
+    [
+     "ada/tests/src/controller_tests.ads",
+     8
+    ]
+   ]
+  },
+  "T5": {
+   "spec": [
+    [
+     "SPEC.md",
+     350
+    ]
+   ],
+   "tla": [
+    [
+     "model/LiftBridge.tla",
+     236
+    ]
+   ],
+   "ada": [
+    [
+     "ada/src/system/road_controller.adb",
+     3
+    ],
+    [
+     "ada/src/system/road_controller.adb",
+     92
+    ],
+    [
+     "ada/src/system/road_controller.ads",
+     114
+    ]
+   ],
+   "aunit": [
+    [
+     "ada/tests/src/controller_tests.adb",
+     251
+    ],
+    [
+     "ada/tests/src/controller_tests.ads",
+     8
+    ]
+   ]
+  },
+  "T6": {
+   "spec": [
+    [
+     "SPEC.md",
+     351
+    ]
+   ],
+   "tla": [
+    [
+     "model/LiftBridge.tla",
+     253
+    ]
+   ],
+   "ada": [
+    [
+     "ada/src/system/road_controller.adb",
+     3
+    ],
+    [
+     "ada/src/system/road_controller.adb",
+     37
+    ],
+    [
+     "ada/src/system/road_controller.ads",
+     114
+    ]
+   ],
+   "aunit": [
+    [
+     "ada/tests/src/controller_tests.adb",
+     251
+    ],
+    [
+     "ada/tests/src/controller_tests.ads",
+     8
+    ]
+   ]
+  },
+  "T31": {
+   "spec": [
+    [
+     "SPEC.md",
+     354
+    ],
+    [
+     "SPEC.md",
+     358
+    ],
+    [
+     "SPEC.md",
+     362
+    ]
+   ],
+   "tla": [
+    [
+     "model/LiftBridge.tla",
+     342
+    ],
+    [
+     "model/LiftBridge.tla",
+     351
+    ],
+    [
+     "model/LiftBridge.tla",
+     360
+    ]
+   ],
+   "ada": [
+    [
+     "ada/src/system/road_controller.adb",
+     3
+    ],
+    [
+     "ada/src/system/road_controller.adb",
+     70
+    ],
+    [
+     "ada/src/system/road_controller.ads",
+     114
+    ]
+   ],
+   "aunit": [
+    [
+     "ada/tests/src/controller_tests.adb",
+     659
+    ],
+    [
+     "ada/tests/src/controller_tests.ads",
+     8
+    ]
+   ]
+  },
+  "T7": {
+   "spec": [
+    [
+     "SPEC.md",
+     355
+    ]
+   ],
+   "tla": [
+    [
+     "model/LiftBridge.tla",
+     271
+    ]
+   ],
+   "ada": [
+    [
+     "ada/src/system/road_controller.adb",
+     3
+    ],
+    [
+     "ada/src/system/road_controller.adb",
+     107
+    ],
+    [
+     "ada/src/system/road_controller.ads",
+     114
+    ]
+   ],
+   "aunit": [
+    [
+     "ada/tests/src/controller_tests.adb",
+     146
+    ],
+    [
+     "ada/tests/src/controller_tests.ads",
+     8
+    ]
+   ]
+  },
+  "T8": {
+   "spec": [
+    [
+     "SPEC.md",
+     359
+    ]
+   ],
+   "tla": [
+    [
+     "model/LiftBridge.tla",
+     290
+    ]
+   ],
+   "ada": [
+    [
+     "ada/src/system/road_controller.adb",
+     3
+    ],
+    [
+     "ada/src/system/road_controller.adb",
+     122
+    ],
+    [
+     "ada/src/system/road_controller.ads",
+     114
+    ]
+   ],
+   "aunit": [
+    [
+     "ada/tests/src/controller_tests.adb",
+     146
+    ],
+    [
+     "ada/tests/src/controller_tests.ads",
+     8
+    ]
+   ]
+  },
+  "T32": {
+   "spec": [
+    [
+     "SPEC.md",
+     364
+    ]
+   ],
+   "tla": [
+    [
+     "model/LiftBridge.tla",
+     369
+    ]
+   ],
+   "ada": [
+    [
+     "ada/src/system/road_controller.adb",
+     3
+    ],
+    [
+     "ada/src/system/road_controller.adb",
+     159
+    ],
+    [
+     "ada/src/system/road_controller.ads",
+     114
+    ]
+   ],
+   "aunit": [
+    [
+     "ada/tests/src/controller_tests.adb",
+     659
+    ],
+    [
+     "ada/tests/src/controller_tests.ads",
+     8
+    ]
+   ]
+  },
+  "T33": {
+   "spec": [
+    [
+     "SPEC.md",
+     365
+    ]
+   ],
+   "tla": [
+    [
+     "model/LiftBridge.tla",
+     389
+    ]
+   ],
+   "ada": [
+    [
+     "ada/src/system/road_controller.adb",
+     3
+    ],
+    [
+     "ada/src/system/road_controller.adb",
+     173
+    ],
+    [
+     "ada/src/system/road_controller.ads",
+     114
+    ]
+   ],
+   "aunit": [
+    [
+     "ada/tests/src/controller_tests.adb",
+     146
+    ],
+    [
+     "ada/tests/src/controller_tests.adb",
+     659
+    ],
+    [
+     "ada/tests/src/controller_tests.ads",
+     8
+    ]
+   ]
+  },
+  "T26": {
+   "spec": [
+    [
+     "SPEC.md",
+     366
+    ]
+   ],
+   "tla": [
+    [
+     "model/LiftBridge.tla",
+     310
+    ]
+   ],
+   "ada": [
+    [
+     "ada/src/system/road_controller.adb",
+     3
+    ],
+    [
+     "ada/src/system/road_controller.adb",
+     140
+    ],
+    [
+     "ada/src/system/road_controller.ads",
+     114
+    ]
+   ],
+   "aunit": [
+    [
+     "ada/tests/src/controller_tests.adb",
+     732
+    ],
+    [
+     "ada/tests/src/controller_tests.ads",
+     8
+    ]
+   ]
+  },
+  "T27": {
+   "spec": [
+    [
+     "SPEC.md",
+     367
+    ]
+   ],
+   "tla": [
+    [
+     "model/LiftBridge.tla",
+     326
+    ]
+   ],
+   "ada": [
+    [
+     "ada/src/system/road_controller.adb",
+     3
+    ],
+    [
+     "ada/src/system/road_controller.adb",
+     149
+    ],
+    [
+     "ada/src/system/road_controller.ads",
+     114
+    ]
+   ],
+   "aunit": [
+    [
+     "ada/tests/src/controller_tests.adb",
+     732
+    ],
+    [
+     "ada/tests/src/controller_tests.ads",
+     8
+    ]
+   ]
+  },
+  "T23": {
+   "spec": [
+    [
+     "SPEC.md",
+     384
+    ],
+    [
+     "SPEC.md",
+     387
+    ],
+    [
+     "SPEC.md",
+     390
+    ],
+    [
+     "SPEC.md",
+     394
+    ],
+    [
+     "SPEC.md",
+     399
+    ]
+   ],
+   "tla": [
+    [
+     "model/LiftBridge.tla",
+     649
+    ]
+   ],
+   "ada": [
+    [
+     "ada/src/system/river_controller.adb",
+     3
+    ],
+    [
+     "ada/src/system/river_controller.adb",
+     37
+    ],
+    [
+     "ada/src/system/river_controller.ads",
+     96
+    ]
+   ],
+   "aunit": [
+    [
+     "ada/tests/src/controller_tests.adb",
+     317
+    ],
+    [
+     "ada/tests/src/controller_tests.ads",
+     8
+    ]
+   ]
+  },
+  "T9": {
+   "spec": [
+    [
+     "SPEC.md",
+     385
+    ]
+   ],
+   "tla": [
+    [
+     "model/LiftBridge.tla",
+     452
+    ]
+   ],
+   "ada": [
+    [
+     "ada/src/system/river_controller.adb",
+     3
+    ],
+    [
+     "ada/src/system/river_controller.adb",
+     21
+    ],
+    [
+     "ada/src/system/river_controller.ads",
+     96
+    ]
+   ],
+   "aunit": [
+    [
+     "ada/tests/src/controller_tests.adb",
+     317
+    ],
+    [
+     "ada/tests/src/controller_tests.ads",
+     8
+    ]
+   ]
+  },
+  "T22": {
+   "spec": [
+    [
+     "SPEC.md",
+     386
+    ],
+    [
+     "SPEC.md",
+     389
+    ],
+    [
+     "SPEC.md",
+     393
+    ],
+    [
+     "SPEC.md",
+     398
+    ]
+   ],
+   "tla": [
+    [
+     "model/LiftBridge.tla",
+     640
+    ]
+   ],
+   "ada": [
+    [
+     "ada/src/system/river_controller.adb",
+     3
+    ],
+    [
+     "ada/src/system/river_controller.adb",
+     29
+    ],
+    [
+     "ada/src/system/river_controller.ads",
+     96
+    ]
+   ],
+   "aunit": [
+    [
+     "ada/tests/src/controller_tests.adb",
+     460
+    ],
+    [
+     "ada/tests/src/controller_tests.ads",
+     8
+    ]
+   ]
+  },
+  "T10": {
+   "spec": [
+    [
+     "SPEC.md",
+     388
+    ]
+   ],
+   "tla": [
+    [
+     "model/LiftBridge.tla",
+     465
+    ]
+   ],
+   "ada": [
+    [
+     "ada/src/system/river_controller.adb",
+     3
+    ],
+    [
+     "ada/src/system/river_controller.adb",
+     44
+    ],
+    [
+     "ada/src/system/river_controller.ads",
+     96
+    ]
+   ],
+   "aunit": [
+    [
+     "ada/tests/src/controller_tests.adb",
+     317
+    ],
+    [
+     "ada/tests/src/controller_tests.ads",
+     8
+    ]
+   ]
+  },
+  "T11": {
+   "spec": [
+    [
+     "SPEC.md",
+     391
+    ]
+   ],
+   "tla": [
+    [
+     "model/LiftBridge.tla",
+     483
+    ]
+   ],
+   "ada": [
+    [
+     "ada/src/system/river_controller.adb",
+     3
+    ],
+    [
+     "ada/src/system/river_controller.adb",
+     59
+    ],
+    [
+     "ada/src/system/river_controller.ads",
+     96
+    ]
+   ],
+   "aunit": [
+    [
+     "ada/tests/src/controller_tests.adb",
+     317
+    ],
+    [
+     "ada/tests/src/controller_tests.ads",
+     8
+    ]
+   ]
+  },
+  "T18": {
+   "spec": [
+    [
+     "SPEC.md",
+     392
+    ]
+   ],
+   "tla": [
+    [
+     "model/LiftBridge.tla",
+     570
+    ]
+   ],
+   "ada": [
+    [
+     "ada/src/system/river_controller.adb",
+     3
+    ],
+    [
+     "ada/src/system/river_controller.adb",
+     136
+    ],
+    [
+     "ada/src/system/river_controller.ads",
+     96
+    ]
+   ],
+   "aunit": [
+    [
+     "ada/tests/src/controller_tests.adb",
+     401
+    ],
+    [
+     "ada/tests/src/controller_tests.ads",
+     8
+    ]
+   ]
+  },
+  "T36": {
+   "spec": [
+    [
+     "SPEC.md",
+     395
+    ]
+   ],
+   "tla": [
+    [
+     "model/LiftBridge.tla",
+     557
+    ]
+   ],
+   "ada": [
+    [
+     "ada/src/system/river_controller.adb",
+     3
+    ],
+    [
+     "ada/src/system/river_controller.adb",
+     104
+    ],
+    [
+     "ada/src/system/river_controller.ads",
+     96
+    ]
+   ],
+   "aunit": [
+    [
+     "ada/tests/src/controller_tests.adb",
+     317
+    ],
+    [
+     "ada/tests/src/controller_tests.ads",
+     8
+    ]
+   ]
+  },
+  "T12": {
+   "spec": [
+    [
+     "SPEC.md",
+     396
+    ]
+   ],
+   "tla": [
+    [
+     "model/LiftBridge.tla",
+     503
+    ],
+    [
+     "model/LiftBridge.tla",
+     523
+    ]
+   ],
+   "ada": [
+    [
+     "ada/src/system/river_controller.adb",
+     3
+    ],
+    [
+     "ada/src/system/river_controller.adb",
+     86
+    ],
+    [
+     "ada/src/system/river_controller.adb",
+     92
+    ],
+    [
+     "ada/src/system/river_controller.ads",
+     96
+    ]
+   ],
+   "aunit": [
+    [
+     "ada/tests/src/controller_tests.adb",
+     23
+    ],
+    [
+     "ada/tests/src/controller_tests.adb",
+     317
+    ],
+    [
+     "ada/tests/src/controller_tests.adb",
+     460
+    ],
+    [
+     "ada/tests/src/controller_tests.ads",
+     8
+    ]
+   ]
+  },
+  "T35": {
+   "spec": [
+    [
+     "SPEC.md",
+     397
+    ]
+   ],
+   "tla": [
+    [
+     "model/LiftBridge.tla",
+     543
+    ]
+   ],
+   "ada": [
+    [
+     "ada/src/system/river_controller.adb",
+     3
+    ],
+    [
+     "ada/src/system/river_controller.adb",
+     81
+    ],
+    [
+     "ada/src/system/river_controller.ads",
+     96
+    ]
+   ],
+   "aunit": [
+    [
+     "ada/tests/src/controller_tests.adb",
+     23
+    ],
+    [
+     "ada/tests/src/controller_tests.ads",
+     8
+    ]
+   ]
+  },
+  "T19": {
+   "spec": [
+    [
+     "SPEC.md",
+     400
+    ]
+   ],
+   "tla": [
+    [
+     "model/LiftBridge.tla",
+     587
+    ]
+   ],
+   "ada": [
+    [
+     "ada/src/system/river_controller.adb",
+     3
+    ],
+    [
+     "ada/src/system/river_controller.adb",
+     68
+    ],
+    [
+     "ada/src/system/river_controller.ads",
+     96
+    ]
+   ],
+   "aunit": [
+    [
+     "ada/tests/src/controller_tests.adb",
+     81
+    ],
+    [
+     "ada/tests/src/controller_tests.ads",
+     8
+    ]
+   ]
+  },
+  "T20": {
+   "spec": [
+    [
+     "SPEC.md",
+     401
+    ]
+   ],
+   "tla": [
+    [
+     "model/LiftBridge.tla",
+     600
+    ],
+    [
+     "model/LiftBridge.tla",
+     620
+    ]
+   ],
+   "ada": [
+    [
+     "ada/src/system/river_controller.adb",
+     3
+    ],
+    [
+     "ada/src/system/river_controller.adb",
+     110
+    ],
+    [
+     "ada/src/system/river_controller.adb",
+     120
+    ],
+    [
+     "ada/src/system/river_controller.ads",
+     96
+    ]
+   ],
+   "aunit": [
+    [
+     "ada/tests/src/controller_tests.adb",
+     401
+    ],
+    [
+     "ada/tests/src/controller_tests.adb",
+     460
+    ],
+    [
+     "ada/tests/src/controller_tests.ads",
+     8
+    ]
+   ]
+  },
+  "T24": {
+   "spec": [
+    [
+     "SPEC.md",
+     402
+    ]
+   ],
+   "tla": [
+    [
+     "model/LiftBridge.tla",
+     503
+    ],
+    [
+     "model/LiftBridge.tla",
+     600
+    ]
+   ],
+   "ada": [
+    [
+     "ada/src/system/river_controller.adb",
+     3
+    ],
+    [
+     "ada/src/system/river_controller.adb",
+     86
+    ],
+    [
+     "ada/src/system/river_controller.adb",
+     110
+    ],
+    [
+     "ada/src/system/river_controller.ads",
+     96
+    ]
+   ],
+   "aunit": [
+    [
+     "ada/tests/src/controller_tests.adb",
+     460
+    ],
+    [
+     "ada/tests/src/controller_tests.ads",
+     8
+    ]
+   ]
+  },
+  "T25": {
+   "spec": [
+    [
+     "SPEC.md",
+     403
+    ]
+   ],
+   "tla": [
+    [
+     "model/LiftBridge.tla",
+     523
+    ],
+    [
+     "model/LiftBridge.tla",
+     620
+    ]
+   ],
+   "ada": [
+    [
+     "ada/src/system/river_controller.adb",
+     3
+    ],
+    [
+     "ada/src/system/river_controller.adb",
+     92
+    ],
+    [
+     "ada/src/system/river_controller.adb",
+     120
+    ],
+    [
+     "ada/src/system/river_controller.ads",
+     96
+    ]
+   ],
+   "aunit": [
+    [
+     "ada/tests/src/controller_tests.adb",
+     23
+    ],
+    [
+     "ada/tests/src/controller_tests.adb",
+     317
+    ],
+    [
+     "ada/tests/src/controller_tests.adb",
+     401
+    ],
+    [
+     "ada/tests/src/controller_tests.ads",
+     8
+    ]
+   ]
+  },
+  "T13": {
+   "spec": [
+    [
+     "SPEC.md",
+     422
+    ]
+   ],
+   "tla": [
+    [
+     "model/LiftBridge.tla",
+     680
+    ]
+   ],
+   "ada": [
+    [
+     "ada/src/system/span_controller.adb",
+     3
+    ],
+    [
+     "ada/src/system/span_controller.adb",
+     25
+    ],
+    [
+     "ada/src/system/span_controller.ads",
+     107
+    ]
+   ],
+   "aunit": [
+    [
+     "ada/tests/src/controller_tests.adb",
+     522
+    ],
+    [
+     "ada/tests/src/controller_tests.ads",
+     8
+    ]
+   ]
+  },
+  "T14": {
+   "spec": [
+    [
+     "SPEC.md",
+     423
+    ]
+   ],
+   "tla": [
+    [
+     "model/LiftBridge.tla",
+     696
+    ]
+   ],
+   "ada": [
+    [
+     "ada/src/system/span_controller.adb",
+     3
+    ],
+    [
+     "ada/src/system/span_controller.adb",
+     43
+    ],
+    [
+     "ada/src/system/span_controller.ads",
+     107
+    ]
+   ],
+   "aunit": [
+    [
+     "ada/tests/src/controller_tests.adb",
+     522
+    ],
+    [
+     "ada/tests/src/controller_tests.ads",
+     8
+    ]
+   ]
+  },
+  "T15": {
+   "spec": [
+    [
+     "SPEC.md",
+     424
+    ]
+   ],
+   "tla": [
+    [
+     "model/LiftBridge.tla",
+     714
+    ]
+   ],
+   "ada": [
+    [
+     "ada/src/system/span_controller.adb",
+     3
+    ],
+    [
+     "ada/src/system/span_controller.adb",
+     58
+    ],
+    [
+     "ada/src/system/span_controller.ads",
+     107
+    ]
+   ],
+   "aunit": [
+    [
+     "ada/tests/src/controller_tests.adb",
+     522
+    ],
+    [
+     "ada/tests/src/controller_tests.ads",
+     8
+    ]
+   ]
+  },
+  "T30": {
+   "spec": [
+    [
+     "SPEC.md",
+     425
+    ],
+    [
+     "SPEC.md",
+     427
+    ]
+   ],
+   "tla": [
+    [
+     "model/LiftBridge.tla",
+     820
+    ],
+    [
+     "model/LiftBridge.tla",
+     829
+    ]
+   ],
+   "ada": [
+    [
+     "ada/src/system/span_controller.adb",
+     3
+    ],
+    [
+     "ada/src/system/span_controller.adb",
+     30
+    ],
+    [
+     "ada/src/system/span_controller.ads",
+     107
+    ]
+   ],
+   "aunit": [
+    [
+     "ada/tests/src/controller_tests.adb",
+     594
+    ],
+    [
+     "ada/tests/src/controller_tests.ads",
+     8
+    ]
+   ]
+  },
+  "T16": {
+   "spec": [
+    [
+     "SPEC.md",
+     426
+    ]
+   ],
+   "tla": [
+    [
+     "model/LiftBridge.tla",
+     732
+    ]
+   ],
+   "ada": [
+    [
+     "ada/src/system/span_controller.adb",
+     3
+    ],
+    [
+     "ada/src/system/span_controller.adb",
+     72
+    ],
+    [
+     "ada/src/system/span_controller.ads",
+     107
+    ]
+   ],
+   "aunit": [
+    [
+     "ada/tests/src/controller_tests.adb",
+     522
+    ],
+    [
+     "ada/tests/src/controller_tests.ads",
+     8
+    ]
+   ]
+  },
+  "T34": {
+   "spec": [
+    [
+     "SPEC.md",
+     429
+    ]
+   ],
+   "tla": [
+    [
+     "model/LiftBridge.tla",
+     769
+    ]
+   ],
+   "ada": [
+    [
+     "ada/src/system/span_controller.adb",
+     3
+    ],
+    [
+     "ada/src/system/span_controller.adb",
+     88
+    ],
+    [
+     "ada/src/system/span_controller.ads",
+     107
+    ]
+   ],
+   "aunit": [
+    [
+     "ada/tests/src/controller_tests.adb",
+     594
+    ],
+    [
+     "ada/tests/src/controller_tests.ads",
+     8
+    ]
+   ]
+  },
+  "T17": {
+   "spec": [
+    [
+     "SPEC.md",
+     430
+    ]
+   ],
+   "tla": [
+    [
+     "model/LiftBridge.tla",
+     750
+    ]
+   ],
+   "ada": [
+    [
+     "ada/src/system/span_controller.adb",
+     3
+    ],
+    [
+     "ada/src/system/span_controller.adb",
+     100
+    ],
+    [
+     "ada/src/system/span_controller.ads",
+     107
+    ]
+   ],
+   "aunit": [
+    [
+     "ada/tests/src/controller_tests.adb",
+     522
+    ],
+    [
+     "ada/tests/src/controller_tests.adb",
+     594
+    ],
+    [
+     "ada/tests/src/controller_tests.ads",
+     8
+    ]
+   ]
+  },
+  "T28": {
+   "spec": [
+    [
+     "SPEC.md",
+     431
+    ]
+   ],
+   "tla": [
+    [
+     "model/LiftBridge.tla",
+     788
+    ]
+   ],
+   "ada": [
+    [
+     "ada/src/system/span_controller.adb",
+     3
+    ],
+    [
+     "ada/src/system/span_controller.adb",
+     115
+    ],
+    [
+     "ada/src/system/span_controller.ads",
+     107
+    ]
+   ],
+   "aunit": [
+    [
+     "ada/tests/src/controller_tests.adb",
+     837
+    ],
+    [
+     "ada/tests/src/controller_tests.ads",
+     8
+    ]
+   ]
+  },
+  "T29": {
+   "spec": [
+    [
+     "SPEC.md",
+     432
+    ]
+   ],
+   "tla": [
+    [
+     "model/LiftBridge.tla",
+     804
+    ]
+   ],
+   "ada": [
+    [
+     "ada/src/system/span_controller.adb",
+     3
+    ],
+    [
+     "ada/src/system/span_controller.adb",
+     124
+    ],
+    [
+     "ada/src/system/span_controller.ads",
+     107
+    ]
+   ],
+   "aunit": [
+    [
+     "ada/tests/src/controller_tests.adb",
+     837
+    ],
+    [
+     "ada/tests/src/controller_tests.ads",
+     8
+    ]
+   ]
+  },
+  "D1": {
+   "spec": [
+    [
+     "SPEC.md",
+     506
+    ]
+   ],
+   "tla": [],
+   "ada": [
+    [
+     "ada/src/system/bridge.adb",
+     9
+    ],
+    [
+     "ada/src/system/bridge.ads",
+     12
+    ],
+    [
+     "ada/src/system/queues.ads",
+     9
+    ],
+    [
+     "ada/src/system/river_controller.ads",
+     6
+    ],
+    [
+     "ada/src/system/road_controller.ads",
+     6
+    ],
+    [
+     "ada/src/system/run_context.ads",
+     9
+    ],
+    [
+     "ada/src/system/span_controller.ads",
+     6
+    ]
+   ],
+   "aunit": []
+  },
+  "D2": {
+   "spec": [
+    [
+     "SPEC.md",
+     507
+    ]
+   ],
+   "tla": [],
+   "ada": [
+    [
+     "ada/src/system/span_controller.adb",
+     3
+    ],
+    [
+     "ada/src/system/span_controller.ads",
+     6
+    ],
+    [
+     "ada/src/system/span_controller.ads",
+     107
+    ]
+   ],
+   "aunit": []
+  },
+  "D3": {
+   "spec": [
+    [
+     "SPEC.md",
+     508
+    ]
+   ],
+   "tla": [],
+   "ada": [
+    [
+     "ada/src/system/river_controller.ads",
+     6
+    ],
+    [
+     "ada/src/system/road_controller.ads",
+     6
+    ],
+    [
+     "ada/src/system/span_controller.adb",
+     3
+    ],
+    [
+     "ada/src/system/span_controller.ads",
+     6
+    ],
+    [
+     "ada/src/system/span_controller.ads",
+     25
+    ],
+    [
+     "ada/src/system/span_controller.ads",
+     107
+    ]
+   ],
+   "aunit": [
+    [
+     "ada/tests/src/controller_tests.adb",
+     522
+    ]
+   ]
+  },
+  "D4": {
+   "spec": [
+    [
+     "SPEC.md",
+     509
+    ]
+   ],
+   "tla": [],
+   "ada": [
+    [
+     "ada/src/driver/scenario_reader.ads",
+     9
+    ],
+    [
+     "ada/src/system/bridge.adb",
+     9
+    ],
+    [
+     "ada/src/system/bridge.ads",
+     12
+    ],
+    [
+     "ada/src/system/river_hardware.ads",
+     5
+    ],
+    [
+     "ada/src/system/river_hardware.ads",
+     57
+    ],
+    [
+     "ada/src/system/road_hardware.ads",
+     5
+    ],
+    [
+     "ada/src/system/road_hardware.ads",
+     69
+    ],
+    [
+     "ada/src/system/span_hardware.ads",
+     5
+    ],
+    [
+     "ada/src/system/span_hardware.ads",
+     54
+    ]
+   ],
+   "aunit": [
+    [
+     "ada/tests/src/hardware_tests.adb",
+     192
+    ],
+    [
+     "ada/tests/src/hardware_tests.adb",
+     245
+    ],
+    [
+     "ada/tests/src/hardware_tests.ads",
+     6
+    ]
+   ]
+  },
+  "D5": {
+   "spec": [
+    [
+     "SPEC.md",
+     510
+    ]
+   ],
+   "tla": [],
+   "ada": [
+    [
+     "ada/src/system/bridge.adb",
+     9
+    ],
+    [
+     "ada/src/system/river_controller.adb",
+     3
+    ],
+    [
+     "ada/src/system/river_controller.ads",
+     6
+    ],
+    [
+     "ada/src/system/river_controller.ads",
+     96
+    ],
+    [
+     "ada/src/system/road_controller.adb",
+     3
+    ],
+    [
+     "ada/src/system/road_controller.ads",
+     6
+    ],
+    [
+     "ada/src/system/road_controller.ads",
+     114
+    ],
+    [
+     "ada/src/system/span_controller.adb",
+     3
+    ],
+    [
+     "ada/src/system/span_controller.ads",
+     6
+    ],
+    [
+     "ada/src/system/span_controller.ads",
+     107
+    ]
+   ],
+   "aunit": [
+    [
+     "ada/tests/src/controller_tests.ads",
+     8
+    ]
+   ]
+  },
+  "D6": {
+   "spec": [
+    [
+     "SPEC.md",
+     511
+    ]
+   ],
+   "tla": [
+    [
+     "model/LiftBridge.tla",
+     402
+    ],
+    [
+     "model/LiftBridge.tla",
+     838
+    ]
+   ],
+   "ada": [
+    [
+     "ada/src/system/bridge.adb",
+     9
+    ],
+    [
+     "ada/src/system/road_controller.adb",
+     3
+    ],
+    [
+     "ada/src/system/road_controller.adb",
+     30
+    ],
+    [
+     "ada/src/system/road_controller.adb",
+     51
+    ],
+    [
+     "ada/src/system/road_controller.adb",
+     76
+    ],
+    [
+     "ada/src/system/road_controller.adb",
+     140
+    ],
+    [
+     "ada/src/system/road_controller.adb",
+     149
+    ],
+    [
+     "ada/src/system/road_controller.adb",
+     182
+    ],
+    [
+     "ada/src/system/road_controller.ads",
+     6
+    ],
+    [
+     "ada/src/system/road_controller.ads",
+     114
+    ],
+    [
+     "ada/src/system/road_controller.ads",
+     123
+    ],
+    [
+     "ada/src/system/road_controller.ads",
+     409
+    ],
+    [
+     "ada/src/system/span_controller.adb",
+     3
+    ],
+    [
+     "ada/src/system/span_controller.adb",
+     36
+    ],
+    [
+     "ada/src/system/span_controller.adb",
+     115
+    ],
+    [
+     "ada/src/system/span_controller.adb",
+     124
+    ],
+    [
+     "ada/src/system/span_controller.adb",
+     133
+    ],
+    [
+     "ada/src/system/span_controller.ads",
+     6
+    ],
+    [
+     "ada/src/system/span_controller.ads",
+     107
+    ],
+    [
+     "ada/src/system/span_controller.ads",
+     116
+    ],
+    [
+     "ada/src/system/span_controller.ads",
+     320
+    ]
+   ],
+   "aunit": [
+    [
+     "ada/tests/src/controller_tests.adb",
+     732
+    ],
+    [
+     "ada/tests/src/controller_tests.adb",
+     837
+    ],
+    [
+     "ada/tests/src/controller_tests.ads",
+     8
+    ]
+   ]
+  },
+  "D7": {
+   "spec": [
+    [
+     "SPEC.md",
+     512
+    ]
+   ],
+   "tla": [],
+   "ada": [
+    [
+     "ada/src/system/river_controller.adb",
+     3
+    ],
+    [
+     "ada/src/system/river_controller.adb",
+     29
+    ],
+    [
+     "ada/src/system/river_controller.adb",
+     86
+    ],
+    [
+     "ada/src/system/river_controller.adb",
+     110
+    ],
+    [
+     "ada/src/system/river_controller.ads",
+     6
+    ],
+    [
+     "ada/src/system/river_controller.ads",
+     96
+    ]
+   ],
+   "aunit": [
+    [
+     "ada/tests/src/controller_tests.adb",
+     460
+    ]
+   ]
+  },
+  "D8": {
+   "spec": [
+    [
+     "SPEC.md",
+     513
+    ]
+   ],
+   "tla": [],
+   "ada": [
+    [
+     "ada/src/driver/log_writer.ads",
+     10
+    ],
+    [
+     "ada/src/system/bridge.adb",
+     9
+    ],
+    [
+     "ada/src/system/messages.ads",
+     5
+    ],
+    [
+     "ada/src/system/messages.ads",
+     239
+    ],
+    [
+     "ada/src/system/river_controller.ads",
+     6
+    ],
+    [
+     "ada/src/system/road_controller.ads",
+     6
+    ],
+    [
+     "ada/src/system/run_context.ads",
+     9
+    ],
+    [
+     "ada/src/system/span_controller.ads",
+     6
+    ]
+   ],
+   "aunit": [
+    [
+     "ada/tests/src/messages_tests.adb",
+     22
+    ],
+    [
+     "ada/tests/src/messages_tests.adb",
+     151
+    ],
+    [
+     "ada/tests/src/messages_tests.adb",
+     180
+    ],
+    [
+     "ada/tests/src/messages_tests.ads",
+     6
+    ]
+   ]
+  },
+  "D9": {
+   "spec": [
+    [
+     "SPEC.md",
+     514
+    ]
+   ],
+   "tla": [],
+   "ada": [
+    [
+     "ada/src/driver/bridge_main.adb",
+     20
+    ],
+    [
+     "ada/src/driver/log_writer.ads",
+     10
+    ],
+    [
+     "ada/src/driver/scenario_reader.ads",
+     9
+    ],
+    [
+     "ada/src/driver/scenario_reader.ads",
+     544
+    ],
+    [
+     "ada/src/system/bridge.adb",
+     9
+    ],
+    [
+     "ada/src/system/bridge.ads",
+     12
+    ],
+    [
+     "ada/src/system/timing.ads",
+     6
+    ],
+    [
+     "ada/src/system/timing.ads",
+     76
+    ],
+    [
+     "ada/src/system/timing.ads",
+     117
+    ],
+    [
+     "ada/src/system/timing.ads",
+     128
+    ]
+   ],
+   "aunit": [
+    [
+     "ada/tests/src/timing_tests.adb",
+     34
+    ],
+    [
+     "ada/tests/src/timing_tests.adb",
+     80
+    ],
+    [
+     "ada/tests/src/timing_tests.adb",
+     116
+    ],
+    [
+     "ada/tests/src/timing_tests.adb",
+     138
+    ],
+    [
+     "ada/tests/src/timing_tests.ads",
+     6
+    ]
+   ]
+  },
+  "D10": {
+   "spec": [
+    [
+     "SPEC.md",
+     515
+    ]
+   ],
+   "tla": [],
+   "ada": [],
+   "aunit": []
+  },
+  "D11": {
+   "spec": [
+    [
+     "SPEC.md",
+     516
+    ]
+   ],
+   "tla": [],
+   "ada": [
+    [
+     "ada/src/system/road_controller.adb",
+     3
+    ],
+    [
+     "ada/src/system/road_controller.ads",
+     6
+    ],
+    [
+     "ada/src/system/road_controller.ads",
+     27
+    ],
+    [
+     "ada/src/system/road_controller.ads",
+     114
+    ],
+    [
+     "ada/src/system/road_controller.ads",
+     409
+    ]
+   ],
+   "aunit": [
+    [
+     "ada/tests/src/controller_tests.adb",
+     146
+    ],
+    [
+     "ada/tests/src/controller_tests.adb",
+     251
+    ],
+    [
+     "ada/tests/src/controller_tests.ads",
+     8
+    ]
+   ]
+  },
+  "D12": {
+   "spec": [
+    [
+     "SPEC.md",
+     517
+    ]
+   ],
+   "tla": [],
+   "ada": [
+    [
+     "ada/src/system/river_controller.adb",
+     3
+    ],
+    [
+     "ada/src/system/river_controller.adb",
+     86
+    ],
+    [
+     "ada/src/system/river_controller.ads",
+     6
+    ],
+    [
+     "ada/src/system/river_controller.ads",
+     96
+    ],
+    [
+     "ada/src/system/river_hardware.ads",
+     5
+    ],
+    [
+     "ada/src/system/river_hardware.ads",
+     57
+    ]
+   ],
+   "aunit": [
+    [
+     "ada/tests/src/controller_tests.adb",
+     460
+    ],
+    [
+     "ada/tests/src/hardware_tests.adb",
+     18
+    ],
+    [
+     "ada/tests/src/hardware_tests.ads",
+     6
+    ]
+   ]
+  },
+  "D13": {
+   "spec": [
+    [
+     "SPEC.md",
+     518
+    ]
+   ],
+   "tla": [],
+   "ada": [
+    [
+     "ada/src/system/road_controller.adb",
+     3
+    ],
+    [
+     "ada/src/system/road_controller.adb",
+     159
+    ],
+    [
+     "ada/src/system/road_controller.ads",
+     6
+    ],
+    [
+     "ada/src/system/road_controller.ads",
+     114
+    ]
+   ],
+   "aunit": [
+    [
+     "ada/tests/src/controller_tests.adb",
+     146
+    ],
+    [
+     "ada/tests/src/controller_tests.adb",
+     659
+    ],
+    [
+     "ada/tests/src/controller_tests.ads",
+     8
+    ]
+   ]
+  },
+  "D14": {
+   "spec": [
+    [
+     "SPEC.md",
+     519
+    ]
+   ],
+   "tla": [
+    [
+     "model/LiftBridge.tla",
+     402
+    ],
+    [
+     "model/LiftBridge.tla",
+     423
+    ],
+    [
+     "model/LiftBridge.tla",
+     657
+    ],
+    [
+     "model/LiftBridge.tla",
+     838
+    ],
+    [
+     "model/LiftBridge.tla",
+     853
+    ]
+   ],
+   "ada": [
+    [
+     "ada/src/driver/scenario_reader.ads",
+     9
+    ],
+    [
+     "ada/src/driver/scenario_reader.ads",
+     446
+    ],
+    [
+     "ada/src/driver/scenario_reader.ads",
+     452
+    ],
+    [
+     "ada/src/system/bridge.adb",
+     9
+    ],
+    [
+     "ada/src/system/river_controller.adb",
+     3
+    ],
+    [
+     "ada/src/system/river_controller.adb",
+     53
+    ],
+    [
+     "ada/src/system/river_controller.adb",
+     74
+    ],
+    [
+     "ada/src/system/river_controller.adb",
+     98
+    ],
+    [
+     "ada/src/system/river_controller.adb",
+     130
+    ],
+    [
+     "ada/src/system/river_controller.adb",
+     146
+    ],
+    [
+     "ada/src/system/river_controller.ads",
+     6
+    ],
+    [
+     "ada/src/system/river_controller.ads",
+     96
+    ],
+    [
+     "ada/src/system/road_controller.adb",
+     3
+    ],
+    [
+     "ada/src/system/road_controller.adb",
+     30
+    ],
+    [
+     "ada/src/system/road_controller.adb",
+     51
+    ],
+    [
+     "ada/src/system/road_controller.adb",
+     76
+    ],
+    [
+     "ada/src/system/road_controller.adb",
+     101
+    ],
+    [
+     "ada/src/system/road_controller.adb",
+     116
+    ],
+    [
+     "ada/src/system/road_controller.adb",
+     134
+    ],
+    [
+     "ada/src/system/road_controller.adb",
+     182
+    ],
+    [
+     "ada/src/system/road_controller.ads",
+     6
+    ],
+    [
+     "ada/src/system/road_controller.ads",
+     114
+    ],
+    [
+     "ada/src/system/road_controller.ads",
+     123
+    ],
+    [
+     "ada/src/system/road_hardware.ads",
+     5
+    ],
+    [
+     "ada/src/system/span_controller.adb",
+     3
+    ],
+    [
+     "ada/src/system/span_controller.adb",
+     36
+    ],
+    [
+     "ada/src/system/span_controller.adb",
+     52
+    ],
+    [
+     "ada/src/system/span_controller.adb",
+     66
+    ],
+    [
+     "ada/src/system/span_controller.adb",
+     81
+    ],
+    [
+     "ada/src/system/span_controller.adb",
+     109
+    ],
+    [
+     "ada/src/system/span_controller.adb",
+     133
+    ],
+    [
+     "ada/src/system/span_controller.ads",
+     6
+    ],
+    [
+     "ada/src/system/span_controller.ads",
+     107
+    ],
+    [
+     "ada/src/system/span_controller.ads",
+     116
+    ],
+    [
+     "ada/src/system/span_hardware.ads",
+     5
+    ]
+   ],
+   "aunit": [
+    [
+     "ada/tests/src/controller_tests.adb",
+     81
+    ],
+    [
+     "ada/tests/src/controller_tests.adb",
+     146
+    ],
+    [
+     "ada/tests/src/controller_tests.adb",
+     251
+    ],
+    [
+     "ada/tests/src/controller_tests.adb",
+     317
+    ],
+    [
+     "ada/tests/src/controller_tests.adb",
+     401
+    ],
+    [
+     "ada/tests/src/controller_tests.adb",
+     522
+    ],
+    [
+     "ada/tests/src/controller_tests.adb",
+     594
+    ],
+    [
+     "ada/tests/src/controller_tests.adb",
+     659
+    ],
+    [
+     "ada/tests/src/controller_tests.adb",
+     732
+    ],
+    [
+     "ada/tests/src/controller_tests.adb",
+     837
+    ],
+    [
+     "ada/tests/src/controller_tests.ads",
+     8
+    ],
+    [
+     "ada/tests/src/scenario_reader_tests.adb",
+     62
+    ],
+    [
+     "ada/tests/src/scenario_reader_tests.ads",
+     6
+    ]
+   ]
+  },
+  "D15": {
+   "spec": [
+    [
+     "SPEC.md",
+     520
+    ]
+   ],
+   "tla": [],
+   "ada": [
+    [
+     "ada/src/system/bridge.adb",
+     9
+    ],
+    [
+     "ada/src/system/river_controller.adb",
+     3
+    ],
+    [
+     "ada/src/system/river_controller.adb",
+     136
+    ],
+    [
+     "ada/src/system/river_controller.ads",
+     6
+    ],
+    [
+     "ada/src/system/river_controller.ads",
+     25
+    ],
+    [
+     "ada/src/system/river_controller.ads",
+     96
+    ],
+    [
+     "ada/src/system/river_controller.ads",
+     301
+    ],
+    [
+     "ada/src/system/river_controller.ads",
+     312
+    ],
+    [
+     "ada/src/system/river_controller.ads",
+     337
+    ],
+    [
+     "ada/src/system/road_controller.adb",
+     3
+    ],
+    [
+     "ada/src/system/road_controller.adb",
+     159
+    ],
+    [
+     "ada/src/system/road_controller.ads",
+     6
+    ],
+    [
+     "ada/src/system/road_controller.ads",
+     27
+    ],
+    [
+     "ada/src/system/road_controller.ads",
+     114
+    ],
+    [
+     "ada/src/system/road_controller.ads",
+     379
+    ],
+    [
+     "ada/src/system/road_controller.ads",
+     409
+    ],
+    [
+     "ada/src/system/road_controller.ads",
+     447
+    ],
+    [
+     "ada/src/system/span_controller.adb",
+     3
+    ],
+    [
+     "ada/src/system/span_controller.ads",
+     6
+    ],
+    [
+     "ada/src/system/span_controller.ads",
+     25
+    ],
+    [
+     "ada/src/system/span_controller.ads",
+     107
+    ],
+    [
+     "ada/src/system/span_controller.ads",
+     305
+    ],
+    [
+     "ada/src/system/span_controller.ads",
+     320
+    ],
+    [
+     "ada/src/system/span_controller.ads",
+     330
+    ],
+    [
+     "ada/src/system/timing.ads",
+     6
+    ],
+    [
+     "ada/src/system/timing.ads",
+     138
+    ]
+   ],
+   "aunit": [
+    [
+     "ada/tests/src/controller_tests.adb",
+     81
+    ],
+    [
+     "ada/tests/src/controller_tests.adb",
+     146
+    ],
+    [
+     "ada/tests/src/controller_tests.adb",
+     251
+    ],
+    [
+     "ada/tests/src/controller_tests.adb",
+     317
+    ],
+    [
+     "ada/tests/src/controller_tests.adb",
+     401
+    ],
+    [
+     "ada/tests/src/controller_tests.adb",
+     522
+    ],
+    [
+     "ada/tests/src/controller_tests.adb",
+     659
+    ],
+    [
+     "ada/tests/src/controller_tests.ads",
+     8
+    ]
+   ]
+  },
+  "D16": {
+   "spec": [
+    [
+     "SPEC.md",
+     521
+    ]
+   ],
+   "tla": [],
+   "ada": [
+    [
+     "ada/src/system/river_controller.adb",
+     3
+    ],
+    [
+     "ada/src/system/river_controller.adb",
+     68
+    ],
+    [
+     "ada/src/system/river_controller.adb",
+     110
+    ],
+    [
+     "ada/src/system/river_controller.adb",
+     120
+    ],
+    [
+     "ada/src/system/river_controller.adb",
+     136
+    ],
+    [
+     "ada/src/system/river_controller.ads",
+     6
+    ],
+    [
+     "ada/src/system/river_controller.ads",
+     96
+    ]
+   ],
+   "aunit": [
+    [
+     "ada/tests/src/controller_tests.adb",
+     81
+    ],
+    [
+     "ada/tests/src/controller_tests.adb",
+     401
+    ],
+    [
+     "ada/tests/src/controller_tests.ads",
+     8
+    ]
+   ]
+  },
+  "D17": {
+   "spec": [
+    [
+     "SPEC.md",
+     522
+    ]
+   ],
+   "tla": [
+    [
+     "model/LiftBridge.tla",
+     974
+    ]
+   ],
+   "ada": [
+    [
+     "ada/src/driver/environment.adb",
+     788
+    ],
+    [
+     "ada/src/driver/environment.adb",
+     927
+    ],
+    [
+     "ada/src/driver/environment.ads",
+     10
+    ],
+    [
+     "ada/src/system/river_controller.adb",
+     3
+    ],
+    [
+     "ada/src/system/river_controller.adb",
+     29
+    ],
+    [
+     "ada/src/system/river_controller.adb",
+     86
+    ],
+    [
+     "ada/src/system/river_controller.adb",
+     110
+    ],
+    [
+     "ada/src/system/river_controller.ads",
+     6
+    ],
+    [
+     "ada/src/system/river_controller.ads",
+     25
+    ],
+    [
+     "ada/src/system/river_controller.ads",
+     96
+    ],
+    [
+     "ada/src/system/river_hardware.ads",
+     5
+    ],
+    [
+     "ada/src/system/river_hardware.ads",
+     57
+    ]
+   ],
+   "aunit": [
+    [
+     "ada/tests/src/controller_tests.adb",
+     460
+    ],
+    [
+     "ada/tests/src/hardware_tests.adb",
+     125
+    ],
+    [
+     "ada/tests/src/hardware_tests.adb",
+     157
+    ],
+    [
+     "ada/tests/src/hardware_tests.ads",
+     6
+    ]
+   ]
+  },
+  "D18": {
+   "spec": [
+    [
+     "SPEC.md",
+     523
+    ]
+   ],
+   "tla": [],
+   "ada": [
+    [
+     "ada/src/system/river_controller.adb",
+     3
+    ],
+    [
+     "ada/src/system/river_controller.adb",
+     29
+    ],
+    [
+     "ada/src/system/river_controller.adb",
+     86
+    ],
+    [
+     "ada/src/system/river_controller.adb",
+     110
+    ],
+    [
+     "ada/src/system/river_controller.ads",
+     6
+    ],
+    [
+     "ada/src/system/river_controller.ads",
+     96
+    ],
+    [
+     "ada/src/system/road_controller.adb",
+     3
+    ],
+    [
+     "ada/src/system/road_controller.adb",
+     70
+    ],
+    [
+     "ada/src/system/road_controller.adb",
+     159
+    ],
+    [
+     "ada/src/system/road_controller.ads",
+     6
+    ],
+    [
+     "ada/src/system/road_controller.ads",
+     27
+    ],
+    [
+     "ada/src/system/road_controller.ads",
+     114
+    ],
+    [
+     "ada/src/system/span_controller.adb",
+     3
+    ],
+    [
+     "ada/src/system/span_controller.adb",
+     30
+    ],
+    [
+     "ada/src/system/span_controller.adb",
+     88
+    ],
+    [
+     "ada/src/system/span_controller.ads",
+     6
+    ],
+    [
+     "ada/src/system/span_controller.ads",
+     25
+    ],
+    [
+     "ada/src/system/span_controller.ads",
+     107
+    ],
+    [
+     "ada/src/system/timing.ads",
+     6
+    ]
+   ],
+   "aunit": [
+    [
+     "ada/tests/src/controller_tests.adb",
+     460
+    ],
+    [
+     "ada/tests/src/controller_tests.adb",
+     594
+    ],
+    [
+     "ada/tests/src/controller_tests.adb",
+     659
+    ],
+    [
+     "ada/tests/src/controller_tests.ads",
+     8
+    ],
+    [
+     "ada/tests/src/timing_tests.adb",
+     34
+    ],
+    [
+     "ada/tests/src/timing_tests.ads",
+     6
+    ]
+   ]
+  },
+  "D19": {
+   "spec": [
+    [
+     "SPEC.md",
+     524
+    ]
+   ],
+   "tla": [],
+   "ada": [
+    [
+     "ada/src/system/road_controller.adb",
+     3
+    ],
+    [
+     "ada/src/system/road_controller.adb",
+     140
+    ],
+    [
+     "ada/src/system/road_controller.adb",
+     149
+    ],
+    [
+     "ada/src/system/road_controller.ads",
+     6
+    ],
+    [
+     "ada/src/system/road_controller.ads",
+     107
+    ],
+    [
+     "ada/src/system/road_controller.ads",
+     114
+    ],
+    [
+     "ada/src/system/road_controller.ads",
+     120
+    ],
+    [
+     "ada/src/system/span_controller.adb",
+     3
+    ],
+    [
+     "ada/src/system/span_controller.adb",
+     115
+    ],
+    [
+     "ada/src/system/span_controller.adb",
+     124
+    ],
+    [
+     "ada/src/system/span_controller.ads",
+     6
+    ],
+    [
+     "ada/src/system/span_controller.ads",
+     100
+    ],
+    [
+     "ada/src/system/span_controller.ads",
+     107
+    ],
+    [
+     "ada/src/system/span_controller.ads",
+     113
+    ],
+    [
+     "ada/src/system/timing.ads",
+     6
+    ]
+   ],
+   "aunit": [
+    [
+     "ada/tests/src/controller_tests.adb",
+     732
+    ],
+    [
+     "ada/tests/src/controller_tests.adb",
+     837
+    ],
+    [
+     "ada/tests/src/controller_tests.ads",
+     8
+    ],
+    [
+     "ada/tests/src/timing_tests.adb",
+     34
+    ],
+    [
+     "ada/tests/src/timing_tests.ads",
+     6
+    ]
+   ]
+  },
+  "D20": {
+   "spec": [
+    [
+     "SPEC.md",
+     525
+    ]
+   ],
+   "tla": [],
+   "ada": [
+    [
+     "ada/src/system/river_controller.adb",
+     3
+    ],
+    [
+     "ada/src/system/river_controller.adb",
+     86
+    ],
+    [
+     "ada/src/system/river_controller.adb",
+     110
+    ],
+    [
+     "ada/src/system/river_controller.ads",
+     6
+    ],
+    [
+     "ada/src/system/river_controller.ads",
+     96
+    ],
+    [
+     "ada/src/system/span_controller.adb",
+     3
+    ],
+    [
+     "ada/src/system/span_controller.adb",
+     88
+    ],
+    [
+     "ada/src/system/span_controller.ads",
+     6
+    ],
+    [
+     "ada/src/system/span_controller.ads",
+     107
+    ]
+   ],
+   "aunit": [
+    [
+     "ada/tests/src/controller_tests.adb",
+     460
+    ],
+    [
+     "ada/tests/src/controller_tests.adb",
+     594
+    ],
+    [
+     "ada/tests/src/controller_tests.ads",
+     8
+    ]
+   ]
+  },
+  "D21": {
+   "spec": [
+    [
+     "SPEC.md",
+     526
+    ]
+   ],
+   "tla": [],
+   "ada": [
+    [
+     "ada/src/driver/environment.adb",
+     321
+    ],
+    [
+     "ada/src/driver/environment.adb",
+     720
+    ],
+    [
+     "ada/src/driver/environment.adb",
+     911
+    ],
+    [
+     "ada/src/driver/environment.ads",
+     10
+    ],
+    [
+     "ada/src/system/road_hardware.ads",
+     5
+    ],
+    [
+     "ada/src/system/road_hardware.ads",
+     69
+    ]
+   ],
+   "aunit": [
+    [
+     "ada/tests/src/hardware_tests.adb",
+     192
+    ],
+    [
+     "ada/tests/src/hardware_tests.ads",
+     6
+    ]
+   ]
+  },
+  "D22": {
+   "spec": [
+    [
+     "SPEC.md",
+     527
+    ]
+   ],
+   "tla": [],
+   "ada": [
+    [
+     "ada/src/system/river_controller.ads",
+     6
+    ],
+    [
+     "ada/src/system/road_controller.ads",
+     6
+    ],
+    [
+     "ada/src/system/span_controller.ads",
+     6
+    ]
+   ],
+   "aunit": []
+  },
+  "S1": {
+   "spec": [
+    [
+     "TEST.md",
+     25
+    ]
+   ],
+   "tla": [],
+   "ada": [],
+   "aunit": [
+    [
+     "ada/tests/src/scenario_reader_tests.adb",
+     169
+    ]
+   ]
+  },
+  "S2": {
+   "spec": [
+    [
+     "TEST.md",
+     26
+    ]
+   ],
+   "tla": [],
+   "ada": [],
+   "aunit": []
+  },
+  "S3": {
+   "spec": [
+    [
+     "TEST.md",
+     27
+    ]
+   ],
+   "tla": [],
+   "ada": [],
+   "aunit": []
+  },
+  "S4": {
+   "spec": [
+    [
+     "TEST.md",
+     28
+    ]
+   ],
+   "tla": [],
+   "ada": [],
+   "aunit": []
+  },
+  "S5": {
+   "spec": [
+    [
+     "TEST.md",
+     29
+    ]
+   ],
+   "tla": [],
+   "ada": [],
+   "aunit": []
+  },
+  "S6": {
+   "spec": [
+    [
+     "TEST.md",
+     30
+    ]
+   ],
+   "tla": [],
+   "ada": [],
+   "aunit": []
+  },
+  "S7": {
+   "spec": [
+    [
+     "TEST.md",
+     31
+    ]
+   ],
+   "tla": [],
+   "ada": [],
+   "aunit": []
+  },
+  "S8": {
+   "spec": [
+    [
+     "TEST.md",
+     32
+    ]
+   ],
+   "tla": [],
+   "ada": [],
+   "aunit": []
+  },
+  "S9": {
+   "spec": [
+    [
+     "TEST.md",
+     33
+    ]
+   ],
+   "tla": [],
+   "ada": [],
+   "aunit": []
+  },
+  "S10": {
+   "spec": [
+    [
+     "TEST.md",
+     34
+    ]
+   ],
+   "tla": [],
+   "ada": [],
+   "aunit": []
+  },
+  "S11": {
+   "spec": [
+    [
+     "TEST.md",
+     35
+    ]
+   ],
+   "tla": [],
+   "ada": [],
+   "aunit": []
+  },
+  "S12": {
+   "spec": [
+    [
+     "TEST.md",
+     36
+    ]
+   ],
+   "tla": [],
+   "ada": [],
+   "aunit": []
+  },
+  "S13": {
+   "spec": [
+    [
+     "TEST.md",
+     37
+    ]
+   ],
+   "tla": [],
+   "ada": [],
+   "aunit": []
+  },
+  "S14": {
+   "spec": [
+    [
+     "TEST.md",
+     38
+    ]
+   ],
+   "tla": [],
+   "ada": [],
+   "aunit": []
+  },
+  "S15": {
+   "spec": [
+    [
+     "TEST.md",
+     39
+    ]
+   ],
+   "tla": [],
+   "ada": [],
+   "aunit": []
+  },
+  "S16": {
+   "spec": [
+    [
+     "TEST.md",
+     40
+    ]
+   ],
+   "tla": [],
+   "ada": [],
+   "aunit": []
+  },
+  "S17": {
+   "spec": [
+    [
+     "TEST.md",
+     41
+    ]
+   ],
+   "tla": [],
+   "ada": [],
+   "aunit": []
+  },
+  "S18": {
+   "spec": [
+    [
+     "TEST.md",
+     42
+    ]
+   ],
+   "tla": [],
+   "ada": [],
+   "aunit": [
+    [
+     "ada/tests/src/scenario_reader_tests.adb",
+     62
+    ],
+    [
+     "ada/tests/src/scenario_reader_tests.adb",
+     169
+    ],
+    [
+     "ada/tests/src/scenario_reader_tests.ads",
+     6
+    ]
+   ]
+  },
+  "S19": {
+   "spec": [
+    [
+     "TEST.md",
+     43
+    ]
+   ],
+   "tla": [],
+   "ada": [],
+   "aunit": [
+    [
+     "ada/tests/src/scenario_reader_tests.adb",
+     62
+    ],
+    [
+     "ada/tests/src/scenario_reader_tests.adb",
+     169
+    ],
+    [
+     "ada/tests/src/scenario_reader_tests.ads",
+     6
+    ]
+   ]
+  },
+  "S20": {
+   "spec": [
+    [
+     "TEST.md",
+     44
+    ]
+   ],
+   "tla": [],
+   "ada": [],
+   "aunit": [
+    [
+     "ada/tests/src/scenario_reader_tests.adb",
+     169
+    ]
+   ]
+  },
+  "S21": {
+   "spec": [
+    [
+     "TEST.md",
+     45
+    ]
+   ],
+   "tla": [],
+   "ada": [],
+   "aunit": []
+  }
+ }
+}
