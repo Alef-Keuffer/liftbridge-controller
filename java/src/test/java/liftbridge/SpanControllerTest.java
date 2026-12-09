@@ -73,19 +73,19 @@ class SpanControllerTest {
     // Verifies: T28, E3, P4, P11, P12, D6, D19
     @Test
     void t28TimeoutInRaisingEntersFaultAndEmitsAlarmWithoutStopTimer() {
-        State raising = new State(Mode.Raising, false);
+        State raising = State.INITIAL.withMode(Mode.Raising).withRequested(false);
         Decision decision = SpanController.onInput(raising, new SpanIn.Timeout(), Timing.SPEC);
-        assertEquals(new State(Mode.Fault, false), decision.next());
+        assertEquals(raising.withMode(Mode.Fault), decision.next());
         assertEquals(List.of(new SpanOut.Alarm()), decision.outputs());
     }
 
     // Verifies: T29, E3, P5, P8, P11, P12, D6, D19
     @Test
     void t29TimeoutInLoweringEntersFaultAndEmitsAlarmWithoutStopTimer() {
-        State loweringRequested = new State(Mode.Lowering, true);
+        State loweringRequested = State.INITIAL.withMode(Mode.Lowering).withRequested(true);
         Decision decision = SpanController.onInput(
                 loweringRequested, new SpanIn.Timeout(), Timing.SPEC);
-        assertEquals(new State(Mode.Fault, true), decision.next());
+        assertEquals(loweringRequested.withMode(Mode.Fault), decision.next());
         assertEquals(List.of(new SpanOut.Alarm()), decision.outputs());
     }
 
@@ -100,8 +100,8 @@ class SpanControllerTest {
                 new SpanIn.Down(),
                 new SpanIn.Timeout());
         List<State> faultStates = List.of(
-                new State(Mode.Fault, false),
-                new State(Mode.Fault, true));
+                State.INITIAL.withMode(Mode.Fault).withRequested(false),
+                State.INITIAL.withMode(Mode.Fault).withRequested(true));
         for (State fault : faultStates) {
             for (SpanIn input : allInputs) {
                 Decision decision = SpanController.onInput(fault, input, Timing.SPEC);

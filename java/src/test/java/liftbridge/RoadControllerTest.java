@@ -162,18 +162,24 @@ class RoadControllerTest {
     // Verifies: T26, E2, P4, P11, P12, D6, D19
     @Test
     void t26TimeoutInClosingEntersFaultAndEmitsAlarmWithoutStopTimer() {
-        State closingOccupied = new State(Mode.Closing, false, false);
+        State closingOccupied = State.INITIAL
+                .withMode(Mode.Closing)
+                .withClear(false)
+                .withRevoked(false);
         Decision decision = RoadController.onInput(closingOccupied, RoadIn.Timeout, Timing.SPEC);
-        assertEquals(new State(Mode.Fault, false, false), decision.next());
+        assertEquals(closingOccupied.withMode(Mode.Fault), decision.next());
         assertEquals(List.of(new RoadOut.Alarm()), decision.outputs());
     }
 
     // Verifies: T27, E2, P5, P8, P11, P12, D6, D19
     @Test
     void t27TimeoutInReopeningEntersFaultAndEmitsAlarmWithoutStopTimer() {
-        State reopeningRevoked = new State(Mode.Reopening, true, true);
+        State reopeningRevoked = State.INITIAL
+                .withMode(Mode.Reopening)
+                .withClear(true)
+                .withRevoked(true);
         Decision decision = RoadController.onInput(reopeningRevoked, RoadIn.Timeout, Timing.SPEC);
-        assertEquals(new State(Mode.Fault, true, true), decision.next());
+        assertEquals(reopeningRevoked.withMode(Mode.Fault), decision.next());
         assertEquals(List.of(new RoadOut.Alarm()), decision.outputs());
     }
 
@@ -181,8 +187,8 @@ class RoadControllerTest {
     @Test
     void faultIgnoresEveryRoadInput() {
         List<State> faultStates = List.of(
-                new State(Mode.Fault, false, false),
-                new State(Mode.Fault, true, true));
+                State.INITIAL.withMode(Mode.Fault).withClear(false).withRevoked(false),
+                State.INITIAL.withMode(Mode.Fault).withClear(true).withRevoked(true));
         for (State fault : faultStates) {
             for (RoadIn input : RoadIn.values()) {
                 Decision decision = RoadController.onInput(fault, input, Timing.SPEC);
