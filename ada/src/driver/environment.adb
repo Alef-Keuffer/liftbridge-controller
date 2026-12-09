@@ -11,7 +11,7 @@ package body Environment with SPARK_Mode is
    subtype Us_Time is Long_Long_Integer range 0 .. Max_Us;
 
    --  A scaled scenario duration: at most Max_Scenario_Ms milliseconds.
-   subtype Span_Us is Us_Time range
+   subtype Scenario_Us is Us_Time range
      0 .. Long_Long_Integer (Scenario_Reader.Max_Scenario_Ms) * 1_000;
 
    type Light_View is (Light_Green, Light_Red);
@@ -149,7 +149,7 @@ package body Environment with SPARK_Mode is
 
    function Scaled_Us
      (Ms    : Scenario_Reader.Scenario_Ms;
-      Speed : Timing.Speed_Factor) return Span_Us
+      Speed : Timing.Speed_Factor) return Scenario_Us
    is
       Real_Ms : constant Natural := Timing.Scale_Ms (Ms, Speed);
    begin
@@ -233,9 +233,9 @@ package body Environment with SPARK_Mode is
    type Env_State is record
       Num_Cars             : Scenario_Reader.Car_Count  := 0;
       Num_Boats            : Scenario_Reader.Boat_Count := 0;
-      Car_Cross_Us         : Span_Us                    := 0;
-      Boat_Enter_Us        : Span_Us                    := 0;
-      Boat_Pass_Us         : Span_Us                    := 0;
+      Car_Cross_Us         : Scenario_Us                := 0;
+      Boat_Enter_Us        : Scenario_Us                := 0;
+      Boat_Pass_Us         : Scenario_Us                := 0;
       Quiet_Time_Us        : Us_Time                    := 0;
       Run_Limit_Deadline   : Us_Time                    := 0;
       Road_Light           : Light_View                 := Light_Green;
@@ -725,7 +725,7 @@ package body Environment with SPARK_Mode is
          when In_Action_Done =>
             Apply_Action (D.Next, Input.Done, Now_Us);
          when In_Idle =>
-            if Is_Quiet (S, Input.Last_Log_Us, Now_Us) then
+            if Is_Quiet (D.Next, Input.Last_Log_Us, Now_Us) then
                D.Outcome := Completed;
             end if;
       end case;
@@ -738,15 +738,15 @@ package body Environment with SPARK_Mode is
       Start_Time : Ada.Real_Time.Time;
       OK         : out Boolean)
    is
-      S         : Env_State := Initial (Data, Speed);
-      D         : Decision;
-      Now       : Ada.Real_Time.Time;
-      Next_Poll : Ada.Real_Time.Time := Start_Time;
-      Now_Us    : Timing.Elapsed_Us_Type;
-      Road_Rep  : Messages.Road_Reply;
-      River_Rep : Messages.River_Reply;
-      Got_Reply : Boolean;
-      Sent      : Boolean;
+      S           : Env_State := Initial (Data, Speed);
+      D           : Decision;
+      Now         : Ada.Real_Time.Time;
+      Next_Poll   : Ada.Real_Time.Time := Start_Time;
+      Now_Us      : Timing.Elapsed_Us_Type;
+      Road_Rep    : Messages.Road_Reply;
+      River_Rep   : Messages.River_Reply;
+      Got_Reply   : Boolean;
+      Sent        : Boolean;
       Did_Work    : Boolean;
       Last_Log_Us : Timing.Elapsed_Us_Type;
    begin
@@ -814,7 +814,8 @@ package body Environment with SPARK_Mode is
          --  5. When idle, check clean QUIET_TIME completion, else sleep POLL.
          if not Did_Work then
             Last_Log_Us := Run_Context.Event_Log.Last_Log_Us;
-            D := Step (S, (Kind => In_Idle, Last_Log_Us => Last_Log_Us), Now_Us);
+            D :=
+              Step (S, (Kind => In_Idle, Last_Log_Us => Last_Log_Us), Now_Us);
             if D.Outcome = Completed then
                OK := True;
                return;
