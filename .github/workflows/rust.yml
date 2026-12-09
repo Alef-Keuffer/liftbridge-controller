@@ -1,0 +1,60 @@
+name: rust
+
+on:
+  pull_request:
+    paths:
+      - 'rust/**'
+      - 'scenarios/**'
+      - 'scenariocheck/**'
+      - 'safetycheck/**'
+      - 'tracecheck/**'
+      - '.github/workflows/rust.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'rust/**'
+      - 'scenarios/**'
+      - 'scenariocheck/**'
+      - 'safetycheck/**'
+      - 'tracecheck/**'
+      - '.github/workflows/rust.yml'
+
+jobs:
+  rust:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # The oldest Python scenariocheck supports (TEST.md, 3.2), as in the
+    # safetycheck job.
+    container: python:3.8
+    env:
+      # The oldest Rust rust/README.md names, pinned, so that a new Clippy lint
+      # fails the change that brings it, not an unrelated one.
+      RUST_VERSION: 1.87.0
+      RUSTUP_VERSION: 1.28.2
+      RUSTUP_SHA256: 20a06e644b0d9bd2fbdbfd52d42540bdde820ea7df86e92e533c073da0cdd43c
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Rust ${{ env.RUST_VERSION }} with Clippy
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL -o /tmp/rustup-init \
+            "https://static.rust-lang.org/rustup/archive/${RUSTUP_VERSION}/x86_64-unknown-linux-gnu/rustup-init"
+          echo "${RUSTUP_SHA256}  /tmp/rustup-init" | sha256sum -c -
+          chmod +x /tmp/rustup-init
+          /tmp/rustup-init -y --no-modify-path --profile minimal \
+            --default-toolchain "${RUST_VERSION}" --component clippy
+          rm -f /tmp/rustup-init
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+      - name: The one command (unit tests, every scenario, scenariocheck, Clippy)
+        working-directory: rust
+        run: cargo test && cargo clippy --all-targets -- -D warnings
+      - name: Keep the actual logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rust-actual-logs
+          path: |
+            rust/target/scenarios/
+            rust/target/scenarios-pending/
+          if-no-files-found: ignore
