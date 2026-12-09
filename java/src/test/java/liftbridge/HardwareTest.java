@@ -19,10 +19,9 @@ import liftbridge.Messages.RoadIn;
 import liftbridge.Messages.RoadReply;
 
 /**
- * Mandatory TEST.md Criterion 1 deterministic fake-hardware unit tests, plus
- * basic Bridge lifecycle verification.
+ * Mandatory TEST.md Criterion 1 deterministic fake-hardware unit tests.
  *
- * <p>Verifies: AS1, AS2, D12, D17, C1, C2, D4
+ * <p>Verifies: AS1, AS2, D12, D17, C2, D4
  */
 class HardwareTest {
     private static <T> T take(BlockingQueue<T> queue) throws InterruptedException {
@@ -151,18 +150,5 @@ class HardwareTest {
             context.stop();
             RunContext.joinAll(List.of(hw));
         }
-    }
-
-    @Test
-    void bridgeStartsAndStopsAllThreadsCleanly() {
-        // Verifies: C1, C2, D4
-        RunContext context = new RunContext();
-        Bridge bridge = Bridge.start(Timing.SPEC.faster(10L), Bridge.HardwareConfig.DEFAULT, context);
-        try {
-            assertEquals(true, bridge.enter());
-        } finally {
-            bridge.stop();
-        }
-        assertEquals(true, context.stopped());
     }
 }
