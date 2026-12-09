@@ -65,6 +65,16 @@ public final class RiverController {
         return new Decision(state, List.of());
     }
 
+    // Implements: T25, P13, D3 (boatWaits choice in SPEC.md, Figure 5; T24 when waiting deferred to J-7)
+    private static Decision boatWaits(State state) {
+        if (!state.waiting()) {
+            // Implements: T25, P13, D3
+            return new Decision(state.withMode(Mode.Idle), List.of(new RiverOut.Release()));
+        }
+        // T24 ([waiting] -> Waiting / Request, Release) deferred to J-7
+        return new Decision(state, List.of());
+    }
+
     /**
      * Pure decision function for M2 (SPEC.md, Figure 5, D5).
      *
@@ -113,30 +123,17 @@ public final class RiverController {
             case SignalRed -> switch (state.mode()) {
                 // Implements: T36, J2, P13
                 case Passing -> new Decision(state.withConfirmed(true), List.of());
-                // Implements: T20, T25, E1, P6, P13, D16 (T24 when waiting deferred to J-7)
-                case Confirming -> !state.waiting()
-                        ? new Decision(
-                                state.withMode(Mode.Idle).withConfirmed(true),
-                                List.of(new RiverOut.Release()))
-                        : ignore(state);
+                // Implements: T20, E1, P6, P13, D16
+                case Confirming -> boatWaits(state.withConfirmed(true));
                 // Implements: D14
                 case Idle, Waiting, Entering -> ignore(state);
             };
             case ChannelClear -> switch (state.mode()) {
-                // Implements: T12, T25, T35, J2, P2, P13, D3 (T24 when waiting deferred to J-7)
-                case Passing -> {
-                    if (!state.confirmed()) {
+                case Passing -> state.confirmed()
+                        // Implements: T12, J2, P2, P13, D3
+                        ? boatWaits(state)
                         // Implements: T35, P13
-                        yield new Decision(state.withMode(Mode.Confirming), List.of());
-                    }
-                    if (!state.waiting()) {
-                        // Implements: T12, T25, J2, P13
-                        yield new Decision(
-                                state.withMode(Mode.Idle),
-                                List.of(new RiverOut.Release()));
-                    }
-                    yield ignore(state);
-                }
+                        : new Decision(state.withMode(Mode.Confirming), List.of());
                 // Implements: D14
                 case Idle, Waiting, Entering, Confirming -> ignore(state);
             };
