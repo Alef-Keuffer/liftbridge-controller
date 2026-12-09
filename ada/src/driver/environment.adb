@@ -10,6 +10,10 @@ package body Environment with SPARK_Mode is
    Max_Us : constant Long_Long_Integer := 1_000_000_000_000;
    subtype Us_Time is Long_Long_Integer range 0 .. Max_Us;
 
+   --  A scaled scenario duration: at most Max_Scenario_Ms milliseconds.
+   subtype Scenario_Us is Us_Time range
+     0 .. Long_Long_Integer (Scenario_Reader.Max_Scenario_Ms) * 1_000;
+
    type Light_View is (Light_Green, Light_Red);
    type Signal_View is (Signal_Red, Signal_Green);
 
@@ -145,7 +149,7 @@ package body Environment with SPARK_Mode is
 
    function Scaled_Us
      (Ms    : Scenario_Reader.Scenario_Ms;
-      Speed : Timing.Speed_Factor) return Us_Time
+      Speed : Timing.Speed_Factor) return Scenario_Us
    is
       Real_Ms : constant Natural := Timing.Scale_Ms (Ms, Speed);
    begin
@@ -202,6 +206,14 @@ package body Environment with SPARK_Mode is
       Priority   : Natural range 0 .. 2         := 2;
    end record;
 
+   No_Action : constant Candidate_Action :=
+     (Kind       => Act_None,
+      Car_Idx    => 1,
+      Boat_Idx   => 1,
+      Due_Us     => 0,
+      File_Order => 0,
+      Priority   => 2);
+
    function Is_Better
      (Cand : Candidate_Action;
       Best : Candidate_Action) return Boolean
@@ -215,60 +227,86 @@ package body Environment with SPARK_Mode is
                and then Cand.Priority < Best.Priority))
    with Global => null;
 
-   procedure Run
-     (Data       : Scenario_Reader.Scenario;
-      Speed      : Timing.Speed_Factor;
-      Start_Time : Ada.Real_Time.Time;
-      OK         : out Boolean)
+   --  The environment's whole state: the run's scaled settings, its view of
+   --  the road light and boat signal, every car and boat, and the two
+   --  in-flight queues (TEST.md section 3.1).
+   type Env_State is record
+      Num_Cars             : Scenario_Reader.Car_Count  := 0;
+      Num_Boats            : Scenario_Reader.Boat_Count := 0;
+      Car_Cross_Us         : Scenario_Us                := 0;
+      Boat_Enter_Us        : Scenario_Us                := 0;
+      Boat_Pass_Us         : Scenario_Us                := 0;
+      Quiet_Time_Us        : Us_Time                    := 0;
+      Run_Limit_Deadline   : Us_Time                    := 0;
+      Road_Light           : Light_View                 := Light_Green;
+      Road_Light_Green_Us  : Timing.Elapsed_Us_Type     := 0;
+      Boat_Signal          : Signal_View                := Signal_Red;
+      Boat_Signal_Green_Us : Timing.Elapsed_Us_Type     := 0;
+      Cars                 : Car_Runtime_Array          := [others => <>];
+      Boats                : Boat_Runtime_Array         := [others => <>];
+      Road_Inflight        : Car_FIFO;
+      River_Inflight       : Boat_FIFO;
+      Current_First_Boat   : Scenario_Reader.Boat_Count := 0;
+      Became_First_Us      : Timing.Elapsed_Us_Type     := 0;
+      Approach_Seq_Counter : Approach_Seq_Type          := 0;
+      Last_Action_Us       : Timing.Elapsed_Us_Type     := 0;
+   end record;
+
+   --  What the step function decides on: a hardware reply, a tick (plan
+   --  and pick the due action), a picked action that was sent, or an idle
+   --  check for completion.
+   type Input_Kind is
+     (In_Road_Reply, In_River_Reply, In_Tick, In_Action_Done, In_Idle);
+
+   type Env_Input (Kind : Input_Kind := In_Tick) is record
+      case Kind is
+         when In_Road_Reply =>
+            Road        : Messages.Road_Reply;
+         when In_River_Reply =>
+            River       : Messages.River_Reply;
+         when In_Tick =>
+            null;
+         when In_Action_Done =>
+            Done        : Candidate_Action;
+         when In_Idle =>
+            Last_Log_Us : Timing.Elapsed_Us_Type;
+      end case;
+   end record;
+
+   type Run_Outcome is (Running, Completed, Failed);
+
+   type Decision is record
+      Next    : Env_State;
+      Action  : Candidate_Action := No_Action;
+      Outcome : Run_Outcome      := Running;
+   end record;
+
+   function Initial
+     (Data  : Scenario_Reader.Scenario;
+      Speed : Timing.Speed_Factor) return Env_State
+   with Global => null
    is
+      S : Env_State;
+   begin
+      S.Num_Cars := Data.Num_Cars;
+      S.Num_Boats := Data.Num_Boats;
       --  Scaled environment durations in real microseconds (TEST.md 3.4)
-      Scaled_Car_Cross_Us  : constant Us_Time :=
-        Scaled_Us (Data.Car_Cross_Ms, Speed);
-      Scaled_Boat_Enter_Us : constant Us_Time :=
-        Scaled_Us (Data.Boat_Enter_Ms, Speed);
-      Scaled_Boat_Pass_Us  : constant Us_Time :=
-        Scaled_Us (Data.Boat_Pass_Ms, Speed);
-      Quiet_Time_Us        : constant Us_Time :=
+      S.Car_Cross_Us := Scaled_Us (Data.Car_Cross_Ms, Speed);
+      S.Boat_Enter_Us := Scaled_Us (Data.Boat_Enter_Ms, Speed);
+      S.Boat_Pass_Us := Scaled_Us (Data.Boat_Pass_Ms, Speed);
+      S.Quiet_Time_Us :=
         Long_Long_Integer (Timing.Scale_Ms (Timing.QUIET_TIME, Speed)) * 1_000;
-      Run_Limit_Deadline   : constant Us_Time :=
+      S.Run_Limit_Deadline :=
         Scaled_Us (Data.Last_Timestamp_Ms, Speed)
         + Long_Long_Integer (Timing.Scale_Ms (Timing.RUN_LIMIT, Speed))
           * 1_000;
 
       --  Initial rest view (AS3): road light Green, boat signal Red.
-      Road_Light           : Light_View := Light_Green;
-      Road_Light_Green_Us  : Timing.Elapsed_Us_Type := 0;
-      Boat_Signal          : Signal_View := Signal_Red;
-      Boat_Signal_Green_Us : Timing.Elapsed_Us_Type := 0;
+      S.Road_Light := Light_Green;
+      S.Boat_Signal := Signal_Red;
 
-      Cars                 : Car_Runtime_Array := [others => <>];
-      Boats                : Boat_Runtime_Array := [others => <>];
-      Road_Inflight        : Car_FIFO;
-      River_Inflight       : Boat_FIFO;
-      Current_First_Boat   : Scenario_Reader.Boat_Count := 0;
-      Became_First_Us      : Timing.Elapsed_Us_Type := 0;
-      Approach_Seq_Counter : Approach_Seq_Type := 0;
-      Last_Action_Us       : Timing.Elapsed_Us_Type := 0;
-
-      Now                  : Ada.Real_Time.Time;
-      Next_Poll            : Ada.Real_Time.Time := Start_Time;
-      Now_Us               : Timing.Elapsed_Us_Type;
-      Road_Rep             : Messages.Road_Reply;
-      River_Rep            : Messages.River_Reply;
-      Got_Reply            : Boolean;
-      C_Idx                : Scenario_Reader.Car_Index;
-      B_Idx                : Scenario_Reader.Boat_Index;
-      Base_Us              : Timing.Elapsed_Us_Type;
-      Best                 : Candidate_Action;
-      Cand                 : Candidate_Action;
-      Sent                 : Boolean;
-      Did_Work             : Boolean;
-      Has_Planned          : Boolean;
-      Last_Log_Us          : Timing.Elapsed_Us_Type;
-      Last_Activity_Us     : Timing.Elapsed_Us_Type;
-   begin
       for I in 1 .. Data.Num_Cars loop
-         Cars (I) :=
+         S.Cars (I) :=
            (State        => Car_Scheduled,
             Arrive_Us    => Scaled_Us (Data.Cars (I).Arrive_Ms, Speed),
             Leave_Due_Us => 0,
@@ -276,7 +314,7 @@ package body Environment with SPARK_Mode is
       end loop;
 
       for J in 1 .. Data.Num_Boats loop
-         Boats (J) :=
+         S.Boats (J) :=
            (State             => Boat_Scheduled,
             Arrive_Us         => Scaled_Us (Data.Boats (J).Arrive_Ms, Speed),
             Turn_Back_Pending => Data.Boats (J).Has_Turn_Back,
@@ -291,7 +329,427 @@ package body Environment with SPARK_Mode is
             Approach_Seq      => 0,
             File_Order        => Data.Boats (J).File_Order);
       end loop;
+      return S;
+   end Initial;
 
+   --  A road hardware reply: the road light, or the oldest in-flight car's
+   --  Entered (schedule Leave after car_cross) or Stopped (wait at the light).
+   procedure Apply_Road_Reply
+     (S      : in out Env_State;
+      Reply  : Messages.Road_Reply;
+      Now_Us : Timing.Elapsed_Us_Type)
+   with Global => null
+   is
+      C_Idx : Scenario_Reader.Car_Index;
+   begin
+      case Reply is
+         when Messages.Green =>
+            S.Road_Light := Light_Green;
+            S.Road_Light_Green_Us := Now_Us;
+         when Messages.Red =>
+            S.Road_Light := Light_Red;
+         when Messages.Entered =>
+            if S.Road_Inflight.Count > 0 then
+               Pop_Car (S.Road_Inflight, C_Idx);
+               if C_Idx <= S.Num_Cars then
+                  S.Cars (C_Idx).State := Car_Crossing;
+                  S.Cars (C_Idx).Leave_Due_Us := Now_Us + S.Car_Cross_Us;
+               end if;
+            end if;
+         when Messages.Stopped =>
+            if S.Road_Inflight.Count > 0 then
+               Pop_Car (S.Road_Inflight, C_Idx);
+               if C_Idx <= S.Num_Cars then
+                  S.Cars (C_Idx).State := Car_At_Light;
+               end if;
+            end if;
+      end case;
+   end Apply_Road_Reply;
+
+   --  A river hardware reply: the boat signal (Red cancels every planned
+   --  Pass), or the oldest in-flight boat's Passed (schedule Leave after
+   --  boat_pass, promote the next boat) or Stopped (back to the approach).
+   procedure Apply_River_Reply
+     (S      : in out Env_State;
+      Reply  : Messages.River_Reply;
+      Now_Us : Timing.Elapsed_Us_Type)
+   with Global => null
+   is
+      B_Idx : Scenario_Reader.Boat_Index;
+   begin
+      case Reply is
+         when Messages.Green =>
+            S.Boat_Signal := Signal_Green;
+            S.Boat_Signal_Green_Us := Now_Us;
+         when Messages.Red =>
+            S.Boat_Signal := Signal_Red;
+            for J in 1 .. S.Num_Boats loop
+               S.Boats (J).Pass_Planned := False;
+            end loop;
+         when Messages.Passed =>
+            if S.River_Inflight.Count > 0 then
+               Pop_Boat (S.River_Inflight, B_Idx);
+               if B_Idx <= S.Num_Boats then
+                  S.Boats (B_Idx).State := Boat_In_Channel;
+                  S.Boats (B_Idx).Pass_Planned := False;
+                  S.Boats (B_Idx).Turn_Back_Pending := False;
+                  S.Boats (B_Idx).Leave_Due_Us := Now_Us + S.Boat_Pass_Us;
+                  Update_First_Waiting
+                    (S.Boats, S.Num_Boats, Now_Us,
+                     S.Current_First_Boat, S.Became_First_Us);
+               end if;
+            end if;
+         when Messages.Stopped =>
+            if S.River_Inflight.Count > 0 then
+               Pop_Boat (S.River_Inflight, B_Idx);
+               if B_Idx <= S.Num_Boats then
+                  S.Boats (B_Idx).State := Boat_At_Approach;
+                  S.Boats (B_Idx).Pass_Planned := False;
+               end if;
+            end if;
+      end case;
+   end Apply_River_Reply;
+
+   --  Plan Pass for the first boat waiting if the boat signal is Green, at
+   --  boat_enter after the later of Green and becoming first (D17).
+   procedure Plan_Pass (S : in out Env_State)
+   with Global => null
+   is
+      Base_Us : Timing.Elapsed_Us_Type;
+   begin
+      if S.Boat_Signal = Signal_Green
+        and then S.Current_First_Boat /= 0
+        and then S.Current_First_Boat <= S.Num_Boats
+        and then S.Boats (S.Current_First_Boat).State = Boat_At_Approach
+        and then not S.Boats (S.Current_First_Boat).Pass_Planned
+      then
+         Base_Us :=
+           Timing.Elapsed_Us_Type'Max
+             (S.Boat_Signal_Green_Us, S.Became_First_Us);
+         S.Boats (S.Current_First_Boat).Pass_Planned := True;
+         S.Boats (S.Current_First_Boat).Pass_Due_Us :=
+           Base_Us + S.Boat_Enter_Us;
+      end if;
+   end Plan_Pass;
+
+   --  The earliest due action, tie-broken by scenario order; TurnBack before
+   --  Pass at the exact same timestamp for one boat. An action whose
+   --  in-flight queue is full is not picked.
+   function Select_Action
+     (S      : Env_State;
+      Now_Us : Timing.Elapsed_Us_Type) return Candidate_Action
+   with Global => null
+   is
+      Best : Candidate_Action := No_Action;
+      Cand : Candidate_Action;
+   begin
+      for I in 1 .. S.Num_Cars loop
+         case S.Cars (I).State is
+            when Car_Scheduled =>
+               if S.Cars (I).Arrive_Us <= Now_Us then
+                  if S.Road_Light = Light_Green then
+                     Cand :=
+                       (Kind       => Act_Car_Enter,
+                        Car_Idx    => I,
+                        Boat_Idx   => 1,
+                        Due_Us     => S.Cars (I).Arrive_Us,
+                        File_Order => S.Cars (I).File_Order,
+                        Priority   => 1);
+                  else
+                     Cand :=
+                       (Kind       => Act_Car_Arrive_Red,
+                        Car_Idx    => I,
+                        Boat_Idx   => 1,
+                        Due_Us     => S.Cars (I).Arrive_Us,
+                        File_Order => S.Cars (I).File_Order,
+                        Priority   => 0);
+                  end if;
+                  if Is_Better (Cand, Best) then
+                     Best := Cand;
+                  end if;
+               end if;
+            when Car_At_Light =>
+               if S.Road_Light = Light_Green then
+                  Cand :=
+                    (Kind       => Act_Car_Enter,
+                     Car_Idx    => I,
+                     Boat_Idx   => 1,
+                     Due_Us     => S.Road_Light_Green_Us,
+                     File_Order => S.Cars (I).File_Order,
+                     Priority   => 1);
+                  if Is_Better (Cand, Best) then
+                     Best := Cand;
+                  end if;
+               end if;
+            when Car_Crossing =>
+               if S.Cars (I).Leave_Due_Us <= Now_Us then
+                  Cand :=
+                    (Kind       => Act_Car_Leave,
+                     Car_Idx    => I,
+                     Boat_Idx   => 1,
+                     Due_Us     => S.Cars (I).Leave_Due_Us,
+                     File_Order => S.Cars (I).File_Order,
+                     Priority   => 1);
+                  if Is_Better (Cand, Best) then
+                     Best := Cand;
+                  end if;
+               end if;
+            when Car_In_Flight | Car_Done =>
+               null;
+         end case;
+      end loop;
+
+      for J in 1 .. S.Num_Boats loop
+         case S.Boats (J).State is
+            when Boat_Scheduled =>
+               if S.Boats (J).Arrive_Us <= Now_Us then
+                  Cand :=
+                    (Kind       => Act_Boat_Arrive,
+                     Car_Idx    => 1,
+                     Boat_Idx   => J,
+                     Due_Us     => S.Boats (J).Arrive_Us,
+                     File_Order => S.Boats (J).File_Order,
+                     Priority   => 1);
+                  if Is_Better (Cand, Best) then
+                     Best := Cand;
+                  end if;
+               end if;
+            when Boat_At_Approach =>
+               if S.Boats (J).Turn_Back_Pending
+                 and then S.Boats (J).Turn_Back_Us <= Now_Us
+               then
+                  Cand :=
+                    (Kind       => Act_Boat_Turn_Back,
+                     Car_Idx    => 1,
+                     Boat_Idx   => J,
+                     Due_Us     => S.Boats (J).Turn_Back_Us,
+                     File_Order => S.Boats (J).File_Order,
+                     Priority   => 0);
+                  if Is_Better (Cand, Best) then
+                     Best := Cand;
+                  end if;
+               end if;
+               if S.Boats (J).Pass_Planned
+                 and then S.Boats (J).Pass_Due_Us <= Now_Us
+               then
+                  Cand :=
+                    (Kind       => Act_Boat_Pass,
+                     Car_Idx    => 1,
+                     Boat_Idx   => J,
+                     Due_Us     => S.Boats (J).Pass_Due_Us,
+                     File_Order => S.Boats (J).File_Order,
+                     Priority   => 1);
+                  if Is_Better (Cand, Best) then
+                     Best := Cand;
+                  end if;
+               end if;
+            when Boat_In_Channel =>
+               if S.Boats (J).Leave_Due_Us <= Now_Us then
+                  Cand :=
+                    (Kind       => Act_Boat_Leave,
+                     Car_Idx    => 1,
+                     Boat_Idx   => J,
+                     Due_Us     => S.Boats (J).Leave_Due_Us,
+                     File_Order => S.Boats (J).File_Order,
+                     Priority   => 1);
+                  if Is_Better (Cand, Best) then
+                     Best := Cand;
+                  end if;
+               end if;
+            when Boat_Pass_In_Flight | Boat_Done =>
+               null;
+         end case;
+      end loop;
+
+      --  A picked action that cannot be done does nothing this round.
+      case Best.Kind is
+         when Act_None =>
+            null;
+         when Act_Car_Arrive_Red | Act_Car_Leave =>
+            if Best.Car_Idx > S.Num_Cars then
+               Best := No_Action;
+            end if;
+         when Act_Car_Enter =>
+            if Best.Car_Idx > S.Num_Cars
+              or else S.Road_Inflight.Count = Scenario_Reader.Max_Cars
+            then
+               Best := No_Action;
+            end if;
+         when Act_Boat_Arrive | Act_Boat_Turn_Back | Act_Boat_Leave =>
+            if Best.Boat_Idx > S.Num_Boats then
+               Best := No_Action;
+            end if;
+         when Act_Boat_Pass =>
+            if Best.Boat_Idx > S.Num_Boats
+              or else S.River_Inflight.Count = Scenario_Reader.Max_Boats
+            then
+               Best := No_Action;
+            end if;
+      end case;
+      return Best;
+   end Select_Action;
+
+   --  The effect of an action once it was sent (or, for a car arriving at a
+   --  Red light, once it was picked: it sends nothing).
+   procedure Apply_Action
+     (S      : in out Env_State;
+      A      : Candidate_Action;
+      Now_Us : Timing.Elapsed_Us_Type)
+   with Global => null
+   is
+   begin
+      case A.Kind is
+         when Act_None =>
+            null;
+         when Act_Car_Arrive_Red =>
+            if A.Car_Idx <= S.Num_Cars then
+               S.Cars (A.Car_Idx).State := Car_At_Light;
+            end if;
+         when Act_Car_Enter =>
+            if A.Car_Idx <= S.Num_Cars
+              and then S.Road_Inflight.Count < Scenario_Reader.Max_Cars
+            then
+               Push_Car (S.Road_Inflight, A.Car_Idx);
+               S.Cars (A.Car_Idx).State := Car_In_Flight;
+               S.Last_Action_Us := Now_Us;
+            end if;
+         when Act_Car_Leave =>
+            if A.Car_Idx <= S.Num_Cars then
+               S.Cars (A.Car_Idx).State := Car_Done;
+               S.Last_Action_Us := Now_Us;
+            end if;
+         when Act_Boat_Arrive =>
+            if A.Boat_Idx <= S.Num_Boats then
+               if S.Approach_Seq_Counter < Scenario_Reader.Max_Boats then
+                  S.Approach_Seq_Counter := S.Approach_Seq_Counter + 1;
+               end if;
+               S.Boats (A.Boat_Idx).State := Boat_At_Approach;
+               S.Boats (A.Boat_Idx).Approach_Seq := S.Approach_Seq_Counter;
+               S.Last_Action_Us := Now_Us;
+               Update_First_Waiting
+                 (S.Boats, S.Num_Boats, Now_Us,
+                  S.Current_First_Boat, S.Became_First_Us);
+            end if;
+         when Act_Boat_Turn_Back =>
+            if A.Boat_Idx <= S.Num_Boats then
+               S.Boats (A.Boat_Idx).State := Boat_Done;
+               S.Boats (A.Boat_Idx).Pass_Planned := False;
+               S.Boats (A.Boat_Idx).Turn_Back_Pending := False;
+               S.Last_Action_Us := Now_Us;
+               Update_First_Waiting
+                 (S.Boats, S.Num_Boats, Now_Us,
+                  S.Current_First_Boat, S.Became_First_Us);
+            end if;
+         when Act_Boat_Pass =>
+            if A.Boat_Idx <= S.Num_Boats
+              and then S.River_Inflight.Count < Scenario_Reader.Max_Boats
+            then
+               Push_Boat (S.River_Inflight, A.Boat_Idx);
+               S.Boats (A.Boat_Idx).State := Boat_Pass_In_Flight;
+               S.Boats (A.Boat_Idx).Pass_Planned := False;
+               S.Last_Action_Us := Now_Us;
+            end if;
+         when Act_Boat_Leave =>
+            if A.Boat_Idx <= S.Num_Boats then
+               S.Boats (A.Boat_Idx).State := Boat_Done;
+               S.Last_Action_Us := Now_Us;
+            end if;
+      end case;
+   end Apply_Action;
+
+   --  Clean completion: nothing planned, and QUIET_TIME since the last log
+   --  line or the last action.
+   function Is_Quiet
+     (S           : Env_State;
+      Last_Log_Us : Timing.Elapsed_Us_Type;
+      Now_Us      : Timing.Elapsed_Us_Type) return Boolean
+   with Global => null
+   is
+      Has_Planned      : Boolean := False;
+      Last_Activity_Us : Timing.Elapsed_Us_Type;
+   begin
+      for I in 1 .. S.Num_Cars loop
+         if S.Cars (I).State in Car_Scheduled | Car_In_Flight | Car_Crossing
+           or else (S.Cars (I).State = Car_At_Light
+                    and then S.Road_Light = Light_Green)
+         then
+            Has_Planned := True;
+         end if;
+      end loop;
+
+      for J in 1 .. S.Num_Boats loop
+         if S.Boats (J).State in Boat_Scheduled
+                               | Boat_Pass_In_Flight
+                               | Boat_In_Channel
+           or else (S.Boats (J).State = Boat_At_Approach
+                    and then (S.Boats (J).Pass_Planned
+                              or else S.Boats (J).Turn_Back_Pending))
+         then
+            Has_Planned := True;
+         end if;
+      end loop;
+
+      if Has_Planned then
+         return False;
+      end if;
+
+      Last_Activity_Us :=
+        Timing.Elapsed_Us_Type'Max (Last_Log_Us, S.Last_Action_Us);
+      return Now_Us >= Last_Activity_Us
+        and then Now_Us - Last_Activity_Us >= S.Quiet_Time_Us;
+   end Is_Quiet;
+
+   --  The environment's decision function (TEST.md section 3.1): no I/O,
+   --  queues or clock. Run does what it decides.
+   function Step
+     (S      : Env_State;
+      Input  : Env_Input;
+      Now_Us : Timing.Elapsed_Us_Type) return Decision
+   with Global => null
+   is
+      D : Decision := (Next => S, Action => No_Action, Outcome => Running);
+   begin
+      case Input.Kind is
+         when In_Road_Reply =>
+            Apply_Road_Reply (D.Next, Input.Road, Now_Us);
+         when In_River_Reply =>
+            Apply_River_Reply (D.Next, Input.River, Now_Us);
+         when In_Tick =>
+            Plan_Pass (D.Next);
+            --  RUN_LIMIT hard cap after the last scenario timestamp.
+            if Now_Us >= D.Next.Run_Limit_Deadline then
+               D.Outcome := Failed;
+            else
+               D.Action := Select_Action (D.Next, Now_Us);
+            end if;
+         when In_Action_Done =>
+            Apply_Action (D.Next, Input.Done, Now_Us);
+         when In_Idle =>
+            if Is_Quiet (D.Next, Input.Last_Log_Us, Now_Us) then
+               D.Outcome := Completed;
+            end if;
+      end case;
+      return D;
+   end Step;
+
+   procedure Run
+     (Data       : Scenario_Reader.Scenario;
+      Speed      : Timing.Speed_Factor;
+      Start_Time : Ada.Real_Time.Time;
+      OK         : out Boolean)
+   is
+      S           : Env_State := Initial (Data, Speed);
+      D           : Decision;
+      Now         : Ada.Real_Time.Time;
+      Next_Poll   : Ada.Real_Time.Time := Start_Time;
+      Now_Us      : Timing.Elapsed_Us_Type;
+      Road_Rep    : Messages.Road_Reply;
+      River_Rep   : Messages.River_Reply;
+      Got_Reply   : Boolean;
+      Sent        : Boolean;
+      Did_Work    : Boolean;
+      Last_Log_Us : Timing.Elapsed_Us_Type;
+   begin
       loop
          Did_Work := False;
 
@@ -302,29 +760,8 @@ package body Environment with SPARK_Mode is
             Did_Work := True;
             Now := Ada.Real_Time.Clock;
             Now_Us := Timing.Elapsed_Microseconds (Start_Time, Now);
-            case Road_Rep is
-               when Messages.Green =>
-                  Road_Light := Light_Green;
-                  Road_Light_Green_Us := Now_Us;
-               when Messages.Red =>
-                  Road_Light := Light_Red;
-               when Messages.Entered =>
-                  if Road_Inflight.Count > 0 then
-                     Pop_Car (Road_Inflight, C_Idx);
-                     if C_Idx <= Data.Num_Cars then
-                        Cars (C_Idx).State := Car_Crossing;
-                        Cars (C_Idx).Leave_Due_Us :=
-                          Now_Us + Scaled_Car_Cross_Us;
-                     end if;
-                  end if;
-               when Messages.Stopped =>
-                  if Road_Inflight.Count > 0 then
-                     Pop_Car (Road_Inflight, C_Idx);
-                     if C_Idx <= Data.Num_Cars then
-                        Cars (C_Idx).State := Car_At_Light;
-                     end if;
-                  end if;
-            end case;
+            S := Step (S, (Kind => In_Road_Reply, Road => Road_Rep), Now_Us)
+                   .Next;
          end loop;
 
          --  2. Drain all already-queued river hardware replies before any send.
@@ -334,313 +771,54 @@ package body Environment with SPARK_Mode is
             Did_Work := True;
             Now := Ada.Real_Time.Clock;
             Now_Us := Timing.Elapsed_Microseconds (Start_Time, Now);
-            case River_Rep is
-               when Messages.Green =>
-                  Boat_Signal := Signal_Green;
-                  Boat_Signal_Green_Us := Now_Us;
-               when Messages.Red =>
-                  Boat_Signal := Signal_Red;
-                  for J in 1 .. Data.Num_Boats loop
-                     Boats (J).Pass_Planned := False;
-                  end loop;
-               when Messages.Passed =>
-                  if River_Inflight.Count > 0 then
-                     Pop_Boat (River_Inflight, B_Idx);
-                     if B_Idx <= Data.Num_Boats then
-                        Boats (B_Idx).State := Boat_In_Channel;
-                        Boats (B_Idx).Pass_Planned := False;
-                        Boats (B_Idx).Turn_Back_Pending := False;
-                        Boats (B_Idx).Leave_Due_Us :=
-                          Now_Us + Scaled_Boat_Pass_Us;
-                        Update_First_Waiting
-                          (Boats, Data.Num_Boats, Now_Us,
-                           Current_First_Boat, Became_First_Us);
-                     end if;
-                  end if;
-               when Messages.Stopped =>
-                  if River_Inflight.Count > 0 then
-                     Pop_Boat (River_Inflight, B_Idx);
-                     if B_Idx <= Data.Num_Boats then
-                        Boats (B_Idx).State := Boat_At_Approach;
-                        Boats (B_Idx).Pass_Planned := False;
-                     end if;
-                  end if;
-            end case;
+            S := Step
+                   (S, (Kind => In_River_Reply, River => River_Rep), Now_Us)
+                   .Next;
          end loop;
 
-         --  3. Plan Pass for the first boat waiting if signal is Green.
-         if Boat_Signal = Signal_Green
-           and then Current_First_Boat /= 0
-           and then Current_First_Boat <= Data.Num_Boats
-           and then Boats (Current_First_Boat).State = Boat_At_Approach
-           and then not Boats (Current_First_Boat).Pass_Planned
-         then
-            Base_Us :=
-              Timing.Elapsed_Us_Type'Max
-                (Boat_Signal_Green_Us, Became_First_Us);
-            Boats (Current_First_Boat).Pass_Planned := True;
-            Boats (Current_First_Boat).Pass_Due_Us :=
-              Base_Us + Scaled_Boat_Enter_Us;
-         end if;
-
+         --  3. Plan, check RUN_LIMIT, and pick the earliest due action.
          Now := Ada.Real_Time.Clock;
          Now_Us := Timing.Elapsed_Microseconds (Start_Time, Now);
-
-         --  4. Enforce RUN_LIMIT hard cap after last scenario timestamp.
-         if Now_Us >= Run_Limit_Deadline then
+         D := Step (S, (Kind => In_Tick), Now_Us);
+         S := D.Next;
+         if D.Outcome = Failed then
             OK := False;
             return;
          end if;
 
-         --  5. Select the earliest due action (tie-broken by scenario order;
-         --     TurnBack before Pass at the exact same timestamp for one boat).
-         Best :=
-           (Kind       => Act_None,
-            Car_Idx    => 1,
-            Boat_Idx   => 1,
-            Due_Us     => 0,
-            File_Order => 0,
-            Priority   => 2);
-
-         for I in 1 .. Data.Num_Cars loop
-            case Cars (I).State is
-               when Car_Scheduled =>
-                  if Cars (I).Arrive_Us <= Now_Us then
-                     if Road_Light = Light_Green then
-                        Cand :=
-                          (Kind       => Act_Car_Enter,
-                           Car_Idx    => I,
-                           Boat_Idx   => 1,
-                           Due_Us     => Cars (I).Arrive_Us,
-                           File_Order => Cars (I).File_Order,
-                           Priority   => 1);
-                     else
-                        Cand :=
-                          (Kind       => Act_Car_Arrive_Red,
-                           Car_Idx    => I,
-                           Boat_Idx   => 1,
-                           Due_Us     => Cars (I).Arrive_Us,
-                           File_Order => Cars (I).File_Order,
-                           Priority   => 0);
-                     end if;
-                     if Is_Better (Cand, Best) then
-                        Best := Cand;
-                     end if;
-                  end if;
-               when Car_At_Light =>
-                  if Road_Light = Light_Green then
-                     Cand :=
-                       (Kind       => Act_Car_Enter,
-                        Car_Idx    => I,
-                        Boat_Idx   => 1,
-                        Due_Us     => Road_Light_Green_Us,
-                        File_Order => Cars (I).File_Order,
-                        Priority   => 1);
-                     if Is_Better (Cand, Best) then
-                        Best := Cand;
-                     end if;
-                  end if;
-               when Car_Crossing =>
-                  if Cars (I).Leave_Due_Us <= Now_Us then
-                     Cand :=
-                       (Kind       => Act_Car_Leave,
-                        Car_Idx    => I,
-                        Boat_Idx   => 1,
-                        Due_Us     => Cars (I).Leave_Due_Us,
-                        File_Order => Cars (I).File_Order,
-                        Priority   => 1);
-                     if Is_Better (Cand, Best) then
-                        Best := Cand;
-                     end if;
-                  end if;
-               when Car_In_Flight | Car_Done =>
-                  null;
-            end case;
-         end loop;
-
-         for J in 1 .. Data.Num_Boats loop
-            case Boats (J).State is
-               when Boat_Scheduled =>
-                  if Boats (J).Arrive_Us <= Now_Us then
-                     Cand :=
-                       (Kind       => Act_Boat_Arrive,
-                        Car_Idx    => 1,
-                        Boat_Idx   => J,
-                        Due_Us     => Boats (J).Arrive_Us,
-                        File_Order => Boats (J).File_Order,
-                        Priority   => 1);
-                     if Is_Better (Cand, Best) then
-                        Best := Cand;
-                     end if;
-                  end if;
-               when Boat_At_Approach =>
-                  if Boats (J).Turn_Back_Pending
-                    and then Boats (J).Turn_Back_Us <= Now_Us
-                  then
-                     Cand :=
-                       (Kind       => Act_Boat_Turn_Back,
-                        Car_Idx    => 1,
-                        Boat_Idx   => J,
-                        Due_Us     => Boats (J).Turn_Back_Us,
-                        File_Order => Boats (J).File_Order,
-                        Priority   => 0);
-                     if Is_Better (Cand, Best) then
-                        Best := Cand;
-                     end if;
-                  end if;
-                  if Boats (J).Pass_Planned
-                    and then Boats (J).Pass_Due_Us <= Now_Us
-                  then
-                     Cand :=
-                       (Kind       => Act_Boat_Pass,
-                        Car_Idx    => 1,
-                        Boat_Idx   => J,
-                        Due_Us     => Boats (J).Pass_Due_Us,
-                        File_Order => Boats (J).File_Order,
-                        Priority   => 1);
-                     if Is_Better (Cand, Best) then
-                        Best := Cand;
-                     end if;
-                  end if;
-               when Boat_In_Channel =>
-                  if Boats (J).Leave_Due_Us <= Now_Us then
-                     Cand :=
-                       (Kind       => Act_Boat_Leave,
-                        Car_Idx    => 1,
-                        Boat_Idx   => J,
-                        Due_Us     => Boats (J).Leave_Due_Us,
-                        File_Order => Boats (J).File_Order,
-                        Priority   => 1);
-                     if Is_Better (Cand, Best) then
-                        Best := Cand;
-                     end if;
-                  end if;
-               when Boat_Pass_In_Flight | Boat_Done =>
-                  null;
-            end case;
-         end loop;
-
-         --  6. Dispatch the single selected action (non-blocking).
-         case Best.Kind is
+         --  4. Send the picked action (non-blocking); apply it once sent.
+         case D.Action.Kind is
             when Act_None =>
-               null;
+               Sent := False;
             when Act_Car_Arrive_Red =>
-               if Best.Car_Idx <= Data.Num_Cars then
-                  Cars (Best.Car_Idx).State := Car_At_Light;
-                  Did_Work := True;
-               end if;
+               Sent := True;
             when Act_Car_Enter =>
-               if Best.Car_Idx <= Data.Num_Cars
-                 and then Road_Inflight.Count < Scenario_Reader.Max_Cars
-               then
-                  Bridge.Try_Send_Car_Enter (Sent);
-                  if Sent then
-                     Push_Car (Road_Inflight, Best.Car_Idx);
-                     Cars (Best.Car_Idx).State := Car_In_Flight;
-                     Last_Action_Us := Now_Us;
-                     Did_Work := True;
-                  end if;
-               end if;
+               Bridge.Try_Send_Car_Enter (Sent);
             when Act_Car_Leave =>
-               if Best.Car_Idx <= Data.Num_Cars then
-                  Bridge.Try_Send_Car_Leave (Sent);
-                  if Sent then
-                     Cars (Best.Car_Idx).State := Car_Done;
-                     Last_Action_Us := Now_Us;
-                     Did_Work := True;
-                  end if;
-               end if;
+               Bridge.Try_Send_Car_Leave (Sent);
             when Act_Boat_Arrive =>
-               if Best.Boat_Idx <= Data.Num_Boats then
-                  Bridge.Try_Send_Boat_Arrive (Sent);
-                  if Sent then
-                     if Approach_Seq_Counter < Scenario_Reader.Max_Boats then
-                        Approach_Seq_Counter := Approach_Seq_Counter + 1;
-                     end if;
-                     Boats (Best.Boat_Idx).State := Boat_At_Approach;
-                     Boats (Best.Boat_Idx).Approach_Seq :=
-                       Approach_Seq_Counter;
-                     Last_Action_Us := Now_Us;
-                     Update_First_Waiting
-                       (Boats, Data.Num_Boats, Now_Us,
-                        Current_First_Boat, Became_First_Us);
-                     Did_Work := True;
-                  end if;
-               end if;
+               Bridge.Try_Send_Boat_Arrive (Sent);
             when Act_Boat_Turn_Back =>
-               if Best.Boat_Idx <= Data.Num_Boats then
-                  Bridge.Try_Send_Boat_Turn_Back (Sent);
-                  if Sent then
-                     Boats (Best.Boat_Idx).State := Boat_Done;
-                     Boats (Best.Boat_Idx).Pass_Planned := False;
-                     Boats (Best.Boat_Idx).Turn_Back_Pending := False;
-                     Last_Action_Us := Now_Us;
-                     Update_First_Waiting
-                       (Boats, Data.Num_Boats, Now_Us,
-                        Current_First_Boat, Became_First_Us);
-                     Did_Work := True;
-                  end if;
-               end if;
+               Bridge.Try_Send_Boat_Turn_Back (Sent);
             when Act_Boat_Pass =>
-               if Best.Boat_Idx <= Data.Num_Boats
-                 and then River_Inflight.Count < Scenario_Reader.Max_Boats
-               then
-                  Bridge.Try_Send_Boat_Pass (Sent);
-                  if Sent then
-                     Push_Boat (River_Inflight, Best.Boat_Idx);
-                     Boats (Best.Boat_Idx).State := Boat_Pass_In_Flight;
-                     Boats (Best.Boat_Idx).Pass_Planned := False;
-                     Last_Action_Us := Now_Us;
-                     Did_Work := True;
-                  end if;
-               end if;
+               Bridge.Try_Send_Boat_Pass (Sent);
             when Act_Boat_Leave =>
-               if Best.Boat_Idx <= Data.Num_Boats then
-                  Bridge.Try_Send_Boat_Leave (Sent);
-                  if Sent then
-                     Boats (Best.Boat_Idx).State := Boat_Done;
-                     Last_Action_Us := Now_Us;
-                     Did_Work := True;
-                  end if;
-               end if;
+               Bridge.Try_Send_Boat_Leave (Sent);
          end case;
+         if Sent then
+            S := Step (S, (Kind => In_Action_Done, Done => D.Action), Now_Us)
+                   .Next;
+            Did_Work := True;
+         end if;
 
-         --  7. When idle, check clean QUIET_TIME completion, else sleep POLL.
+         --  5. When idle, check clean QUIET_TIME completion, else sleep POLL.
          if not Did_Work then
-            Has_Planned := False;
-            for I in 1 .. Data.Num_Cars loop
-               if Cars (I).State in Car_Scheduled
-                                  | Car_In_Flight
-                                  | Car_Crossing
-                 or else (Cars (I).State = Car_At_Light
-                          and then Road_Light = Light_Green)
-               then
-                  Has_Planned := True;
-               end if;
-            end loop;
-
-            for J in 1 .. Data.Num_Boats loop
-               if Boats (J).State in Boat_Scheduled
-                                   | Boat_Pass_In_Flight
-                                   | Boat_In_Channel
-                 or else (Boats (J).State = Boat_At_Approach
-                          and then (Boats (J).Pass_Planned
-                                    or else Boats (J).Turn_Back_Pending))
-               then
-                  Has_Planned := True;
-               end if;
-            end loop;
-
-            if not Has_Planned then
-               Last_Log_Us := Run_Context.Event_Log.Last_Log_Us;
-               Last_Activity_Us :=
-                 Timing.Elapsed_Us_Type'Max (Last_Log_Us, Last_Action_Us);
-               if Now_Us >= Last_Activity_Us
-                 and then Now_Us - Last_Activity_Us >= Quiet_Time_Us
-               then
-                  OK := True;
-                  return;
-               end if;
+            Last_Log_Us := Run_Context.Event_Log.Last_Log_Us;
+            D :=
+              Step (S, (Kind => In_Idle, Last_Log_Us => Last_Log_Us), Now_Us);
+            if D.Outcome = Completed then
+               OK := True;
+               return;
             end if;
 
             Now := Ada.Real_Time.Clock;
