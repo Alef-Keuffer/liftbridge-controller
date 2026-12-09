@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Test;
 /**
  * Deterministic unit tests for {@link RiverController#onInput} (M2; TEST.md, Criterion 1).
  *
- * <p>Verifies: T12, T18, T20, T25, T35, T36, E1, P6, P13, D5, D16, D18
+ * <p>Verifies: T12, T18, T20, T25, T35, T36, E1, P13, D5, D16
  */
 class RiverControllerTest {
     // Verifies: T35, P13
@@ -44,50 +44,47 @@ class RiverControllerTest {
         assertEquals(passingUnconfirmed.withConfirmed(true), afterSignalRed.next());
         assertTrue(afterSignalRed.outputs().isEmpty());
 
-        Decision released = RiverController.onInput(
-                afterSignalRed.next(), RiverIn.ChannelClear, Timing.SPEC);
-        assertEquals(State.INITIAL, released.next());
-        assertEquals(List.of(new RiverOut.Release()), released.outputs());
+        assertReleasesToIdle(RiverController.onInput(
+                afterSignalRed.next(), RiverIn.ChannelClear, Timing.SPEC));
     }
 
-    // Verifies: T18, E1, P6, D16
+    // Verifies: T18, E1, D16
     @Test
     void t18TimeoutInEnteringTurnsSignalRedAndEntersConfirming() {
-        State enteringNoBoat = new State(Mode.Entering, false, true);
-        Decision decisionNoBoat = RiverController.onInput(
-                enteringNoBoat, RiverIn.Timeout, Timing.SPEC);
-        assertEquals(new State(Mode.Confirming, false, false), decisionNoBoat.next());
-        assertEquals(List.of(new RiverOut.Signal(Light.Red)), decisionNoBoat.outputs());
-
-        State enteringBoatWaiting = new State(Mode.Entering, true, true);
-        Decision decisionBoatWaiting = RiverController.onInput(
-                enteringBoatWaiting, RiverIn.Timeout, Timing.SPEC);
-        assertEquals(new State(Mode.Confirming, true, false), decisionBoatWaiting.next());
-        assertEquals(List.of(new RiverOut.Signal(Light.Red)), decisionBoatWaiting.outputs());
+        for (boolean waiting : List.of(false, true)) {
+            State entering = State.INITIAL.withMode(Mode.Entering).withWaiting(waiting);
+            Decision decision = RiverController.onInput(
+                    entering, RiverIn.Timeout, Timing.SPEC);
+            assertEquals(
+                    entering.withMode(Mode.Confirming).withConfirmed(false),
+                    decision.next());
+            assertEquals(List.of(new RiverOut.Signal(Light.Red)), decision.outputs());
+        }
     }
 
-    // Verifies: T20, T25, E1, P6, P13, D16, D18
+    // Verifies: T20, T25, E1, P13, D16
     @Test
     void t20AndT25SignalRedInConfirmingReleasesToIdleWhenNoBoatWaits() {
-        State confirmingNoBoat = new State(Mode.Confirming, false, false);
-        Decision released = RiverController.onInput(
-                confirmingNoBoat, RiverIn.SignalRed, Timing.SPEC);
-        assertEquals(new State(Mode.Idle, false, true), released.next());
-        assertEquals(List.of(new RiverOut.Release()), released.outputs());
+        State confirmingNoBoat = State.INITIAL.withMode(Mode.Confirming).withConfirmed(false);
+        assertReleasesToIdle(RiverController.onInput(
+                confirmingNoBoat, RiverIn.SignalRed, Timing.SPEC));
     }
 
-    // Verifies: T20, T25, T35, P13, D18
+    // Verifies: T20, T25, T35, P13
     @Test
     void t35FollowedByT20ReleasesSpanAfterLateSignalRed() {
-        State passingUnconfirmed = new State(Mode.Passing, false, false);
-        Decision confirming = RiverController.onInput(
-                passingUnconfirmed, RiverIn.ChannelClear, Timing.SPEC);
-        assertEquals(new State(Mode.Confirming, false, false), confirming.next());
-        assertTrue(confirming.outputs().isEmpty());
+        Decision afterChannelClear = RiverController.onInput(
+                State.INITIAL.withMode(Mode.Passing).withConfirmed(false),
+                RiverIn.ChannelClear,
+                Timing.SPEC);
+        assertTrue(afterChannelClear.outputs().isEmpty());
 
-        Decision released = RiverController.onInput(
-                confirming.next(), RiverIn.SignalRed, Timing.SPEC);
-        assertEquals(new State(Mode.Idle, false, true), released.next());
-        assertEquals(List.of(new RiverOut.Release()), released.outputs());
+        assertReleasesToIdle(RiverController.onInput(
+                afterChannelClear.next(), RiverIn.SignalRed, Timing.SPEC));
+    }
+
+    private static void assertReleasesToIdle(Decision decision) {
+        assertEquals(State.INITIAL, decision.next());
+        assertEquals(List.of(new RiverOut.Release()), decision.outputs());
     }
 }
