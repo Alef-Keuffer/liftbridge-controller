@@ -147,7 +147,6 @@ public final class RoadController {
                 case Open, Closing, WaitingClear, Closed, MinOpen, Fault -> ignore(state);
             };
             case Timeout -> switch (state.mode()) {
-                // Implements: T32, T33, J2, A2, P8, P9, P14, D11, D18, D19
                 case MinOpen -> state.revoked()
                         // Implements: T32, A2, P8, P9, P14, D11, D18, D19
                         ? new Decision(

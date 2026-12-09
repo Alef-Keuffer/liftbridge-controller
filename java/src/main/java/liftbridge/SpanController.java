@@ -119,14 +119,15 @@ public final class SpanController {
                 case RoadHolds, Revoking, RiverHolds, Lowering, Fault -> ignore(state);
             };
             case SpanIn.Down() -> switch (state.mode()) {
-                // Implements: T17, T34, J2, A2, P3, P5, P8, D3, D18, D19, D20
                 case Lowering -> state.requested()
+                        // Implements: T34, A2, P8, D3, D18, D19, D20
                         ? new Decision(
                                 state.withMode(Mode.Revoking).withRequested(false),
                                 List.of(
                                         new SpanOut.StopTimer(),
                                         new SpanOut.Revoke(),
                                         new SpanOut.Granted(Side.Road)))
+                        // Implements: T17, J2, P3, P5, D3, D19
                         : new Decision(
                                 state.withMode(Mode.RoadHolds),
                                 List.of(
