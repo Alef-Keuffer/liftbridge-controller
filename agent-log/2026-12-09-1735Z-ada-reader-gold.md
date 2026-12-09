@@ -11,7 +11,8 @@
   - `Read_File` records each accepted line in a ghost SPARKlib `Infinite_Sequences` (`Lines_Read`, `Ghost => SPARKlib_Full`); its `Post` says that on success the scenario is `Apply_All (Lines_Read, Length)`: `Default_Scenario` with every line applied in file order. `Lemma_Apply_All_Prefix` proves the fold depends only on its prefix.
   - `Scaled_Hardware`'s `Post` says each travel time is `max (1, time / speed)`, equal to `Timing.Scale_Ms`, and the stuck movements are copied.
   - The body was restructured: `Classify_Parameter` and `Classify_Traffic` return a `Parsed_Line` instead of writing the scenario, and `Parse_Line` is `OK := Accepts; Data := Apply`. Accepted and rejected lines are the same as before; all helpers are `Always_Terminates` with loop variants.
-  - Two AUnit tests added (`Test_Classify_Directives`, `Test_Full_Scenario_Rejects_Traffic`). `alr test`: see the PR for the run. Zero `pragma Annotate` and zero `pragma Assume`; level 2, no per-unit bump.
+  - Limits: the contracts prove that an accepted line means what TEST.md section 3.1 says, and that a blank line is exactly a blank line; they do not prove the converse, that every well-formed directive is accepted (that stays with the unit tests). `Lines_Read` is filled by `Read_File` itself, since `File_IO_Boundary` has no model of the file's contents.
+  - Two AUnit tests added (`Test_Classify_Directives`, `Test_Full_Scenario_Rejects_Car`). `alr test` passes: 33 unit tests, every scenario `ok` in `scenariocheck`, and GNATprove proves all 2517 checks of `ada/`. Zero `pragma Annotate` and zero `pragma Assume`; level 2, no per-unit bump.
 - **Where it was wrong:** It first wrote `Line'First - 1` for a null `Line`, whose bounds need not be `Positive`, and called procedures from the function `Classify` without proving they terminate. A `--proof-warnings` run found no vacuous reader proof.
 - **Caught by:** GNATprove, on the first run.
 - **Harness fix:** None.

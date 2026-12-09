@@ -240,7 +240,7 @@ package body Scenario_Reader_Tests is
    end Test_Classify_Directives;
 
    --  Verifies: TEST.md section 3.1
-   procedure Test_Full_Scenario_Rejects_Traffic
+   procedure Test_Full_Scenario_Rejects_Car
      (T : in out AUnit.Test_Cases.Test_Case'Class)
    is
       pragma Unreferenced (T);
@@ -257,7 +257,7 @@ package body Scenario_Reader_Tests is
       Assert (not OK, "a car beyond Max_Cars is rejected");
       Assert (Data = Before, "a rejected car leaves the scenario unchanged");
       Feed_OK ("boat 1 at 0", Data);
-   end Test_Full_Scenario_Rejects_Traffic;
+   end Test_Full_Scenario_Rejects_Car;
 
    overriding procedure Register_Tests (T : in out Test_Case) is
       use AUnit.Test_Cases.Registration;
@@ -281,7 +281,7 @@ package body Scenario_Reader_Tests is
         (T, Test_Classify_Directives'Access,
          "Classify recognizes each TEST.md section 3.1 directive");
       Register_Routine
-        (T, Test_Full_Scenario_Rejects_Traffic'Access,
+        (T, Test_Full_Scenario_Rejects_Car'Access,
          "A car beyond Max_Cars is rejected, scenario unchanged");
    end Register_Tests;
 
