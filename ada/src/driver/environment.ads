@@ -7,7 +7,7 @@ with Timing;
 
 --  Single-task SPARK test-driver environment playing cars and boats against
 --  the fake hardware queues (TEST.md section 3.1, SPEC.md section 3.4).
---  Implements: AS1, AS2, AS3, AS4, AS8, C8, D17, D21, E1
+--  Implements: AS1, AS2, AS3, AS4, AS8, AS9, C8, D17, D21, E1
 package Environment with SPARK_Mode is
 
    --  Execute the parsed scenario on Bridge_Main's single task until clean
