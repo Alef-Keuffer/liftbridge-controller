@@ -203,6 +203,62 @@ package body Scenario_Reader_Tests is
       Assert_Eq (Data.Last_Timestamp_Ms, 217_000, "s20 last timestamp");
    end Test_Read_Real_Scenario_Files;
 
+   --  Verifies: TEST.md section 3.1
+   procedure Test_Classify_Directives
+     (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
+      pragma Unreferenced (T);
+      use Scenario_Reader;
+
+      procedure Expect (Line : String; Kind : Directive_Kind) is
+      begin
+         Assert (Classify (Line).Kind = Kind,
+                 "Classify (""" & Line & """) = " & Kind'Image);
+      end Expect;
+
+      P : Parsed_Line;
+   begin
+      Expect ("", Blank);
+      Expect ("  # car 1 at 0", Blank);
+      Expect ("car_cross=7000", Car_Cross_Line);
+      Expect ("boat_enter = 1", Boat_Enter_Line);
+      Expect ("boat_pass = 2", Boat_Pass_Line);
+      Expect ("barrier_travel = 8000", Barrier_Travel_Line);
+      Expect ("span_travel = 25000", Span_Travel_Line);
+      Expect ("stuck = barriers 1", Stuck_Barriers_Line);
+      Expect ("stuck = span 2 # first lowering", Stuck_Span_Line);
+      Expect ("car 1 at 0", Car_Line);
+      Expect ("boat 2 at 30000", Boat_Line);
+      Expect ("boat 2 at 30000 turns back at 40000", Boat_Turn_Back_Line);
+      Expect ("car 1 at 0 = 5", Malformed);
+      Expect ("car 1 at 0 turns back at 5", Malformed);
+
+      P := Classify ("  boat 7 at 012 turns back at 40000  # late");
+      Assert_Eq (P.Id, 7, "boat id");
+      Assert_Eq (P.At_Ms, 12, "leading zeros allowed");
+      Assert_Eq (P.Turn_Back_Ms, 40_000, "turn back ms");
+   end Test_Classify_Directives;
+
+   --  Verifies: TEST.md section 3.1
+   procedure Test_Full_Scenario_Rejects_Car
+     (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
+      pragma Unreferenced (T);
+      use type Scenario_Reader.Scenario;
+      Data   : Scenario_Reader.Scenario := Scenario_Reader.Default_Scenario;
+      Before : Scenario_Reader.Scenario;
+      OK     : Boolean;
+   begin
+      for I in 1 .. Scenario_Reader.Max_Cars loop
+         Feed_OK ("car 1 at 0", Data);
+      end loop;
+      Before := Data;
+      Scenario_Reader.Parse_Line ("car 1 at 0", Data, OK);
+      Assert (not OK, "a car beyond Max_Cars is rejected");
+      Assert (Data = Before, "a rejected car leaves the scenario unchanged");
+      Feed_OK ("boat 1 at 0", Data);
+   end Test_Full_Scenario_Rejects_Car;
+
    overriding procedure Register_Tests (T : in out Test_Case) is
       use AUnit.Test_Cases.Registration;
    begin
@@ -221,6 +277,12 @@ package body Scenario_Reader_Tests is
       Register_Routine
         (T, Test_Read_Real_Scenario_Files'Access,
          "Real scenario files (S1, S18, S19, S20) parse cleanly");
+      Register_Routine
+        (T, Test_Classify_Directives'Access,
+         "Classify recognizes each TEST.md section 3.1 directive");
+      Register_Routine
+        (T, Test_Full_Scenario_Rejects_Car'Access,
+         "A car beyond Max_Cars is rejected, scenario unchanged");
    end Register_Tests;
 
    overriding function Name (T : Test_Case) return AUnit.Message_String is
