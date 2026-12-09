@@ -30,3 +30,4 @@ CI runs the same one command, in the `rust` job of [../.github/workflows/rust.ym
 | Agent context (Rust part) | [AGENTS.md](AGENTS.md) |
 
 `src/` is the system (with fake hardware), and `tests/` is everything that plays and judges it. Queues are bounded (`sync_channel`), and the code uses only the standard library.
+
