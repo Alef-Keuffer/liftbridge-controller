@@ -2,10 +2,13 @@ package liftbridge;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.Deque;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.OptionalLong;
+import java.util.PriorityQueue;
 import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
 
@@ -31,8 +34,8 @@ final class ScenarioRunner {
     /** Hard cap after the last time in the scenario file, in bridge ms (TEST.md, section 3.4). */
     static final long RUN_LIMIT = 300_000L;
 
-    private static final long WAIT_STEP_NANOS = 1_000_000L;
-    private static final long RETRY_SLEEP_NANOS = 200_000L;
+    private static final Comparator<PlannedAction> ACTION_ORDER =
+            Comparator.comparingLong(PlannedAction::dueNanos).thenComparingInt(PlannedAction::order);
 
     /** Outcome of one scenario execution. */
     record Result(List<RunContext.Logged> trace, boolean timedOut) {
@@ -45,43 +48,279 @@ final class ScenarioRunner {
 
     private enum BoatState { SCHEDULED, AT_APPROACH, PASS_IN_FLIGHT, IN_CHANNEL, DONE }
 
-    private enum ActionKind {
-        CAR_ARRIVE,
-        CAR_LEAVE,
-        BOAT_ARRIVE,
-        BOAT_TURN_BACK,
-        BOAT_PASS,
-        BOAT_LEAVE
+    /** Next timed environment action with its due time, scenario-file tie-break order, and subject. */
+    sealed interface PlannedAction {
+        long dueNanos();
+
+        int order();
+
+        record CarArrive(long dueNanos, int order, CarTracker car) implements PlannedAction {
+            public CarArrive {
+                Objects.requireNonNull(car, "car");
+            }
+        }
+
+        record CarLeave(long dueNanos, int order, CarTracker car) implements PlannedAction {
+            public CarLeave {
+                Objects.requireNonNull(car, "car");
+            }
+        }
+
+        record BoatArrive(long dueNanos, int order, BoatTracker boat) implements PlannedAction {
+            public BoatArrive {
+                Objects.requireNonNull(boat, "boat");
+            }
+        }
+
+        record BoatTurnBack(long dueNanos, int order, BoatTracker boat) implements PlannedAction {
+            public BoatTurnBack {
+                Objects.requireNonNull(boat, "boat");
+            }
+        }
+
+        record BoatPass(long dueNanos, int order, BoatTracker boat) implements PlannedAction {
+            public BoatPass {
+                Objects.requireNonNull(boat, "boat");
+            }
+        }
+
+        record BoatLeave(long dueNanos, int order, BoatTracker boat) implements PlannedAction {
+            public BoatLeave {
+                Objects.requireNonNull(boat, "boat");
+            }
+        }
     }
 
-    private static final class CarTracker {
-        final int order;
-        final long arriveNanos;
-        CarState state = CarState.SCHEDULED;
-        long leaveDueNanos = Long.MAX_VALUE;
+    /** Per-car lifecycle state for one scenario run (TEST.md, section 3.1). */
+    static final class CarTracker {
+        private final int order;
+        private final long arriveNanos;
+        private CarState state = CarState.SCHEDULED;
+        private long leaveDueNanos;
 
         CarTracker(int order, long arriveNanos) {
             this.order = order;
             this.arriveNanos = arriveNanos;
         }
+
+        int order() {
+            return order;
+        }
+
+        long arriveNanos() {
+            return arriveNanos;
+        }
+
+        void startEnter() {
+            state = CarState.ENTER_IN_FLIGHT;
+        }
+
+        void waitAtLight() {
+            state = CarState.WAITING_AT_LIGHT;
+        }
+
+        void markEntered(long leaveDueNanos) {
+            state = CarState.ON_SPAN;
+            this.leaveDueNanos = leaveDueNanos;
+        }
+
+        void markStopped() {
+            state = CarState.WAITING_AT_LIGHT;
+        }
+
+        void markDone() {
+            state = CarState.DONE;
+        }
+
+        boolean hasPlannedAction() {
+            return switch (state) {
+                case SCHEDULED, ENTER_IN_FLIGHT, ON_SPAN -> true;
+                case WAITING_AT_LIGHT, DONE -> false;
+            };
+        }
+
+        Optional<PlannedAction> nextPlannedAction() {
+            return switch (state) {
+                case SCHEDULED -> Optional.of(new PlannedAction.CarArrive(arriveNanos, order, this));
+                case ON_SPAN -> Optional.of(new PlannedAction.CarLeave(leaveDueNanos, order, this));
+                case WAITING_AT_LIGHT, ENTER_IN_FLIGHT, DONE -> Optional.empty();
+            };
+        }
     }
 
-    private static final class BoatTracker {
-        final int order;
-        final long arriveNanos;
-        final boolean hasTurnBack;
-        final long turnBackNanos;
-        BoatState state = BoatState.SCHEDULED;
-        long becameFirstNanos = Long.MAX_VALUE;
-        boolean passPlanned;
-        long passDueNanos = Long.MAX_VALUE;
-        long leaveDueNanos = Long.MAX_VALUE;
+    /**
+     * Tracks cars across a run, keeping cars waiting at the road light in strict
+     * FIFO arrival order {@code (arriveNanos, order)} even when multiple in-flight
+     * {@code Enter} attempts receive {@code Stopped} (TEST.md, section 3.1).
+     */
+    static final class RoadCars {
+        private static final Comparator<CarTracker> ARRIVAL_ORDER =
+                Comparator.comparingLong(CarTracker::arriveNanos).thenComparingInt(CarTracker::order);
 
-        BoatTracker(int order, long arriveNanos, boolean hasTurnBack, long turnBackNanos) {
+        private final List<CarTracker> all;
+        private final PriorityQueue<CarTracker> waiting = new PriorityQueue<>(ARRIVAL_ORDER);
+        private final Deque<CarTracker> inFlight = new ArrayDeque<>();
+
+        RoadCars(List<CarTracker> cars) {
+            this.all = List.copyOf(cars);
+        }
+
+        List<CarTracker> all() {
+            return all;
+        }
+
+        boolean hasWaiting() {
+            return !waiting.isEmpty();
+        }
+
+        boolean hasPlannedAction() {
+            if (!inFlight.isEmpty()) {
+                return true;
+            }
+            for (CarTracker car : all) {
+                if (car.hasPlannedAction()) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        void onArrive(CarTracker car, boolean enterSent) {
+            if (enterSent) {
+                car.startEnter();
+                inFlight.addLast(car);
+            } else {
+                car.waitAtLight();
+                waiting.add(car);
+            }
+        }
+
+        CarTracker startNextWaiting() {
+            if (waiting.isEmpty()) {
+                throw new IllegalStateException("No waiting car available to send Enter");
+            }
+            CarTracker car = waiting.remove();
+            car.startEnter();
+            inFlight.addLast(car);
+            return car;
+        }
+
+        CarTracker onEntered(long leaveDueNanos) {
+            CarTracker car = pollInFlight("Entered");
+            car.markEntered(leaveDueNanos);
+            return car;
+        }
+
+        CarTracker onStopped() {
+            CarTracker car = pollInFlight("Stopped");
+            car.markStopped();
+            waiting.add(car);
+            return car;
+        }
+
+        private CarTracker pollInFlight(String replyName) {
+            if (inFlight.isEmpty()) {
+                throw new IllegalStateException("Received " + replyName + " with no in-flight Enter");
+            }
+            return inFlight.removeFirst();
+        }
+    }
+
+    /** Per-boat lifecycle state for one scenario run (TEST.md, section 3.1). */
+    private static final class BoatTracker {
+        private final int order;
+        private final long arriveNanos;
+        private final OptionalLong turnBackNanos;
+        private BoatState state = BoatState.SCHEDULED;
+        private long becameFirstNanos;
+        private OptionalLong passDueNanos = OptionalLong.empty();
+        private long leaveDueNanos;
+
+        BoatTracker(int order, long arriveNanos, OptionalLong turnBackNanos) {
             this.order = order;
             this.arriveNanos = arriveNanos;
-            this.hasTurnBack = hasTurnBack;
             this.turnBackNanos = turnBackNanos;
+        }
+
+        void markAtApproach(long nowNanos, boolean isFirst) {
+            state = BoatState.AT_APPROACH;
+            if (isFirst) {
+                becameFirstNanos = nowNanos;
+            }
+        }
+
+        void becomeFirst(long nowNanos) {
+            becameFirstNanos = nowNanos;
+        }
+
+        boolean isAtApproach() {
+            return state == BoatState.AT_APPROACH;
+        }
+
+        boolean canPlanPass() {
+            return state == BoatState.AT_APPROACH && passDueNanos.isEmpty();
+        }
+
+        boolean hasPlannedPass() {
+            return state == BoatState.AT_APPROACH && passDueNanos.isPresent();
+        }
+
+        void planPass(long signalGreenNanos, long boatEnterNanos) {
+            passDueNanos = OptionalLong.of(Math.max(signalGreenNanos, becameFirstNanos) + boatEnterNanos);
+        }
+
+        void cancelPlannedPass() {
+            passDueNanos = OptionalLong.empty();
+        }
+
+        void startPass() {
+            passDueNanos = OptionalLong.empty();
+            state = BoatState.PASS_IN_FLIGHT;
+        }
+
+        void markPassed(long leaveDueNanos) {
+            passDueNanos = OptionalLong.empty();
+            state = BoatState.IN_CHANNEL;
+            this.leaveDueNanos = leaveDueNanos;
+        }
+
+        void markStopped() {
+            passDueNanos = OptionalLong.empty();
+            state = BoatState.AT_APPROACH;
+        }
+
+        void markDone() {
+            passDueNanos = OptionalLong.empty();
+            state = BoatState.DONE;
+        }
+
+        boolean hasPlannedAction() {
+            return switch (state) {
+                case SCHEDULED, PASS_IN_FLIGHT, IN_CHANNEL -> true;
+                case AT_APPROACH -> passDueNanos.isPresent() || turnBackNanos.isPresent();
+                case DONE -> false;
+            };
+        }
+
+        Optional<PlannedAction> nextPlannedAction() {
+            return switch (state) {
+                case SCHEDULED -> Optional.of(new PlannedAction.BoatArrive(arriveNanos, order, this));
+                case AT_APPROACH -> nextApproachAction();
+                case IN_CHANNEL -> Optional.of(new PlannedAction.BoatLeave(leaveDueNanos, order, this));
+                case PASS_IN_FLIGHT, DONE -> Optional.empty();
+            };
+        }
+
+        private Optional<PlannedAction> nextApproachAction() {
+            if (turnBackNanos.isPresent()
+                    && (passDueNanos.isEmpty()
+                            || turnBackNanos.getAsLong() <= passDueNanos.getAsLong())) {
+                return Optional.of(new PlannedAction.BoatTurnBack(turnBackNanos.getAsLong(), order, this));
+            }
+            if (passDueNanos.isPresent()) {
+                return Optional.of(new PlannedAction.BoatPass(passDueNanos.getAsLong(), order, this));
+            }
+            return Optional.empty();
         }
     }
 
@@ -93,11 +332,9 @@ final class ScenarioRunner {
     private final long quietNanos;
     private final long runLimitNanos;
 
-    private final List<CarTracker> cars = new ArrayList<>();
+    private final RoadCars roadCars;
     private final List<BoatTracker> boats = new ArrayList<>();
-    private final Deque<CarTracker> waitingCars = new ArrayDeque<>();
-    private final Deque<CarTracker> inFlightEnters = new ArrayDeque<>();
-    private final Deque<BoatTracker> approachQueue = new ArrayDeque<>();
+    private final Deque<BoatTracker> boatsAtApproach = new ArrayDeque<>();
     private final Deque<BoatTracker> inFlightPasses = new ArrayDeque<>();
 
     // Initial rest state (SPEC.md, AS3; TEST.md, section 3.1).
@@ -115,16 +352,17 @@ final class ScenarioRunner {
         this.quietNanos = scaleToNanos(QUIET_TIME, speed);
         this.runLimitNanos = scaleToNanos(scenario.lastScenarioTimeMs() + RUN_LIMIT, speed);
 
+        List<CarTracker> carTrackers = new ArrayList<>();
         for (Scenario.CarEvent car : scenario.cars()) {
-            cars.add(new CarTracker(car.order(), scaleToNanos(car.atMs(), speed)));
+            carTrackers.add(new CarTracker(car.order(), scaleToNanos(car.atMs(), speed)));
         }
+        this.roadCars = new RoadCars(carTrackers);
+
         for (Scenario.BoatEvent boat : scenario.boats()) {
-            boolean hasTurnBack = boat.turnsBackAtMs().isPresent();
-            long turnBackNanos = hasTurnBack
-                    ? scaleToNanos(boat.turnsBackAtMs().getAsLong(), speed)
-                    : Long.MAX_VALUE;
-            boats.add(new BoatTracker(
-                    boat.order(), scaleToNanos(boat.atMs(), speed), hasTurnBack, turnBackNanos));
+            OptionalLong turnBackNanos = boat.turnsBackAtMs().isPresent()
+                    ? OptionalLong.of(scaleToNanos(boat.turnsBackAtMs().getAsLong(), speed))
+                    : OptionalLong.empty();
+            boats.add(new BoatTracker(boat.order(), scaleToNanos(boat.atMs(), speed), turnBackNanos));
         }
     }
 
@@ -172,19 +410,23 @@ final class ScenarioRunner {
     static Entry scaleEntryForLog(Entry entry, long speed) {
         Objects.requireNonNull(entry, "entry");
         return switch (entry) {
-            case Entry.RoadOutput out -> out.output() instanceof RoadOut.StartTimer timer
-                    ? new Entry.RoadOutput(new RoadOut.StartTimer(Math.multiplyExact(timer.ms(), speed)))
-                    : entry;
-            case Entry.RiverOutput out -> out.output() instanceof RiverOut.StartTimer timer
-                    ? new Entry.RiverOutput(new RiverOut.StartTimer(Math.multiplyExact(timer.ms(), speed)))
-                    : entry;
-            case Entry.SpanOutput out -> out.output() instanceof SpanOut.StartTimer timer
-                    ? new Entry.SpanOutput(new SpanOut.StartTimer(Math.multiplyExact(timer.ms(), speed)))
-                    : entry;
-            case Entry.RoadInput in -> entry;
-            case Entry.RiverInput in -> entry;
-            case Entry.SpanInput in -> entry;
+            case Entry.RoadOutput out when out.output() instanceof RoadOut.StartTimer timer ->
+                    new Entry.RoadOutput(new RoadOut.StartTimer(scaleTimerMs(timer.ms(), speed)));
+            case Entry.RiverOutput out when out.output() instanceof RiverOut.StartTimer timer ->
+                    new Entry.RiverOutput(new RiverOut.StartTimer(scaleTimerMs(timer.ms(), speed)));
+            case Entry.SpanOutput out when out.output() instanceof SpanOut.StartTimer timer ->
+                    new Entry.SpanOutput(new SpanOut.StartTimer(scaleTimerMs(timer.ms(), speed)));
+            case Entry.RoadOutput ignored -> entry;
+            case Entry.RiverOutput ignored -> entry;
+            case Entry.SpanOutput ignored -> entry;
+            case Entry.RoadInput ignored -> entry;
+            case Entry.RiverInput ignored -> entry;
+            case Entry.SpanInput ignored -> entry;
         };
+    }
+
+    private static long scaleTimerMs(long realMs, long speed) {
+        return Math.multiplyExact(realMs, speed);
     }
 
     /**
@@ -211,83 +453,24 @@ final class ScenarioRunner {
             drainAllReplies();
             ensureFirstBoatPassPlanned();
 
-            if (roadLight == Light.Green && !waitingCars.isEmpty()) {
-                CarTracker car = waitingCars.peekFirst();
-                boolean sent = sendWhileDraining(bridge::tryEnter, () -> roadLight == Light.Green);
-                if (sent) {
-                    waitingCars.removeFirst();
-                    car.state = CarState.ENTER_IN_FLIGHT;
-                    inFlightEnters.addLast(car);
-                }
-                continue;
-            }
-
             long now = context.elapsedNanos();
             if (now > runLimitNanos) {
                 return true;
             }
 
-            ActionKind nextKind = null;
-            CarTracker nextCar = null;
-            BoatTracker nextBoat = null;
-            long nextDue = Long.MAX_VALUE;
-            int nextOrder = Integer.MAX_VALUE;
-
-            for (CarTracker car : cars) {
-                if (car.state == CarState.SCHEDULED
-                        && isEarlier(car.arriveNanos, car.order, nextDue, nextOrder)) {
-                    nextKind = ActionKind.CAR_ARRIVE;
-                    nextCar = car;
-                    nextBoat = null;
-                    nextDue = car.arriveNanos;
-                    nextOrder = car.order;
-                } else if (car.state == CarState.ON_SPAN
-                        && isEarlier(car.leaveDueNanos, car.order, nextDue, nextOrder)) {
-                    nextKind = ActionKind.CAR_LEAVE;
-                    nextCar = car;
-                    nextBoat = null;
-                    nextDue = car.leaveDueNanos;
-                    nextOrder = car.order;
+            if (roadLight == Light.Green && roadCars.hasWaiting()) {
+                boolean sent = sendWhileDraining(bridge::tryEnter, () -> roadLight == Light.Green);
+                if (sent) {
+                    roadCars.startNextWaiting();
+                } else if (context.elapsedNanos() > runLimitNanos) {
+                    return true;
                 }
+                continue;
             }
 
-            for (BoatTracker boat : boats) {
-                if (boat.state == BoatState.SCHEDULED
-                        && isEarlier(boat.arriveNanos, boat.order, nextDue, nextOrder)) {
-                    nextKind = ActionKind.BOAT_ARRIVE;
-                    nextCar = null;
-                    nextBoat = boat;
-                    nextDue = boat.arriveNanos;
-                    nextOrder = boat.order;
-                } else if (boat.state == BoatState.AT_APPROACH) {
-                    if (boat.hasTurnBack
-                            && isEarlier(boat.turnBackNanos, boat.order, nextDue, nextOrder)) {
-                        nextKind = ActionKind.BOAT_TURN_BACK;
-                        nextCar = null;
-                        nextBoat = boat;
-                        nextDue = boat.turnBackNanos;
-                        nextOrder = boat.order;
-                    }
-                    if (boat.passPlanned
-                            && isEarlier(boat.passDueNanos, boat.order, nextDue, nextOrder)) {
-                        nextKind = ActionKind.BOAT_PASS;
-                        nextCar = null;
-                        nextBoat = boat;
-                        nextDue = boat.passDueNanos;
-                        nextOrder = boat.order;
-                    }
-                } else if (boat.state == BoatState.IN_CHANNEL
-                        && isEarlier(boat.leaveDueNanos, boat.order, nextDue, nextOrder)) {
-                    nextKind = ActionKind.BOAT_LEAVE;
-                    nextCar = null;
-                    nextBoat = boat;
-                    nextDue = boat.leaveDueNanos;
-                    nextOrder = boat.order;
-                }
-            }
-
-            if (nextKind != null && nextDue <= now) {
-                executeAction(nextKind, nextCar, nextBoat);
+            Optional<PlannedAction> nextAction = nextPlannedAction();
+            if (nextAction.isPresent() && nextAction.get().dueNanos() <= now) {
+                executeAction(nextAction.get());
                 continue;
             }
 
@@ -297,91 +480,95 @@ final class ScenarioRunner {
                 if (now >= quietDeadline) {
                     return false;
                 }
-                long waitNanos = Math.min(WAIT_STEP_NANOS, quietDeadline - now);
+                long waitNanos = Math.min(RunContext.POLL_NANOS, quietDeadline - now);
                 TimeUnit.NANOSECONDS.sleep(waitNanos);
                 continue;
             }
 
-            long waitNanos = nextKind != null
-                    ? Math.min(WAIT_STEP_NANOS, Math.max(0L, nextDue - now))
-                    : WAIT_STEP_NANOS;
+            long waitNanos = nextAction
+                    .map(action -> Math.min(RunContext.POLL_NANOS, Math.max(0L, action.dueNanos() - now)))
+                    .orElse(RunContext.POLL_NANOS);
             TimeUnit.NANOSECONDS.sleep(waitNanos);
         }
     }
 
-    private void executeAction(ActionKind kind, CarTracker car, BoatTracker boat)
-            throws InterruptedException {
+    private Optional<PlannedAction> nextPlannedAction() {
+        Optional<PlannedAction> earliest = Optional.empty();
+        for (CarTracker car : roadCars.all()) {
+            earliest = earlierOf(earliest, car.nextPlannedAction());
+        }
+        for (BoatTracker boat : boats) {
+            earliest = earlierOf(earliest, boat.nextPlannedAction());
+        }
+        return earliest;
+    }
+
+    private static Optional<PlannedAction> earlierOf(
+            Optional<PlannedAction> best, Optional<PlannedAction> candidate) {
+        if (candidate.isEmpty()) {
+            return best;
+        }
+        if (best.isEmpty() || ACTION_ORDER.compare(candidate.get(), best.get()) < 0) {
+            return candidate;
+        }
+        return best;
+    }
+
+    private void executeAction(PlannedAction action) throws InterruptedException {
         // Drain replies immediately before sending so an already-delivered Red is applied first.
         drainAllReplies();
         ensureFirstBoatPassPlanned();
 
-        switch (kind) {
-            case CAR_ARRIVE -> {
-                if (roadLight == Light.Green) {
-                    boolean sent = sendWhileDraining(bridge::tryEnter, () -> roadLight == Light.Green);
-                    if (sent) {
-                        car.state = CarState.ENTER_IN_FLIGHT;
-                        inFlightEnters.addLast(car);
-                    } else {
-                        car.state = CarState.WAITING_AT_LIGHT;
-                        waitingCars.addLast(car);
-                    }
-                } else {
-                    car.state = CarState.WAITING_AT_LIGHT;
-                    waitingCars.addLast(car);
-                }
+        switch (action) {
+            case PlannedAction.CarArrive arrive -> {
+                boolean sent = roadLight == Light.Green
+                        && sendWhileDraining(bridge::tryEnter, () -> roadLight == Light.Green);
+                roadCars.onArrive(arrive.car(), sent);
             }
-            case CAR_LEAVE -> {
+            case PlannedAction.CarLeave leave -> {
                 if (sendWhileDraining(bridge::tryLeaveRoad, () -> true)) {
-                    car.state = CarState.DONE;
+                    leave.car().markDone();
                 }
             }
-            case BOAT_ARRIVE -> {
+            case PlannedAction.BoatArrive arrive -> {
                 if (sendWhileDraining(bridge::tryArrive, () -> true)) {
-                    boat.state = BoatState.AT_APPROACH;
-                    boolean wasEmpty = approachQueue.isEmpty();
-                    approachQueue.addLast(boat);
-                    if (wasEmpty) {
-                        boat.becameFirstNanos = context.elapsedNanos();
-                    }
+                    boolean wasEmpty = boatsAtApproach.isEmpty();
+                    boatsAtApproach.addLast(arrive.boat());
+                    arrive.boat().markAtApproach(context.elapsedNanos(), wasEmpty);
                     ensureFirstBoatPassPlanned();
                 }
             }
-            case BOAT_TURN_BACK -> {
-                if (boat.state != BoatState.AT_APPROACH) {
+            case PlannedAction.BoatTurnBack turnBack -> {
+                BoatTracker boat = turnBack.boat();
+                if (!boat.isAtApproach()) {
                     return;
                 }
                 if (sendWhileDraining(bridge::tryTurnBack, () -> true)) {
-                    boolean wasFirst = approachQueue.peekFirst() == boat;
-                    approachQueue.remove(boat);
-                    boat.passPlanned = false;
-                    boat.passDueNanos = Long.MAX_VALUE;
-                    boat.state = BoatState.DONE;
-                    if (wasFirst && !approachQueue.isEmpty()) {
-                        approachQueue.peekFirst().becameFirstNanos = context.elapsedNanos();
+                    boolean wasFirst = !boatsAtApproach.isEmpty() && boatsAtApproach.getFirst() == boat;
+                    boatsAtApproach.remove(boat);
+                    boat.markDone();
+                    if (wasFirst && !boatsAtApproach.isEmpty()) {
+                        boatsAtApproach.getFirst().becomeFirst(context.elapsedNanos());
                         ensureFirstBoatPassPlanned();
                     }
                 }
             }
-            case BOAT_PASS -> {
-                if (boat.state != BoatState.AT_APPROACH || !boat.passPlanned || boatSignal != Light.Green) {
+            case PlannedAction.BoatPass pass -> {
+                BoatTracker boat = pass.boat();
+                if (!boat.hasPlannedPass() || boatSignal != Light.Green) {
                     return;
                 }
                 boolean sent = sendWhileDraining(
                         bridge::tryPass,
-                        () -> boat.state == BoatState.AT_APPROACH
-                                && boat.passPlanned
-                                && boatSignal == Light.Green);
+                        () -> boat.hasPlannedPass() && boatSignal == Light.Green);
                 if (sent) {
-                    boat.passPlanned = false;
-                    boat.passDueNanos = Long.MAX_VALUE;
-                    boat.state = BoatState.PASS_IN_FLIGHT;
+                    boat.startPass();
                     inFlightPasses.addLast(boat);
                 }
             }
-            case BOAT_LEAVE -> {
+            case PlannedAction.BoatLeave leave -> {
                 if (sendWhileDraining(bridge::tryLeaveRiver, () -> true)) {
-                    boat.state = BoatState.DONE;
+                    leave.boat().markDone();
                 }
             }
         }
@@ -391,43 +578,33 @@ final class ScenarioRunner {
      * Drains every queued reply from both road and river reply queues until both
      * are simultaneously empty (TEST.md, section 3.1).
      */
-    private void drainAllReplies() {
-        boolean drainedAny;
+    private boolean drainAllReplies() {
+        boolean drainedAnyOverall = false;
+        boolean drainedInPass;
         do {
-            drainedAny = false;
+            drainedInPass = false;
             Optional<RoadReply> roadReply;
             while ((roadReply = bridge.pollRoadReply()).isPresent()) {
-                drainedAny = true;
+                drainedInPass = true;
+                drainedAnyOverall = true;
                 handleRoadReply(roadReply.get());
             }
             Optional<RiverReply> riverReply;
             while ((riverReply = bridge.pollRiverReply()).isPresent()) {
-                drainedAny = true;
+                drainedInPass = true;
+                drainedAnyOverall = true;
                 handleRiverReply(riverReply.get());
             }
-        } while (drainedAny);
+        } while (drainedInPass);
+        return drainedAnyOverall;
     }
 
     private void handleRoadReply(RoadReply reply) {
         switch (reply) {
             case Green -> roadLight = Light.Green;
             case Red -> roadLight = Light.Red;
-            case Entered -> {
-                CarTracker car = inFlightEnters.pollFirst();
-                if (car == null) {
-                    throw new IllegalStateException("Received Entered with no in-flight Enter");
-                }
-                car.state = CarState.ON_SPAN;
-                car.leaveDueNanos = context.elapsedNanos() + carCrossNanos;
-            }
-            case Stopped -> {
-                CarTracker car = inFlightEnters.pollFirst();
-                if (car == null) {
-                    throw new IllegalStateException("Received Stopped with no in-flight Enter");
-                }
-                car.state = CarState.WAITING_AT_LIGHT;
-                waitingCars.addLast(car);
-            }
+            case Entered -> roadCars.onEntered(context.elapsedNanos() + carCrossNanos);
+            case Stopped -> roadCars.onStopped();
         }
     }
 
@@ -439,46 +616,40 @@ final class ScenarioRunner {
             }
             case Red -> {
                 boatSignal = Light.Red;
-                for (BoatTracker boat : approachQueue) {
-                    boat.passPlanned = false;
-                    boat.passDueNanos = Long.MAX_VALUE;
+                for (BoatTracker boat : boatsAtApproach) {
+                    boat.cancelPlannedPass();
                 }
             }
             case Passed -> {
-                BoatTracker boat = inFlightPasses.pollFirst();
-                if (boat == null) {
-                    throw new IllegalStateException("Received Passed with no in-flight Pass");
-                }
-                boolean wasFirst = approachQueue.peekFirst() == boat;
-                approachQueue.remove(boat);
-                boat.passPlanned = false;
-                boat.passDueNanos = Long.MAX_VALUE;
-                boat.state = BoatState.IN_CHANNEL;
-                boat.leaveDueNanos = context.elapsedNanos() + boatPassNanos;
-                if (wasFirst && !approachQueue.isEmpty()) {
-                    approachQueue.peekFirst().becameFirstNanos = context.elapsedNanos();
+                BoatTracker boat = pollInFlightPass("Passed");
+                boolean wasFirst = !boatsAtApproach.isEmpty() && boatsAtApproach.getFirst() == boat;
+                boatsAtApproach.remove(boat);
+                boat.markPassed(context.elapsedNanos() + boatPassNanos);
+                if (wasFirst && !boatsAtApproach.isEmpty()) {
+                    boatsAtApproach.getFirst().becomeFirst(context.elapsedNanos());
                 }
             }
             case Stopped -> {
-                BoatTracker boat = inFlightPasses.pollFirst();
-                if (boat == null) {
-                    throw new IllegalStateException("Received Stopped with no in-flight Pass");
-                }
-                boat.passPlanned = false;
-                boat.passDueNanos = Long.MAX_VALUE;
-                boat.state = BoatState.AT_APPROACH;
+                BoatTracker boat = pollInFlightPass("Stopped");
+                boat.markStopped();
             }
         }
     }
 
+    private BoatTracker pollInFlightPass(String replyName) {
+        if (inFlightPasses.isEmpty()) {
+            throw new IllegalStateException("Received " + replyName + " with no in-flight Pass");
+        }
+        return inFlightPasses.removeFirst();
+    }
+
     private void ensureFirstBoatPassPlanned() {
-        if (boatSignal != Light.Green || approachQueue.isEmpty()) {
+        if (boatSignal != Light.Green || boatsAtApproach.isEmpty()) {
             return;
         }
-        BoatTracker first = approachQueue.peekFirst();
-        if (first.state == BoatState.AT_APPROACH && !first.passPlanned) {
-            first.passPlanned = true;
-            first.passDueNanos = Math.max(signalGreenNanos, first.becameFirstNanos) + boatEnterNanos;
+        BoatTracker first = boatsAtApproach.getFirst();
+        if (first.canPlanPass()) {
+            first.planPass(signalGreenNanos, boatEnterNanos);
         }
     }
 
@@ -489,43 +660,34 @@ final class ScenarioRunner {
                 lastEnvActionNanos = context.elapsedNanos();
                 return true;
             }
-            drainAllReplies();
+            boolean drained = drainAllReplies();
             if (!stillValid.getAsBoolean()) {
                 return false;
             }
             if (context.elapsedNanos() > runLimitNanos) {
                 return false;
             }
-            TimeUnit.NANOSECONDS.sleep(RETRY_SLEEP_NANOS);
+            if (drained) {
+                if (Thread.interrupted()) {
+                    throw new InterruptedException("Test driver interrupted while sending");
+                }
+                Thread.onSpinWait();
+            } else {
+                TimeUnit.NANOSECONDS.sleep(RunContext.POLL_NANOS);
+            }
         }
         return false;
     }
 
     private boolean hasPlannedAction() {
-        if (!inFlightEnters.isEmpty() || !inFlightPasses.isEmpty()) {
+        if (roadCars.hasPlannedAction() || !inFlightPasses.isEmpty()) {
             return true;
         }
-        for (CarTracker car : cars) {
-            if (car.state == CarState.SCHEDULED
-                    || car.state == CarState.ENTER_IN_FLIGHT
-                    || car.state == CarState.ON_SPAN) {
-                return true;
-            }
-        }
         for (BoatTracker boat : boats) {
-            if (boat.state == BoatState.SCHEDULED
-                    || boat.state == BoatState.PASS_IN_FLIGHT
-                    || boat.state == BoatState.IN_CHANNEL) {
-                return true;
-            }
-            if (boat.state == BoatState.AT_APPROACH && (boat.passPlanned || boat.hasTurnBack)) {
+            if (boat.hasPlannedAction()) {
                 return true;
             }
         }
         return false;
-    }
-
-    private static boolean isEarlier(long dueNanos, int order, long bestDueNanos, int bestOrder) {
-        return dueNanos < bestDueNanos || (dueNanos == bestDueNanos && order < bestOrder);
     }
 }
