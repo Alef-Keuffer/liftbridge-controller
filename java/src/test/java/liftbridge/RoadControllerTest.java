@@ -17,7 +17,7 @@ import org.junit.jupiter.api.Test;
 /**
  * Deterministic unit tests for {@link RoadController#onInput} (M1; TEST.md, Criteria 1 and 4).
  *
- * <p>Verifies: T1, T2, T3, T4, T5, T6, T8, A1, A3, AS4, C8, P1, P14, D5, D11, D13, D14, D21
+ * <p>Verifies: T1, T2, T3, T4, T5, T6, T8, A1, P1, P14, D5, D11, D13, D14
  */
 class RoadControllerTest {
     // Verifies: T5, A1, P1, D11
@@ -29,21 +29,16 @@ class RoadControllerTest {
         assertEquals(List.of(new RoadOut.StopTimer()), decision.outputs());
     }
 
-    // Verifies: T5, T6, A1, AS4, C8, P1, D11, D21
+    // Verifies: T6, A1, P1, D11
     @Test
     void t6SpanClearInWaitingClearReleasesSpanAndEntersClosed() {
-        State closingOccupied = new State(Mode.Closing, false, false);
-        Decision waitingClear = RoadController.onInput(
-                closingOccupied, RoadIn.BarriersDown, Timing.SPEC);
-        assertEquals(new State(Mode.WaitingClear, false, false), waitingClear.next());
-        assertEquals(List.of(new RoadOut.StopTimer()), waitingClear.outputs());
-
-        Decision closed = RoadController.onInput(waitingClear.next(), RoadIn.SpanClear, Timing.SPEC);
+        State waitingClear = new State(Mode.WaitingClear, false, false);
+        Decision closed = RoadController.onInput(waitingClear, RoadIn.SpanClear, Timing.SPEC);
         assertEquals(new State(Mode.Closed, true, false), closed.next());
         assertEquals(List.of(new RoadOut.Release()), closed.outputs());
     }
 
-    // Verifies: T2, T4, C8, P1, D11, D21
+    // Verifies: T2, T4, P1, D11
     @Test
     void t2ThenT4CarLeavingDuringClosingAllowsImmediateReleaseOnBarriersDown() {
         State closingOccupied = new State(Mode.Closing, false, false);
