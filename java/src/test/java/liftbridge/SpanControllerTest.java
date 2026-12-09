@@ -23,17 +23,17 @@ class SpanControllerTest {
     @Test
     void t30RequestInRiverHoldsAndLoweringSetsRequestedWithoutOutputs() {
         for (Mode mode : List.of(Mode.RiverHolds, Mode.Lowering)) {
-            State before = new State(mode, false);
+            State before = State.INITIAL.withMode(mode).withRequested(false);
             Decision decision = SpanController.onInput(before, new SpanIn.Request(), Timing.SPEC);
             assertEquals(
-                    new State(mode, true),
+                    before.withRequested(true),
                     decision.next(),
                     "T30 should set requested=true in " + mode);
             assertTrue(decision.outputs().isEmpty(), "T30 should emit nothing in " + mode);
         }
 
         for (Mode mode : List.of(Mode.Revoking, Mode.Raising)) {
-            State before = new State(mode, false);
+            State before = State.INITIAL.withMode(mode).withRequested(false);
             Decision decision = SpanController.onInput(before, new SpanIn.Request(), Timing.SPEC);
             assertEquals(before, decision.next(), "Request should be ignored in " + mode);
             assertTrue(decision.outputs().isEmpty());
@@ -43,10 +43,10 @@ class SpanControllerTest {
     // Verifies: T34, A2, P8, D3, D18, D19, D20
     @Test
     void t34DownWhenRequestedTransitionsToRevokingAndEmitsRevokeBeforeGranted() {
-        State loweringRequested = new State(Mode.Lowering, true);
+        State loweringRequested = State.INITIAL.withMode(Mode.Lowering).withRequested(true);
         Decision decision = SpanController.onInput(
                 loweringRequested, new SpanIn.Down(), Timing.SPEC);
-        assertEquals(new State(Mode.Revoking, false), decision.next());
+        assertEquals(loweringRequested.withMode(Mode.Revoking).withRequested(false), decision.next());
         assertEquals(
                 List.of(
                         new SpanOut.StopTimer(),
@@ -55,13 +55,13 @@ class SpanControllerTest {
                 decision.outputs());
     }
 
-    // Verifies: T17, P5, D3, D18, D19
+    // Verifies: T17, P5, D3, D19
     @Test
     void t17DownWhenNotRequestedTransitionsToRoadHolds() {
-        State loweringNotRequested = new State(Mode.Lowering, false);
+        State loweringNotRequested = State.INITIAL.withMode(Mode.Lowering).withRequested(false);
         Decision decision = SpanController.onInput(
                 loweringNotRequested, new SpanIn.Down(), Timing.SPEC);
-        assertEquals(new State(Mode.RoadHolds, false), decision.next());
+        assertEquals(loweringNotRequested.withMode(Mode.RoadHolds), decision.next());
         assertEquals(
                 List.of(
                         new SpanOut.StopTimer(),

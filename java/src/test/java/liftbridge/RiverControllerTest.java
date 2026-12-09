@@ -94,11 +94,11 @@ class RiverControllerTest {
         List<Mode> nonIdleModes = List.of(Mode.Waiting, Mode.Entering, Mode.Passing, Mode.Confirming);
         for (Mode mode : nonIdleModes) {
             for (boolean confirmed : List.of(false, true)) {
-                State before = new State(mode, false, confirmed);
+                State before = State.INITIAL.withMode(mode).withWaiting(false).withConfirmed(confirmed);
                 Decision decision = RiverController.onInput(
                         before, RiverIn.ApproachOccupied, Timing.SPEC);
                 assertEquals(
-                        new State(mode, true, confirmed),
+                        before.withWaiting(true),
                         decision.next(),
                         "T22 should set waiting=true in " + mode);
                 assertTrue(
@@ -111,10 +111,13 @@ class RiverControllerTest {
     // Verifies: T12, T24, A2, P8, P13, D18, D20
     @Test
     void t12AndT24ChannelClearWhileWaitingEmitsRequestBeforeRelease() {
-        State passingWaiting = new State(Mode.Passing, true, true);
+        State passingWaiting = State.INITIAL
+                .withMode(Mode.Passing)
+                .withWaiting(true)
+                .withConfirmed(true);
         Decision decision = RiverController.onInput(
                 passingWaiting, RiverIn.ChannelClear, Timing.SPEC);
-        assertEquals(new State(Mode.Waiting, true, true), decision.next());
+        assertEquals(passingWaiting.withMode(Mode.Waiting), decision.next());
         assertEquals(
                 List.of(new RiverOut.Request(), new RiverOut.Release()),
                 decision.outputs());
@@ -123,10 +126,15 @@ class RiverControllerTest {
     // Verifies: T20, T24, A2, E1, P8, P13, D16, D18, D20
     @Test
     void t20AndT24SignalRedWhileWaitingEmitsRequestBeforeRelease() {
-        State confirmingWaiting = new State(Mode.Confirming, true, false);
+        State confirmingWaiting = State.INITIAL
+                .withMode(Mode.Confirming)
+                .withWaiting(true)
+                .withConfirmed(false);
         Decision decision = RiverController.onInput(
                 confirmingWaiting, RiverIn.SignalRed, Timing.SPEC);
-        assertEquals(new State(Mode.Waiting, true, true), decision.next());
+        assertEquals(
+                confirmingWaiting.withMode(Mode.Waiting).withConfirmed(true),
+                decision.next());
         assertEquals(
                 List.of(new RiverOut.Request(), new RiverOut.Release()),
                 decision.outputs());

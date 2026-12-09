@@ -24,31 +24,31 @@ class RoadControllerTest {
     // Verifies: T5, A1, P1, D11
     @Test
     void t5BarriersDownWhileOccupiedEntersWaitingClearAndStopsTimer() {
-        State closingOccupied = new State(Mode.Closing, false, false);
+        State closingOccupied = State.INITIAL.withMode(Mode.Closing).withClear(false);
         Decision decision = RoadController.onInput(closingOccupied, RoadIn.BarriersDown, Timing.SPEC);
-        assertEquals(new State(Mode.WaitingClear, false, false), decision.next());
+        assertEquals(closingOccupied.withMode(Mode.WaitingClear), decision.next());
         assertEquals(List.of(new RoadOut.StopTimer()), decision.outputs());
     }
 
     // Verifies: T6, A1, P1, D11
     @Test
     void t6SpanClearInWaitingClearReleasesSpanAndEntersClosed() {
-        State waitingClear = new State(Mode.WaitingClear, false, false);
+        State waitingClear = State.INITIAL.withMode(Mode.WaitingClear).withClear(false);
         Decision closed = RoadController.onInput(waitingClear, RoadIn.SpanClear, Timing.SPEC);
-        assertEquals(new State(Mode.Closed, true, false), closed.next());
+        assertEquals(waitingClear.withMode(Mode.Closed).withClear(true), closed.next());
         assertEquals(List.of(new RoadOut.Release()), closed.outputs());
     }
 
     // Verifies: T2, T4, P1, D11
     @Test
     void t2ThenT4CarLeavingDuringClosingAllowsImmediateReleaseOnBarriersDown() {
-        State closingOccupied = new State(Mode.Closing, false, false);
+        State closingOccupied = State.INITIAL.withMode(Mode.Closing).withClear(false);
         Decision cleared = RoadController.onInput(closingOccupied, RoadIn.SpanClear, Timing.SPEC);
-        assertEquals(new State(Mode.Closing, true, false), cleared.next());
+        assertEquals(closingOccupied.withClear(true), cleared.next());
         assertTrue(cleared.outputs().isEmpty());
 
         Decision closed = RoadController.onInput(cleared.next(), RoadIn.BarriersDown, Timing.SPEC);
-        assertEquals(new State(Mode.Closed, true, false), closed.next());
+        assertEquals(cleared.next().withMode(Mode.Closed), closed.next());
         assertEquals(List.of(new RoadOut.StopTimer(), new RoadOut.Release()), closed.outputs());
     }
 
@@ -58,13 +58,13 @@ class RoadControllerTest {
         List<Mode> activeModes = List.of(
                 Mode.Open, Mode.Closing, Mode.Closed, Mode.Reopening, Mode.MinOpen);
         for (Mode mode : activeModes) {
-            State clearState = new State(mode, true, false);
+            State clearState = State.INITIAL.withMode(mode).withClear(true);
             Decision occupied = RoadController.onInput(clearState, RoadIn.SpanOccupied, Timing.SPEC);
-            assertEquals(new State(mode, false, false), occupied.next());
+            assertEquals(clearState.withClear(false), occupied.next());
             assertTrue(occupied.outputs().isEmpty());
 
             Decision cleared = RoadController.onInput(occupied.next(), RoadIn.SpanClear, Timing.SPEC);
-            assertEquals(new State(mode, true, false), cleared.next());
+            assertEquals(clearState, cleared.next());
             assertTrue(cleared.outputs().isEmpty());
         }
     }
@@ -72,7 +72,7 @@ class RoadControllerTest {
     // Verifies: D14
     @Test
     void waitingClearIgnoresAllMessagesExceptSpanClear() {
-        State waitingClear = new State(Mode.WaitingClear, false, false);
+        State waitingClear = State.INITIAL.withMode(Mode.WaitingClear).withClear(false);
         List<RoadIn> ignored = List.of(
                 RoadIn.SpanOccupied,
                 RoadIn.BarriersDown,
@@ -91,7 +91,7 @@ class RoadControllerTest {
     @Test
     void t3AndT8PreserveRoadLightAndBarrierOrderForP14() {
         Decision closing = RoadController.onInput(State.INITIAL, RoadIn.Revoke, Timing.SPEC);
-        assertEquals(new State(Mode.Closing, true, false), closing.next());
+        assertEquals(State.INITIAL.withMode(Mode.Closing), closing.next());
         assertEquals(
                 List.of(
                         new RoadOut.Light(Light.Red),
@@ -99,9 +99,9 @@ class RoadControllerTest {
                         new RoadOut.StartTimer(Timing.SPEC.barrierTime())),
                 closing.outputs());
 
-        State reopening = new State(Mode.Reopening, true, false);
+        State reopening = State.INITIAL.withMode(Mode.Reopening);
         Decision minOpen = RoadController.onInput(reopening, RoadIn.BarriersUp, Timing.SPEC);
-        assertEquals(new State(Mode.MinOpen, true, false), minOpen.next());
+        assertEquals(reopening.withMode(Mode.MinOpen), minOpen.next());
         assertEquals(
                 List.of(
                         new RoadOut.StopTimer(),
@@ -115,16 +115,16 @@ class RoadControllerTest {
     void t31RevokeInClosedReopeningAndMinOpenSetsRevokedWithoutOutputs() {
         List<Mode> keepRevokeModes = List.of(Mode.Closed, Mode.Reopening, Mode.MinOpen);
         for (Mode mode : keepRevokeModes) {
-            State before = new State(mode, true, false);
+            State before = State.INITIAL.withMode(mode).withRevoked(false);
             Decision decision = RoadController.onInput(before, RoadIn.Revoke, Timing.SPEC);
             assertEquals(
-                    new State(mode, true, true),
+                    before.withRevoked(true),
                     decision.next(),
                     "T31 should set revoked=true in " + mode);
             assertTrue(decision.outputs().isEmpty(), "T31 should emit nothing in " + mode);
         }
 
-        State closing = new State(Mode.Closing, true, false);
+        State closing = State.INITIAL.withMode(Mode.Closing);
         Decision closingIgnored = RoadController.onInput(closing, RoadIn.Revoke, Timing.SPEC);
         assertEquals(closing, closingIgnored.next());
         assertTrue(closingIgnored.outputs().isEmpty());
@@ -133,9 +133,12 @@ class RoadControllerTest {
     // Verifies: T32, A2, P8, P9, P14, D11, D18, D19
     @Test
     void t32TimeoutInMinOpenWhenRevokedClosesRoadAndClearsRevoked() {
-        State minOpenRevoked = new State(Mode.MinOpen, false, true);
+        State minOpenRevoked = State.INITIAL
+                .withMode(Mode.MinOpen)
+                .withClear(false)
+                .withRevoked(true);
         Decision decision = RoadController.onInput(minOpenRevoked, RoadIn.Timeout, Timing.SPEC);
-        assertEquals(new State(Mode.Closing, false, false), decision.next());
+        assertEquals(minOpenRevoked.withMode(Mode.Closing).withRevoked(false), decision.next());
         assertEquals(
                 List.of(
                         new RoadOut.Light(Light.Red),
@@ -147,9 +150,12 @@ class RoadControllerTest {
     // Verifies: T33, P9, D18
     @Test
     void t33TimeoutInMinOpenWhenNotRevokedTransitionsToOpen() {
-        State minOpenNotRevoked = new State(Mode.MinOpen, false, false);
+        State minOpenNotRevoked = State.INITIAL
+                .withMode(Mode.MinOpen)
+                .withClear(false)
+                .withRevoked(false);
         Decision decision = RoadController.onInput(minOpenNotRevoked, RoadIn.Timeout, Timing.SPEC);
-        assertEquals(new State(Mode.Open, false, false), decision.next());
+        assertEquals(minOpenNotRevoked.withMode(Mode.Open), decision.next());
         assertTrue(decision.outputs().isEmpty());
     }
 }
