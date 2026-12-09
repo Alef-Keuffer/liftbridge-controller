@@ -121,7 +121,7 @@ class ScenarioTest {
         try (Stream<Path> stream = Files.list(scenariosDir)) {
             files = stream
                     .filter(p -> {
-                        String name = fileName(p);
+                        String name = Scenario.fileName(p);
                         return name.endsWith(".txt") && !name.endsWith(".expected.txt");
                     })
                     .sorted()
@@ -132,13 +132,8 @@ class ScenarioTest {
             Scenario parsed = Scenario.parse(file);
             assertTrue(
                     !parsed.cars().isEmpty() || !parsed.boats().isEmpty(),
-                    "Scenario should have at least one car or boat: " + fileName(file));
+                    "Scenario should have at least one car or boat: " + Scenario.fileName(file));
         }
-    }
-
-    private static String fileName(Path path) {
-        Path name = path.getFileName();
-        return name == null ? "" : name.toString();
     }
 
     @Test
@@ -159,16 +154,14 @@ class ScenarioTest {
     @Test
     void rescalesStartTimersAndOmitsReceivedCopiesInActualLog() {
         // Verifies: D8, D9 (SPEC.md, section 3.1; TEST.md, section 3.4)
-        RunContext.Run run = new RunContext.Run(
-                List.of(
-                        new RunContext.Logged(150_000L, new Entry.RoadOutput(new RoadOut.StartTimer(500L))),
-                        new RunContext.Logged(200_000L, new Entry.SpanInput(new SpanIn.Request())),
-                        new RunContext.Logged(300_000L, new Entry.RiverOutput(new RiverOut.StartTimer(2_000L))),
-                        new RunContext.Logged(400_000L, new Entry.RoadInput(RoadIn.Revoke)),
-                        new RunContext.Logged(999_999L, new Entry.SpanOutput(new SpanOut.StartTimer(2_000L)))),
-                1_000_000L);
+        List<RunContext.Logged> trace = List.of(
+                new RunContext.Logged(150_000L, new Entry.RoadOutput(new RoadOut.StartTimer(500L))),
+                new RunContext.Logged(200_000L, new Entry.SpanInput(new SpanIn.Request())),
+                new RunContext.Logged(300_000L, new Entry.RiverOutput(new RiverOut.StartTimer(2_000L))),
+                new RunContext.Logged(400_000L, new Entry.RoadInput(RoadIn.Revoke)),
+                new RunContext.Logged(999_999L, new Entry.SpanOutput(new SpanOut.StartTimer(2_000L))));
 
-        String formatted = ScenarioRunner.formatActualLog(run, 10L);
+        String formatted = ScenarioRunner.formatActualLog(trace, 10L);
         assertEquals(
                 """
                 Out(Road, StartTimer(5000))  # 1 ms

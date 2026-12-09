@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
 
@@ -34,9 +35,9 @@ final class ScenarioRunner {
     private static final long RETRY_SLEEP_NANOS = 200_000L;
 
     /** Outcome of one scenario execution. */
-    record Result(RunContext.Run run, boolean timedOut) {
+    record Result(List<RunContext.Logged> trace, boolean timedOut) {
         Result {
-            Objects.requireNonNull(run, "run");
+            trace = List.copyOf(trace);
         }
     }
 
@@ -147,7 +148,7 @@ final class ScenarioRunner {
         } finally {
             bridge.stop();
         }
-        return new Result(context.run(context.elapsedNanos()), timedOut);
+        return new Result(context.trace(), timedOut);
     }
 
     /**
@@ -191,10 +192,10 @@ final class ScenarioRunner {
      * received copies, rescales {@code StartTimer} durations, and converts timestamps back to
      * bridge milliseconds (SPEC.md, section 3.1; TEST.md, section 3.4).
      */
-    static String formatActualLog(RunContext.Run run, long speed) {
-        Objects.requireNonNull(run, "run");
+    static String formatActualLog(List<RunContext.Logged> trace, long speed) {
+        Objects.requireNonNull(trace, "trace");
         StringBuilder sb = new StringBuilder();
-        for (RunContext.Logged logged : run.trace()) {
+        for (RunContext.Logged logged : trace) {
             if (logged.entry().isReceivedCopy()) {
                 continue;
             }
@@ -394,15 +395,15 @@ final class ScenarioRunner {
         boolean drainedAny;
         do {
             drainedAny = false;
-            RoadReply roadReply;
-            while ((roadReply = bridge.pollRoadReply()) != null) {
+            Optional<RoadReply> roadReply;
+            while ((roadReply = bridge.pollRoadReply()).isPresent()) {
                 drainedAny = true;
-                handleRoadReply(roadReply);
+                handleRoadReply(roadReply.get());
             }
-            RiverReply riverReply;
-            while ((riverReply = bridge.pollRiverReply()) != null) {
+            Optional<RiverReply> riverReply;
+            while ((riverReply = bridge.pollRiverReply()).isPresent()) {
                 drainedAny = true;
-                handleRiverReply(riverReply);
+                handleRiverReply(riverReply.get());
             }
         } while (drainedAny);
     }

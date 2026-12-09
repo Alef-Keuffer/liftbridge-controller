@@ -7,6 +7,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.OptionalLong;
 
 import liftbridge.Bridge.HardwareConfig;
@@ -112,6 +113,12 @@ record Scenario(
     static Scenario parse(Path path) throws IOException {
         Objects.requireNonNull(path, "path");
         return parse(Files.readString(path, StandardCharsets.UTF_8));
+    }
+
+    /** Returns the final path component as a string, or {@code ""} if {@code path} has none. */
+    static String fileName(Path path) {
+        Objects.requireNonNull(path, "path");
+        return Optional.ofNullable(path.getFileName()).map(Path::toString).orElse("");
     }
 
     /** Parses scenario text in the format of TEST.md, section 3.1. */

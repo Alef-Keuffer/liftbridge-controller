@@ -12,6 +12,7 @@ import java.nio.file.StandardCopyOption;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Stream;
 
@@ -22,7 +23,7 @@ import org.junit.jupiter.api.Test;
  * threads and judging the actual logs with {@code ../scenariocheck/scenariocheck.py}
  * (TEST.md, sections 3.1 to 3.4; ADR-0008).
  *
- * <p>Verifies: D8, D9, D10, S1, S2, S3, S5, S7, S8, S9, S10, S11, S12, S13, S14, S15, S16, S17, S18, S19, S20, S21
+ * <p>Verifies: D8, D9
  */
 class BridgeTest {
     static final long SPEED = 10L;
@@ -73,7 +74,7 @@ class BridgeTest {
         List<Path> expectedFiles;
         try (Stream<Path> stream = Files.list(SCENARIOS_DIR)) {
             expectedFiles = stream
-                    .filter(p -> fileName(p).endsWith(EXPECTED_SUFFIX))
+                    .filter(p -> Scenario.fileName(p).endsWith(EXPECTED_SUFFIX))
                     .sorted()
                     .toList();
         }
@@ -81,7 +82,7 @@ class BridgeTest {
 
         Set<String> scenarioNames = new HashSet<>();
         for (Path expected : expectedFiles) {
-            String full = fileName(expected);
+            String full = Scenario.fileName(expected);
             scenarioNames.add(full.substring(0, full.length() - EXPECTED_SUFFIX.length()));
         }
         for (String pendingName : PENDING) {
@@ -92,7 +93,7 @@ class BridgeTest {
 
         int judgedCount = 0;
         for (Path expected : expectedFiles) {
-            String full = fileName(expected);
+            String full = Scenario.fileName(expected);
             String name = full.substring(0, full.length() - EXPECTED_SUFFIX.length());
             Path scenarioPath = SCENARIOS_DIR.resolve(name + ".txt");
             Scenario scenario = Scenario.parse(scenarioPath);
@@ -103,7 +104,7 @@ class BridgeTest {
 
             for (int runIndex = 1; runIndex <= runs; runIndex++) {
                 ScenarioRunner.Result result = ScenarioRunner.run(scenario, SPEED);
-                String actualLog = ScenarioRunner.formatActualLog(result.run(), SPEED);
+                String actualLog = ScenarioRunner.formatActualLog(result.trace(), SPEED);
                 String outFile = runs > 1
                         ? name + ".run" + runIndex + ".actual.txt"
                         : name + ".actual.txt";
@@ -134,10 +135,9 @@ class BridgeTest {
     }
 
     private static void runScenarioCheck() throws IOException, InterruptedException {
-        String python = System.getenv("PYTHON");
-        if (python == null || python.isBlank()) {
-            python = "python3";
-        }
+        String python = Optional.ofNullable(System.getenv("PYTHON"))
+                .filter(value -> !value.isBlank())
+                .orElse("python3");
         ProcessBuilder pb = new ProcessBuilder(
                 python,
                 "-I",
@@ -176,10 +176,5 @@ class BridgeTest {
             }
         }
         Files.createDirectories(dir);
-    }
-
-    private static String fileName(Path path) {
-        Path name = path.getFileName();
-        return name == null ? "" : name.toString();
     }
 }
