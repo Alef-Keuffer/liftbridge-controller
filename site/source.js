@@ -17,6 +17,7 @@
 //   drawer.persist(key, keep);  // restores the state from the hash, else localStorage[key],
 //                               // keeping the tabs keep(tab) accepts, then saves every change;
 //                               // key null: the hash only (the player, Site for grading Q13)
+//   SourceDrawer.mermaid();   // mermaid, loaded once from cdnjs and set up (a Promise)
 //
 // Each tab has a view: code, "c", or, for Markdown, rendered, "r" (Q5); the header's
 // toggle switches them. SourceDrawer.views maps a view's letter to (tab, body) => void,
@@ -163,14 +164,20 @@
     return md;
   }
 
+  // mermaid, loaded and set up once for the page: the drawer's diagrams and the player's
+  // controller panel (Site for grading, Q3) share it.
   let mermaidReady = null;
-  function drawDiagrams(nodes) {
+  function mermaid() {
     mermaidReady = mermaidReady || script(MERMAID).then(() => {
       // The theme at first draw; a later switch of the system setting shows after a reload.
       const dark = root.matchMedia && root.matchMedia("(prefers-color-scheme: dark)").matches;
       root.mermaid.initialize({ startOnLoad: false, theme: dark ? "dark" : "neutral", securityLevel: "strict" });
+      return root.mermaid;
     });
-    return mermaidReady.then(() => root.mermaid.run({ nodes }));
+    return mermaidReady;
+  }
+  function drawDiagrams(nodes) {
+    return mermaid().then((m) => m.run({ nodes }));
   }
 
   // The rendered view: one element per top-level block, its source lines in data-lines="a-b";
@@ -392,5 +399,5 @@
     };
   }
 
-  root.SourceDrawer = { create, fetcher, views, writeHash };
+  root.SourceDrawer = { create, fetcher, views, writeHash, mermaid };
 })(this);
