@@ -1,7 +1,7 @@
 // The source panel's pure part: block ranges, line to block, the language of a
 // file and of each Markdown fence (ADR-0015, source panel amendment; grilling
 // record, Source panel Q6, Q7, Q21, Q22). No DOM: source.js draws, and
-// `node --test site/` tests this file (source-core.test.js).
+// `node --test 'site/*.test.js'` tests this file (source-core.test.js).
 // Lines are numbered from 1, as in the citations of ids.json; a range is [first, last].
 (function (root) {
   "use strict";

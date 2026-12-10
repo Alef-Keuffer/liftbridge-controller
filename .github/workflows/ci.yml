@@ -32,4 +32,4 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Source panel tests
-        run: node --test site/
+        run: node --test 'site/*.test.js'

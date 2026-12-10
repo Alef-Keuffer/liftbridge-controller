@@ -1,5 +1,5 @@
 // Tests of the source panel's pure part (ADR-0015, source panel amendment;
-// grilling record, Source panel Q6, Q21, Q22). Run with `node --test site/`.
+// grilling record, Source panel Q6, Q21, Q22). Run with `node --test 'site/*.test.js'`.
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert/strict");
