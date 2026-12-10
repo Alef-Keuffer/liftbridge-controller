@@ -9,6 +9,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.stream.Stream;
 
@@ -43,6 +44,11 @@ class BridgeTest {
         }
         assertFalse(expectedFiles.isEmpty(), "No *" + EXPECTED_SUFFIX + " files found in " + SCENARIOS_DIR);
 
+        String visualProp = Optional.ofNullable(System.getProperty("bridge.visual"))
+                .map(String::trim)
+                .orElse("");
+        boolean color = System.console() != null && System.getenv("NO_COLOR") == null;
+
         for (Path expected : expectedFiles) {
             String full = Scenario.fileName(expected);
             String name = full.substring(0, full.length() - EXPECTED_SUFFIX.length());
@@ -52,7 +58,18 @@ class BridgeTest {
             int runs = hasAlternatives ? RACE_RUNS : 1;
 
             for (int runIndex = 1; runIndex <= runs; runIndex++) {
-                ScenarioRunner.Result result = ScenarioRunner.run(scenario, SPEED);
+                String runLabel = runs > 1 ? name + " (run " + runIndex + "/" + runs + ")" : name;
+                Optional<SimulationVisualizer.Options> visualOptions = visualOptionsFor(visualProp, name, color);
+                ScenarioRunner.Result result;
+                if (visualOptions.isPresent()) {
+                    SimulationVisualizer visualizer = new SimulationVisualizer(System.out::println, visualOptions.get());
+                    visualizer.printHeader(runLabel, scenario, SPEED);
+                    result = ScenarioRunner.run(scenario, SPEED, visualizer);
+                    visualizer.printFooter(runLabel, result, SPEED);
+                } else {
+                    result = ScenarioRunner.run(scenario, SPEED);
+                    printRunSummary(runLabel, result);
+                }
                 String actualLog = ScenarioRunner.formatActualLog(result.trace(), SPEED);
                 String outFile = runs > 1
                         ? name + ".run" + runIndex + ".actual.txt"
@@ -65,6 +82,43 @@ class BridgeTest {
         }
 
         runScenarioCheck();
+    }
+
+    private static Optional<SimulationVisualizer.Options> visualOptionsFor(
+            String visualProp, String scenarioName, boolean color) {
+        if (visualProp.isEmpty() || "false".equalsIgnoreCase(visualProp)) {
+            return Optional.empty();
+        }
+        if ("true".equalsIgnoreCase(visualProp) || "all".equalsIgnoreCase(visualProp)) {
+            return Optional.of(new SimulationVisualizer.Options(true, false, color));
+        }
+        if ("steps".equalsIgnoreCase(visualProp)) {
+            return Optional.of(new SimulationVisualizer.Options(false, false, color));
+        }
+        if ("verbose".equalsIgnoreCase(visualProp)) {
+            return Optional.of(new SimulationVisualizer.Options(true, true, color));
+        }
+        if (visualProp.equalsIgnoreCase(scenarioName)) {
+            return Optional.of(new SimulationVisualizer.Options(true, false, color));
+        }
+        return Optional.empty();
+    }
+
+    private static void printRunSummary(String runLabel, ScenarioRunner.Result result) {
+        int entries = 0;
+        long lastMs = 0L;
+        for (RunContext.Logged logged : result.trace()) {
+            if (!logged.entry().isReceivedCopy()) {
+                entries++;
+            }
+            lastMs = ScenarioRunner.toBridgeMs(logged.elapsedNanos(), SPEED);
+        }
+        System.out.printf(
+                Locale.ROOT,
+                "[BridgeTest] %-34s %3d log entries, last event at %6.2f s%n",
+                runLabel,
+                entries,
+                lastMs / 1000.0);
     }
 
     private static void runScenarioCheck() throws IOException, InterruptedException {
