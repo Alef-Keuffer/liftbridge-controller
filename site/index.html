@@ -35,7 +35,6 @@
   .summary .bad { color: var(--destructive); font-weight: 600; }
   .coverage { list-style: none; padding: 0; margin: 1rem 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: 0.25rem 1.5rem; font-size: 0.95rem; }
   .coverage li { padding: 0.35rem 0; border-top: 1px solid var(--border); font-variant-numeric: tabular-nums; }
-  .coverage .full { color: var(--success); }
   .landing .entries { margin-top: 1rem; }
   /* A phone: each language's row becomes a block, each cell labelled. */
   @media (max-width: 640px) {
@@ -272,7 +271,7 @@ function summaryTable(summary) {
 function coverageList(ids) {
   const list = $("coverageList");
   const counts = ids ? SourceCore.coverageCounts(ids) : [];
-  list.replaceChildren(...(counts.length ? counts.map((c) => el("li", LandingCore.coverageLine(c), c.exercised === c.total ? "full" : undefined))
+  list.replaceChildren(...(counts.length ? counts.map((c) => el("li", LandingCore.coverageLine(c)))
     : [el("li", "Not captured yet.")]));
 }
 
