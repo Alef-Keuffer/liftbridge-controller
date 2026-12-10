@@ -26,8 +26,10 @@ run (its stamp's end). Each line carries the expected line it matched
 (narration, label, bounds with the measured time, or its `...` gap) and that
 line's ids, each scenario its `Verifies:` list and its ids with ranges
 expanded, and `ids.json` says where each id lives, as GitHub permalinks pinned
-to that SHA, each tag marked unit-level or precise, and lists the lines of Ada's runs
-that exercise each id. Every file it cites, and each scenario file, its expected
+to that SHA: its SPEC.md row, its TLA+ actions, and the `Implements:` and
+`Verifies:` tags of Ada (SPARK proofs apart from AUnit tests), Java and Rust (Q8),
+each tag marked unit-level or precise; it also lists the lines of Ada's runs that
+exercise each id. `summary.json` counts each language's tags (Q23). Every file it cites, and each scenario file, its expected
 log and TEST.md, is copied into site/runs/src/<path> for the source panel. Only
 the Python standard library is used.
 """
@@ -229,6 +231,17 @@ def language_tags(root, language):
                 yield kind, path, number, found, level
 
 
+def tag_counts(root, language):
+    """How many `Implements:` and `Verifies:` tags `language` carries, and how many of
+    each kind (Q23): a tag continued over several lines counts once."""
+    markers = {kind: marker for kind, marker, _ in language.tags}
+    kinds = dict.fromkeys(markers, 0)
+    for kind, *_ in language_tags(root, language):
+        kinds[kind] += 1
+    return {'implements': sum(n for kind, n in kinds.items() if markers[kind] == 'Implements:'),
+            'verifies': sum(n for kind, n in kinds.items() if markers[kind] == 'Verifies:'), 'kinds': kinds}
+
+
 def id_index(root):
     """Where each id lives: its SPEC.md (or TEST.md) row, its TLA+ actions
     (`\\* Implements:`), and each language's tags (`Language.tags`): Ada's code
@@ -357,8 +370,9 @@ def capture_all(root, languages, out, cited=None):
     `out/summary.json`, the summary table's numbers (Q23): per language, in order, its
     folder, the date of its run, its one command with what it checks and its exit
     status, how many scenarios passed tracecheck, safetycheck and both, how many runs,
-    and its decision-function lines, per controller file. Nothing is written if the
-    stamps are refused, or if a language has no actual log for an expected log. Given
+    its decision-function lines, per controller file, and its tag counts
+    (`tag_counts`). Nothing is written if the stamps are refused, or if a language
+    has no actual log for an expected log. Given
     `cited` (paths relative to `root` that the snapshot copies or links to), nothing
     is written either unless the runs' SHA is HEAD or an ancestor with no change since
     to the runs' inputs (`run_inputs`) or to `cited`, committed or not
@@ -389,7 +403,8 @@ def capture_all(root, languages, out, cited=None):
             'scenarios': {'total': len(scenarios), **{key: sum(s[key] for s in scenarios)
                                                       for key in ('tracecheck', 'safetycheck', 'passed')}},
             'runs': sum(s['runs'] for s in scenarios),
-            'decision_lines': {'total': sum(n for _, n in files), 'files': files}})
+            'decision_lines': {'total': sum(n for _, n in files), 'files': files},
+            'tags': tag_counts(root, language)})
     newest = utc_date(max(stamp['finished'] for stamp in stamps.values()))
     summary = {'sha': sha, 'date': newest, 'implementations': rows}
     write_json(out / 'summary.json', summary)

@@ -431,7 +431,13 @@ class CaptureAll(unittest.TestCase):
         files = {'scenarios/s1.expected.txt': CROSSING, 'scenarios/s2.expected.txt': '...\n',
                  'ada/road.adb': '--  Implements: T1\npackage body Road is\nend Road;\n',
                  'java/Road.java': '/** Road. */\nfinal class Road {\n}\n',
-                 'rust/road.rs': '//! Road.\npub struct Road;\n#[cfg(test)]\nmod tests {}\n'}
+                 'rust/road.rs': '//! Road.\npub struct Road;\n#[cfg(test)]\nmod tests {}\n',
+                 # Tags to count (Q23): one tag on two lines counts once; ada/road.adb is outside ada/src/.
+                 'ada/src/road.adb': '--  Implements: T1,\n--  T2\n   --  Verifies: T1\n',
+                 'ada/tests/src/road_tests.adb': '--  Verifies: T1\n',
+                 'java/src/main/java/Road.java': '// Implements: T1\n// Implements: T2\n',
+                 'java/src/test/java/RoadTest.java': '/**\n * <p>Verifies: T1, T2\n */\n',
+                 'rust/src/road.rs': '// Implements: T1\n#[cfg(test)]\n// Verifies: T1\n// Verifies: T2\n'}
         for name, text in files.items():
             (self.root / name).parent.mkdir(parents=True, exist_ok=True)
             (self.root / name).write_text(text, encoding='utf-8')
@@ -470,7 +476,7 @@ class CaptureAll(unittest.TestCase):
         self.assertFalse((self.out / 'java' / 's9_gone.json').exists())  # a stale run does not survive
         self.assertTrue((self.out / 'model.json').exists() and (self.out / 'model').is_dir())  # the model's capture
 
-    def test_the_summary_gives_each_language_its_command_verdict_counts_and_controller_lines(self):
+    def test_the_summary_gives_each_language_its_command_verdict_counts_controller_lines_and_tag_counts(self):
         _, _, summary = capture.capture_all(self.root, self.languages, self.out)
         self.assertEqual(summary, self.read('summary.json'))
         self.assertEqual((summary['sha'], summary['date']), ('abc123', '2026-12-10'))  # the newest run's
@@ -481,7 +487,10 @@ class CaptureAll(unittest.TestCase):
                         'checks': ['GNAT warnings as errors', 'AUnit unit tests', 'per-run scenario processes',
                                    'proves every SPARK unit', 'scenariocheck']},
             'scenarios': {'total': 2, 'tracecheck': 2, 'safetycheck': 2, 'passed': 2}, 'runs': 2,
-            'decision_lines': {'total': 2, 'files': [['ada/road.adb', 2]]}})
+            'decision_lines': {'total': 2, 'files': [['ada/road.adb', 2]]},
+            'tags': {'implements': 1, 'verifies': 2, 'kinds': {'ada': 1, 'proof': 1, 'aunit': 1}}})
+        self.assertEqual(java['tags'], {'implements': 2, 'verifies': 1, 'kinds': {'java': 2, 'junit': 1}})
+        self.assertEqual(rust['tags'], {'implements': 1, 'verifies': 2, 'kinds': {'rust': 1, 'rust_test': 2}})
         self.assertEqual((java['name'], java['dir'], java['command']['text']), ('java', 'java/', 'mvn verify'))
         self.assertEqual(java['decision_lines'], {'total': 2, 'files': [['java/Road.java', 2]]})
         self.assertEqual((rust['dir'], rust['command']['exit']), ('rust/', 1))
