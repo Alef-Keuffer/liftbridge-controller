@@ -25,7 +25,7 @@
   <p class="lede">Every id of SPEC.md and TEST.md, where it lives, and every line of a captured run that exercises it. A location opens its source; a greyed one is unit-level, a tag on a whole package or subprogram. A scenario line opens the player at that run and step. An empty cell says none: this page lists, it does not judge.</p>
   <div class="trace-box">
     <table class="trace">
-      <thead><tr><th>Id</th><th>SPEC.md</th><th>TLA+</th><th>Ada</th><th>SPARK proof</th><th>AUnit</th><th>Scenario lines</th></tr></thead>
+      <thead><tr id="head"></tr></thead>
       <tbody id="rows"></tbody>
     </table>
   </div>
@@ -40,10 +40,8 @@
   // Built from runs/ids.json (player traceability, Q3). A plain click on a location opens
   // the captured copy (runs/src/) in the drawer; a modified click follows the permalink.
   let base = "";
-  const drawer = SourceDrawer.create({
-    fetchText: SourceDrawer.fetcher("runs/src/"),
-    permalink: (path, n) => base + path + "#L" + n
-  });
+  const permalink = (path, n) => base + path + "#L" + n;
+  const drawer = SourceDrawer.create({ fetchText: SourceDrawer.fetcher("runs/src/"), permalink });
   function el(tag, text, cls) {
     const e = document.createElement(tag);
     if (text !== undefined) e.textContent = text;
@@ -59,7 +57,7 @@
   function place([path, n, level]) {
     const a = el("a", path + ":" + n, level === "unit" ? "unit" : undefined);
     if (level === "unit") a.title = "unit-level";
-    a.href = base + path + "#L" + n;
+    a.href = permalink(path, n);
     drawer.link(a, path, n);
     return a;
   }
@@ -70,26 +68,25 @@
     return a;
   }
   (async () => {
-    const rows = document.getElementById("rows");
+    const head = document.getElementById("head"), body = document.getElementById("rows");
     try {
       const res = await fetch("runs/ids.json");
       if (!res.ok) throw new Error(res.status + " " + res.statusText);
       const index = await res.json();
       base = index.base;
-      // runs/src/ holds exactly the files ids.json cites, so a tab for any other file is dropped.
-      const captured = new Set(Object.values(index.ids).flatMap((w) => Object.values(w).flat().map(([path]) => path)));
+      const captured = SourceCore.capturedPaths(index.ids);
       drawer.persist(SourceCore.storageKey("trace"), (tab) => captured.has(tab.path));
-      for (const r of SourceCore.traceRows(index)) {
+      const rows = SourceCore.traceRows(index);
+      for (const label of ["Id"].concat(rows.length ? rows[0].cells.map(([l]) => l) : [], ["Scenario lines"])) head.appendChild(el("th", label));
+      for (const r of rows) {
         const tr = el("tr");
         tr.appendChild(el("th", r.id));
         for (const [, list] of r.cells) tr.appendChild(cell(list.map(place)));
         tr.appendChild(cell(r.lines.map(scenarioLine)));
-        rows.appendChild(tr);
+        body.appendChild(tr);
       }
     } catch (err) {
-      const td = el("td", "The captured index was not found (" + err.message + ").");
-      td.colSpan = 7;
-      rows.appendChild(el("tr")).appendChild(td);
+      body.appendChild(el("tr")).appendChild(el("td", "The captured index was not found (" + err.message + ")."));
     }
   })();
 </script>

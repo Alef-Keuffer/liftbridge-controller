@@ -577,9 +577,8 @@ async function main() {
     loadRun(Number(runPick.value));
   });
   loadRun(k);
-  // runs/src/ holds exactly the files ids.json cites, so a tab for any other file is dropped.
   // runs/src/ also holds TEST.md and each scenario's two files (Q10).
-  const captured = new Set(Object.values(idIndex.ids).flatMap((w) => Object.values(w).flat().map(([path]) => path)));
+  const captured = SourceCore.capturedPaths(idIndex.ids);
   if (name !== "live") {
     for (const path of [scenarioFile(name), expectedLog(name), "TEST.md"]) captured.add(path);
     await files(name);

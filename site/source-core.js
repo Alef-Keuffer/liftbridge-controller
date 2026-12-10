@@ -227,8 +227,13 @@
     return { first: groups.length ? groups[0][1][0] : also[0] || null, groups, also };
   }
 
+  // The paths ids.json's `ids` cite: exactly the files runs/src/ holds, so a drawer tab
+  // for any other file is dropped.
+  const capturedPaths = (ids) => new Set(Object.values(ids).flatMap((w) => Object.values(w).flat().map(([path]) => path)));
+
   // The run label of a captured log file: "run3" for "<name>.run3.actual.txt", "" for
-  // "<name>.actual.txt", the label the player's run picker shows.
+  // "<name>.actual.txt", the label the player's run picker shows. `file` must be one of
+  // scenario `name`'s run files, as capture.py names them.
   const runLabel = (name, file) => file.slice(name.length + 1).replace(/\.?actual\.txt$/, "");
 
   // The player at scenario `name`, the run logged in `file`, and step n, the log's
@@ -256,7 +261,7 @@
 
   const api = {
     blocks, blockAt, segments, language, encodeState, decodeState, stepOf, withStep, withState, keepTabs, storageKey, modelShips,
-    tokenRanges, tokenAt, tableRow, initialView, missingText, testRow, idLocations, runLabel, playerHref, runIndex, traceRows,
+    tokenRanges, tokenAt, tableRow, initialView, missingText, testRow, idLocations, runLabel, playerHref, runIndex, traceRows, capturedPaths,
   };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.SourceCore = api;

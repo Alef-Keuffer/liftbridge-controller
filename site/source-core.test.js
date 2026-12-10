@@ -342,3 +342,10 @@ test("an id exercised by a scenario line but given no location still gets a row"
   const rows = traceRows({ ids: {}, lines: { S4: [["s4_x", "s4_x.actual.txt", 2]] } });
   assert.deepEqual(rows.map((r) => [r.id, r.cells.map(([, l]) => l.length), r.lines.length]), [["S4", [0, 0, 0, 0, 0], 1]]);
 });
+
+const { capturedPaths } = require("./source-core.js");
+
+test("the captured files are every path ids.json cites", () => {
+  const ids = { J1: { spec: [["SPEC.md", 39]], ada: [["ada/src/r.ads", 6, "unit"]] }, T1: { spec: [["SPEC.md", 300]], tla: [] } };
+  assert.deepEqual([...capturedPaths(ids)], ["SPEC.md", "ada/src/r.ads"]);
+});
