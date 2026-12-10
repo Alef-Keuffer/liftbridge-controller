@@ -144,9 +144,11 @@ jobs:
           alr -n toolchain --select "gnat_native=${GNAT_VERSION}" "gprbuild=${GPRBUILD_VERSION}"
           alr --version
           alr -n toolchain
-      - name: Cache GNATprove proof results
+      # Restore and save apart: actions/cache saves only on success, and a
+      # failed proof's results are what its rerun needs most.
+      - name: Restore GNATprove proof results
         id: cache-gnatprove
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: ${{ env.GNATPROVE_CACHE_DIR }}
           key: gnatprove-${{ runner.os }}-${{ runner.arch }}-gnatprove-${{ env.GNATPROVE_VERSION }}-${{ hashFiles('ada/bridge.gpr', 'ada/alire.toml', 'ada/alire.lock', 'ada/gnat.adc', 'ada/spark.adc') }}-${{ hashFiles('ada/src/**') }}
@@ -157,12 +159,19 @@ jobs:
         working-directory: ada
         run: alr -n build
       - name: Prove Ada/SPARK crate with GNATprove
+        id: prove
         working-directory: ada
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p "${GNATPROVE_CACHE_DIR}"
           alr -n gnatprove
+      - name: Save GNATprove proof results
+        if: always() && steps.prove.outcome != 'skipped' && steps.cache-gnatprove.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ env.GNATPROVE_CACHE_DIR }}
+          key: ${{ steps.cache-gnatprove.outputs.cache-primary-key }}
       - name: Print GNATprove summary on failure
         if: failure()
         shell: bash
