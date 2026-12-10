@@ -6,6 +6,11 @@
 (function (root) {
   "use strict";
 
+  // The three controllers, in the controller panel's order (Site for grading, Q16), said
+  // once: the log's In(X, …) and Out(X, …) and SPEC.md's "state XController {" name them.
+  const CONTROLLERS = ["Road", "Span", "River"];
+  const WHO = CONTROLLERS.join("|");
+
   const OPEN = /^ {0,3}(`{3,}|~{3,})\s*([^\s`]*)/;
   const CLOSE = /^ {0,3}(`{3,}|~{3,})\s*$/;
 
@@ -379,10 +384,11 @@
   // Out(X, StopTimer) or the expiry line In(X, Timeout). A step maps each controller with
   // a timer to { length, left }, left being the time to its deadline from the captured ms
   // (never below 0); the step that ends it adds ended: "stopped" or "expired".
+  const TIMER_LINE = new RegExp("^(?:In|Out)\\((?<who>" + WHO + "), (?<what>StartTimer\\((?<length>\\d+)\\)|StopTimer|Timeout)\\)$");
   function runningTimers(lines) {
     const started = {}, out = [{}];
     for (const [ms, line] of lines) {
-      const m = /^(?:In|Out)\((?<who>Road|River|Span), (?<what>StartTimer\((?<length>\d+)\)|StopTimer|Timeout)\)$/.exec(line);
+      const m = TIMER_LINE.exec(line);
       const timer = m && m.groups;
       if (timer && timer.length) started[timer.who] = { ms, length: Number(timer.length) };
       const step = {};
@@ -457,23 +463,39 @@
 
   // SPEC.md's three controller diagrams, { Road, River, Span }, each the Mermaid source
   // of the fence that holds "state <X>Controller {", exactly as written.
+  const MACHINE = new RegExp("^\\s*state (" + WHO + ")Controller \\{", "m");
   function stateMachines(spec) {
     const lines = spec.split("\n"), found = {};
     for (let i = 0; i < lines.length; i++) {
       const f = fenceAt(lines, i);
       if (!f) continue;
       const body = lines.slice(i + 1, f.end).join("\n");
-      const m = f.lang === "mermaid" && /^\s*state (Road|River|Span)Controller \{/m.exec(body);
+      const m = f.lang === "mermaid" && MACHINE.exec(body);
       if (m) found[m[1]] = body;
       i = f.end;
     }
     return found;
   }
 
-  // An arrow "A --> B" with its label, and an internal transition "A : <label>", as
-  // stateDiagram-v2 writes them; mermaid draws the arrows as edge0, edge1, … in this order.
+  // An arrow "A --> B" with its label, an internal transition "A : <label>" and a choice
+  // "state c <<choice>>", as stateDiagram-v2 writes them; mermaid draws the arrows as
+  // edge0, edge1, … in the source's order.
   const ARROW = /^\s*(\S+)\s*-->\s*([^\s:]+)\s*(?::\s*(.*))?$/;
   const INSIDE = /^\s*(\w+)\s+:\s*(.*)$/;
+  const CHOICE = /^\s*state (\S+) <<choice>>/;
+  // A label that starts with a transition's id. SPEC.md, section 3.3: an arrow into a
+  // choice carries the event instead, and the arrows out of it carry the ids.
+  const carriesId = (label) => label !== undefined && /^T\d+(\s|$)/.test(label);
+
+  // A diagram's arrows, { edge, from, to, label }, edge the arrow's index in the source.
+  function arrows(source) {
+    const out = [];
+    for (const line of source.split("\n")) {
+      const a = ARROW.exec(line);
+      if (a) out.push({ edge: out.length, from: a[1], to: a[2], label: a[3] });
+    }
+    return out;
+  }
 
   // Where `tn` is in a diagram's source: { kind: "edge", edge, from, to } for the arrow
   // whose label starts with it (edge its index among the arrows), { kind: "internal",
@@ -481,44 +503,57 @@
   // diagram does not have it.
   function transitionOf(source, tn) {
     const starts = (label) => label !== undefined && label.split(/\s/)[0] === tn;
-    let edge = 0;
+    const a = arrows(source).find((x) => starts(x.label));
+    if (a) return { tn, kind: "edge", edge: a.edge, from: a.from, to: a.to };
     const states = [];
     for (const line of source.split("\n")) {
-      const a = ARROW.exec(line);
-      if (a) {
-        if (starts(a[3])) return { tn, kind: "edge", edge, from: a[1], to: a[2] };
-        edge++;
-        continue;
-      }
-      const s = INSIDE.exec(line);
+      const s = !ARROW.test(line) && INSIDE.exec(line);
       if (s && starts(s[2]) && !states.includes(s[1])) states.push(s[1]);
     }
     return states.length ? { tn, kind: "internal", states } : null;
   }
 
   // The controller a log line is In or Out of ("Road", "River" or "Span"), or null.
+  const ACTOR = new RegExp("^(?:In|Out)\\((" + WHO + "), ");
   function actorOf(line) {
-    const m = /^(?:In|Out)\((Road|River|Span), /.exec(line);
+    const m = ACTOR.exec(line);
     return m ? m[1] : null;
   }
 
   // What each diagram shows at every step of a run (step 0 the rest, then one per
-  // captured line; Site for grading, Q11): `actor`, the controller the line is In or Out
-  // of, and per controller { lit, edges, boxes }. A line's Tn, in the diagram that has
-  // it, highlights its edge (edges, as transitionOf numbers them), or for an internal
-  // transition the lit state's box, every box that has it when the lit state has not;
-  // the target of that controller's last Tn stays lit, its initial state ([*] -->) at
-  // rest. `machines` is stateMachines' result, `ids` each line's ids (capture.py's).
+  // captured line; Site for grading, Q11, Q16): `actor`, the controller the line is In or
+  // Out of, and per controller { lit, choice, edges, boxes, labels, said }. A line's Tn,
+  // in the diagram that has it, highlights its edge (edges, as transitionOf numbers
+  // them) and, when the edge leaves a choice, the arrow that carries the event into that
+  // choice (SPEC.md, section 3.3); an internal one highlights the lit state's box, or
+  // every box that has it when the lit state has not. labels says each Tn in the line's
+  // order ("T4: Closing → released → Closed", "T1 inside Open"). The target of that
+  // controller's last Tn stays lit, its initial state ([*] -->) at rest. When the lit
+  // state is a choice (T12 or T20 into boatWaits), choice lists the ways on that SPEC.md's
+  // arrows out of it give ("T24 [waiting]"); otherwise it is null. said is the step of the
+  // controller's last line, 0 before its first. `machines` is stateMachines' result, `ids`
+  // each line's ids (capture.py's). The player still decides nothing.
   function machineSteps(machines, lines, ids) {
     const names = Object.keys(machines);
-    const lit = {};
+    const drawn = {}, lit = {}, said = {};
     for (const who of names) {
-      const start = /^\s*\[\*\]\s*-->\s*(\S+)/m.exec(machines[who]);
-      lit[who] = start ? start[1] : null;
+      const source = machines[who], all = arrows(source);
+      const choices = new Set(source.split("\n").map((l) => CHOICE.exec(l)).filter(Boolean).map((m) => m[1]));
+      drawn[who] = {
+        into: (state) => choices.has(state) ? all.filter((a) => a.to === state && !carriesId(a.label)) : [],
+        ways: (state) => choices.has(state)
+          ? all.filter((a) => a.from === state).map((a) => (a.label || "").split(" /")[0].trim())
+          : null,
+      };
+      const start = all.find((a) => a.from === "[*]");
+      lit[who] = start ? start.to : null;
+      said[who] = 0;
     }
     const step = (actor, shown) => {
       const s = { actor };
-      for (const who of names) s[who] = { lit: lit[who], edges: [], boxes: [], ...shown[who] };
+      for (const who of names) {
+        s[who] = { edges: [], boxes: [], labels: [], ...shown[who], lit: lit[who], choice: drawn[who].ways(lit[who]), said: said[who] };
+      }
       return s;
     };
     const steps = [step(null, {})];
@@ -528,17 +563,23 @@
         for (const who of names) {
           const t = transitionOf(machines[who], id);
           if (!t) continue;
-          const s = shown[who] || (shown[who] = { edges: [], boxes: [] });
+          const s = shown[who] || (shown[who] = { edges: [], boxes: [], labels: [] });
           if (t.kind === "edge") {
-            s.edges.push(t.edge);
+            const into = drawn[who].into(t.from);
+            for (const e of into.map((a) => a.edge).concat(t.edge)) if (!s.edges.includes(e)) s.edges.push(e);
+            const via = into.length ? [into.map((a) => a.from).join(" or ")] : [];
+            s.labels.push(id + ": " + via.concat(t.from, t.to).join(" → "));
             lit[who] = t.to;
           } else {
-            for (const b of t.states.includes(lit[who]) ? [lit[who]] : t.states) if (!s.boxes.includes(b)) s.boxes.push(b);
+            const boxes = t.states.includes(lit[who]) ? [lit[who]] : t.states;
+            for (const b of boxes) if (!s.boxes.includes(b)) s.boxes.push(b);
+            s.labels.push(id + " inside " + boxes.join(", "));
           }
         }
       }
-      for (const who in shown) shown[who].lit = lit[who];
-      steps.push(step(actorOf(line), shown));
+      const actor = actorOf(line);
+      if (actor in said) said[actor] = i + 1;
+      steps.push(step(actor, shown));
     });
     return steps;
   }
@@ -555,7 +596,7 @@
 
   const api = {
     languageName,
-    stateMachines, transitionOf, actorOf, machineSteps, panelTab,
+    CONTROLLERS, stateMachines, transitionOf, actorOf, machineSteps, panelTab,
     playDelay, runningTimers, narration, rowMarker, seconds, boundText, runVerdict,
     blocks, blockAt, segments, language, encodeState, decodeState, stepOf, withStep, withState, keepTabs, storageKey, startState, modelShips,
     tokenRanges, tokenAt, tableRow, initialView, missingText, testRow, idLocations, sideBySide, runLabel, playerHref, runOf, runIndex, traceIds, traceRows, coverageCounts, kindOf, capturedPaths, traceKeep, verifiesGroups, labelSize,
