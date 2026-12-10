@@ -162,7 +162,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "${GNATPROVE_CACHE_DIR}"
-          alr -n gnatprove --memcached-server="file:${GNATPROVE_CACHE_DIR}"
+          alr -n gnatprove
       - name: Print GNATprove summary on failure
         if: failure()
         shell: bash
