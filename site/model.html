@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/github.min.css" media="(prefers-color-scheme: light)">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
 <link rel="stylesheet" href="site.css">
+<script src="fresh.js"></script>
 <style>
   h2 { font-size: 1.2rem; font-weight: 600; margin: 2rem 0 0.5rem; }
   .stats { display: flex; flex-wrap: wrap; gap: 1.5rem; margin: 1.75rem 0 0; }
@@ -68,7 +69,7 @@
   }
   (async () => {
     try {
-      const res = await fetch("runs/model.json");
+      const res = await fetch("runs/model.json", { cache: "no-cache" });
       if (!res.ok) throw new Error(res.status + " " + res.statusText);
       const m = model = await res.json();
       drawer.persist(SourceCore.storageKey("model"), (tab) => SourceCore.modelShips(tab.path));

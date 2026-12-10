@@ -26,6 +26,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
+      # Browsers cache Pages files for 10 minutes. Stamp each page and its own
+      # scripts and styles with the commit, so a new deploy never mixes with
+      # cached files; site/fresh.js reloads a page older than version.json.
+      - name: Stamp the deploy
+        run: |
+          v=${GITHUB_SHA::12}
+          printf '{"version": "%s"}\n' "$v" > site/version.json
+          sed -i -E -e "s/(href|src)=\"([a-z-]+\.(css|js))\"/\1=\"\2?v=$v\"/g" \
+            -e "s/<html lang=\"en\">/<html lang=\"en\" data-version=\"$v\">/" site/*.html
+          for f in site/*.html; do grep -q "data-version=\"$v\"" "$f" || { echo "$f: not stamped"; exit 1; }; done
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site

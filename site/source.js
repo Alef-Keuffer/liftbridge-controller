@@ -382,7 +382,7 @@
   // The captured file at `base + path` (runs/src/ for the scenario capture).
   function fetcher(base) {
     return async (path) => {
-      const res = await fetch(base + path);
+      const res = await fetch(base + path, { cache: "no-cache" }); // revalidate: a cached copy may predate the deploy
       if (!res.ok) throw new Error("HTTP " + res.status);
       return res.text();
     };
