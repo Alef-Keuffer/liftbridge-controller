@@ -3,7 +3,7 @@
  "module": "Traps",
  "kind": "witness",
  "title": "The span gets stuck rising: the movement timer runs out and the span controller latches Fault.",
- "sha": "e18d1c71281afc5f7adac697b17571c3f954748d",
+ "sha": "f14f095a34ebf0f51e14b40524c9d3471e6edd79",
  "invariant": "Trap_NoSpanFault",
  "steps": [
   {
@@ -47,6 +47,7 @@
     "requested": false,
     "spanCtrl": "RoadHolds"
    },
+   "file": "model/LiftBridge.tla",
    "line": 116
   },
   {
@@ -92,6 +93,7 @@
     "requested": false,
     "spanCtrl": "RoadHolds"
    },
+   "file": "model/LiftBridge.tla",
    "line": 958
   },
   {
@@ -137,6 +139,7 @@
     "requested": false,
     "spanCtrl": "RoadHolds"
    },
+   "file": "model/LiftBridge.tla",
    "line": 453
   },
   {
@@ -182,6 +185,7 @@
     "requested": false,
     "spanCtrl": "Revoking"
    },
+   "file": "model/LiftBridge.tla",
    "line": 681
   },
   {
@@ -228,6 +232,7 @@
     "requested": false,
     "spanCtrl": "Revoking"
    },
+   "file": "model/LiftBridge.tla",
    "line": 198
   },
   {
@@ -273,6 +278,7 @@
     "requested": false,
     "spanCtrl": "Revoking"
    },
+   "file": "model/LiftBridge.tla",
    "line": 876
   },
   {
@@ -316,6 +322,7 @@
     "requested": false,
     "spanCtrl": "Revoking"
    },
+   "file": "model/LiftBridge.tla",
    "line": 876
   },
   {
@@ -361,6 +368,7 @@
     "requested": false,
     "spanCtrl": "Revoking"
    },
+   "file": "model/LiftBridge.tla",
    "line": 890
   },
   {
@@ -406,6 +414,7 @@
     "requested": false,
     "spanCtrl": "Revoking"
    },
+   "file": "model/LiftBridge.tla",
    "line": 217
   },
   {
@@ -451,6 +460,7 @@
     "requested": false,
     "spanCtrl": "Raising"
    },
+   "file": "model/LiftBridge.tla",
    "line": 697
   },
   {
@@ -497,6 +507,7 @@
     "requested": false,
     "spanCtrl": "Fault"
    },
+   "file": "model/LiftBridge.tla",
    "line": 789
   }
  ]
