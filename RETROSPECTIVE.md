@@ -38,6 +38,38 @@ Having to manage the Java implementation showed me how much faster and simpler a
 
 ### Alef Keuffer
 
+I ran most of the agent sessions (132 of the 169 entries in `agent-log/`) and own the Ada/SPARK implementation.
+
+#### The process that worked
+
+Almost every piece of work went through the same loop, built on Matt Pocock's skills. A grilling session (`grill-with-docs`) questioned me on one design question at a time, each with a recommended answer, until nothing was left assumed. It ended by recording the decisions: terms in `GLOSSARY.md`, an ADR when a decision was hard to reverse, and a record in `docs/grilling/`. Then `/to-spec` or `/to-tickets` cut the decisions into GitHub issues, each naming its role. Then a fresh session per ticket ran `/implement`, test first, with the role named in the prompt. A review session read the pull request against the specification, and `finishsession.py` committed, pushed and opened the pull request. Grilling and implementation never shared a session, so the design was settled before any code existed, and each implementing agent started from a small, written ticket instead of a long conversation.
+
+#### The specification was the hard part
+
+Writing code was fast. Getting the specification right took most of the project. `SPEC.md` has 29 commits, 10 of them on a single day (2026-12-03), and 10 of our 15 ADRs change or clarify it. We kept finding gaps: a boat that gave up its turn could strand the boat waiting behind it (ADR-0006), and the race bugs behind ADR-0006, 0009, 0010 and 0011 were, in ADR-0012's words, "found reactively, one at a time, by reading prose". What ended that was the TLA+ model (`model/LiftBridge.tla`) and a pre-freeze gate: no state-machine change enters `SPEC.md` or `scenarios/` until TLC passes. The gate held. After it landed, the controllers' state machines in `SPEC.md` did not change; the later edits were wording, property restatements, and the environment's messages, which the model was aligned to the same morning.
+
+#### What I would change: the prose as the authority
+
+If I did this again, I would not make a prose document the authority. The problem was not a lack of formalism: we had a 1226-line TLA+ model, which ADR-0012 calls "the formal specification", next to a 527-line `SPEC.md`. But the model arrived late, after 24 commits to the prose, and `AGENTS.md` kept `SPEC.md` as the only source for tickets, so the two had to be kept in step by hand. I would start from an executable model (TLA+, or a machine-readable state table) and derive the prose and the expected logs from it. We rejected exactly that generator in ADR-0012, because the freeze was days away; at the start of the project it would have been worth it.
+
+In my experience, agents are also weak at iterating over a written specification. One wrote `...` gaps into four expected logs (PR #80) instead of asking whether the design could avoid the race, which I caught only by rereading them; the answer was a fixed message order (D20), and the gaps went away. The give-up rule that stranded a waiting boat survived until my own question and a grilling exposed it. I might be wrong about the cause: our specification was spread over `SPEC.md`, `TEST.md`, the ADRs and the grilling records, and that is many places for any reader, human or agent, to keep consistent.
+
+#### Tokens, not speed, were the limit
+
+Agents are quick, but my token budget decided how far the Ada implementation went. I wanted SPARK's platinum level, full functional correctness. ADR-0014 settled for gold everywhere: each decision function has one contract case per transition, and each property local to one component is a ghost invariant named after its TLA+ invariant. Proof is expensive to iterate on: a cold proof of the crate's 2720 checks takes 239 s of wall time and 2257 s of CPU. Platinum would have taken the tokens I needed for everything else, and I doubt I had enough tokens to reach it at all.
+
+At delivery (2026-12-10), gold everywhere is decided but not finished. The controllers, the fake hardware, the scenario reader, the environment's step function and `Log_Writer` are at gold; four tickets remain open: #201 (`Run_Context`), #202 (the `Bridge` tasks, queue endpoints and `Start`), #203 (`Bridge_Main`'s speed parsing) and #204 (`Environment.Run` and the run sequence).
+
+#### First drafts work, but are not tuned
+
+The agents' CI and tooling setups worked on the first try but were rarely efficient, and I had to ask for each improvement. The first GNATprove cache in CI (PR #163) used `actions/cache`, which saves only when the job succeeds, so a failed proof run left nothing for its rerun; that was fixed only on 2026-12-10, in PR #208. The cache did not help agents working in worktrees on my machine either, until a separate grilling and ticket gave every worktree and CI one shared cache (#216, PR #225).
+
+Proof time behaved the same way. The gold contracts for `Log_Writer` (PR #208) proved locally, but one loop invariant needed 5975 Z3 steps, close to the level-2 limit, and the slower CI runner timed out. A second session added ghost constants and asserts, each proved, and the invariant then took one step. My question in that session was whether those asserts were cheating; they were not, but checking that the agent made the proof faster without weakening it was my job, as ADR-0014's ban on `pragma Annotate` intends. I would add a step to `ada/AGENTS.md`, after `/implement`, that finds the checks close to the step limit and tightens their proofs before the pull request goes up.
+
+#### The overhead paid for itself
+
+The rules, hooks and logging we added cost time, but each one answered a real failure: `finishsession.py` came after an agent reported a grilling record as recorded but never committed it, the shared proof cache cut a fresh proof from 239 s to 3.8 s, and the TLC gate stopped the specification's race bugs from being found one at a time.
+
 ### Luis Arruda
 
 Fast programming, controlling the AI's context was hard, but once it was done the code was easily made in the three programming language
