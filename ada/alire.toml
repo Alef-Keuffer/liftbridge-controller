@@ -31,7 +31,7 @@ command = ["tests/bin/test_runner"]
 # bridge.gpr's --memcached-server needs its directory; the gpr cannot create it.
 [[actions]]
 type = "test"
-command = ["sh", "-c", "mkdir -p \"${GNATPROVE_CACHE_DIR:-$HOME/.cache/gnatprove}\""]
+command = ["sh", "-c", "mkdir -p \"${GNATPROVE_CACHE_DIR-$HOME/.cache/gnatprove}\""]
 
 [[actions]]
 type = "test"
