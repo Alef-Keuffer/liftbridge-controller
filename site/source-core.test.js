@@ -125,9 +125,33 @@ test("tabs whose file the capture lacks are dropped on restore", () => {
 });
 
 test("each page and scenario has its own storage key", () => {
-  assert.equal(storageKey("player", "J1_open_for_boat"), "src:player:J1_open_for_boat");
-  assert.equal(storageKey("player:model", "demo_trace"), "src:player:model:demo_trace");
   assert.equal(storageKey("model"), "src:model");
+  assert.equal(storageKey("trace"), "src:trace");
+  assert.equal(storageKey("trace", "s1_main"), "src:trace:s1_main");
+});
+
+// Site for grading, Q13: the player opens the drawer only from the hash; the other pages
+// still restore it from localStorage.
+const { startState } = require("./source-core.js");
+
+test("a hash with tabs opens the drawer, whatever the saved state holds", () => {
+  const all = () => true;
+  assert.deepEqual(startState("step=4&src=SPEC.md:9:c&tab=0", "src=TEST.md:2:c&tab=0", all),
+    { tabs: [{ path: "SPEC.md", line: 9, view: "c" }], active: 0 });
+  assert.deepEqual(startState("src=SPEC.md:9:c&tab=0", null, all),
+    { tabs: [{ path: "SPEC.md", line: 9, view: "c" }], active: 0 });
+});
+
+test("a hash with no tab falls back to the saved state, and with none saved keeps the drawer closed", () => {
+  const all = () => true;
+  assert.deepEqual(startState("step=4", "src=TEST.md:2:c&tab=0", all),
+    { tabs: [{ path: "TEST.md", line: 2, view: "c" }], active: 0 });
+  assert.equal(startState("step=4", null, all), null);
+  assert.equal(startState("", null, all), null);
+});
+
+test("the tabs keep() rejects are dropped from the start state", () => {
+  assert.equal(startState("src=gone.adb:3:c&tab=0", null, (t) => t.path !== "gone.adb"), null);
 });
 
 // The rendered Markdown view (Source panel Q5, Q11, Q20): the source lines of each

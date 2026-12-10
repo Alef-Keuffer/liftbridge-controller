@@ -639,7 +639,8 @@ async function main() {
     for (const path of [scenarioFile(name), expectedLog(name), "TEST.md"]) captured.add(path);
     await files(name);
   }
-  drawer.persist(SourceCore.storageKey("player", name), (tab) => captured.has(tab.path));
+  // The drawer opens from the hash only, never from localStorage (Site for grading, Q13).
+  drawer.persist(null, (tab) => captured.has(tab.path));
   go(start || 0);
 }
 
@@ -722,7 +723,7 @@ async function mainModel() {
   if (!res.ok) throw new Error("no captured trace for " + name);
   const trace = await res.json();
   traceSha = trace.sha;
-  drawer.persist(SourceCore.storageKey("player:model", name), (tab) => SourceCore.modelShips(tab.path));
+  drawer.persist(null, (tab) => SourceCore.modelShips(tab.path));  // from the hash only (Q13)
   document.title = name + " · TLA+ trace";
   $("title").textContent = name + " · " + trace.module + ".tla";
   playBtn.hidden = true;
