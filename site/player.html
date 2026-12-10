@@ -305,7 +305,7 @@
     <div class="chips" id="chips"></div>
   </section>
 
-  <section class="card">
+  <section class="card" id="controls">
     <div class="controls">
       <button type="button" id="prev">Previous</button>
       <button type="button" id="play" aria-pressed="false">Play</button>
@@ -388,7 +388,8 @@ function render() {
 
   // The scene says the expected line's narration, if any (Q2), unless it is only ids or a
   // constant: then the generated sentence, the ids still chips (Site for grading, Q12).
-  const said = lineExpected[index - 1] && !lineExpected[index - 1].gap && SourceCore.narration(lineExpected[index - 1].narration);
+  const expected = lineExpected[index - 1];
+  const said = expected && !expected.gap && SourceCore.narration(expected.narration);
   $("sentence").textContent = said ? said
     : s.line ? (s.actor ? NAMES[s.actor] + (s.dir === "Out" ? " sends " : " receives ") + s.payload + "." : s.line)
     : "The span is down, the road is open, and the boat signal is red.";
@@ -554,13 +555,15 @@ function loadRun(k) {
 
 function provenance() {
   const p = $("provenance");
-  // Short enough to share the verdicts' row (Site for grading, Q18): the commit, the
-  // capture's date and run count in its tooltip; the run picker shows when there are several.
+  // Short enough to share the verdicts' row (Site for grading, Q18): the commit and the
+  // capture's date (ADR-0015), the run count in its tooltip; the run picker shows when
+  // there are several.
+  const sha = data.sha.slice(0, 7);
   p.replaceChildren(document.createTextNode("commit "));
-  const a = el("a", "", data.sha.slice(0, 7));
+  const a = el("a", "", sha);
   a.href = REPO + "/commit/" + data.sha;
-  p.appendChild(a);
-  p.title = "Captured " + data.date + " from commit " + data.sha.slice(0, 7) + " · " + data.runs.length + (data.runs.length > 1 ? " runs" : " run");
+  p.append(a, " · " + data.date);
+  p.title = "Captured " + data.date + " from commit " + sha + " · " + data.runs.length + (data.runs.length > 1 ? " runs" : " run");
   // The scenario's Verifies: list in a details, closed at every width (Site for grading,
   // Q18); its ids as chips grouped by kind, a chip from a range keeping the range in a
   // tooltip (Q4, Q15).
@@ -628,6 +631,7 @@ async function main() {
     $("title").textContent = "No such run";
     $("sentence").textContent = asked ? "No run named “" + asked + "” was captured. Pick a scenario above." : "No run was captured.";
     $("meta").textContent = "";
+    $("controls").hidden = true;  // nothing to step through: the keys and buttons do nothing
     return;
   }
 
@@ -689,7 +693,7 @@ function togglePlay() {
 playBtn.addEventListener("click", togglePlay);
 // Keys (Q8): ← → step, space plays or pauses, Home and End. A focused field keeps its own keys.
 document.addEventListener("keydown", (e) => {
-  if (e.altKey || e.ctrlKey || e.metaKey || e.target.closest("input, select, textarea, [contenteditable]")) return;
+  if ($("controls").hidden || e.altKey || e.ctrlKey || e.metaKey || e.target.closest("input, select, textarea, [contenteditable]")) return;
   const to = { ArrowLeft: index - 1, ArrowRight: index + 1, Home: 0, End: snaps.length - 1 }[e.key];
   if (to !== undefined) { stop(); go(to); }
   else if (e.key === " " && !e.repeat && !playBtn.hidden && !e.target.closest("button, a, summary")) togglePlay();
