@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compare languages</title>
+<link rel="stylesheet" href="site.css">
+<script src="fresh.js"></script>
+<style>
+  body { padding-top: 20px; }
+  .compare-wrap { max-width: 90rem; margin: 0 auto; }
+  .compare-wrap .home { margin-bottom: 10px; }
+  .compare-wrap h1 { font-size: 1.6rem; }
+  .compare-wrap .lede { max-width: 60rem; font-size: 16px; }
+  .pickers { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin: 12px 0 0; font-size: 15px; }
+  .pickers label { display: flex; gap: 6px; align-items: center; }
+  .pickers label[hidden] { display: none; }
+  select {
+    font: inherit;
+    background: var(--secondary);
+    color: var(--secondary-foreground);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 4px 10px;
+  }
+  select:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+  .message { margin: 1.5rem 0 0; }
+  .alternatives { max-width: 60rem; margin: 12px 0 0; font-size: 15px; }
+  /* The columns: the expected line, then Ada, Java and Rust; the header sticks to the
+     window's top so that a long log keeps its languages named (Site for grading, Q15). */
+  .compare { width: 100%; border-collapse: collapse; margin: 14px 0 0; font-size: 14px; }
+  .compare th, .compare td { padding: 3px 10px 3px 0; text-align: left; vertical-align: top; border-top: 1px solid var(--border); }
+  .compare thead th { position: sticky; top: 0; z-index: 1; background: var(--background); padding-top: 8px; padding-bottom: 6px; border-top: 0; border-bottom: 2px solid var(--border); }
+  .compare thead .impl { font-size: 17px; font-weight: 600; }
+  .compare thead .run { display: block; font-weight: 400; font-size: 13px; color: var(--muted-foreground); }
+  .compare thead .fails { color: var(--destructive); }
+  .compare .line { width: 1%; white-space: nowrap; font-family: var(--font-mono); color: var(--muted-foreground); }
+  .compare thead th.line { font-family: var(--font-sans); font-weight: 400; font-size: 13px; vertical-align: bottom; }
+  .compare .line .label { margin-left: 6px; color: var(--foreground); font-weight: 600; }
+  .compare td.log { font-family: var(--font-mono); overflow-wrap: anywhere; }
+  .compare td.log .t { display: inline-block; min-width: 4.2em; margin-right: 8px; text-align: right; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
+  /* A `...` gap's rows: their lines are not related across the columns. */
+  .compare tr.gap td { background: color-mix(in srgb, var(--muted) 45%, transparent); }
+  .compare tr.gap:not(.first) th, .compare tr.gap:not(.first) td { border-top-color: transparent; }
+  .compare tr.unaligned th { padding-top: 14px; font-family: var(--font-sans); white-space: normal; color: var(--destructive); }
+  .compare tbody tr:hover td { background: color-mix(in srgb, var(--primary) 10%, transparent); }
+  .note { font-size: 14px; }
+  @media (max-width: 700px) {
+    .compare { font-size: 12px; }
+    .compare td.log .t { display: block; min-width: 0; text-align: left; }
+  }
+</style>
+</head>
+<body>
+<main class="compare-wrap">
+  <a class="home" href="index.html">Lift bridge</a>
+  <h1 id="title">Compare languages</h1>
+  <p class="lede">One scenario's captured logs from the Ada/SPARK, Java and Rust implementations, side by side. A row holds the log lines that matched the same line of the expected log, as <code>tracecheck</code> aligned them when the run was captured. Shaded rows fall in a <code>...</code> gap, where the lines are not related across the columns. Where the expected log has several alternatives, each header names the one its run matched; each alternative has its own lines, so runs that matched different ones share no row. Each header opens that language's run in the player.</p>
+  <div class="pickers">
+    <label>Scenario <select id="scenarioPick"></select></label>
+    <label id="runLabel" hidden>Run <select id="runPick"></select></label>
+  </div>
+  <p class="alternatives" id="alternatives" role="status" hidden></p>
+  <p class="message" id="message" role="status" hidden></p>
+  <table class="compare" id="table" hidden>
+    <thead><tr id="head"></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+  <p class="note" id="note">The runs are captured by <code>site/capture.py</code> at one commit for all three languages. The times are each run's own, from its start.</p>
+</main>
+<script src="source-core.js"></script>
+<script src="compare-core.js"></script>
+<script>
+  "use strict";
+  // Built from runs/index.json (the scenarios), runs/summary.json (each language's
+  // folder) and each language's runs/<dir><scenario>.json (Site for grading, Q6, Q15).
+  // It rechecks nothing: the rows are the matches capture.py recorded.
+  const $ = (id) => document.getElementById(id);
+  function el(tag, text, cls) {
+    const e = document.createElement(tag);
+    if (text !== undefined) e.textContent = text;
+    if (cls) e.className = cls;
+    return e;
+  }
+  async function json(path) {
+    const res = await fetch(path, { cache: "no-cache" });
+    if (!res.ok) throw new Error(path + ": " + res.status + " " + res.statusText);
+    return res.json();
+  }
+  function say(text) {
+    $("message").textContent = text;
+    $("message").hidden = false;
+    $("table").hidden = true;
+  }
+
+  // A column's header: the language, linked to the player at this run, and the run's
+  // file with its captured verdicts and matched alternative; or why the column is empty.
+  function header({ impl, data, why }, name, run) {
+    const th = el("th");
+    if (!run) {
+      th.appendChild(el("span", impl.title, "impl"));
+      th.appendChild(el("span", why, "run"));
+      return th;
+    }
+    const a = el("a", impl.title, "impl");
+    a.href = SourceCore.playerHref(name, run.file, null, impl.name);
+    a.title = "Open the " + impl.title + " run in the player";
+    th.appendChild(a);
+    const verdict = CompareCore.columnVerdict(run, data.alternatives);
+    th.appendChild(el("span", run.file + " · " + verdict.text, verdict.pass ? "run" : "run fails"));
+    return th;
+  }
+
+  function logCell(cell) {
+    const td = el("td", undefined, "log");
+    if (cell) td.append(el("span", SourceCore.seconds(cell.ms), "t"), el("span", cell.text));
+    return td;
+  }
+
+  // The table for run `log` of every column ({ impl, data, why }, data null for a
+  // language with no capture), and the note when the runs matched different alternatives.
+  function draw(name, columns, log) {
+    const runs = columns.map(({ data }) => (data ? data.runs[SourceCore.runIndex(data.runs.map((r) => r.file), name, log)] : null));
+    const note = CompareCore.alternativesNote(columns.map((c, i) => ({ title: c.impl.title, run: runs[i] })));
+    $("alternatives").textContent = note || "";
+    $("alternatives").hidden = !note;
+    const head = $("head"), body = $("rows");
+    head.replaceChildren(el("th", "Expected line", "line"), ...columns.map((c, i) => header(c, name, runs[i])));
+    body.replaceChildren();
+    const { rows, unaligned } = CompareCore.alignRuns(runs);
+    for (const r of rows) {
+      const tr = el("tr", undefined, [r.gap ? "gap" : "", r.first ? "first" : ""].filter(Boolean).join(" ") || undefined);
+      const th = el("th", undefined, "line");
+      if (r.first) {
+        th.textContent = r.gap ? "… " + r.line : String(r.line);
+        if (r.label) th.appendChild(el("span", r.label, "label"));
+        const said = r.gap ? "A ... gap: any number of log lines" : SourceCore.narration(r.narration);
+        if (said) th.title = said;
+      }
+      tr.append(th, ...r.cells.map(logCell));
+      body.appendChild(tr);
+    }
+    const height = Math.max(...unaligned.map((u) => u.length));
+    if (height) {
+      const tr = el("tr", undefined, "unaligned");
+      const th = el("th", "These runs matched no alternative of the expected log; their lines follow unaligned.");
+      th.colSpan = columns.length + 1;
+      tr.appendChild(th);
+      body.appendChild(tr);
+      for (let k = 0; k < height; k++) {
+        const row = el("tr");
+        row.append(el("th", "", "line"), ...unaligned.map((u) => logCell(u[k] || null)));
+        body.appendChild(row);
+      }
+    }
+    $("message").hidden = true;
+    $("table").hidden = false;
+  }
+
+  (async () => {
+    const params = new URLSearchParams(location.search);
+    const asked = params.get("run");
+    let catalog;
+    try {
+      catalog = await json("runs/index.json");
+    } catch (err) {
+      say("No captured runs were found (" + err.message + ").");
+      return;
+    }
+    const names = catalog.scenarios.map((s) => s.name);
+    const name = SourceCore.runOf(names, asked);
+    const pick = $("scenarioPick");
+    if (name === null) {  // an unknown run= selects no scenario (Site for grading, Q14)
+      const none = el("option", "Pick a scenario");
+      none.value = "";
+      none.disabled = none.selected = true;
+      pick.appendChild(none);
+    }
+    for (const n of names) {
+      const o = el("option", n);
+      o.value = n;
+      o.selected = n === name;
+      pick.appendChild(o);
+    }
+    pick.addEventListener("change", () => { location.search = "?run=" + encodeURIComponent(pick.value); });
+    if (name === null) {
+      document.title = "No such run · Compare languages";
+      say(asked ? "No run named “" + asked + "” was captured. Pick a scenario above." : "No run was captured.");
+      return;
+    }
+    document.title = name + " · Compare languages";
+    $("title").textContent = name + ": Ada, Java and Rust";
+
+    let summary = null;
+    try {
+      summary = await json("runs/summary.json");
+    } catch (err) {
+      console.warn("Compare: no summary.json, so each language's folder is the capture's own", err);
+    }
+    // One column per language: its captured runs of this scenario, or why it has none.
+    const columns = await Promise.all(CompareCore.implementations(summary).map(async (impl) => {
+      if (impl.dir === null) return { impl, data: null, why: "Not in this capture: no " + impl.title + " run was captured." };
+      try {
+        return { impl, data: await json("runs/" + impl.dir + encodeURIComponent(name) + ".json"), why: "" };
+      } catch (err) {
+        console.warn("Compare: no " + impl.title + " run of " + name, err);
+        return { impl, data: null, why: "Not captured yet: no " + impl.title + " run of " + name + "." };
+      }
+    }));
+
+    // log= names the run of a scenario with several, the same label in every column.
+    const captured = columns.find((c) => c.data);
+    const files = captured ? captured.data.runs.map((r) => r.file) : [];
+    const runPick = $("runPick");
+    for (const f of files) {
+      const label = SourceCore.runLabel(name, f);
+      const o = el("option", label);
+      o.value = label;
+      runPick.appendChild(o);
+    }
+    $("runLabel").hidden = files.length < 2;
+    let log = files.length ? SourceCore.runLabel(name, files[SourceCore.runIndex(files, name, params.get("log"))]) : "";
+    runPick.value = log;
+    runPick.addEventListener("change", () => {
+      log = runPick.value;
+      const q = new URLSearchParams(location.search);
+      if (log) q.set("log", log); else q.delete("log");
+      history.replaceState(history.state, "", "?" + q);
+      draw(name, columns, log);
+    });
+    draw(name, columns, log);
+  })();
+</script>
+</body>
+</html>

@@ -346,6 +346,18 @@ test("a scenario line links to the player at its run and step", () => {
     "player.html?run=s3_give_up_race&log=run10#step=17");
 });
 
+// Verifies: each compare column opens its language's run in the player, Ada, the
+// player's own, with no impl=, Java and Rust with theirs (Site for grading, Q6/Q15).
+test("a link to the player names Java's or Rust's run with impl=, Ada's with none, and no step when none is given", () => {
+  assert.equal(playerHref("s1_main", "s1_main.actual.txt", null), "player.html?run=s1_main");
+  assert.equal(playerHref("s1_main", "s1_main.actual.txt", null, "ada"), "player.html?run=s1_main");
+  assert.equal(playerHref("s1_main", "s1_main.actual.txt", null, "java"), "player.html?run=s1_main&impl=java");
+  assert.equal(playerHref("s3_give_up_race", "s3_give_up_race.run4.actual.txt", null, "rust"),
+    "player.html?run=s3_give_up_race&impl=rust&log=run4");
+  assert.equal(playerHref("s3_give_up_race", "s3_give_up_race.run4.actual.txt", 5, "java"),
+    "player.html?run=s3_give_up_race&impl=java&log=run4#step=5");
+});
+
 const { runIndex } = require("./source-core.js");
 
 test("the player opens the run log= names, else the first", () => {
@@ -533,4 +545,46 @@ test("run= names its scenario, and no run= the first", () => {
 test("an unknown run= names no scenario", () => {
   assert.equal(runOf(["s1_main", "s2_give_up"], "S1"), null);
   assert.equal(runOf([], "s1_main"), null);
+});
+
+// Verifies: a log row other than the current one shows its expected line as a short
+// marker in line: the label, each bound with its ✓, or "gap" (Site for grading, Q21).
+const { rowMarker } = require("./source-core.js");
+
+const entry = (fields) => Object.assign({ line: 9, narration: "", label: null, bounds: [], gap: false }, fields);
+
+test("a labelled line is marked with its label", () => {
+  assert.deepEqual(rowMarker(entry({ label: "t1", narration: "T9: boat 1 at the approach" })), [{ kind: "label", text: "t1" }]);
+});
+
+test("a bound is marked with its kind, time and label, and a ✓", () => {
+  assert.deepEqual(rowMarker(entry({ bounds: [{ kind: "within", ms: 30000, of: "t1", measured: 19267 }] })),
+    [{ kind: "bound", text: "within 30 s of t1 ✓" }]);
+  assert.deepEqual(rowMarker(entry({ bounds: [{ kind: "after", ms: 1500, of: "t3", measured: 1509 }] })),
+    [{ kind: "bound", text: "after 1.5 s of t3 ✓" }]);
+});
+
+test("a label comes before the bounds, each bound marked", () => {
+  const e = entry({ label: "t6", bounds: [{ kind: "after", ms: 5000, of: "t1", measured: 5032 }, { kind: "within", ms: 5000, of: "t1", measured: 5032 }] });
+  assert.deepEqual(rowMarker(e), [{ kind: "label", text: "t6" }, { kind: "bound", text: "after 5 s of t1 ✓" }, { kind: "bound", text: "within 5 s of t1 ✓" }]);
+});
+
+test("a line in a … gap is marked gap, whatever the gap line carries", () => {
+  assert.deepEqual(rowMarker(entry({ gap: true, label: "t2", narration: "a car may pass" })), [{ kind: "gap", text: "gap" }]);
+});
+
+test("a line with no label, bound or gap, or no expected line, has no marker", () => {
+  assert.deepEqual(rowMarker(entry({ narration: "T13" })), []);
+  assert.deepEqual(rowMarker(undefined), []);
+  assert.deepEqual(rowMarker(null), []);
+});
+
+// Verifies: a captured line's time, from its run's start, in seconds to the tenth, as the
+// compare page's columns show it (Site for grading, Q6/Q15).
+const { seconds } = require("./source-core.js");
+
+test("a run time is said in seconds to the tenth", () => {
+  assert.equal(seconds(0), "0.0 s");
+  assert.equal(seconds(10060), "10.1 s");
+  assert.equal(seconds(71000), "71.0 s");
 });
