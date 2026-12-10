@@ -32,10 +32,9 @@ Not a mistake but the AI implemented the tests using real time originally, which
 
 ## Diogo Ferreira
 
-
 ## Alef Keuffer
 
-## Luis Arrauda
+## Luis Arruda
 
-Fast programming, controlling the AI's context was hard, but once it was done the code was easily made in (almost) every programming language
+Fast programming, controlling the AI's context was hard, but once it was done the code was easily made in the three programming language
 
