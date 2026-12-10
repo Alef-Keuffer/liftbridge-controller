@@ -1,6 +1,6 @@
 {
  "name": "s3_give_up_race",
- "sha": "68faf60262c4a40822f0aabe664a8546ab985ce5",
+ "sha": "68df9e6de08fb8ee1eb2372b0261b2df046bb43c",
  "date": "2026-12-10",
  "verifies": "J2, E1, A2, P2, P5, P6, P8, P9, P13, P14, D16, D17, D18, D20; T4, T7, T8, T10 to T12, T14 to T20, T23 to T25, T30 to T34, T36 (T19 in the third and fourth alternatives; T4, T14, T15, T24, T30, T31, T32, T34 in the second alternative).",
  "verifies_ids": [

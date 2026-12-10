@@ -1,6 +1,6 @@
 {
  "name": "s21_arrives_at_green",
- "sha": "68faf60262c4a40822f0aabe664a8546ab985ce5",
+ "sha": "68df9e6de08fb8ee1eb2372b0261b2df046bb43c",
  "date": "2026-12-10",
  "verifies": "J2, A2, D17, D18, D19, P2, P3, P4, P5, P11, P13, P14; T3, T4, T7 to T17, T22 (in Entering), T23, T25, T33, T36.",
  "verifies_ids": [

@@ -1,6 +1,6 @@
 {
  "name": "s8_stays_after_give_up",
- "sha": "68faf60262c4a40822f0aabe664a8546ab985ce5",
+ "sha": "68df9e6de08fb8ee1eb2372b0261b2df046bb43c",
  "date": "2026-12-10",
  "verifies": "E1, A2, D16, D18, D20, P4, P6, P8, P9, P13, P14; T3, T4, T7 to T10, T13 to T18, T20, T23 to T25, T30 (in RiverHolds), T31 (in Closed), T32 to T34.",
  "verifies_ids": [

@@ -1,6 +1,6 @@
 {
  "name": "s10_arrives_min_open",
- "sha": "68faf60262c4a40822f0aabe664a8546ab985ce5",
+ "sha": "68df9e6de08fb8ee1eb2372b0261b2df046bb43c",
  "date": "2026-12-10",
  "verifies": "A2, D17, D18, P4, P5, P8, P9, P13, P14; T3, T4, T7 to T17, T23, T25, T31 (in MinOpen), T32, T33, T36.",
  "verifies_ids": [

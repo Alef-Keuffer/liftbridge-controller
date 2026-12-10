@@ -1,6 +1,6 @@
 {
  "name": "s16_road_traffic",
- "sha": "68faf60262c4a40822f0aabe664a8546ab985ce5",
+ "sha": "68df9e6de08fb8ee1eb2372b0261b2df046bb43c",
  "date": "2026-12-10",
  "verifies": "J1, J2, C8, AS1, D11, D13, D17, D18, D19, D21, P1 to P5, P9, P11, P13, P14; T1 (in Open and MinOpen), T2 (in Closing and MinOpen), T3, T4, T7 to T17, T23, T25, T33, T36.",
  "verifies_ids": [
