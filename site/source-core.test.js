@@ -62,3 +62,70 @@ test("the language follows the file extension", () => {
   assert.equal(language("model/LiftBridge.tla"), "tla");
   assert.equal(language("README"), "");
 });
+
+// The drawer's state in the hash and in localStorage (Source panel Q10, Q14, Q18, Q19).
+const { encodeState, decodeState } = require("./source-core.js");
+
+test("the state encodes as src=<path>:<line>:<view>;…&tab=<i> and decodes back", () => {
+  const state = {
+    tabs: [{ path: "SPEC.md", line: 100, view: "c" }, { path: "ada/src/road_controller.ads", line: 7, view: "c" }],
+    active: 1,
+  };
+  const text = "src=SPEC.md:100:c;ada/src/road_controller.ads:7:c&tab=1";
+  assert.equal(encodeState(state), text);
+  assert.deepEqual(decodeState(text), state);
+});
+
+test("a path with :, ;, &, %, # or a space survives the round trip", () => {
+  const state = { tabs: [{ path: "docs/a b:c;d&e%f#g.md", line: 3, view: "r" }], active: 0 };
+  const text = encodeState(state);
+  assert.equal(text, "src=docs/a%20b%3Ac%3Bd%26e%25f%23g.md:3:r&tab=0");
+  assert.deepEqual(decodeState(text), state);
+});
+
+test("a closed drawer encodes as nothing, and nothing decodes as no state", () => {
+  assert.equal(encodeState({ tabs: [], active: -1 }), "");
+  assert.equal(decodeState(""), null);
+});
+
+test("text with no well-formed tab decodes as no state", () => {
+  for (const text of ["foo", "tab=1", "src=", "src=&tab=0", "src=SPEC.md", "src=SPEC.md:0:c", "src=SPEC.md:x:c",
+    "src=SPEC.md:5:z", "src=SPEC.md:5:c:extra", "src=%E0%A4%A:5:c", "src=:5:c", "=&&="]) {
+    assert.equal(decodeState(text), null, text);
+  }
+});
+
+test("malformed tabs are dropped and the active tab follows its own entry", () => {
+  const spec = { path: "SPEC.md", line: 100, view: "c" };
+  const test = { path: "TEST.md", line: 4, view: "r" };
+  assert.deepEqual(decodeState("src=SPEC.md:100:c;bad;TEST.md:4:r&tab=2"), { tabs: [spec, test], active: 1 });
+  assert.deepEqual(decodeState("src=bad;SPEC.md:100:c;TEST.md:4:r&tab=0"), { tabs: [spec, test], active: 0 });
+});
+
+test("a missing or out-of-range tab index selects the first tab", () => {
+  const tabs = [{ path: "SPEC.md", line: 1, view: "c" }, { path: "TEST.md", line: 2, view: "c" }];
+  for (const tab of ["", "&tab=", "&tab=9", "&tab=-1", "&tab=1.5", "&tab=x"]) {
+    assert.deepEqual(decodeState("src=SPEC.md:1:c;TEST.md:2:c" + tab), { tabs, active: 0 }, tab);
+  }
+});
+
+const { keepTabs, storageKey } = require("./source-core.js");
+
+test("tabs whose file the capture lacks are dropped on restore", () => {
+  const captured = new Set(["SPEC.md", "model/LiftBridge.tla"]);
+  const inCapture = (t) => captured.has(t.path);
+  const state = decodeState("src=SPEC.md:9:c;gone.adb:3:c;model/LiftBridge.tla:40:c&tab=2");
+  assert.deepEqual(keepTabs(state, inCapture), {
+    tabs: [{ path: "SPEC.md", line: 9, view: "c" }, { path: "model/LiftBridge.tla", line: 40, view: "c" }],
+    active: 1,
+  });
+  assert.deepEqual(keepTabs(decodeState("src=SPEC.md:9:c;gone.adb:3:c&tab=1"), inCapture),
+    { tabs: [{ path: "SPEC.md", line: 9, view: "c" }], active: 0 });
+  assert.equal(keepTabs(decodeState("src=gone.adb:3:c&tab=0"), inCapture), null);
+});
+
+test("each page and scenario has its own storage key", () => {
+  assert.equal(storageKey("player", "J1_open_for_boat"), "src:player:J1_open_for_boat");
+  assert.equal(storageKey("player:model", "demo_trace"), "src:player:model:demo_trace");
+  assert.equal(storageKey("model"), "src:model");
+});
