@@ -718,17 +718,12 @@ function nothingShown(title, sentence) {
   $("controls").hidden = true;
 }
 
-async function main() {
-  const start = SourceCore.stepOf(location.hash.slice(1));  // read before go(0) rewrites it
-  const params = new URLSearchParams(location.search);
-  const asked = params.get("run"), askedImpl = params.get("impl");
-  const live = asked === "live";  // a live run (site/serve.py) is Ada's, with no other language
-  const impls = await capturedImplementations();
-  const implName = live ? "ada" : SourceCore.implOf(impls.map((i) => i.name), askedImpl);
-  const impl = impls.find((i) => i.name === implName) || null;
+// The implementation picker (Site for grading, Q15): each captured implementation, `impl`
+// selected; when impl= named none, "Pick an implementation" stands selected instead, as
+// an unknown run= selects no scenario (Q14).
+function implementationPicker(impls, impl) {
   const implPick = $("implPick");
-  $("implLabel").hidden = live;
-  if (impl === null) {  // an unknown impl= selects no implementation, as an unknown run= does (Q14)
+  if (impl === null) {
     const none = el("option", "", "Pick an implementation");
     none.value = "";
     none.disabled = none.selected = true;
@@ -740,6 +735,19 @@ async function main() {
     o.selected = i === impl;
     implPick.appendChild(o);
   }
+  return implPick;
+}
+
+async function main() {
+  const start = SourceCore.stepOf(location.hash.slice(1));  // read before go(0) rewrites it
+  const params = new URLSearchParams(location.search);
+  const asked = params.get("run"), askedImpl = params.get("impl");
+  const live = asked === "live";  // a live run (site/serve.py) is Ada's, with no other language
+  const impls = await capturedImplementations();
+  const implName = live ? SourceCore.DEFAULT_IMPLEMENTATION : SourceCore.implOf(impls.map((i) => i.name), askedImpl);
+  const impl = impls.find((i) => i.name === implName) || null;
+  const implPick = implementationPicker(impls, impl);
+  $("implLabel").hidden = live;
   // The scenarios of the implementation shown, Ada's when impl= names none.
   const catalog = await (await fetch("runs/" + (impl ? impl.dir : "") + "index.json", { cache: "no-cache" })).json();
   const pick = $("scenarioPick");
@@ -758,12 +766,12 @@ async function main() {
     o.selected = s.name === name;
     pick.appendChild(o);
   }
-  // Scenario `run` in implementation `lang`, impl= only for Java's and Rust's (playerHref).
-  const there = (run, lang) => "?run=" + encodeURIComponent(run) + (lang && lang !== "ada" ? "&impl=" + encodeURIComponent(lang) : "");
-  // href, not search: the hash holds this scenario's drawer and must not follow to the next.
-  pick.addEventListener("change", () => { location.href = there(pick.value, impl && impl.name); });
+  // Scenario `run` in implementation `lang`, at its first run. href, not search: the hash
+  // holds this scenario's drawer and must not follow to the next.
+  const there = (run, lang) => { location.href = SourceCore.playerHref(run, null, null, lang); };
+  pick.addEventListener("change", () => there(pick.value, impl && impl.name));
   if (impl === null) {
-    implPick.addEventListener("change", () => { location.href = there(name || "", implPick.value); });
+    implPick.addEventListener("change", () => there(name || "", implPick.value));
     nothingShown("No such implementation", "No implementation named “" + askedImpl + "” was captured. Pick an implementation above.");
     return;
   }
