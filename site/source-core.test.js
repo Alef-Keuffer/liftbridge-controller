@@ -60,6 +60,8 @@ test("the language follows the file extension", () => {
   assert.equal(language("ada/tests/src/road_tests.ads"), "ada");
   assert.equal(language("SPEC.md"), "markdown");
   assert.equal(language("model/LiftBridge.tla"), "tla");
+  assert.equal(language("java/src/main/java/liftbridge/RoadController.java"), "java");
+  assert.equal(language("rust/src/road_controller.rs"), "rust");
   assert.equal(language("README"), "");
 });
 
@@ -284,10 +286,11 @@ test("an expected log has its own grammar; other .txt files have none", () => {
   assert.equal(language("scenarios/s1_main.txt"), "");
 });
 
-// An id chip's locations, ranked (player traceability, Q8, Q11, Q12).
+// An id chip's locations, ranked and grouped by language (player traceability, Q8, Q11,
+// Q12; site for grading, Q8).
 const { idLocations } = require("./source-core.js");
 
-test("an id's precise locations come first, grouped by kind, SPARK proof apart from AUnit", () => {
+test("an id's precise locations are grouped by kind, SPARK proof apart from AUnit, Ada's unit-level ones in one row", () => {
   const where = {
     spec: [["SPEC.md", 46]],
     tla: [["model/LiftBridge.tla", 80, "precise"]],
@@ -298,28 +301,40 @@ test("an id's precise locations come first, grouped by kind, SPARK proof apart f
   assert.deepEqual(idLocations(where), {
     first: ["SPEC.md", 46],
     groups: [
-      ["SPEC.md", [["SPEC.md", 46]]],
-      ["TLA+", [["model/LiftBridge.tla", 80]]],
-      ["Ada", [["ada/src/a.adb", 40]]],
-      ["SPARK proof", [["ada/src/a.ads", 120]]],
-      ["AUnit", [["ada/tests/src/t.adb", 300]]],
+      ["SPEC.md", [["SPEC.md", 46]], false],
+      ["TLA+", [["model/LiftBridge.tla", 80]], false],
+      ["Ada", [["ada/src/a.adb", 40]], false],
+      ["SPARK proof", [["ada/src/a.ads", 120]], false],
+      ["AUnit", [["ada/tests/src/t.adb", 300]], false],
+      ["Ada, unit-level", [["ada/src/a.ads", 6], ["ada/tests/src/t.adb", 251]], true],
     ],
-    also: [["ada/src/a.ads", 6], ["ada/tests/src/t.adb", 251]],
   });
 });
 
-test("unit-level locations fold into one line, and nothing is dropped", () => {
-  const where = { spec: [], tla: [], ada: [["ada/src/a.ads", 6, "unit"], ["ada/src/b.adb", 3, "precise"]], proof: [], aunit: [["ada/tests/src/t.adb", 9, "unit"]] };
-  const got = idLocations(where);
-  assert.deepEqual(got.first, ["ada/src/b.adb", 3]);
-  assert.deepEqual(got.groups, [["Ada", [["ada/src/b.adb", 3]]]]);
-  assert.deepEqual(got.also, [["ada/src/a.ads", 6], ["ada/tests/src/t.adb", 9]]);
+test("each language's locations come together, Ada, then Java, then Rust, each closed by its unit-level row", () => {
+  const where = {
+    spec: [["SPEC.md", 300]], tla: [], ada: [["ada/src/r.adb", 44, "precise"]], proof: [], aunit: [["ada/tests/src/t.adb", 9, "unit"]],
+    java: [["java/src/main/java/R.java", 83, "unit"], ["java/src/main/java/R.java", 120, "precise"]],
+    junit: [["java/src/test/java/RTest.java", 19, "unit"], ["java/src/test/java/RTest.java", 70, "precise"]],
+    rust: [["rust/src/r.rs", 150, "precise"]],
+    rust_test: [["rust/src/r.rs", 400, "unit"]],
+  };
+  assert.deepEqual(idLocations(where).groups, [
+    ["SPEC.md", [["SPEC.md", 300]], false],
+    ["Ada", [["ada/src/r.adb", 44]], false],
+    ["Ada, unit-level", [["ada/tests/src/t.adb", 9]], true],
+    ["Java", [["java/src/main/java/R.java", 120]], false],
+    ["JUnit", [["java/src/test/java/RTest.java", 70]], false],
+    ["Java, unit-level", [["java/src/main/java/R.java", 83], ["java/src/test/java/RTest.java", 19]], true],
+    ["Rust", [["rust/src/r.rs", 150]], false],
+    ["Rust, unit-level", [["rust/src/r.rs", 400]], true],
+  ]);
 });
 
 test("an id with only unit-level locations opens the first of them; one with none opens nothing", () => {
-  const unitOnly = { spec: [], tla: [], ada: [["ada/src/a.ads", 6, "unit"]], proof: [], aunit: [] };
-  assert.deepEqual(idLocations(unitOnly), { first: ["ada/src/a.ads", 6], groups: [], also: [["ada/src/a.ads", 6]] });
-  assert.deepEqual(idLocations(undefined), { first: null, groups: [], also: [] });
+  const unitOnly = { spec: [], tla: [], ada: [], proof: [], aunit: [], rust: [["rust/src/r.rs", 6, "unit"]] };
+  assert.deepEqual(idLocations(unitOnly), { first: ["rust/src/r.rs", 6], groups: [["Rust, unit-level", [["rust/src/r.rs", 6]], true]] });
+  assert.deepEqual(idLocations(undefined), { first: null, groups: [] });
 });
 
 // The trace page (player traceability, Q3): its links to the player and its rows.
@@ -343,27 +358,30 @@ test("the player opens the run log= names, else the first", () => {
 
 const { traceRows } = require("./source-core.js");
 
-test("every id gets a row with all five location cells and its scenario lines, an empty cell empty", () => {
+test("every id gets a row with all nine location cells (Ada, Java and Rust) and its scenario lines, an empty cell empty", () => {
   const index = {
     ids: {
       J1: { spec: [["SPEC.md", 39]], tla: [], ada: [["ada/src/r.ads", 6, "unit"]], proof: [], aunit: [] },
-      T1: { spec: [["SPEC.md", 300]], tla: [["model/LiftBridge.tla", 80, "precise"]], ada: [], proof: [], aunit: [] },
+      T1: { spec: [["SPEC.md", 300]], tla: [["model/LiftBridge.tla", 80, "precise"]], ada: [], proof: [], aunit: [],
+        junit: [["java/src/test/java/T.java", 9, "unit"]] },
     },
     lines: { T1: [["s1_main", "s1_main.actual.txt", 1], ["s5_car_stays", "s5_car_stays.actual.txt", 1]] },
   };
   assert.deepEqual(traceRows(index), [
     { id: "J1", cells: [
       ["SPEC.md", [["SPEC.md", 39]]], ["TLA+", []], ["Ada", [["ada/src/r.ads", 6, "unit"]]], ["SPARK proof", []], ["AUnit", []],
+      ["Java", []], ["JUnit", []], ["Rust", []], ["Rust tests", []],
     ], lines: [] },
     { id: "T1", cells: [
       ["SPEC.md", [["SPEC.md", 300]]], ["TLA+", [["model/LiftBridge.tla", 80, "precise"]]], ["Ada", []], ["SPARK proof", []], ["AUnit", []],
+      ["Java", []], ["JUnit", [["java/src/test/java/T.java", 9, "unit"]]], ["Rust", []], ["Rust tests", []],
     ], lines: [["s1_main", "s1_main.actual.txt", 1], ["s5_car_stays", "s5_car_stays.actual.txt", 1]] },
   ]);
 });
 
 test("an id exercised by a scenario line but given no location still gets a row", () => {
   const rows = traceRows({ ids: {}, lines: { S4: [["s4_x", "s4_x.actual.txt", 2]] } });
-  assert.deepEqual(rows.map((r) => [r.id, r.cells.map(([, l]) => l.length), r.lines.length]), [["S4", [0, 0, 0, 0, 0], 1]]);
+  assert.deepEqual(rows.map((r) => [r.id, r.cells.map(([, l]) => l.length), r.lines.length]), [["S4", [0, 0, 0, 0, 0, 0, 0, 0, 0], 1]]);
 });
 
 const { capturedPaths } = require("./source-core.js");

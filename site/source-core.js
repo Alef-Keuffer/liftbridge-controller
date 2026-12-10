@@ -65,7 +65,7 @@
     return out;
   }
 
-  const EXTENSIONS = { ads: "ada", adb: "ada", md: "markdown", tla: "tla" };
+  const EXTENSIONS = { ads: "ada", adb: "ada", java: "java", rs: "rust", md: "markdown", tla: "tla" };
 
   function language(path) {
     if (path.endsWith(".expected.txt")) return "expected";  // the site's grammar (player traceability, Q10)
@@ -221,19 +221,35 @@
       : "The capture does not include this file.");
   }
 
+  // The kinds of ids.json (site/capture.py's KINDS), in order, each with its label and
+  // its language: SPEC.md, the model, then Ada's, Java's and Rust's tags (site for
+  // grading, Q8). Change both together.
+  const KINDS = [["spec", "SPEC.md", "SPEC.md"], ["tla", "TLA+", "TLA+"],
+    ["ada", "Ada", "Ada"], ["proof", "SPARK proof", "Ada"], ["aunit", "AUnit", "Ada"],
+    ["java", "Java", "Java"], ["junit", "JUnit", "Java"],
+    ["rust", "Rust", "Rust"], ["rust_test", "Rust tests", "Rust"]];
+
   // An id's locations in ids.json (`where`), ranked for its chip (player traceability,
-  // Q8, Q11, Q12): its precise locations grouped by kind, a SPEC.md row being precise;
-  // its unit-level ones folded into `also`; `first` the location the chip opens, the
-  // first precise one, else the first unit-level one, else null. Nothing is dropped.
-  const KINDS = [["spec", "SPEC.md"], ["tla", "TLA+"], ["ada", "Ada"], ["proof", "SPARK proof"], ["aunit", "AUnit"]];
+  // Q8, Q11, Q12; site for grading, Q8): `groups` as [label, [[path, line], …], unit],
+  // language by language, each language's precise locations grouped by kind (a SPEC.md
+  // row being precise), then its unit-level ones in one "<language>, unit-level" row
+  // (unit true); `first` the location the chip opens, the first precise one, else the
+  // first unit-level one, else null. Nothing is dropped.
   function idLocations(where) {
-    const groups = [], also = [];
-    for (const [kind, label] of KINDS) {
-      const precise = [];
-      for (const [path, n, level] of (where && where[kind]) || []) (level === "unit" ? also : precise).push([path, n]);
-      if (precise.length) groups.push([label, precise]);
+    const groups = [];
+    let firstUnit = null;
+    for (const language of new Set(KINDS.map(([, , l]) => l))) {
+      const units = [];
+      for (const [kind, label] of KINDS.filter(([, , l]) => l === language)) {
+        const precise = [];
+        for (const [path, n, level] of (where && where[kind]) || []) (level === "unit" ? units : precise).push([path, n]);
+        if (precise.length) groups.push([label, precise, false]);
+      }
+      if (units.length) groups.push([language + ", unit-level", units, true]);
+      firstUnit = firstUnit || units[0] || null;
     }
-    return { first: groups.length ? groups[0][1][0] : also[0] || null, groups, also };
+    const precise = groups.find(([, , unit]) => !unit);
+    return { first: precise ? precise[1][0] : firstUnit, groups };
   }
 
   // The paths ids.json's `ids` cite: exactly the files runs/src/ holds, so a drawer tab
@@ -261,8 +277,9 @@
   const runIndex = (files, name, log) => Math.max(0, files.findIndex((f) => runLabel(name, f) === log));
 
   // The trace page's rows (player traceability, Q3): every id of ids.json, in its order,
-  // then any id only a scenario line exercises; each with its five location cells, every
-  // location kept with its level, and its scenario lines. The page judges no gap.
+  // then any id only a scenario line exercises; each with a location cell per kind
+  // (KINDS: SPEC.md, TLA+, then Ada's, Java's and Rust's), every location kept with its
+  // level, and its scenario lines. The page judges no gap.
   function traceRows(index) {
     const ids = [...new Set(Object.keys(index.ids).concat(Object.keys(index.lines)))];
     return ids.map((id) => ({
