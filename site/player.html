@@ -479,7 +479,7 @@ function render() {
     : s.line ? (s.actor ? NAMES[s.actor] + (s.dir === "Out" ? " sends " : " receives ") + s.payload + "." : s.line)
     : "The span is down, the road is open, and the boat signal is red.";
   $("meta").textContent = s.line ? s.line : "before any message";
-  $("clock").textContent = s.line ? (s.ms / 1000).toFixed(1) + " s" : "";
+  $("clock").textContent = s.line ? SourceCore.seconds(s.ms) : "";
 
   const chips = $("chips");
   chips.replaceChildren();
@@ -593,7 +593,7 @@ function annotation(e) {
   a.appendChild(document.createTextNode("expected line " + e.line + (e.gap ? ": in the … gap" : "")));
   if (e.label) a.append(" · ", el("span", "label", e.label + ":"));
   if (e.narration && !e.gap) a.append(e.label ? " " : " · ", e.narration);
-  for (const b of e.bounds) a.append(" · ", el("span", "bound", b.kind + " " + b.ms + " of " + b.of + ": " + b.measured + " ms"));
+  for (const b of e.bounds) a.append(" · ", el("span", "bound", SourceCore.boundText(b) + ": " + SourceCore.seconds(b.measured)));
   return a;
 }
 

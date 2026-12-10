@@ -342,23 +342,26 @@
   const SILENT = /\b(?:(?:AS|[JAEPCXTDSM])\d+|[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+|\d+(?:\.\d+)?\s*m?s)\b|[\s;:,.()]/g;
   const narration = (text) => (text && text.replace(SILENT, "") ? text : null);
 
+  // A captured line's time from its run's start, in seconds to the tenth ("10.1 s"), as
+  // the player's clock and the compare page show it (Site for grading, Q15, Q17); bounds
+  // and measured times are said in it too.
+  const seconds = (ms) => (ms / 1000).toFixed(1) + " s";
+
+  // An expected line's bound (capture.py's { kind, ms, of }): "within 30.0 s of t1".
+  const boundText = (b) => b.kind + " " + seconds(b.ms) + " of " + b.of;
+
   // The short marker of a log row's expected line (capture.py's matched_lines entry),
   // shown in line on every row but the current one (Site for grading, Q21): "gap" for a
-  // line in a `...` gap, else its label, then each bound in seconds with a ✓. An entry
-  // exists only when tracecheck matched the run, so every bound held: the ✓ is the
-  // capture's verdict, not a recheck. Each part is { kind: "label" | "bound" | "gap", text }.
+  // line in a `...` gap, else its label, then each bound with a ✓. An entry exists only
+  // when tracecheck matched the run, so every bound held: the ✓ is the capture's
+  // verdict, not a recheck. Each part is { kind: "label" | "bound" | "gap", text }.
   function rowMarker(e) {
     if (!e) return [];
     if (e.gap) return [{ kind: "gap", text: "gap" }];
     const parts = e.label ? [{ kind: "label", text: e.label }] : [];
-    for (const b of e.bounds) parts.push({ kind: "bound", text: b.kind + " " + b.ms / 1000 + " s of " + b.of + " ✓" });
+    for (const b of e.bounds) parts.push({ kind: "bound", text: boundText(b) + " ✓" });
     return parts;
   }
-
-  // A captured line's time from its run's start, in seconds to the tenth ("10.1 s"), as
-  // the compare page shows it (Site for grading, Q15). player.html's clock still formats
-  // its own: a later ticket moves it here.
-  const seconds = (ms) => (ms / 1000).toFixed(1) + " s";
 
   // A run's verdicts as capture.py recorded them ({ tracecheck: { matched }, safetycheck:
   // [violation] }), said once for both pages. `text` is the compare page's column header
@@ -387,7 +390,7 @@
   }
 
   const api = {
-    playDelay, runningTimers, narration, rowMarker, seconds, runVerdict,
+    playDelay, runningTimers, narration, rowMarker, seconds, boundText, runVerdict,
     blocks, blockAt, segments, language, encodeState, decodeState, stepOf, withStep, withState, keepTabs, storageKey, startState, modelShips,
     tokenRanges, tokenAt, tableRow, initialView, missingText, testRow, idLocations, runLabel, playerHref, runOf, runIndex, traceRows, capturedPaths, verifiesGroups, labelSize,
   };

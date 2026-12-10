@@ -541,14 +541,14 @@ test("a labelled line is marked with its label", () => {
 
 test("a bound is marked with its kind, time and label, and a ✓", () => {
   assert.deepEqual(rowMarker(entry({ bounds: [{ kind: "within", ms: 30000, of: "t1", measured: 19267 }] })),
-    [{ kind: "bound", text: "within 30 s of t1 ✓" }]);
+    [{ kind: "bound", text: "within 30.0 s of t1 ✓" }]);
   assert.deepEqual(rowMarker(entry({ bounds: [{ kind: "after", ms: 1500, of: "t3", measured: 1509 }] })),
     [{ kind: "bound", text: "after 1.5 s of t3 ✓" }]);
 });
 
 test("a label comes before the bounds, each bound marked", () => {
   const e = entry({ label: "t6", bounds: [{ kind: "after", ms: 5000, of: "t1", measured: 5032 }, { kind: "within", ms: 5000, of: "t1", measured: 5032 }] });
-  assert.deepEqual(rowMarker(e), [{ kind: "label", text: "t6" }, { kind: "bound", text: "after 5 s of t1 ✓" }, { kind: "bound", text: "within 5 s of t1 ✓" }]);
+  assert.deepEqual(rowMarker(e), [{ kind: "label", text: "t6" }, { kind: "bound", text: "after 5.0 s of t1 ✓" }, { kind: "bound", text: "within 5.0 s of t1 ✓" }]);
 });
 
 test("a line in a … gap is marked gap, whatever the gap line carries", () => {
@@ -559,6 +559,15 @@ test("a line with no label, bound or gap, or no expected line, has no marker", (
   assert.deepEqual(rowMarker(entry({ narration: "T13" })), []);
   assert.deepEqual(rowMarker(undefined), []);
   assert.deepEqual(rowMarker(null), []);
+});
+
+// Verifies: a bound is said in the same seconds as the run's times, in a row's marker
+// and in the current row's full annotation with the time measured (Site for grading, Q21).
+const { boundText } = require("./source-core.js");
+
+test("a bound is its kind, its time in seconds and the label it counts from", () => {
+  assert.equal(boundText({ kind: "within", ms: 30000, of: "t1", measured: 19267 }), "within 30.0 s of t1");
+  assert.equal(boundText({ kind: "after", ms: 1500, of: "t3", measured: 1509 }), "after 1.5 s of t3");
 });
 
 // Verifies: a captured line's time, from its run's start, in seconds to the tenth, as the
