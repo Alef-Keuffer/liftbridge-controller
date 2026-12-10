@@ -84,6 +84,7 @@
   #scene[data-car="clear"] #car,
   #scene[data-approach="clear"] #approachBoat,
   #scene[data-channel="clear"] #channelBoat { opacity: 0; }
+  /* One chip row is 24px (16px line-height + 2 * 4px padding), rows 6px apart. */
   .chips { display: flex; flex-wrap: wrap; gap: 6px; align-content: flex-start; min-height: calc(3 * 24px + 2 * 6px); }
   .chip {
     font-size: 12px;
@@ -324,7 +325,7 @@ function render() {
   chip("Span sensor", s.car);
   chip("Approach", s.approach);
   chip("Channel", s.channel);
-  chip("Alarm", "raised", s.alarm ? "alarm" : "alarm off");  // always takes its space (Step scroll, Q2)
+  chip("Alarm", "raised", s.alarm ? "alarm" : "off");  // always takes its space (Step scroll, Q2)
 
   const boxes = $("boxes");
   boxes.replaceChildren();
