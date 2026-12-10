@@ -25,6 +25,7 @@
   }
   select:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
   .message { margin: 1.5rem 0 0; }
+  .alternatives { max-width: 60rem; margin: 12px 0 0; font-size: 15px; }
   /* The columns: the expected line, then Ada, Java and Rust; the header sticks to the
      window's top so that a long log keeps its languages named (Site for grading, Q15). */
   .compare { width: 100%; border-collapse: collapse; margin: 14px 0 0; font-size: 14px; }
@@ -54,11 +55,12 @@
 <main class="compare-wrap">
   <a class="home" href="index.html">Lift bridge</a>
   <h1 id="title">Compare languages</h1>
-  <p class="lede">One scenario's captured logs from the Ada/SPARK, Java and Rust implementations, side by side. A row holds the log lines that matched the same line of the expected log, as <code>tracecheck</code> aligned them when the run was captured. Shaded rows fall in a <code>...</code> gap, where the lines are not related across the columns. Each header opens that language's run in the player.</p>
+  <p class="lede">One scenario's captured logs from the Ada/SPARK, Java and Rust implementations, side by side. A row holds the log lines that matched the same line of the expected log, as <code>tracecheck</code> aligned them when the run was captured. Shaded rows fall in a <code>...</code> gap, where the lines are not related across the columns. Where the expected log has several alternatives, each header names the one its run matched; each alternative has its own lines, so runs that matched different ones share no row. Each header opens that language's run in the player.</p>
   <div class="pickers">
     <label>Scenario <select id="scenarioPick"></select></label>
     <label id="runLabel" hidden>Run <select id="runPick"></select></label>
   </div>
+  <p class="alternatives" id="alternatives" role="status" hidden></p>
   <p class="message" id="message" role="status" hidden></p>
   <table class="compare" id="table" hidden>
     <thead><tr id="head"></tr></thead>
@@ -90,11 +92,10 @@
     $("message").hidden = false;
     $("table").hidden = true;
   }
-  const seconds = (ms) => (ms / 1000).toFixed(1) + " s";
 
   // A column's header: the language, linked to the player at this run, and the run's
-  // file with its captured verdicts; or why the column is empty.
-  function header(impl, name, run, why) {
+  // file with its captured verdicts and matched alternative; or why the column is empty.
+  function header({ impl, data, why }, name, run) {
     const th = el("th");
     if (!run) {
       th.appendChild(el("span", impl.title, "impl"));
@@ -102,25 +103,29 @@
       return th;
     }
     const a = el("a", impl.title, "impl");
-    a.href = CompareCore.playerHref(name, impl.name, run.file);
+    a.href = SourceCore.playerHref(name, run.file, null, impl.name);
     a.title = "Open the " + impl.title + " run in the player";
     th.appendChild(a);
-    const traced = run.tracecheck.matched, safe = !run.safetycheck.length;
-    const verdict = traced && safe ? "passes" : "fails " + [traced ? "" : "tracecheck", safe ? "" : "safetycheck"].filter(Boolean).join(" and ");
-    th.appendChild(el("span", run.file + " · " + verdict, traced && safe ? "run" : "run fails"));
+    const verdict = CompareCore.columnVerdict(run, data.alternatives);
+    th.appendChild(el("span", run.file + " · " + verdict.text, verdict.pass ? "run" : "run fails"));
     return th;
   }
 
   function logCell(cell) {
     const td = el("td", undefined, "log");
-    if (cell) td.append(el("span", seconds(cell.ms), "t"), el("span", cell.text));
+    if (cell) td.append(el("span", SourceCore.seconds(cell.ms), "t"), el("span", cell.text));
     return td;
   }
 
-  function draw(name, impls, data, why, log) {
-    const runs = data.map((d) => (d ? d.runs[SourceCore.runIndex(d.runs.map((r) => r.file), name, log)] : null));
+  // The table for run `log` of every column ({ impl, data, why }, data null for a
+  // language with no capture), and the note when the runs matched different alternatives.
+  function draw(name, columns, log) {
+    const runs = columns.map(({ data }) => (data ? data.runs[SourceCore.runIndex(data.runs.map((r) => r.file), name, log)] : null));
+    const note = CompareCore.alternativesNote(columns.map((c, i) => ({ title: c.impl.title, run: runs[i] })));
+    $("alternatives").textContent = note || "";
+    $("alternatives").hidden = !note;
     const head = $("head"), body = $("rows");
-    head.replaceChildren(el("th", "Expected line", "line"), ...impls.map((impl, i) => header(impl, name, runs[i], why[i])));
+    head.replaceChildren(el("th", "Expected line", "line"), ...columns.map((c, i) => header(c, name, runs[i])));
     body.replaceChildren();
     const { rows, unaligned } = CompareCore.alignRuns(runs);
     for (const r of rows) {
@@ -139,7 +144,7 @@
     if (height) {
       const tr = el("tr", undefined, "unaligned");
       const th = el("th", "These runs matched no alternative of the expected log; their lines follow unaligned.");
-      th.colSpan = impls.length + 1;
+      th.colSpan = columns.length + 1;
       tr.appendChild(th);
       body.appendChild(tr);
       for (let k = 0; k < height; k++) {
@@ -192,28 +197,25 @@
     } catch (err) {
       console.warn("Compare: no summary.json, so each language's folder is the capture's own", err);
     }
-    const impls = CompareCore.implementations(summary);
-    const why = impls.map(() => "");
-    const data = await Promise.all(impls.map(async (impl, i) => {
-      if (impl.dir === null) {
-        why[i] = "Not in this capture: no " + impl.title + " run was captured.";
-        return null;
-      }
+    // One column per language: its captured runs of this scenario, or why it has none.
+    const columns = await Promise.all(CompareCore.implementations(summary).map(async (impl) => {
+      if (impl.dir === null) return { impl, data: null, why: "Not in this capture: no " + impl.title + " run was captured." };
       try {
-        return await json("runs/" + impl.dir + encodeURIComponent(name) + ".json");
+        return { impl, data: await json("runs/" + impl.dir + encodeURIComponent(name) + ".json"), why: "" };
       } catch (err) {
         console.warn("Compare: no " + impl.title + " run of " + name, err);
-        why[i] = "Not captured yet: no " + impl.title + " run of " + name + ".";
-        return null;
+        return { impl, data: null, why: "Not captured yet: no " + impl.title + " run of " + name + "." };
       }
     }));
 
     // log= names the run of a scenario with several, the same label in every column.
-    const files = data.find(Boolean) ? data.find(Boolean).runs.map((r) => r.file) : [];
+    const captured = columns.find((c) => c.data);
+    const files = captured ? captured.data.runs.map((r) => r.file) : [];
     const runPick = $("runPick");
     for (const f of files) {
-      const o = el("option", SourceCore.runLabel(name, f));
-      o.value = SourceCore.runLabel(name, f);
+      const label = SourceCore.runLabel(name, f);
+      const o = el("option", label);
+      o.value = label;
       runPick.appendChild(o);
     }
     $("runLabel").hidden = files.length < 2;
@@ -224,9 +226,9 @@
       const q = new URLSearchParams(location.search);
       if (log) q.set("log", log); else q.delete("log");
       history.replaceState(history.state, "", "?" + q);
-      draw(name, impls, data, why, log);
+      draw(name, columns, log);
     });
-    draw(name, impls, data, why, log);
+    draw(name, columns, log);
   })();
 </script>
 </body>

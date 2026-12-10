@@ -331,6 +331,18 @@ test("a scenario line links to the player at its run and step", () => {
     "player.html?run=s3_give_up_race&log=run10#step=17");
 });
 
+// Verifies: each compare column opens its language's run in the player, Ada, the
+// player's own, with no impl=, Java and Rust with theirs (Site for grading, Q6/Q15).
+test("a link to the player names Java's or Rust's run with impl=, Ada's with none, and no step when none is given", () => {
+  assert.equal(playerHref("s1_main", "s1_main.actual.txt", null), "player.html?run=s1_main");
+  assert.equal(playerHref("s1_main", "s1_main.actual.txt", null, "ada"), "player.html?run=s1_main");
+  assert.equal(playerHref("s1_main", "s1_main.actual.txt", null, "java"), "player.html?run=s1_main&impl=java");
+  assert.equal(playerHref("s3_give_up_race", "s3_give_up_race.run4.actual.txt", null, "rust"),
+    "player.html?run=s3_give_up_race&impl=rust&log=run4");
+  assert.equal(playerHref("s3_give_up_race", "s3_give_up_race.run4.actual.txt", 5, "java"),
+    "player.html?run=s3_give_up_race&impl=java&log=run4#step=5");
+});
+
 const { runIndex } = require("./source-core.js");
 
 test("the player opens the run log= names, else the first", () => {
@@ -547,4 +559,14 @@ test("a line with no label, bound or gap, or no expected line, has no marker", (
   assert.deepEqual(rowMarker(entry({ narration: "T13" })), []);
   assert.deepEqual(rowMarker(undefined), []);
   assert.deepEqual(rowMarker(null), []);
+});
+
+// Verifies: a captured line's time, from its run's start, in seconds to the tenth, as the
+// compare page's columns show it (Site for grading, Q6/Q15).
+const { seconds } = require("./source-core.js");
+
+test("a run time is said in seconds to the tenth", () => {
+  assert.equal(seconds(0), "0.0 s");
+  assert.equal(seconds(10060), "10.1 s");
+  assert.equal(seconds(71000), "71.0 s");
 });

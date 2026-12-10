@@ -246,10 +246,13 @@
   const runLabel = (name, file) => file.slice(name.length + 1).replace(/\.?actual\.txt$/, "");
 
   // The player at scenario `name`, the run logged in `file`, and step n, the log's
-  // line n (player traceability, Q3, Q5); log= names a run only when there are several.
-  function playerHref(name, file, n) {
+  // line n (player traceability, Q3, Q5), no step when n is null; log= names a run only
+  // when there are several. `impl` ("java" or "rust") names the implementation whose run
+  // it is with impl=; Ada's, the player's own, goes without it (Site for grading, Q15).
+  function playerHref(name, file, n, impl) {
     const log = runLabel(name, file);
-    return "player.html?run=" + encodeURIComponent(name) + (log ? "&log=" + encodeURIComponent(log) : "") + "#step=" + n;
+    return "player.html?run=" + encodeURIComponent(name) + (impl && impl !== "ada" ? "&impl=" + encodeURIComponent(impl) : "") +
+      (log ? "&log=" + encodeURIComponent(log) : "") + (n === null || n === undefined ? "" : "#step=" + n);
   }
 
   // The scenario the player shows for run=`asked` among the captured `names`: the first
@@ -352,8 +355,13 @@
     return parts;
   }
 
+  // A captured line's time from its run's start, in seconds to the tenth ("10.1 s"), as
+  // the compare page shows it (Site for grading, Q15). player.html's clock still formats
+  // its own: a later ticket moves it here.
+  const seconds = (ms) => (ms / 1000).toFixed(1) + " s";
+
   const api = {
-    playDelay, runningTimers, narration, rowMarker,
+    playDelay, runningTimers, narration, rowMarker, seconds,
     blocks, blockAt, segments, language, encodeState, decodeState, stepOf, withStep, withState, keepTabs, storageKey, startState, modelShips,
     tokenRanges, tokenAt, tableRow, initialView, missingText, testRow, idLocations, runLabel, playerHref, runOf, runIndex, traceRows, capturedPaths, verifiesGroups, labelSize,
   };
