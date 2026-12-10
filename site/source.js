@@ -252,7 +252,11 @@
       if (options.onChange) options.onChange(state());
       if (active < 0) return;
       const tab = tabs[active];
-      strip.children[active].scrollIntoView({ block: "nearest", inline: "nearest" });
+      {  // scroll the tab strip only, never the window (Step scroll, Q9)
+        const r = strip.children[active].getBoundingClientRect(), b = strip.getBoundingClientRect();
+        if (r.left < b.left) strip.scrollLeft += r.left - b.left;
+        else if (r.right > b.right) strip.scrollLeft += r.right - b.right;
+      }
       where.textContent = tab.path + ":" + tab.line;
       github.href = options.permalink(tab.path, tab.line);
       viewSlot.replaceChildren();
