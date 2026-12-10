@@ -72,7 +72,58 @@
     return dot < 0 ? "" : EXTENSIONS[path.slice(dot + 1).toLowerCase()] || "";
   }
 
-  const api = { blocks, blockAt, segments, language };
+  // The drawer's state, { tabs: [{ path, line, view }], active }, as kept in the hash
+  // and in localStorage: "src=<path>:<line>:<r|c>;…&tab=<i>" (Source panel Q14, Q19).
+  // A path is percent-encoded but for "/", so ":", ";" and "&" in it cannot split it.
+  function encodeState(state) {
+    if (!state.tabs.length) return "";
+    const tab = (t) => encodeURIComponent(t.path).replace(/%2F/g, "/") + ":" + t.line + ":" + t.view;
+    return "src=" + state.tabs.map(tab).join(";") + "&tab=" + state.active;
+  }
+
+  // One "<path>:<line>:<r|c>" entry as a tab, or null when it is malformed.
+  function decodeTab(text) {
+    const m = /^([^:]+):([1-9]\d*):([rc])$/.exec(text);
+    if (!m) return null;
+    try {
+      return { path: decodeURIComponent(m[1]), line: Number(m[2]), view: m[3] };
+    } catch (e) {
+      if (e instanceof URIError) return null;  // a bad %-escape is a malformed entry
+      throw e;
+    }
+  }
+
+  // The state a text holds, its malformed tabs dropped; null when no tab is left.
+  function decodeState(text) {
+    const fields = new Map(text.split("&").map((f) => {
+      const eq = f.indexOf("=");
+      return eq < 0 ? [f, ""] : [f.slice(0, eq), f.slice(eq + 1)];
+    }));
+    const src = fields.get("src");
+    if (!src) return null;
+    const tab = fields.get("tab");
+    const active = /^\d+$/.test(tab) ? Number(tab) : -1;
+    return keepTabs({ tabs: src.split(";").map(decodeTab), active }, (t) => t !== null);
+  }
+
+  // The state with only the tabs `keep` accepts; the active tab stays active if kept,
+  // otherwise the first tab is. Null when no tab is left (Source panel Q18).
+  function keepTabs(state, keep) {
+    const tabs = [];
+    let active = 0;
+    state.tabs.forEach((t, i) => {
+      if (!keep(t)) return;
+      if (i === state.active) active = tabs.length;
+      tabs.push(t);
+    });
+    return tabs.length ? { tabs, active } : null;
+  }
+
+  // The localStorage key of a page and scenario (Source panel Q18): ("player", run),
+  // ("player:model", trace) or ("model").
+  const storageKey = (page, scenario) => "src:" + page + (scenario === undefined ? "" : ":" + scenario);
+
+  const api = { blocks, blockAt, segments, language, encodeState, decodeState, keepTabs, storageKey };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.SourceCore = api;
 })(this);

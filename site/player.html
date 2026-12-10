@@ -449,7 +449,8 @@ async function main() {
     o.selected = s.name === name;
     pick.appendChild(o);
   }
-  pick.addEventListener("change", () => { location.search = "?run=" + encodeURIComponent(pick.value); });
+  // href, not search: the hash holds this scenario's drawer and must not follow to the next.
+  pick.addEventListener("change", () => { location.href = "?run=" + encodeURIComponent(pick.value); });
 
   const res = await fetch("runs/" + encodeURIComponent(name) + ".json");
   if (!res.ok) throw new Error("no captured run for " + name);
@@ -468,6 +469,9 @@ async function main() {
   $("runLabel").hidden = data.runs.length < 2;
   runPick.addEventListener("change", () => loadRun(Number(runPick.value)));
   loadRun(0);
+  // runs/src/ holds exactly the files ids.json cites, so a tab for any other file is dropped.
+  const captured = new Set(Object.values(idIndex.ids).flatMap((w) => Object.values(w).flat().map(([path]) => path)));
+  drawer.persist(SourceCore.storageKey("player", name), (tab) => captured.has(tab.path));
 }
 
 $("prev").addEventListener("click", () => { stop(); go(index - 1); });

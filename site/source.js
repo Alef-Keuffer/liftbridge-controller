@@ -9,12 +9,16 @@
 //     permalink: (path, line) => url,         // the pinned GitHub permalink
 //     onChange: (state) => {},                // optional, after every open, switch and close
 //   });
-//   drawer.open(path, line);  // opens or switches to path's tab and moves the highlight
+//   drawer.open(path, line, view);  // opens or switches to path's tab and moves the highlight;
+//                                   // view (optional) only sets a new tab's view
 //   drawer.close(index);      // closes a tab; closing the last closes the drawer
 //   drawer.state();           // { tabs: [{ path, line, view }], active }, active -1 when closed
+//   drawer.persist(key, keep);  // restores the state from the hash, else localStorage[key],
+//                               // keeping the tabs keep(tab) accepts, then saves every change
 //
 // Each tab has a view; only the code view, "c", exists. SourceDrawer.views maps a
-// view's letter to (tab, body) => void, which draws the tab into the body.
+// view's letter to (tab, body) => void, which draws the tab into the body. A tab
+// asked for in a view that does not exist opens in the code view.
 (function (root) {
   "use strict";
   const core = root.SourceCore;
@@ -152,6 +156,7 @@
         t.append(pick, x);
         strip.appendChild(t);
       });
+      if (key !== null) save(key, state());
       if (options.onChange) options.onChange(state());
       if (active < 0) return;
       const tab = tabs[active];
@@ -170,10 +175,10 @@
       }
     }
 
-    function open(path, line) {
+    function open(path, line, view) {
       let i = tabs.findIndex((t) => t.path === path);
       if (i < 0) {
-        const tab = { path, line, view: "c" };
+        const tab = { path, line, view: views[view] ? view : "c" };
         tabs.push(tab);
         i = tabs.length - 1;
         options.fetchText(path).then(
@@ -192,7 +197,44 @@
       draw();
     }
 
-    return { open, close, state };
+    // A non-empty hash wins over localStorage, so a shared link reopens its panel (Q14, Q18, Q19).
+    let key = null;
+    function persist(storageKey, keep) {
+      key = storageKey;
+      const saved = core.decodeState(location.hash.slice(1) || load(key));
+      const kept = saved && core.keepTabs(saved, keep);
+      if (kept) {
+        for (const t of kept.tabs) open(t.path, t.line, t.view);
+        const a = kept.tabs[kept.active];
+        open(a.path, a.line);
+      } else {
+        save(key, state());  // clears a hash or entry that held no tab to keep
+      }
+    }
+
+    return { open, close, state, persist };
+  }
+
+  // localStorage can throw (blocked, private mode, quota); the drawer then works and the
+  // hash alone keeps its state.
+  function load(key) {
+    try {
+      return localStorage.getItem(key) || "";
+    } catch (e) {
+      console.warn("Source panel: cannot read localStorage", e);
+      return "";
+    }
+  }
+
+  // The state in the hash, without a history entry, and under key in localStorage.
+  function save(key, state) {
+    const text = core.encodeState(state);
+    history.replaceState(history.state, "", text ? "#" + text : location.pathname + location.search);
+    try {
+      localStorage.setItem(key, text);
+    } catch (e) {
+      console.warn("Source panel: cannot write localStorage", e);
+    }
   }
 
   // The captured file at `base + path` (runs/src/ for the scenario capture).
