@@ -16,9 +16,10 @@
 //   drawer.persist(key, keep);  // restores the state from the hash, else localStorage[key],
 //                               // keeping the tabs keep(tab) accepts, then saves every change
 //
-// Each tab has a view; only the code view, "c", exists. SourceDrawer.views maps a
-// view's letter to (tab, body) => void, which draws the tab into the body. A tab
-// asked for in a view that does not exist opens in the code view.
+// Each tab has a view: code, "c", or, for Markdown, rendered, "r" (Q5); the header's
+// toggle switches them. SourceDrawer.views maps a view's letter to (tab, body) => void,
+// which draws the tab into the body. marked, and mermaid when a rendered tab holds a
+// diagram, load from cdnjs on first use (Q5, Q12, Q20).
 (function (root) {
   "use strict";
   const core = root.SourceCore;
@@ -113,7 +114,96 @@
     body.scrollTop = pre.offsetTop + (line - 0.5) * lh - body.clientHeight / 2;
   }
 
-  const views = { c: codeView };
+  // Libraries of the rendered view, pinned (ADR-0015, source panel amendment).
+  const MARKED = "https://cdnjs.cloudflare.com/ajax/libs/marked/15.0.12/marked.min.js";
+  const MERMAID = "https://cdnjs.cloudflare.com/ajax/libs/mermaid/11.6.0/mermaid.min.js";
+
+  const scripts = {};
+  function script(url) {
+    return scripts[url] || (scripts[url] = new Promise((resolve, reject) => {
+      const s = el("script");
+      s.src = url;
+      s.onload = resolve;
+      s.onerror = () => { delete scripts[url]; reject(new Error("cannot load " + url)); };
+      document.head.appendChild(s);
+    }));
+  }
+
+  // marked with raw HTML shown as text, so repo text never runs as script (Q12), and
+  // mermaid fences left for mermaid to draw (Q20).
+  let md = null;
+  function markdown() {
+    md = md || new root.marked.Marked({
+      gfm: true,
+      renderer: {
+        html: (token) => escape(token.text),
+        code: (token) => token.lang === "mermaid" ? '<pre class="mermaid">' + escape(token.text) + "</pre>" : false,
+        link(token) {  // false falls back to marked's own link
+          return /^\s*(javascript|vbscript|data):/i.test(token.href) ? this.parser.parseInline(token.tokens) : false;
+        },
+      },
+    });
+    return md;
+  }
+
+  let mermaidReady = null;
+  function drawDiagrams(nodes) {
+    mermaidReady = mermaidReady || script(MERMAID).then(() => {
+      root.mermaid.initialize({ startOnLoad: false, theme: "neutral", securityLevel: "strict" });
+    });
+    return mermaidReady.then(() => root.mermaid.run({ nodes }));
+  }
+
+  // The rendered view: one element per top-level block, each knowing its source lines;
+  // the cited line's block gets the light band, and in a table its row the strong one.
+  function renderedView(tab, body) {
+    if (!root.marked) {
+      const wait = el("p", "src-error", "Loading the rendered view…");
+      body.replaceChildren(wait);
+      const again = () => { if (body.firstChild === wait) views[tab.view](tab, body); };
+      script(MARKED).then(again, (e) => {
+        console.warn("Source panel:", e);
+        if (body.firstChild === wait) codeView(tab, body);
+      });
+      return;
+    }
+    if (tab.md === undefined) {
+      const tokens = markdown().lexer(tab.text);
+      const ranges = core.tokenRanges(tokens.map((t) => t.raw));
+      const page = el("div", "src-md");
+      const blocks = tokens.map((t, i) => {
+        if (!ranges[i]) return null;
+        const b = el("div", "src-blk");
+        b.innerHTML = markdown().parser([t]);  // raw HTML escaped by the html renderer
+        page.appendChild(b);
+        return b;
+      });
+      tab.md = { page, tokens, ranges, blocks, diagrams: [...page.querySelectorAll("pre.mermaid")] };
+    }
+    const { page, tokens, ranges, blocks, diagrams } = tab.md;
+    page.querySelectorAll(".src-on, .src-row").forEach((e) => e.classList.remove("src-on", "src-row"));
+    body.replaceChildren(page);
+    const i = core.tokenAt(ranges, tab.line);
+    if (i < 0) return;
+    blocks[i].classList.add("src-on");
+    let target = blocks[i];
+    if (tokens[i].type === "table") {
+      target = blocks[i].querySelectorAll("tr")[core.tableRow(ranges[i], tab.line)] || target;
+      target.classList.add("src-row");
+    }
+    const centre = () => {
+      const r = target.getBoundingClientRect();
+      body.scrollTop += r.top - body.getBoundingClientRect().top - Math.max(16, (body.clientHeight - r.height) / 2);
+    };
+    centre();
+    if (diagrams.length) {
+      tab.md.diagrams = [];  // drawn once; mermaid replaces each pre's text with its SVG
+      drawDiagrams(diagrams).then(() => { if (body.firstChild === page) centre(); },
+        (e) => console.warn("Source panel: mermaid", e));
+    }
+  }
+
+  const views = { c: codeView, r: renderedView };
 
   function create(options) {
     const tabs = [];
@@ -163,6 +253,16 @@
       strip.children[active].scrollIntoView({ block: "nearest", inline: "nearest" });
       where.textContent = tab.path + ":" + tab.line;
       github.href = options.permalink(tab.path, tab.line);
+      viewSlot.replaceChildren();
+      if (core.language(tab.path) === "markdown") {
+        for (const [v, label] of [["r", "Rendered"], ["c", "Code"]]) {
+          const b = el("button", "src-view", label);
+          b.type = "button";
+          b.setAttribute("aria-pressed", String(tab.view === v));
+          b.addEventListener("click", () => { tab.view = v; draw(); });  // draw() saves the r|c field
+          viewSlot.appendChild(b);
+        }
+      }
       if (tab.error) {
         const p = el("p", "src-error", "Could not load " + tab.path + " (" + tab.error + "). " +
           "A page opened from file:// cannot read the captured sources; serve the site with " +
@@ -178,7 +278,7 @@
     function open(path, line, view) {
       let i = tabs.findIndex((t) => t.path === path);
       if (i < 0) {
-        const tab = { path, line, view: views[view] ? view : "c" };
+        const tab = { path, line, view: core.initialView(path, view) };
         tabs.push(tab);
         i = tabs.length - 1;
         options.fetchText(path).then(

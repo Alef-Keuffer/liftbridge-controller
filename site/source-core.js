@@ -123,7 +123,48 @@
   // ("player:model", trace) or ("model").
   const storageKey = (page, scenario) => "src:" + page + (scenario === undefined ? "" : ":" + scenario);
 
-  const api = { blocks, blockAt, segments, language, encodeState, decodeState, keepTabs, storageKey };
+  // The rendered view (Source panel Q5, Q11, Q20). marked's lexer splits a file into
+  // top-level tokens whose raw texts, joined, are the file; each token's source range
+  // is the lines its raw text covers, trailing blank lines left out. A token of blank
+  // lines only (a "space") gets null.
+  function tokenRanges(raws) {
+    let line = 1;
+    return raws.map((raw) => {
+      const start = line;
+      line += raw.split("\n").length - 1;
+      const body = raw.trimEnd();
+      return body ? [start, start + body.split("\n").length - 1] : null;
+    });
+  }
+
+  // The index of the token whose range holds line n; on a blank line, the next block;
+  // past the last block, the last one; -1 when there is no block at all.
+  function tokenAt(ranges, n) {
+    let last = -1;
+    for (let i = 0; i < ranges.length; i++) {
+      if (!ranges[i]) continue;
+      if (n <= ranges[i][1]) return i;
+      last = i;
+    }
+    return last;
+  }
+
+  // The row (0 the header) that line n of a table at [a, b] draws: the header and
+  // delimiter lines draw the header row, each later line one body row.
+  const tableRow = ([a], n) => Math.max(0, n - a - 1);
+
+  // A new tab's view: the one asked for if the file has it ("r" exists for Markdown
+  // only), else rendered for SPEC.md and TEST.md and code for the rest (Q5).
+  function initialView(path, view) {
+    const md = language(path) === "markdown";
+    if (view === "c" || (view === "r" && md)) return view;
+    return md && (path === "SPEC.md" || path === "TEST.md") ? "r" : "c";
+  }
+
+  const api = {
+    blocks, blockAt, segments, language, encodeState, decodeState, keepTabs, storageKey,
+    tokenRanges, tokenAt, tableRow, initialView,
+  };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.SourceCore = api;
 })(this);

@@ -129,3 +129,60 @@ test("each page and scenario has its own storage key", () => {
   assert.equal(storageKey("player:model", "demo_trace"), "src:player:model:demo_trace");
   assert.equal(storageKey("model"), "src:model");
 });
+
+// The rendered Markdown view (Source panel Q5, Q11, Q20): the source lines of each
+// top-level block, given the raw text of each top-level token as marked's lexer splits it.
+const { tokenRanges } = require("./source-core.js");
+
+test("each top-level token spans its own source lines; a blank run spans none", () => {
+  // How marked 15 splits "# T\n\npara\ngraph\n\n|a|\n|-|\n|1|\n\n- x\n\n- y":
+  const raws = ["# T\n", "\n", "para\ngraph\n", "\n", "|a|\n|-|\n|1|\n\n", "- x\n\n- y"];
+  assert.deepEqual(tokenRanges(raws), [[1, 1], null, [3, 4], null, [6, 8], [10, 12]]);
+});
+
+const { tokenAt } = require("./source-core.js");
+
+test("a cited line maps to the token that holds it, a mermaid diagram as a whole", () => {
+  const ranges = tokenRanges(["# T\n", "\n", "```mermaid\nA-->B\n\nB-->C\n```\n", "\n", "text"]);
+  assert.equal(tokenAt(ranges, 1), 0);
+  for (const n of [3, 4, 5, 7]) assert.equal(tokenAt(ranges, n), 2, n);
+  assert.equal(tokenAt(ranges, 9), 4);
+});
+
+test("a blank line maps to the next block, and a line past the last block to the last", () => {
+  const ranges = tokenRanges(["\n", "a\n", "\n\n", "b\n", "\n"]);
+  assert.equal(tokenAt(ranges, 1), 1);
+  assert.equal(tokenAt(ranges, 3), 3);
+  assert.equal(tokenAt(ranges, 6), 3);
+  assert.equal(tokenAt(ranges, 99), 3);
+});
+
+const { initialView } = require("./source-core.js");
+
+test("SPEC.md and TEST.md open rendered, other files in code, unless a view is asked", () => {
+  assert.equal(initialView("SPEC.md"), "r");
+  assert.equal(initialView("TEST.md"), "r");
+  assert.equal(initialView("docs/adr/0015-showcase-replays-captured-runs.md"), "c");
+  assert.equal(initialView("ada/src/road_controller.adb"), "c");
+  assert.equal(initialView("SPEC.md", "c"), "c");
+  assert.equal(initialView("GLOSSARY.md", "r"), "r");
+});
+
+test("only a Markdown file can be asked for rendered", () => {
+  assert.equal(initialView("model/LiftBridge.tla", "r"), "c");
+  assert.equal(initialView("SPEC.md", "x"), "r");
+});
+
+const { tableRow } = require("./source-core.js");
+
+test("a table line maps to its row: header and delimiter to the header row", () => {
+  // Lines 6-9: "| Id | Text |", "| :- | :- |", "| P1 | one |", "| P2 | two |"
+  assert.equal(tableRow([6, 9], 6), 0);
+  assert.equal(tableRow([6, 9], 7), 0);
+  assert.equal(tableRow([6, 9], 8), 1);
+  assert.equal(tableRow([6, 9], 9), 2);
+});
+
+test("a file with no block maps to no token", () => {
+  assert.equal(tokenAt(tokenRanges(["\n\n"]), 1), -1);
+});

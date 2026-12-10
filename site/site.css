@@ -209,6 +209,35 @@ body.src-open { padding-right: calc(var(--src-width) + 20px); }
   box-shadow: inset 3px 0 0 var(--warning);
 }
 
+/* The view toggle of a Markdown tab (Q5). */
+.src-views { display: inline-flex; }
+.src-views:empty { display: none; }
+.src-view {
+  font: inherit;
+  font-size: 12px;
+  color: inherit;
+  background: transparent;
+  border: 1px solid var(--border);
+  padding: 2px 8px;
+  cursor: pointer;
+}
+.src-view + .src-view { border-left: 0; }
+.src-view[aria-pressed="true"] { background: var(--secondary); color: var(--foreground); border-color: var(--border); font-weight: 600; }
+.src-view:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+
+/* The rendered view: Markdown as GitHub shows it, roughly; the cited line's block gets
+   the light band and, in a table, its row the strong one (Q5, Q11, Q20). */
+.src-md { padding: 8px 16px 24px; font-size: 14px; line-height: 1.5; background: var(--card); min-height: 100%; }
+.src-blk { margin: 0 -16px; padding: 1px 16px; }
+.src-blk.src-on { background: color-mix(in srgb, var(--warning) 12%, transparent); box-shadow: inset 3px 0 0 var(--warning); }
+.src-md h1, .src-md h2 { border-bottom: 1px solid var(--border); padding-bottom: 4px; }
+.src-md table { border-collapse: collapse; display: block; overflow-x: auto; margin: 12px 0; }
+.src-md th, .src-md td { border: 1px solid var(--border); padding: 4px 8px; vertical-align: top; }
+.src-md tr.src-row { background: color-mix(in srgb, var(--warning) 38%, transparent); }
+.src-md pre { background: var(--code-background); padding: 8px 12px; overflow-x: auto; font-size: 12px; }
+.src-md pre.mermaid { background: transparent; text-align: center; }
+.src-md code { font-family: var(--font-mono); font-size: 12px; }
+
 @media (max-width: 700px) {
   :root { --src-width: 100vw; }
   body.src-open { padding-right: 20px; }
