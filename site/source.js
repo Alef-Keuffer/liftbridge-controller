@@ -8,10 +8,12 @@
 //     fetchText: (path) => Promise<string>,   // the captured file, rejects when it cannot load
 //     permalink: (path, line) => url,         // the pinned GitHub permalink
 //     onChange: (state) => {},                // optional, after every open, switch and close
+//     panes: (id) => [{ language, label, location }],  // optional, SourceCore.sideBySide's panes
 //   });
 //   drawer.open(path, line, view);  // opens or switches to path's tab and moves the highlight;
 //                                   // view (optional) only sets a new tab's view
 //   drawer.link(a, path, line);  // a plain click on a opens path at line; a modified one follows a.href
+//   drawer.sideBySide(id);   // opens or switches to id's tab: its panes' files one above the other
 //   drawer.close(index);      // closes a tab; closing the last closes the drawer
 //   drawer.state();           // { tabs: [{ path, line, view }], active }, active -1 when closed
 //   drawer.persist(key, keep);  // restores the state from the hash, else localStorage[key],
@@ -20,7 +22,9 @@
 //   SourceDrawer.mermaid();   // mermaid, loaded once from cdnjs and set up (a Promise)
 //
 // Each tab has a view: code, "c", or, for Markdown, rendered, "r" (Q5); the header's
-// toggle switches them. SourceDrawer.views maps a view's letter to (tab, body) => void,
+// toggle switches them. A side-by-side tab, "s", shows an id's code in Ada, Java and
+// Rust (Site for grading, Q6, Q15): one pane per language, each at its location, with
+// its own scroll, band and GitHub link. SourceDrawer.views maps a view's letter to (tab, body) => void,
 // which draws the tab into the body. marked, and mermaid when a rendered tab holds a
 // diagram, load from cdnjs on first use (Q5, Q12, Q20).
 (function (root) {
@@ -232,6 +236,38 @@
 
   const views = { c: codeView, r: renderedView };
 
+  // The side-by-side view: the panes stacked, each its file's code view at its line, so
+  // that a line keeps its length (three columns in half a 1366 px screen would cut it
+  // to 30 characters); a language that cites the id nowhere says so.
+  function sideView(tab, body, permalink) {
+    const grid = el("div", "src-side");
+    const fill = [];
+    for (const p of tab.panes) {
+      const pane = el("section", "src-pane");
+      const head = el("div", "src-pane-head");
+      head.appendChild(el("strong", "", p.language));
+      const scroll = el("div", "src-body src-pane-body");
+      if (!p.location) {
+        scroll.appendChild(el("p", "src-error", "No " + p.language + " location cites " + tab.path + "."));
+      } else {
+        if (p.label !== p.language) head.appendChild(el("span", "src-pane-kind", p.label));  // "SPARK proof", "Rust, unit-level"
+        const a = el("a", "src-where", p.path + ":" + p.line + " ↗");
+        a.href = permalink(p.path, p.line);
+        a.target = "_blank";
+        a.rel = "noopener";
+        a.title = "Open on GitHub";
+        head.appendChild(a);
+        if (p.error) scroll.appendChild(el("p", "src-error", core.missingText(p.path, p.error, location.protocol)));
+        else if (p.text === undefined) scroll.appendChild(el("p", "src-error", "Loading " + p.path + "…"));
+        else fill.push([p, scroll]);
+      }
+      pane.append(head, scroll);
+      grid.appendChild(pane);
+    }
+    body.replaceChildren(grid);
+    for (const [p, scroll] of fill) codeView(p, scroll);  // laid out first, so the line centres
+  }
+
   function create(options) {
     const tabs = [];
     let active = -1;
@@ -260,9 +296,10 @@
       strip.replaceChildren();
       tabs.forEach((tab, i) => {
         const t = el("span", "src-tab" + (i === active ? " on" : ""));
-        const pick = el("button", "src-pick", tab.path.split("/").pop());
+        const side = tab.view === "s";
+        const pick = el("button", "src-pick", side ? tab.path + " · Ada, Java, Rust" : tab.path.split("/").pop());
         pick.type = "button";
-        pick.title = tab.path;
+        pick.title = side ? tab.path + " in Ada, Java and Rust, side by side" : tab.path;
         pick.setAttribute("role", "tab");
         pick.setAttribute("aria-selected", String(i === active));
         pick.addEventListener("click", () => { active = i; draw(); });
@@ -277,14 +314,21 @@
       if (options.onChange) options.onChange(state());
       if (active < 0) return;
       const tab = tabs[active];
+      body.classList.toggle("src-side-body", tab.view === "s");
+      github.hidden = tab.view === "s";  // each pane has its own link
       {  // scroll the tab strip only, never the window (Step scroll, Q9)
         const r = strip.children[active].getBoundingClientRect(), b = strip.getBoundingClientRect();
         if (r.left < b.left) strip.scrollLeft += r.left - b.left;
         else if (r.right > b.right) strip.scrollLeft += r.right - b.right;
       }
+      viewSlot.replaceChildren();
+      if (tab.view === "s") {
+        where.textContent = tab.path + " in Ada, Java and Rust";
+        sideView(tab, body, options.permalink);
+        return;
+      }
       where.textContent = tab.path + ":" + tab.line;
       github.href = options.permalink(tab.path, tab.line);
-      viewSlot.replaceChildren();
       if (core.language(tab.path) === "markdown") {
         for (const [v, label] of [["r", "Rendered"], ["c", "Code"]]) {
           const b = el("button", "src-view", label);
@@ -309,16 +353,30 @@
       }
     }
 
+    // Fetches path into `into` ({ text } or { error }), then redraws if `tab` shows.
+    function fetchInto(path, into, tab) {
+      options.fetchText(path).then(
+        (text) => { into.text = text; },
+        (e) => { into.error = String((e && e.message) || e); }
+      ).then(() => { if (tabs[active] === tab) draw(); });
+    }
+
     function open(path, line, view) {
-      let i = tabs.findIndex((t) => t.path === path);
+      const side = view === "s";  // an id's tab never stands for a file of the same name
+      let i = tabs.findIndex((t) => t.path === path && (t.view === "s") === side);
       if (i < 0) {
         const tab = { path, line, view: core.initialView(path, view) };
         tabs.push(tab);
         i = tabs.length - 1;
-        options.fetchText(path).then(
-          (text) => { tab.text = text; },
-          (e) => { tab.error = String((e && e.message) || e); }
-        ).then(() => { if (tabs[active] === tab) draw(); });
+        if (!side) fetchInto(path, tab, tab);
+        else {
+          tab.panes = (options.panes ? options.panes(path) : []).map((p) => Object.assign({}, p));
+          for (const p of tab.panes) {
+            if (!p.location) continue;
+            [p.path, p.line] = p.location;
+            fetchInto(p.path, p, tab);
+          }
+        }
       }
       tabs[i].line = line;
       active = i;
@@ -342,7 +400,7 @@
       if (kept) {
         for (const t of kept.tabs) open(t.path, t.line, t.view);
         const a = kept.tabs[kept.active];
-        open(a.path, a.line);
+        open(a.path, a.line, a.view);
       } else {
         save(key, state());  // clears a hash or entry that held no tab to keep
       }
@@ -358,7 +416,9 @@
       });
     }
 
-    return { open, close, state, persist, link };
+    const sideBySide = (id) => open(id, 1, "s");
+
+    return { open, close, state, persist, link, sideBySide };
   }
 
   // localStorage can throw (blocked, private mode, quota); the drawer then works and the
