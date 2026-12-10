@@ -529,6 +529,12 @@ class CaptureAll(unittest.TestCase):
             capture.capture_all(self.root, self.languages, self.out)
         self.assertFalse(self.out.exists())
 
+    def test_an_expected_log_with_no_actual_log_in_one_language_writes_nothing(self):
+        (self.root / 'rust' / 'target' / 'scenarios' / 's2.actual.txt').unlink()
+        with self.assertRaisesRegex(capture.CaptureError, r'rust.*s2'):
+            capture.capture_all(self.root, self.languages, self.out)
+        self.assertFalse(self.out.exists())
+
     def test_runs_at_a_sha_other_than_head_write_nothing(self):
         # The id index and the copied sources are read at HEAD: the runs must be too.
         with self.assertRaisesRegex(capture.CaptureError, r'abc123.*HEAD.*def456'):

@@ -15,15 +15,15 @@ and each language's actual logs in `<language>/target/scenarios/`
 (`<name>.actual.txt`, or `<name>.run<k>.actual.txt` for a scenario with
 alternatives), and writes a copy of each actual log, one `<name>.json` per
 scenario and `index.json` (ADR-0015) into site/runs/ for Ada, where the player
-reads them, and into site/runs/java/ and site/runs/rust/. `summary.json` holds
-the summary table's numbers per language (Q23). Each run gets its tracecheck and safetycheck verdicts,
-computed here by importing both packages unchanged; the player rechecks
-nothing. The snapshot carries the commit SHA and the date of each run (its
-stamp's end). Each line carries the expected line it
-matched (narration, label, bounds with the measured time, or its `...` gap) and
-that line's ids, each scenario its `Verifies:` list and its ids with ranges
+reads them, and into site/runs/java/ and site/runs/rust/; `summary.json` holds
+the summary table's numbers per language (Q23). Each run gets its tracecheck and
+safetycheck verdicts, computed here by importing both packages unchanged; the
+player rechecks nothing. The snapshot carries the commit SHA and the date of each
+run (its stamp's end). Each line carries the expected line it matched
+(narration, label, bounds with the measured time, or its `...` gap) and that
+line's ids, each scenario its `Verifies:` list and its ids with ranges
 expanded, and `ids.json` says where each id lives, as GitHub permalinks pinned
-to that SHA, each tag marked unit-level or precise, and lists the scenario lines
+to that SHA, each tag marked unit-level or precise, and lists the lines of Ada's runs
 that exercise each id. Every file it cites, and each scenario file, its expected
 log and TEST.md, is copied into site/runs/src/<path> for the source panel. Only
 the Python standard library is used.
@@ -387,12 +387,18 @@ def capture_all(root, languages, out, head=None):
     folder, the date of its run, its one command with what it checks and its exit
     status, how many scenarios passed tracecheck, safetycheck and both, how many runs,
     and its decision-function lines, per controller file. Nothing is written if the
-    stamps are refused, or their SHA is not `head` when given. Returns the SHA and each
-    language's reverse index (`capture`)."""
+    stamps are refused, if their SHA is not `head` when given, or if a language has
+    no actual log for an expected log. Returns the SHA and each language's reverse
+    index (`capture`); `ids.json` keeps Ada's."""
     sha, stamps = read_stamps(root, languages)
     if head is not None and sha != head:
         raise CaptureError(f'the runs are at {sha}, but HEAD is {head}; run them again at HEAD '
                            '(`python3 site/capture.py --run`)')
+    for language in languages:
+        missing = [name for name in scenario_names(root / 'scenarios')
+                   if not all(p.exists() for p in run_files(actuals_of(language, root), name))]
+        if missing:
+            raise CaptureError(f'{language.name}: no actual log for {", ".join(missing)}')
     rows, exercised = [], {}
     for language in languages:
         folder, stamp = out / language.out, stamps[language.name]
