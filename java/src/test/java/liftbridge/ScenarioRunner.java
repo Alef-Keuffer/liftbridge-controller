@@ -25,7 +25,7 @@ import liftbridge.Messages.SpanOut;
  * at {@code speed} times real time and converts the resulting event log back
  * to bridge time (TEST.md, sections 3.1 and 3.4).
  *
- * <p>Implements: AS1, AS2, AS3, D4, D9, D17
+ * <p>Implements: AS1, AS2, AS3, D4, D8, D9, D17
  */
 final class ScenarioRunner {
     /** Quiet time before a run with no planned actions ends cleanly, in bridge ms (TEST.md, section 3.4). */
@@ -42,6 +42,38 @@ final class ScenarioRunner {
         Result {
             trace = List.copyOf(trace);
         }
+    }
+
+    /**
+     * Optional single-thread callback notified as environment actions, hardware
+     * replies, and controller log entries occur during a scenario run.
+     */
+    interface Observer {
+        Observer NONE = new Observer() {};
+
+        default void onTraceEntry(long bridgeMs, Entry scaledEntry) {}
+
+        default void onCarArrive(long bridgeMs, int carId, boolean enterSent) {}
+
+        default void onWaitingCarEnter(long bridgeMs, int carId) {}
+
+        default void onCarReply(long bridgeMs, int carId, RoadReply reply) {}
+
+        default void onCarLeave(long bridgeMs, int carId) {}
+
+        default void onBoatArrive(long bridgeMs, int boatId) {}
+
+        default void onBoatPassSent(long bridgeMs, int boatId) {}
+
+        default void onBoatReply(long bridgeMs, int boatId, RiverReply reply) {}
+
+        default void onBoatTurnBack(long bridgeMs, int boatId) {}
+
+        default void onBoatLeave(long bridgeMs, int boatId) {}
+
+        default void onRoadLightReply(long bridgeMs, Light light) {}
+
+        default void onBoatSignalReply(long bridgeMs, Light signal) {}
     }
 
     private enum CarState { SCHEDULED, WAITING_AT_LIGHT, ENTER_IN_FLIGHT, ON_SPAN, DONE }
@@ -93,14 +125,24 @@ final class ScenarioRunner {
 
     /** Per-car lifecycle state for one scenario run (TEST.md, section 3.1). */
     static final class CarTracker {
+        private final int id;
         private final int order;
         private final long arriveNanos;
         private CarState state = CarState.SCHEDULED;
         private long leaveDueNanos;
 
         CarTracker(int order, long arriveNanos) {
+            this(order + 1, order, arriveNanos);
+        }
+
+        CarTracker(int id, int order, long arriveNanos) {
+            this.id = id;
             this.order = order;
             this.arriveNanos = arriveNanos;
+        }
+
+        int id() {
+            return id;
         }
 
         int order() {
@@ -228,6 +270,7 @@ final class ScenarioRunner {
 
     /** Per-boat lifecycle state for one scenario run (TEST.md, section 3.1). */
     private static final class BoatTracker {
+        private final int id;
         private final int order;
         private final long arriveNanos;
         private final OptionalLong turnBackNanos;
@@ -236,10 +279,15 @@ final class ScenarioRunner {
         private OptionalLong passDueNanos = OptionalLong.empty();
         private long leaveDueNanos;
 
-        BoatTracker(int order, long arriveNanos, OptionalLong turnBackNanos) {
+        BoatTracker(int id, int order, long arriveNanos, OptionalLong turnBackNanos) {
+            this.id = id;
             this.order = order;
             this.arriveNanos = arriveNanos;
             this.turnBackNanos = turnBackNanos;
+        }
+
+        int id() {
+            return id;
         }
 
         void markAtApproach(long nowNanos, boolean isFirst) {
@@ -326,6 +374,8 @@ final class ScenarioRunner {
 
     private final Bridge bridge;
     private final RunContext context;
+    private final long speed;
+    private final Observer observer;
     private final long carCrossNanos;
     private final long boatEnterNanos;
     private final long boatPassNanos;
@@ -342,10 +392,13 @@ final class ScenarioRunner {
     private Light boatSignal = Light.Red;
     private long signalGreenNanos;
     private long lastEnvActionNanos;
+    private int observedTraceCount;
 
-    private ScenarioRunner(Scenario scenario, long speed, Bridge bridge, RunContext context) {
+    private ScenarioRunner(Scenario scenario, long speed, Bridge bridge, RunContext context, Observer observer) {
         this.bridge = bridge;
         this.context = context;
+        this.speed = speed;
+        this.observer = Objects.requireNonNull(observer, "observer");
         this.carCrossNanos = scaleToNanos(scenario.carCrossMs(), speed);
         this.boatEnterNanos = scaleToNanos(scenario.boatEnterMs(), speed);
         this.boatPassNanos = scaleToNanos(scenario.boatPassMs(), speed);
@@ -354,7 +407,7 @@ final class ScenarioRunner {
 
         List<CarTracker> carTrackers = new ArrayList<>();
         for (Scenario.CarEvent car : scenario.cars()) {
-            carTrackers.add(new CarTracker(car.order(), scaleToNanos(car.atMs(), speed)));
+            carTrackers.add(new CarTracker(car.id(), car.order(), scaleToNanos(car.atMs(), speed)));
         }
         this.roadCars = new RoadCars(carTrackers);
 
@@ -362,7 +415,7 @@ final class ScenarioRunner {
             OptionalLong turnBackNanos = boat.turnsBackAtMs().isPresent()
                     ? OptionalLong.of(scaleToNanos(boat.turnsBackAtMs().getAsLong(), speed))
                     : OptionalLong.empty();
-            boats.add(new BoatTracker(boat.order(), scaleToNanos(boat.atMs(), speed), turnBackNanos));
+            boats.add(new BoatTracker(boat.id(), boat.order(), scaleToNanos(boat.atMs(), speed), turnBackNanos));
         }
     }
 
@@ -371,20 +424,30 @@ final class ScenarioRunner {
      * stopping {@link Bridge} before returning.
      */
     static Result run(Scenario scenario, long speed) {
+        return run(scenario, speed, Observer.NONE);
+    }
+
+    /**
+     * Runs {@code scenario} on the calling thread at {@code speed} times real time,
+     * notifying {@code observer} as steps occur and stopping {@link Bridge} before returning.
+     */
+    static Result run(Scenario scenario, long speed, Observer observer) {
         Objects.requireNonNull(scenario, "scenario");
+        Objects.requireNonNull(observer, "observer");
         Timing scaledTiming = Timing.SPEC.faster(speed);
         Bridge.HardwareConfig scaledHw = scenario.hardwareConfig(speed);
         RunContext context = new RunContext();
         Bridge bridge = Bridge.start(scaledTiming, scaledHw, context);
+        ScenarioRunner runner = new ScenarioRunner(scenario, speed, bridge, context, observer);
         boolean timedOut = false;
         try {
-            ScenarioRunner runner = new ScenarioRunner(scenario, speed, bridge, context);
             timedOut = runner.drive();
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new IllegalStateException("Test driver interrupted while running scenario", e);
         } finally {
             bridge.stop();
+            runner.flushObservedTrace();
         }
         return new Result(context.trace(), timedOut);
     }
@@ -450,6 +513,7 @@ final class ScenarioRunner {
 
     private boolean drive() throws InterruptedException {
         while (true) {
+            flushObservedTrace();
             drainAllReplies();
             ensureFirstBoatPassPlanned();
 
@@ -461,7 +525,8 @@ final class ScenarioRunner {
             if (roadLight == Light.Green && roadCars.hasWaiting()) {
                 boolean sent = sendWhileDraining(bridge::tryEnter, () -> roadLight == Light.Green);
                 if (sent) {
-                    roadCars.startNextWaiting();
+                    CarTracker car = roadCars.startNextWaiting();
+                    observer.onWaitingCarEnter(nowBridgeMs(), car.id());
                 } else if (context.elapsedNanos() > runLimitNanos) {
                     return true;
                 }
@@ -473,6 +538,8 @@ final class ScenarioRunner {
                 executeAction(nextAction.get());
                 continue;
             }
+
+            flushObservedTrace();
 
             if (!hasPlannedAction()) {
                 long lastActivity = Math.max(context.lastLoggedNanos(), lastEnvActionNanos);
@@ -490,6 +557,22 @@ final class ScenarioRunner {
                     .orElse(RunContext.POLL_NANOS);
             TimeUnit.NANOSECONDS.sleep(waitNanos);
         }
+    }
+
+    private void flushObservedTrace() {
+        if (observer == Observer.NONE) {
+            return;
+        }
+        List<RunContext.Logged> trace = context.trace();
+        while (observedTraceCount < trace.size()) {
+            RunContext.Logged logged = trace.get(observedTraceCount++);
+            long bridgeMs = toBridgeMs(logged.elapsedNanos(), speed);
+            observer.onTraceEntry(bridgeMs, scaleEntryForLog(logged.entry(), speed));
+        }
+    }
+
+    private long nowBridgeMs() {
+        return toBridgeMs(context.elapsedNanos(), speed);
     }
 
     private Optional<PlannedAction> nextPlannedAction() {
@@ -524,10 +607,12 @@ final class ScenarioRunner {
                 boolean sent = roadLight == Light.Green
                         && sendWhileDraining(bridge::tryEnter, () -> roadLight == Light.Green);
                 roadCars.onArrive(arrive.car(), sent);
+                observer.onCarArrive(nowBridgeMs(), arrive.car().id(), sent);
             }
             case PlannedAction.CarLeave leave -> {
                 if (sendWhileDraining(bridge::tryLeaveRoad, () -> true)) {
                     leave.car().markDone();
+                    observer.onCarLeave(nowBridgeMs(), leave.car().id());
                 }
             }
             case PlannedAction.BoatArrive arrive -> {
@@ -535,6 +620,7 @@ final class ScenarioRunner {
                     boolean wasEmpty = boatsAtApproach.isEmpty();
                     boatsAtApproach.addLast(arrive.boat());
                     arrive.boat().markAtApproach(context.elapsedNanos(), wasEmpty);
+                    observer.onBoatArrive(nowBridgeMs(), arrive.boat().id());
                     ensureFirstBoatPassPlanned();
                 }
             }
@@ -547,6 +633,7 @@ final class ScenarioRunner {
                     boolean wasFirst = !boatsAtApproach.isEmpty() && boatsAtApproach.getFirst() == boat;
                     boatsAtApproach.remove(boat);
                     boat.markDone();
+                    observer.onBoatTurnBack(nowBridgeMs(), boat.id());
                     if (wasFirst && !boatsAtApproach.isEmpty()) {
                         boatsAtApproach.getFirst().becomeFirst(context.elapsedNanos());
                         ensureFirstBoatPassPlanned();
@@ -564,11 +651,13 @@ final class ScenarioRunner {
                 if (sent) {
                     boat.startPass();
                     inFlightPasses.addLast(boat);
+                    observer.onBoatPassSent(nowBridgeMs(), boat.id());
                 }
             }
             case PlannedAction.BoatLeave leave -> {
                 if (sendWhileDraining(bridge::tryLeaveRiver, () -> true)) {
                     leave.boat().markDone();
+                    observer.onBoatLeave(nowBridgeMs(), leave.boat().id());
                 }
             }
         }
@@ -601,10 +690,22 @@ final class ScenarioRunner {
 
     private void handleRoadReply(RoadReply reply) {
         switch (reply) {
-            case Green -> roadLight = Light.Green;
-            case Red -> roadLight = Light.Red;
-            case Entered -> roadCars.onEntered(context.elapsedNanos() + carCrossNanos);
-            case Stopped -> roadCars.onStopped();
+            case Green -> {
+                roadLight = Light.Green;
+                observer.onRoadLightReply(nowBridgeMs(), Light.Green);
+            }
+            case Red -> {
+                roadLight = Light.Red;
+                observer.onRoadLightReply(nowBridgeMs(), Light.Red);
+            }
+            case Entered -> {
+                CarTracker car = roadCars.onEntered(context.elapsedNanos() + carCrossNanos);
+                observer.onCarReply(nowBridgeMs(), car.id(), RoadReply.Entered);
+            }
+            case Stopped -> {
+                CarTracker car = roadCars.onStopped();
+                observer.onCarReply(nowBridgeMs(), car.id(), RoadReply.Stopped);
+            }
         }
     }
 
@@ -613,12 +714,14 @@ final class ScenarioRunner {
             case Green -> {
                 boatSignal = Light.Green;
                 signalGreenNanos = context.elapsedNanos();
+                observer.onBoatSignalReply(nowBridgeMs(), Light.Green);
             }
             case Red -> {
                 boatSignal = Light.Red;
                 for (BoatTracker boat : boatsAtApproach) {
                     boat.cancelPlannedPass();
                 }
+                observer.onBoatSignalReply(nowBridgeMs(), Light.Red);
             }
             case Passed -> {
                 BoatTracker boat = pollInFlightPass("Passed");
@@ -628,10 +731,12 @@ final class ScenarioRunner {
                 if (wasFirst && !boatsAtApproach.isEmpty()) {
                     boatsAtApproach.getFirst().becomeFirst(context.elapsedNanos());
                 }
+                observer.onBoatReply(nowBridgeMs(), boat.id(), RiverReply.Passed);
             }
             case Stopped -> {
                 BoatTracker boat = pollInFlightPass("Stopped");
                 boat.markStopped();
+                observer.onBoatReply(nowBridgeMs(), boat.id(), RiverReply.Stopped);
             }
         }
     }
