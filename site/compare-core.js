@@ -48,20 +48,6 @@
     return IMPLEMENTATIONS.map(([name, title, dir]) => ({ name, title, dir: listed ? (listed.has(name) ? listed.get(name) : null) : dir }));
   }
 
-  // A column header's verdict on a captured run, from the verdicts capture.py recorded
-  // ({ pass, text }): "passes", or "fails" and the checks it fails; then, when the run
-  // matched one of the expected log's several `alternatives`, "alternative n of N". A
-  // run with no tracecheck verdict (a live run has no expected log) is judged by
-  // safetycheck alone, as the player does.
-  function columnVerdict(run, alternatives) {
-    const safe = !run.safetycheck.length;
-    if (!run.tracecheck) return { pass: safe, text: (safe ? "passes" : "fails") + " safetycheck" };
-    const traced = Boolean(run.tracecheck.matched);
-    const failed = [traced ? "" : "tracecheck", safe ? "" : "safetycheck"].filter(Boolean);
-    const which = traced && alternatives > 1 ? " · alternative " + run.tracecheck.matched + " of " + alternatives : "";
-    return { pass: !failed.length, text: (failed.length ? "fails " + failed.join(" and ") : "passes") + which };
-  }
-
   // Why the rows are staggered when the columns ({ title, run }, run null for a language
   // with none) matched different alternatives of an `or` expected log: each alternative
   // has its own lines, so `alignRuns` puts such runs on different rows, and nothing
@@ -74,7 +60,7 @@
       "Each alternative has its own lines, so a row lines up only the runs that matched the same alternative.";
   }
 
-  const api = { alignRuns, implementations, columnVerdict, alternativesNote };
+  const api = { alignRuns, implementations, alternativesNote };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.CompareCore = api;
 })(this);

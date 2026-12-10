@@ -1,5 +1,52 @@
 {
  "base": "https://github.com/Alef-Keuffer/liftbridge-controller/blob/f9806faefd845bb3e186c3c0498b7cd0cdf1e3c9/",
+ "kinds": [
+  {
+   "key": "spec",
+   "label": "SPEC.md",
+   "language": "SPEC.md"
+  },
+  {
+   "key": "tla",
+   "label": "TLA+",
+   "language": "TLA+"
+  },
+  {
+   "key": "ada",
+   "label": "Ada",
+   "language": "Ada"
+  },
+  {
+   "key": "proof",
+   "label": "SPARK proof",
+   "language": "Ada"
+  },
+  {
+   "key": "aunit",
+   "label": "AUnit",
+   "language": "Ada"
+  },
+  {
+   "key": "java",
+   "label": "Java",
+   "language": "Java"
+  },
+  {
+   "key": "junit",
+   "label": "JUnit",
+   "language": "Java"
+  },
+  {
+   "key": "rust",
+   "label": "Rust",
+   "language": "Rust"
+  },
+  {
+   "key": "rust_test",
+   "label": "Rust tests",
+   "language": "Rust"
+  }
+ ],
  "ids": {
   "J1": {
    "spec": [

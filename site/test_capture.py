@@ -373,6 +373,25 @@ class IdIndex(unittest.TestCase):
         self.assertEqual({(path in specs, level) for path, _, level in proofs}, {(True, 'precise')})
 
 
+class IdsJson(unittest.TestCase):
+    """Q8: ids.json names its kinds, in the popover's order, so the pages need no list of their own."""
+
+    def test_ids_json_lists_each_kind_with_its_label_and_language_then_the_ids_and_lines(self):
+        index, lines = {'T1': {'spec': [['SPEC.md', 300]]}}, {'T1': [['s1_main', 's1_main.actual.txt', 1]]}
+        document = capture.ids_json('abc123', index, lines)
+        self.assertEqual(document['base'], 'https://github.com/Alef-Keuffer/liftbridge-controller/blob/abc123/')
+        self.assertEqual([(k['key'], k['label'], k['language']) for k in document['kinds']], [
+            ('spec', 'SPEC.md', 'SPEC.md'), ('tla', 'TLA+', 'TLA+'),
+            ('ada', 'Ada', 'Ada'), ('proof', 'SPARK proof', 'Ada'), ('aunit', 'AUnit', 'Ada'),
+            ('java', 'Java', 'Java'), ('junit', 'JUnit', 'Java'),
+            ('rust', 'Rust', 'Rust'), ('rust_test', 'Rust tests', 'Rust')])
+        self.assertEqual((document['ids'], document['lines']), (index, lines))
+
+    def test_every_kind_an_id_is_indexed_under_is_a_listed_kind(self):
+        keys = [k['key'] for k in capture.ids_json('abc123', {}, {})['kinds']]
+        self.assertEqual(list(capture.id_index(capture.ROOT)['T1']), keys)
+
+
 class CopySources(unittest.TestCase):
     """Source panel, Q1, Q17: a capture ships the files its links cite."""
 

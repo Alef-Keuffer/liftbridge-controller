@@ -290,6 +290,12 @@ test("an expected log has its own grammar; other .txt files have none", () => {
 // Q12; site for grading, Q8).
 const { idLocations } = require("./source-core.js");
 
+// The kinds ids.json lists (site/capture.py's KINDS), in its order.
+const KINDS = [["spec", "SPEC.md", "SPEC.md"], ["tla", "TLA+", "TLA+"],
+  ["ada", "Ada", "Ada"], ["proof", "SPARK proof", "Ada"], ["aunit", "AUnit", "Ada"],
+  ["java", "Java", "Java"], ["junit", "JUnit", "Java"],
+  ["rust", "Rust", "Rust"], ["rust_test", "Rust tests", "Rust"]].map(([key, label, language]) => ({ key, label, language }));
+
 test("an id's precise locations are grouped by kind, SPARK proof apart from AUnit, Ada's unit-level ones in one row", () => {
   const where = {
     spec: [["SPEC.md", 46]],
@@ -298,7 +304,7 @@ test("an id's precise locations are grouped by kind, SPARK proof apart from AUni
     proof: [["ada/src/a.ads", 120, "precise"]],
     aunit: [["ada/tests/src/t.adb", 251, "unit"], ["ada/tests/src/t.adb", 300, "precise"]],
   };
-  assert.deepEqual(idLocations(where), {
+  assert.deepEqual(idLocations(where, KINDS), {
     first: ["SPEC.md", 46],
     groups: [
       ["SPEC.md", [["SPEC.md", 46]], false],
@@ -319,7 +325,7 @@ test("each language's locations come together, Ada, then Java, then Rust, each c
     rust: [["rust/src/r.rs", 150, "precise"]],
     rust_test: [["rust/src/r.rs", 400, "unit"]],
   };
-  assert.deepEqual(idLocations(where).groups, [
+  assert.deepEqual(idLocations(where, KINDS).groups, [
     ["SPEC.md", [["SPEC.md", 300]], false],
     ["Ada", [["ada/src/r.adb", 44]], false],
     ["Ada, unit-level", [["ada/tests/src/t.adb", 9]], true],
@@ -331,10 +337,20 @@ test("each language's locations come together, Ada, then Java, then Rust, each c
   ]);
 });
 
+test("the popover follows the kinds ids.json lists: their labels, their order and their languages", () => {
+  const kinds = [{ key: "rust_test", label: "Rust tests", language: "Rust" }, { key: "spec", label: "SPEC.md", language: "SPEC.md" }];
+  const where = { spec: [["SPEC.md", 300]], rust_test: [["rust/src/r.rs", 400, "precise"]], ada: [["ada/src/r.adb", 44, "precise"]] };
+  assert.deepEqual(idLocations(where, kinds), {
+    first: ["rust/src/r.rs", 400],
+    groups: [["Rust tests", [["rust/src/r.rs", 400]], false], ["SPEC.md", [["SPEC.md", 300]], false]],
+  });
+});
+
 test("an id with only unit-level locations opens the first of them; one with none opens nothing", () => {
   const unitOnly = { spec: [], tla: [], ada: [], proof: [], aunit: [], rust: [["rust/src/r.rs", 6, "unit"]] };
-  assert.deepEqual(idLocations(unitOnly), { first: ["rust/src/r.rs", 6], groups: [["Rust, unit-level", [["rust/src/r.rs", 6]], true]] });
-  assert.deepEqual(idLocations(undefined), { first: null, groups: [] });
+  assert.deepEqual(idLocations(unitOnly, KINDS), { first: ["rust/src/r.rs", 6], groups: [["Rust, unit-level", [["rust/src/r.rs", 6]], true]] });
+  assert.deepEqual(idLocations(undefined, KINDS), { first: null, groups: [] });
+  assert.deepEqual(idLocations(unitOnly, undefined), { first: null, groups: [] });  // the player's index before ids.json loads
 });
 
 // The trace page (player traceability, Q3): its links to the player and its rows.
@@ -372,6 +388,7 @@ const { traceRows } = require("./source-core.js");
 
 test("every id gets a row with all nine location cells (Ada, Java and Rust) and its scenario lines, an empty cell empty", () => {
   const index = {
+    kinds: KINDS,
     ids: {
       J1: { spec: [["SPEC.md", 39]], tla: [], ada: [["ada/src/r.ads", 6, "unit"]], proof: [], aunit: [] },
       T1: { spec: [["SPEC.md", 300]], tla: [["model/LiftBridge.tla", 80, "precise"]], ada: [], proof: [], aunit: [],
@@ -392,7 +409,7 @@ test("every id gets a row with all nine location cells (Ada, Java and Rust) and 
 });
 
 test("an id exercised by a scenario line but given no location still gets a row", () => {
-  const rows = traceRows({ ids: {}, lines: { S4: [["s4_x", "s4_x.actual.txt", 2]] } });
+  const rows = traceRows({ kinds: KINDS, ids: {}, lines: { S4: [["s4_x", "s4_x.actual.txt", 2]] } });
   assert.deepEqual(rows.map((r) => [r.id, r.cells.map(([, l]) => l.length), r.lines.length]), [["S4", [0, 0, 0, 0, 0, 0, 0, 0, 0], 1]]);
 });
 
@@ -559,14 +576,14 @@ test("a labelled line is marked with its label", () => {
 
 test("a bound is marked with its kind, time and label, and a ✓", () => {
   assert.deepEqual(rowMarker(entry({ bounds: [{ kind: "within", ms: 30000, of: "t1", measured: 19267 }] })),
-    [{ kind: "bound", text: "within 30 s of t1 ✓" }]);
+    [{ kind: "bound", text: "within 30.0 s of t1 ✓" }]);
   assert.deepEqual(rowMarker(entry({ bounds: [{ kind: "after", ms: 1500, of: "t3", measured: 1509 }] })),
     [{ kind: "bound", text: "after 1.5 s of t3 ✓" }]);
 });
 
 test("a label comes before the bounds, each bound marked", () => {
   const e = entry({ label: "t6", bounds: [{ kind: "after", ms: 5000, of: "t1", measured: 5032 }, { kind: "within", ms: 5000, of: "t1", measured: 5032 }] });
-  assert.deepEqual(rowMarker(e), [{ kind: "label", text: "t6" }, { kind: "bound", text: "after 5 s of t1 ✓" }, { kind: "bound", text: "within 5 s of t1 ✓" }]);
+  assert.deepEqual(rowMarker(e), [{ kind: "label", text: "t6" }, { kind: "bound", text: "after 5.0 s of t1 ✓" }, { kind: "bound", text: "within 5.0 s of t1 ✓" }]);
 });
 
 test("a line in a … gap is marked gap, whatever the gap line carries", () => {
@@ -577,6 +594,15 @@ test("a line with no label, bound or gap, or no expected line, has no marker", (
   assert.deepEqual(rowMarker(entry({ narration: "T13" })), []);
   assert.deepEqual(rowMarker(undefined), []);
   assert.deepEqual(rowMarker(null), []);
+});
+
+// Verifies: a bound is said in the same seconds as the run's times, in a row's marker
+// and in the current row's full annotation with the time measured (Site for grading, Q21).
+const { boundText } = require("./source-core.js");
+
+test("a bound is its kind, its time in seconds and the label it counts from", () => {
+  assert.equal(boundText({ kind: "within", ms: 30000, of: "t1", measured: 19267 }), "within 30.0 s of t1");
+  assert.equal(boundText({ kind: "after", ms: 1500, of: "t3", measured: 1509 }), "after 1.5 s of t3");
 });
 
 // Verifies: a captured line's time, from its run's start, in seconds to the tenth, as the
@@ -611,4 +637,45 @@ test("each id kind counts the ids a scenario line exercises, out of all its ids"
 test("an id that only a scenario line names counts too, as on the trace page", () => {
   assert.deepEqual(coverageCounts({ ids: {}, lines: { S4: [["s4_x", "s4_x.actual.txt", 2]] } }),
     [{ kind: "S", label: "Scenarios", exercised: 1, total: 1 }]);
+});
+
+// Verifies: a run's captured verdicts, said once for both pages: the compare page's
+// column header in one phrase, with the alternative an `or` scenario's run matched
+// (Site for grading, Q6/Q15); the player's one pill per check, short so that the header
+// stays one line, and said whole in its tooltip (Q17, Q18).
+const { runVerdict } = require("./source-core.js");
+
+const verdicts = (matched, violations) => ({ tracecheck: { matched, problems: [] }, safetycheck: violations });
+const said = (v) => [v.pass, v.text];
+
+test("a run that passes both checks passes, naming its alternative when the expected log has several", () => {
+  assert.deepEqual(said(runVerdict(verdicts(1, []), 1)), [true, "passes"]);
+  assert.deepEqual(said(runVerdict(verdicts(4, []), 4)), [true, "passes · alternative 4 of 4"]);
+});
+
+test("a run that fails says which check it fails", () => {
+  assert.deepEqual(said(runVerdict(verdicts(0, []), 4)), [false, "fails tracecheck"]);
+  assert.deepEqual(said(runVerdict(verdicts(2, ["P1 violated at line 7"]), 4)), [false, "fails safetycheck · alternative 2 of 4"]);
+  assert.deepEqual(said(runVerdict(verdicts(null, ["P1 violated at line 7"]), 1)), [false, "fails tracecheck and safetycheck"]);
+});
+
+test("a run with no tracecheck verdict is judged by safetycheck alone", () => {
+  assert.deepEqual(said(runVerdict({ safetycheck: [] }, 4)), [true, "passes safetycheck"]);
+  assert.deepEqual(said(runVerdict({ safetycheck: ["P1 violated at line 7"] }, 4)), [false, "fails safetycheck"]);
+});
+
+test("each check gets a short pill and its whole verdict for the tooltip", () => {
+  assert.deepEqual(runVerdict(verdicts(1, []), 1).checks, [
+    { pass: true, short: "tracecheck ✓", long: "tracecheck: matches" },
+    { pass: true, short: "safetycheck ✓", long: "safetycheck: safe" },
+  ]);
+  assert.deepEqual(runVerdict(verdicts(2, []), 4).checks[0], { pass: true, short: "tracecheck ✓ 2 of 4", long: "tracecheck: matches alternative 2 of 4" });
+  assert.deepEqual(runVerdict(verdicts(0, ["P1 violated at line 7", "P3 violated at line 9"]), 4).checks, [
+    { pass: false, short: "tracecheck ✗", long: "tracecheck: fails" },
+    { pass: false, short: "safetycheck ✗ 2", long: "safetycheck: 2 violation(s)" },
+  ]);
+});
+
+test("a run with no tracecheck verdict gets a safetycheck pill only", () => {
+  assert.deepEqual(runVerdict({ safetycheck: [] }, 1).checks, [{ pass: true, short: "safetycheck ✓", long: "safetycheck: safe" }]);
 });

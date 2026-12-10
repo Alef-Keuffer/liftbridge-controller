@@ -221,28 +221,23 @@
       : "The capture does not include this file.");
   }
 
-  // The kinds of ids.json (site/capture.py's KINDS), in order, each with its label and
-  // its language: SPEC.md, the model, then Ada's, Java's and Rust's tags (site for
-  // grading, Q8). Change both together.
-  const KINDS = [["spec", "SPEC.md", "SPEC.md"], ["tla", "TLA+", "TLA+"],
-    ["ada", "Ada", "Ada"], ["proof", "SPARK proof", "Ada"], ["aunit", "AUnit", "Ada"],
-    ["java", "Java", "Java"], ["junit", "JUnit", "Java"],
-    ["rust", "Rust", "Rust"], ["rust_test", "Rust tests", "Rust"]];
-
   // An id's locations in ids.json (`where`), ranked for its chip (player traceability,
-  // Q8, Q11, Q12; site for grading, Q8): `groups` as [label, [[path, line], …], unit],
-  // language by language, each language's precise locations grouped by kind (a SPEC.md
-  // row being precise), then its unit-level ones in one "<language>, unit-level" row
-  // (unit true); `first` the location the chip opens, the first precise one, else the
-  // first unit-level one, else null. Nothing is dropped.
-  function idLocations(where) {
+  // Q8, Q11, Q12; site for grading, Q8), by ids.json's `kinds` ({key, label, language},
+  // in order: SPEC.md, the model, then Ada's, Java's and Rust's tags, as site/capture.py's
+  // KINDS lists them): `groups` as [label, [[path, line], …], unit], language by
+  // language, each language's precise locations grouped by kind (a SPEC.md row being
+  // precise), then its unit-level ones in one "<language>, unit-level" row (unit true);
+  // `first` the location the chip opens, the first precise one, else the first
+  // unit-level one, else null. Nothing is dropped; with no ids.json (no kinds), nothing
+  // is found.
+  function idLocations(where, kinds = []) {
     const groups = [];
     let firstUnit = null;
-    for (const language of new Set(KINDS.map(([, , l]) => l))) {
+    for (const language of new Set(kinds.map((k) => k.language))) {
       const units = [];
-      for (const [kind, label] of KINDS.filter(([, , l]) => l === language)) {
+      for (const { key, label } of kinds.filter((k) => k.language === language)) {
         const precise = [];
-        for (const [path, n, level] of (where && where[kind]) || []) (level === "unit" ? units : precise).push([path, n]);
+        for (const [path, n, level] of (where && where[key]) || []) (level === "unit" ? units : precise).push([path, n]);
         if (precise.length) groups.push([label, precise, false]);
       }
       if (units.length) groups.push([language + ", unit-level", units, true]);
@@ -280,14 +275,16 @@
   const runIndex = (files, name, log) => Math.max(0, files.findIndex((f) => runLabel(name, f) === log));
 
   // The trace page's rows (player traceability, Q3): every id of ids.json, in its order,
-  // then any id only a scenario line exercises; each with a location cell per kind
-  // (KINDS: SPEC.md, TLA+, then Ada's, Java's and Rust's), every location kept with its
-  // level, and its scenario lines. The page judges no gap.
+  // then any id only a scenario line exercises; each with a location cell per kind, as
+  // ids.json's `kinds` names and orders them (SPEC.md, TLA+, then Ada's, Java's and
+  // Rust's), every location kept with its level, and its scenario lines. The page judges
+  // no gap.
+  // The ids of the trace page's rows: every indexed id, and any id only a scenario line names.
+  const traceIds = (index) => [...new Set(Object.keys(index.ids).concat(Object.keys(index.lines)))];
   function traceRows(index) {
-    const ids = [...new Set(Object.keys(index.ids).concat(Object.keys(index.lines)))];
-    return ids.map((id) => ({
+    return traceIds(index).map((id) => ({
       id,
-      cells: KINDS.map(([kind, label]) => [label, ((index.ids[id] || {})[kind]) || []]),
+      cells: index.kinds.map(({ key, label }) => [label, ((index.ids[id] || {})[key]) || []]),
       lines: index.lines[id] || [],
     }));
   }
@@ -312,14 +309,14 @@
   // How many ids of each kind a captured scenario line exercises, out of all its ids, in
   // SPEC.md's order: [{ kind, label, exercised, total }], a kind with no id left out (Site
   // for grading, Q10: "Transitions: 35 of 35 exercised by a scenario line"). The ids are
-  // those of the trace page's rows (traceRows), so the landing page and the trace page,
+  // those of the trace page's rows (traceIds, as traceRows), so the landing page and the trace page,
   // which both count with this function, always agree; an id with no line stays counted.
   function coverageCounts(index) {
-    const ids = traceRows(index);
+    const ids = traceIds(index);
     const kindOf = (id) => /^(AS|[A-Z])/.exec(id)[1];
     return ID_KINDS.map(([kind, label]) => {
-      const own = ids.filter((r) => kindOf(r.id) === kind);
-      return { kind, label, exercised: own.filter((r) => r.lines.length).length, total: own.length };
+      const own = ids.filter((id) => kindOf(id) === kind);
+      return { kind, label, exercised: own.filter((id) => (index.lines[id] || []).length).length, total: own.length };
     }).filter((c) => c.total);
   }
 
@@ -373,26 +370,55 @@
   const SILENT = /\b(?:(?:AS|[JAEPCXTDSM])\d+|[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+|\d+(?:\.\d+)?\s*m?s)\b|[\s;:,.()]/g;
   const narration = (text) => (text && text.replace(SILENT, "") ? text : null);
 
+  // A captured line's time from its run's start, in seconds to the tenth ("10.1 s"), as
+  // the player's clock and the compare page show it (Site for grading, Q15, Q17); bounds
+  // and measured times are said in it too.
+  const seconds = (ms) => (ms / 1000).toFixed(1) + " s";
+
+  // An expected line's bound (capture.py's { kind, ms, of }): "within 30.0 s of t1".
+  const boundText = (b) => b.kind + " " + seconds(b.ms) + " of " + b.of;
+
   // The short marker of a log row's expected line (capture.py's matched_lines entry),
   // shown in line on every row but the current one (Site for grading, Q21): "gap" for a
-  // line in a `...` gap, else its label, then each bound in seconds with a ✓. An entry
-  // exists only when tracecheck matched the run, so every bound held: the ✓ is the
-  // capture's verdict, not a recheck. Each part is { kind: "label" | "bound" | "gap", text }.
+  // line in a `...` gap, else its label, then each bound with a ✓. An entry exists only
+  // when tracecheck matched the run, so every bound held: the ✓ is the capture's
+  // verdict, not a recheck. Each part is { kind: "label" | "bound" | "gap", text }.
   function rowMarker(e) {
     if (!e) return [];
     if (e.gap) return [{ kind: "gap", text: "gap" }];
     const parts = e.label ? [{ kind: "label", text: e.label }] : [];
-    for (const b of e.bounds) parts.push({ kind: "bound", text: b.kind + " " + b.ms / 1000 + " s of " + b.of + " ✓" });
+    for (const b of e.bounds) parts.push({ kind: "bound", text: boundText(b) + " ✓" });
     return parts;
   }
 
-  // A captured line's time from its run's start, in seconds to the tenth ("10.1 s"), as
-  // the compare page shows it (Site for grading, Q15). player.html's clock still formats
-  // its own: a later ticket moves it here.
-  const seconds = (ms) => (ms / 1000).toFixed(1) + " s";
+  // A run's verdicts as capture.py recorded them ({ tracecheck: { matched }, safetycheck:
+  // [violation] }), said once for both pages. `text` is the compare page's column header
+  // (Site for grading, Q6, Q15): "passes", or "fails" and the checks it fails; then, when
+  // the run matched one of the expected log's several `alternatives`, "alternative n of N".
+  // `checks` are the player's pills, one per check: `short` so that its header stays one
+  // line (Q17, Q18), `long` its tooltip. A run with no tracecheck verdict (a live run has
+  // no expected log) is judged by safetycheck alone.
+  function runVerdict(run, alternatives) {
+    const violations = run.safetycheck.length, safe = !violations;
+    const checks = [];
+    if (run.tracecheck) {
+      const matched = run.tracecheck.matched, of = alternatives > 1 ? " " + matched + " of " + alternatives : "";
+      checks.push(matched
+        ? { pass: true, short: "tracecheck ✓" + of, long: "tracecheck: matches" + (of && " alternative" + of) }
+        : { pass: false, short: "tracecheck ✗", long: "tracecheck: fails" });
+    }
+    checks.push(safe
+      ? { pass: true, short: "safetycheck ✓", long: "safetycheck: safe" }
+      : { pass: false, short: "safetycheck ✗ " + violations, long: "safetycheck: " + violations + " violation(s)" });
+    if (!run.tracecheck) return { pass: safe, text: (safe ? "passes" : "fails") + " safetycheck", checks };
+    const traced = checks[0].pass;
+    const failed = [traced ? "" : "tracecheck", safe ? "" : "safetycheck"].filter(Boolean);
+    const which = traced && alternatives > 1 ? " · alternative " + run.tracecheck.matched + " of " + alternatives : "";
+    return { pass: !failed.length, text: (failed.length ? "fails " + failed.join(" and ") : "passes") + which, checks };
+  }
 
   const api = {
-    playDelay, runningTimers, narration, rowMarker, seconds,
+    playDelay, runningTimers, narration, rowMarker, seconds, boundText, runVerdict,
     blocks, blockAt, segments, language, encodeState, decodeState, stepOf, withStep, withState, keepTabs, storageKey, startState, modelShips,
     tokenRanges, tokenAt, tableRow, initialView, missingText, testRow, idLocations, runLabel, playerHref, runOf, runIndex, traceRows, capturedPaths, verifiesGroups, coverageCounts, labelSize,
   };

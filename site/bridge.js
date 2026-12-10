@@ -105,7 +105,7 @@
     scene.dataset.road = s.roadLight;
     scene.dataset.signal = s.boatSignal;
     scene.dataset.alarm = s.alarm ? "raised" : "off";
-    scene.querySelector("#spanWord").textContent = s.span === "down" ? "" : s.span;  // the span lifts in place
+    scene.querySelector("#spanWord").textContent = s.span === "down" ? "" : s.span;  // the span rises in place
     scene.querySelector("#barrierArm").setAttribute("transform", "rotate(" + BARRIER_ANGLE[s.barriers] + ")");
   }
 

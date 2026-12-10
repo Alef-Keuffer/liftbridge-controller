@@ -19,7 +19,7 @@
 .bridge-scene #channelBoat, .bridge-scene #car, .bridge-scene #roadLamp, .bridge-scene #signalLamp {
   transition: transform 0.35s ease, opacity 0.25s ease, fill 0.2s ease;
 }
-/* A span off the road lifts in place: slightly larger, over its shadow, the road cut at
+/* A span off the road rises in place: slightly larger, over its shadow, the road cut at
    its ends; half as much while it moves. */
 .bridge-scene #spanBody, .bridge-scene #spanShadow { transform-box: view-box; transform-origin: 320px 174px; }
 .bridge-scene .span-shadow { fill: color-mix(in srgb, var(--foreground) 45%, transparent); }
