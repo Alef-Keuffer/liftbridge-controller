@@ -279,9 +279,10 @@
   // ids.json's `kinds` names and orders them (SPEC.md, TLA+, then Ada's, Java's and
   // Rust's), every location kept with its level, and its scenario lines. The page judges
   // no gap.
+  // The ids of the trace page's rows: every indexed id, and any id only a scenario line names.
+  const traceIds = (index) => [...new Set(Object.keys(index.ids).concat(Object.keys(index.lines)))];
   function traceRows(index) {
-    const ids = [...new Set(Object.keys(index.ids).concat(Object.keys(index.lines)))];
-    return ids.map((id) => ({
+    return traceIds(index).map((id) => ({
       id,
       cells: index.kinds.map(({ key, label }) => [label, ((index.ids[id] || {})[key]) || []]),
       lines: index.lines[id] || [],
@@ -303,6 +304,20 @@
     const kindOf = (id) => /^(AS|[A-Z])/.exec(id)[1];
     return ID_KINDS.map(([kind, label]) => [label, ids.filter((id) => kindOf(id) === kind).map((id) => ({ id, range: ranges.get(id) || null }))])
       .filter(([, list]) => list.length);
+  }
+
+  // How many ids of each kind a captured scenario line exercises, out of all its ids, in
+  // SPEC.md's order: [{ kind, label, exercised, total }], a kind with no id left out (Site
+  // for grading, Q10: "Transitions: 35 of 35 exercised by a scenario line"). The ids are
+  // those of the trace page's rows (traceIds, as traceRows), so the landing page and the trace page,
+  // which both count with this function, always agree; an id with no line stays counted.
+  function coverageCounts(index) {
+    const ids = traceIds(index);
+    const kindOf = (id) => /^(AS|[A-Z])/.exec(id)[1];
+    return ID_KINDS.map(([kind, label]) => {
+      const own = ids.filter((id) => kindOf(id) === kind);
+      return { kind, label, exercised: own.filter((id) => (index.lines[id] || []).length).length, total: own.length };
+    }).filter((c) => c.total);
   }
 
   // The size, in the drawing's units, of a label that renders at px pixels when the
@@ -405,7 +420,7 @@
   const api = {
     playDelay, runningTimers, narration, rowMarker, seconds, boundText, runVerdict,
     blocks, blockAt, segments, language, encodeState, decodeState, stepOf, withStep, withState, keepTabs, storageKey, startState, modelShips,
-    tokenRanges, tokenAt, tableRow, initialView, missingText, testRow, idLocations, runLabel, playerHref, runOf, runIndex, traceRows, capturedPaths, verifiesGroups, labelSize,
+    tokenRanges, tokenAt, tableRow, initialView, missingText, testRow, idLocations, runLabel, playerHref, runOf, runIndex, traceRows, capturedPaths, verifiesGroups, coverageCounts, labelSize,
   };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.SourceCore = api;

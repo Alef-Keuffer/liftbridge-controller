@@ -615,6 +615,30 @@ test("a run time is said in seconds to the tenth", () => {
   assert.equal(seconds(71000), "71.0 s");
 });
 
+// Verifies: the coverage counts per id kind that the landing page and the trace page both
+// show, from the captured reverse index (Site for grading, Q10): an id with no scenario line
+// stays in the denominator, and a kind with no id is left out.
+const { coverageCounts } = require("./source-core.js");
+
+test("each id kind counts the ids a scenario line exercises, out of all its ids", () => {
+  const spec = { spec: [["SPEC.md", 1]] };
+  const index = {
+    ids: { T1: spec, T2: spec, T3: spec, P1: spec, AS1: spec, A1: spec },
+    lines: { T1: [["s1_main", "s1_main.actual.txt", 1]], T3: [["s1_main", "s1_main.actual.txt", 4]], P1: [], AS1: [["s2_x", "s2_x.actual.txt", 3]] },
+  };
+  assert.deepEqual(coverageCounts(index), [
+    { kind: "A", label: "Alternative flows", exercised: 0, total: 1 },
+    { kind: "P", label: "Properties", exercised: 0, total: 1 },
+    { kind: "AS", label: "Assumptions", exercised: 1, total: 1 },
+    { kind: "T", label: "Transitions", exercised: 2, total: 3 },
+  ]);
+});
+
+test("an id that only a scenario line names counts too, as on the trace page", () => {
+  assert.deepEqual(coverageCounts({ ids: {}, lines: { S4: [["s4_x", "s4_x.actual.txt", 2]] } }),
+    [{ kind: "S", label: "Scenarios", exercised: 1, total: 1 }]);
+});
+
 // Verifies: a run's captured verdicts, said once for both pages: the compare page's
 // column header in one phrase, with the alternative an `or` scenario's run matched
 // (Site for grading, Q6/Q15); the player's one pill per check, short so that the header
