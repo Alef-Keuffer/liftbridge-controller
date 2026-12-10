@@ -125,9 +125,33 @@ test("tabs whose file the capture lacks are dropped on restore", () => {
 });
 
 test("each page and scenario has its own storage key", () => {
-  assert.equal(storageKey("player", "J1_open_for_boat"), "src:player:J1_open_for_boat");
-  assert.equal(storageKey("player:model", "demo_trace"), "src:player:model:demo_trace");
   assert.equal(storageKey("model"), "src:model");
+  assert.equal(storageKey("trace"), "src:trace");
+  assert.equal(storageKey("trace", "s1_main"), "src:trace:s1_main");
+});
+
+// Site for grading, Q13: the player opens the drawer only from the hash; the other pages
+// still restore it from localStorage.
+const { startState } = require("./source-core.js");
+
+test("a hash with tabs opens the drawer, whatever the saved state holds", () => {
+  const all = () => true;
+  assert.deepEqual(startState("step=4&src=SPEC.md:9:c&tab=0", "src=TEST.md:2:c&tab=0", all),
+    { tabs: [{ path: "SPEC.md", line: 9, view: "c" }], active: 0 });
+  assert.deepEqual(startState("src=SPEC.md:9:c&tab=0", null, all),
+    { tabs: [{ path: "SPEC.md", line: 9, view: "c" }], active: 0 });
+});
+
+test("a hash with no tab falls back to the saved state, and with none saved keeps the drawer closed", () => {
+  const all = () => true;
+  assert.deepEqual(startState("step=4", "src=TEST.md:2:c&tab=0", all),
+    { tabs: [{ path: "TEST.md", line: 2, view: "c" }], active: 0 });
+  assert.equal(startState("step=4", null, all), null);
+  assert.equal(startState("", null, all), null);
+});
+
+test("the tabs keep() rejects are dropped from the start state", () => {
+  assert.equal(startState("src=gone.adb:3:c&tab=0", null, (t) => t.path !== "gone.adb"), null);
 });
 
 // The rendered Markdown view (Source panel Q5, Q11, Q20): the source lines of each
@@ -460,4 +484,36 @@ test("a StartTimer replaces the running timer, and each controller keeps its own
 
 test("a StopTimer or Timeout with no running timer shows nothing", () => {
   assert.deepEqual(runningTimers([[0, "Out(River, StopTimer)"], [10, "In(Road, Timeout)"]]), [{}, {}, {}]);
+});
+
+// Site for grading, Q12: a narration that is only ids or a constant counts as none, so
+// the scene's sentence falls back to the generated one.
+const { narration } = require("./source-core.js");
+
+test("a narration of only ids or a constant counts as none", () => {
+  for (const text of ["T15", "BARRIER_TIME", "T10; P4: BOAT_WAIT_LIMIT", "P5: ROAD_REOPEN_LIMIT (71 s); P14", "AS5", "", null]) {
+    assert.equal(narration(text), null, String(text));
+  }
+});
+
+test("a narration that says something is kept whole, its ids included", () => {
+  for (const text of ["T4: the span is clear", "T15 (car 3 arrived at the red road light at 25 s)",
+    "late confirmation: logged and ignored in Fault (P11, P12, D14)"]) {
+    assert.equal(narration(text), text);
+  }
+});
+
+// Site for grading, Q14: an unknown run= names no scenario, so the player picks none.
+const { runOf } = require("./source-core.js");
+
+test("run= names its scenario, and no run= the first", () => {
+  const names = ["s1_main", "s2_give_up"];
+  assert.equal(runOf(names, "s2_give_up"), "s2_give_up");
+  assert.equal(runOf(names, null), "s1_main");
+  assert.equal(runOf(names, ""), "s1_main");
+});
+
+test("an unknown run= names no scenario", () => {
+  assert.equal(runOf(["s1_main", "s2_give_up"], "S1"), null);
+  assert.equal(runOf([], "s1_main"), null);
 });

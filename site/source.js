@@ -15,7 +15,8 @@
 //   drawer.close(index);      // closes a tab; closing the last closes the drawer
 //   drawer.state();           // { tabs: [{ path, line, view }], active }, active -1 when closed
 //   drawer.persist(key, keep);  // restores the state from the hash, else localStorage[key],
-//                               // keeping the tabs keep(tab) accepts, then saves every change
+//                               // keeping the tabs keep(tab) accepts, then saves every change;
+//                               // key null: the hash only (the player, Site for grading Q13)
 //
 // Each tab has a view: code, "c", or, for Markdown, rendered, "r" (Q5); the header's
 // toggle switches them. SourceDrawer.views maps a view's letter to (tab, body) => void,
@@ -265,7 +266,7 @@
         t.append(pick, x);
         strip.appendChild(t);
       });
-      if (key !== null) save(key, state());
+      if (persisting) save(key, state());
       if (options.onChange) options.onChange(state());
       if (active < 0) return;
       const tab = tabs[active];
@@ -325,11 +326,12 @@
 
     // A hash with tabs wins over localStorage, so a shared link reopens its panel (Q14, Q18, Q19);
     // one with no well-formed tab (only the player's step, say) leaves the saved tabs in force.
-    let key = null;
+    // With key null, localStorage is neither read nor written (Site for grading, Q13).
+    let key = null, persisting = false;
     function persist(storageKey, keep) {
       key = storageKey;
-      const saved = core.decodeState(location.hash.slice(1)) || core.decodeState(load(key));
-      const kept = saved && core.keepTabs(saved, keep);
+      persisting = true;
+      const kept = core.startState(location.hash.slice(1), key === null ? null : load(key), keep);
       if (kept) {
         for (const t of kept.tabs) open(t.path, t.line, t.view);
         const a = kept.tabs[kept.active];
@@ -368,10 +370,12 @@
     history.replaceState(history.state, "", text ? "#" + text : location.pathname + location.search);
   }
 
-  // The state in the hash, beside the player's step, and under key in localStorage.
+  // The state in the hash, beside the player's step, and under key in localStorage
+  // unless key is null.
   function save(key, state) {
     const text = core.encodeState(state);
     writeHash(core.withState(location.hash.slice(1), state));
+    if (key === null) return;
     try {
       localStorage.setItem(key, text);
     } catch (e) {
