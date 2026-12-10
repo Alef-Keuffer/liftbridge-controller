@@ -1,5 +1,5 @@
 {
- "base": "https://github.com/Alef-Keuffer/liftbridge-controller/blob/992a8a39d0e316f4f989340ac6df13171e7fdace/",
+ "base": "https://github.com/Alef-Keuffer/liftbridge-controller/blob/68faf60262c4a40822f0aabe664a8546ab985ce5/",
  "ids": {
   "J1": {
    "spec": [
@@ -663,19 +663,19 @@
     ],
     [
      "ada/src/system/road_controller.ads",
-     356
+     370
     ],
     [
      "ada/src/system/road_controller.ads",
-     384
+     398
     ],
     [
      "ada/src/system/road_controller.ads",
-     409
+     423
     ],
     [
      "ada/src/system/road_controller.ads",
-     447
+     461
     ]
    ],
    "aunit": [
@@ -872,23 +872,23 @@
     ],
     [
      "ada/src/system/road_controller.ads",
-     287
+     301
     ],
     [
      "ada/src/system/road_controller.ads",
-     356
+     370
     ],
     [
      "ada/src/system/road_controller.ads",
-     394
+     408
     ],
     [
      "ada/src/system/road_controller.ads",
-     409
+     423
     ],
     [
      "ada/src/system/road_controller.ads",
-     447
+     461
     ],
     [
      "ada/src/system/road_hardware.ads",
@@ -920,11 +920,7 @@
     ],
     [
      "ada/src/system/span_controller.ads",
-     282
-    ],
-    [
-     "ada/src/system/span_controller.ads",
-     310
+     292
     ],
     [
      "ada/src/system/span_controller.ads",
@@ -933,6 +929,10 @@
     [
      "ada/src/system/span_controller.ads",
      330
+    ],
+    [
+     "ada/src/system/span_controller.ads",
+     340
     ],
     [
      "ada/src/system/span_hardware.ads",
@@ -1013,23 +1013,23 @@
     ],
     [
      "ada/src/system/river_controller.ads",
-     243
+     257
     ],
     [
      "ada/src/system/river_controller.ads",
-     278
+     292
     ],
     [
      "ada/src/system/river_controller.ads",
-     306
+     320
     ],
     [
      "ada/src/system/river_controller.ads",
-     312
+     326
     ],
     [
      "ada/src/system/river_controller.ads",
-     337
+     351
     ]
    ],
    "aunit": [
@@ -1086,19 +1086,19 @@
     ],
     [
      "ada/src/system/road_controller.ads",
-     356
+     370
     ],
     [
      "ada/src/system/road_controller.ads",
-     403
+     417
     ],
     [
      "ada/src/system/road_controller.ads",
-     409
+     423
     ],
     [
      "ada/src/system/road_controller.ads",
-     447
+     461
     ],
     [
      "ada/src/system/road_hardware.ads",
@@ -1566,7 +1566,7 @@
     ],
     [
      "ada/src/system/river_controller.ads",
-     243
+     257
     ],
     [
      "ada/src/system/river_hardware.ads",
@@ -1578,7 +1578,7 @@
     ],
     [
      "ada/src/system/road_controller.ads",
-     287
+     301
     ],
     [
      "ada/src/system/road_hardware.ads",
@@ -1590,7 +1590,7 @@
     ],
     [
      "ada/src/system/span_controller.ads",
-     231
+     241
     ],
     [
      "ada/src/system/span_hardware.ads",
@@ -3899,7 +3899,7 @@
     ],
     [
      "ada/src/system/road_controller.ads",
-     409
+     423
     ],
     [
      "ada/src/system/span_controller.adb",
@@ -3935,7 +3935,7 @@
     ],
     [
      "ada/src/system/span_controller.ads",
-     320
+     330
     ]
    ],
    "aunit": [
@@ -4166,7 +4166,7 @@
     ],
     [
      "ada/src/system/road_controller.ads",
-     409
+     423
     ]
    ],
    "aunit": [
@@ -4535,15 +4535,15 @@
     ],
     [
      "ada/src/system/river_controller.ads",
-     301
+     315
     ],
     [
      "ada/src/system/river_controller.ads",
-     312
+     326
     ],
     [
      "ada/src/system/river_controller.ads",
-     337
+     351
     ],
     [
      "ada/src/system/road_controller.adb",
@@ -4567,15 +4567,15 @@
     ],
     [
      "ada/src/system/road_controller.ads",
-     379
+     393
     ],
     [
      "ada/src/system/road_controller.ads",
-     409
+     423
     ],
     [
      "ada/src/system/road_controller.ads",
-     447
+     461
     ],
     [
      "ada/src/system/span_controller.adb",
@@ -4595,15 +4595,15 @@
     ],
     [
      "ada/src/system/span_controller.ads",
-     305
-    ],
-    [
-     "ada/src/system/span_controller.ads",
-     320
+     315
     ],
     [
      "ada/src/system/span_controller.ads",
      330
+    ],
+    [
+     "ada/src/system/span_controller.ads",
+     340
     ],
     [
      "ada/src/system/timing.ads",

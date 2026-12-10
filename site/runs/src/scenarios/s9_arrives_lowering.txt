@@ -1,0 +1,7 @@
+# S9, a boat arriving while the span lowers: boat 2 arrives once boat 1 has
+# left the channel and the river has given the span back. The river asks at
+# once; the span controller keeps the Request while the span lowers, and
+# sends Revoke once the span is down (A2, D18). Before issue #9 the span
+# controller ignored the Request while lowering, and the river waited for ever.
+boat 1 at 0
+boat 2 at 45000

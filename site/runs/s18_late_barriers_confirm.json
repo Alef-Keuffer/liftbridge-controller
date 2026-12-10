@@ -1,47 +1,60 @@
 {
  "name": "s18_late_barriers_confirm",
- "sha": "992a8a39d0e316f4f989340ac6df13171e7fdace",
+ "sha": "68faf60262c4a40822f0aabe664a8546ab985ce5",
  "date": "2026-12-10",
  "verifies": "E2, D6, D14, D19, P4, P11, P12; T3, T9, T13, T26. P4 has no bound here, as it allows: the alarm comes before the green.",
+ "verifies_ids": [
+  "E2",
+  "D6",
+  "D14",
+  "D19",
+  "P4",
+  "P11",
+  "P12",
+  "T3",
+  "T9",
+  "T13",
+  "T26"
+ ],
  "alternatives": 1,
  "runs": [
   {
    "file": "s18_late_barriers_confirm.actual.txt",
    "lines": [
     [
-     44,
+     45,
      "In(River, ApproachOccupied)"
     ],
     [
-     44,
+     45,
      "Out(River, Request)"
     ],
     [
-     45,
+     90,
      "Out(Span, Revoke)"
     ],
     [
-     45,
+     135,
      "Out(Road, Light(Red))"
     ],
     [
-     46,
+     135,
      "Out(Road, Barriers(Down))"
     ],
     [
-     46,
+     135,
      "Out(Road, StartTimer(5000))"
     ],
     [
-     5078,
+     5137,
      "In(Road, Timeout)"
     ],
     [
-     5078,
+     5137,
      "Out(Road, Alarm)"
     ],
     [
-     8173,
+     8203,
      "In(Road, BarriersDown)"
     ]
    ],
@@ -68,6 +81,84 @@
      "P12",
      "D14"
     ]
+   ],
+   "expected": [
+    {
+     "line": 10,
+     "narration": "T9: boat 1 at the approach",
+     "label": null,
+     "bounds": [],
+     "gap": false
+    },
+    {
+     "line": 11,
+     "narration": "",
+     "label": null,
+     "bounds": [],
+     "gap": false
+    },
+    {
+     "line": 12,
+     "narration": "T13",
+     "label": null,
+     "bounds": [],
+     "gap": false
+    },
+    {
+     "line": 13,
+     "narration": "T3",
+     "label": null,
+     "bounds": [],
+     "gap": false
+    },
+    {
+     "line": 14,
+     "narration": "",
+     "label": null,
+     "bounds": [],
+     "gap": false
+    },
+    {
+     "line": 15,
+     "narration": "BARRIER_TIME",
+     "label": "t1",
+     "bounds": [],
+     "gap": false
+    },
+    {
+     "line": 16,
+     "narration": "T26; P11: BARRIER_TIME",
+     "label": null,
+     "bounds": [
+      {
+       "kind": "after",
+       "ms": 5000,
+       "of": "t1",
+       "measured": 5002
+      },
+      {
+       "kind": "within",
+       "ms": 5000,
+       "of": "t1",
+       "measured": 5002
+      }
+     ],
+     "gap": false
+    },
+    {
+     "line": 17,
+     "narration": "",
+     "label": null,
+     "bounds": [],
+     "gap": false
+    },
+    {
+     "line": 18,
+     "narration": "late confirmation: logged and ignored in Fault (P11, P12, D14)",
+     "label": null,
+     "bounds": [],
+     "gap": false
+    }
    ],
    "tracecheck": {
     "matched": 1,

@@ -1,0 +1,18 @@
+# S20, combined stress across three consecutive openings: overlapping cars at
+# rest, a car waiting at the red road light and crossing in MinOpen, a car
+# entering 27 s into a revoked MinOpen (T32 -> T5 -> T6) with car_cross =
+# CROSSING_TIME, simultaneous boats waiting at the approach, a front-boat
+# turn-back 4 s into green before its planned Pass (boat_enter = 8000), and
+# a non-front boat turn-back mid-green in opening 3 before returning to rest
+# (T25).
+car_cross = 10000
+boat_enter = 8000
+car 1 at 0
+car 2 at 3000
+boat 1 at 15000
+car 3 at 25000
+boat 2 at 46000 turns back at 127000
+boat 3 at 60000
+car 4 at 98000
+boat 4 at 140000
+boat 5 at 155000 turns back at 217000

@@ -1,35 +1,50 @@
 {
  "name": "s19_late_span_confirm",
- "sha": "992a8a39d0e316f4f989340ac6df13171e7fdace",
+ "sha": "68faf60262c4a40822f0aabe664a8546ab985ce5",
  "date": "2026-12-10",
  "verifies": "E3, D6, D14, D19, P4, P11, P12; T3, T4, T9, T13, T14, T28. P4 has no bound here, as it allows: the alarm comes before the green.",
+ "verifies_ids": [
+  "E3",
+  "D6",
+  "D14",
+  "D19",
+  "P4",
+  "P11",
+  "P12",
+  "T3",
+  "T4",
+  "T9",
+  "T13",
+  "T14",
+  "T28"
+ ],
  "alternatives": 1,
  "runs": [
   {
    "file": "s19_late_span_confirm.actual.txt",
    "lines": [
     [
-     88,
+     90,
      "In(River, ApproachOccupied)"
     ],
     [
-     88,
+     90,
      "Out(River, Request)"
     ],
     [
-     89,
+     135,
      "Out(Span, Revoke)"
     ],
     [
-     134,
+     136,
      "Out(Road, Light(Red))"
     ],
     [
-     134,
+     136,
      "Out(Road, Barriers(Down))"
     ],
     [
-     134,
+     136,
      "Out(Road, StartTimer(5000))"
     ],
     [
@@ -45,23 +60,23 @@
      "Out(Road, Release)"
     ],
     [
-     4224,
+     4213,
      "Out(Span, Motor(Raise))"
     ],
     [
-     4224,
+     4213,
      "Out(Span, StartTimer(20000))"
     ],
     [
-     24234,
+     24214,
      "In(Span, Timeout)"
     ],
     [
-     24234,
+     24214,
      "Out(Span, Alarm)"
     ],
     [
-     29403,
+     29291,
      "In(Span, Raised)"
     ]
    ],
@@ -97,6 +112,126 @@
      "P12",
      "D14"
     ]
+   ],
+   "expected": [
+    {
+     "line": 10,
+     "narration": "T9: boat 1 at the approach",
+     "label": null,
+     "bounds": [],
+     "gap": false
+    },
+    {
+     "line": 11,
+     "narration": "",
+     "label": null,
+     "bounds": [],
+     "gap": false
+    },
+    {
+     "line": 12,
+     "narration": "T13",
+     "label": null,
+     "bounds": [],
+     "gap": false
+    },
+    {
+     "line": 13,
+     "narration": "T3",
+     "label": null,
+     "bounds": [],
+     "gap": false
+    },
+    {
+     "line": 14,
+     "narration": "",
+     "label": null,
+     "bounds": [],
+     "gap": false
+    },
+    {
+     "line": 15,
+     "narration": "BARRIER_TIME",
+     "label": "t1",
+     "bounds": [],
+     "gap": false
+    },
+    {
+     "line": 16,
+     "narration": "T4: the span is clear",
+     "label": null,
+     "bounds": [
+      {
+       "kind": "within",
+       "ms": 5000,
+       "of": "t1",
+       "measured": 4077
+      }
+     ],
+     "gap": false
+    },
+    {
+     "line": 17,
+     "narration": "",
+     "label": null,
+     "bounds": [],
+     "gap": false
+    },
+    {
+     "line": 18,
+     "narration": "",
+     "label": null,
+     "bounds": [],
+     "gap": false
+    },
+    {
+     "line": 19,
+     "narration": "T14",
+     "label": null,
+     "bounds": [],
+     "gap": false
+    },
+    {
+     "line": 20,
+     "narration": "SPAN_TIME",
+     "label": "t2",
+     "bounds": [],
+     "gap": false
+    },
+    {
+     "line": 21,
+     "narration": "T28; P11: SPAN_TIME",
+     "label": null,
+     "bounds": [
+      {
+       "kind": "after",
+       "ms": 20000,
+       "of": "t2",
+       "measured": 20001
+      },
+      {
+       "kind": "within",
+       "ms": 20000,
+       "of": "t2",
+       "measured": 20001
+      }
+     ],
+     "gap": false
+    },
+    {
+     "line": 22,
+     "narration": "",
+     "label": null,
+     "bounds": [],
+     "gap": false
+    },
+    {
+     "line": 23,
+     "narration": "late confirmation: logged and ignored in Fault (P11, P12, D14)",
+     "label": null,
+     "bounds": [],
+     "gap": false
+    }
    ],
    "tracecheck": {
     "matched": 1,
