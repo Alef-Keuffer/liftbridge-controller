@@ -290,6 +290,12 @@ test("an expected log has its own grammar; other .txt files have none", () => {
 // Q12; site for grading, Q8).
 const { idLocations } = require("./source-core.js");
 
+// The kinds ids.json lists (site/capture.py's KINDS), in its order.
+const KINDS = [["spec", "SPEC.md", "SPEC.md"], ["tla", "TLA+", "TLA+"],
+  ["ada", "Ada", "Ada"], ["proof", "SPARK proof", "Ada"], ["aunit", "AUnit", "Ada"],
+  ["java", "Java", "Java"], ["junit", "JUnit", "Java"],
+  ["rust", "Rust", "Rust"], ["rust_test", "Rust tests", "Rust"]].map(([key, label, language]) => ({ key, label, language }));
+
 test("an id's precise locations are grouped by kind, SPARK proof apart from AUnit, Ada's unit-level ones in one row", () => {
   const where = {
     spec: [["SPEC.md", 46]],
@@ -298,7 +304,7 @@ test("an id's precise locations are grouped by kind, SPARK proof apart from AUni
     proof: [["ada/src/a.ads", 120, "precise"]],
     aunit: [["ada/tests/src/t.adb", 251, "unit"], ["ada/tests/src/t.adb", 300, "precise"]],
   };
-  assert.deepEqual(idLocations(where), {
+  assert.deepEqual(idLocations(where, KINDS), {
     first: ["SPEC.md", 46],
     groups: [
       ["SPEC.md", [["SPEC.md", 46]], false],
@@ -319,7 +325,7 @@ test("each language's locations come together, Ada, then Java, then Rust, each c
     rust: [["rust/src/r.rs", 150, "precise"]],
     rust_test: [["rust/src/r.rs", 400, "unit"]],
   };
-  assert.deepEqual(idLocations(where).groups, [
+  assert.deepEqual(idLocations(where, KINDS).groups, [
     ["SPEC.md", [["SPEC.md", 300]], false],
     ["Ada", [["ada/src/r.adb", 44]], false],
     ["Ada, unit-level", [["ada/tests/src/t.adb", 9]], true],
@@ -331,10 +337,20 @@ test("each language's locations come together, Ada, then Java, then Rust, each c
   ]);
 });
 
+test("the popover follows the kinds ids.json lists: their labels, their order and their languages", () => {
+  const kinds = [{ key: "rust_test", label: "Rust tests", language: "Rust" }, { key: "spec", label: "SPEC.md", language: "SPEC.md" }];
+  const where = { spec: [["SPEC.md", 300]], rust_test: [["rust/src/r.rs", 400, "precise"]], ada: [["ada/src/r.adb", 44, "precise"]] };
+  assert.deepEqual(idLocations(where, kinds), {
+    first: ["rust/src/r.rs", 400],
+    groups: [["Rust tests", [["rust/src/r.rs", 400]], false], ["SPEC.md", [["SPEC.md", 300]], false]],
+  });
+});
+
 test("an id with only unit-level locations opens the first of them; one with none opens nothing", () => {
   const unitOnly = { spec: [], tla: [], ada: [], proof: [], aunit: [], rust: [["rust/src/r.rs", 6, "unit"]] };
-  assert.deepEqual(idLocations(unitOnly), { first: ["rust/src/r.rs", 6], groups: [["Rust, unit-level", [["rust/src/r.rs", 6]], true]] });
-  assert.deepEqual(idLocations(undefined), { first: null, groups: [] });
+  assert.deepEqual(idLocations(unitOnly, KINDS), { first: ["rust/src/r.rs", 6], groups: [["Rust, unit-level", [["rust/src/r.rs", 6]], true]] });
+  assert.deepEqual(idLocations(undefined, KINDS), { first: null, groups: [] });
+  assert.deepEqual(idLocations(unitOnly, undefined), { first: null, groups: [] });  // the player's index before ids.json loads
 });
 
 // The trace page (player traceability, Q3): its links to the player and its rows.
@@ -372,6 +388,7 @@ const { traceRows } = require("./source-core.js");
 
 test("every id gets a row with all nine location cells (Ada, Java and Rust) and its scenario lines, an empty cell empty", () => {
   const index = {
+    kinds: KINDS,
     ids: {
       J1: { spec: [["SPEC.md", 39]], tla: [], ada: [["ada/src/r.ads", 6, "unit"]], proof: [], aunit: [] },
       T1: { spec: [["SPEC.md", 300]], tla: [["model/LiftBridge.tla", 80, "precise"]], ada: [], proof: [], aunit: [],
@@ -392,7 +409,7 @@ test("every id gets a row with all nine location cells (Ada, Java and Rust) and 
 });
 
 test("an id exercised by a scenario line but given no location still gets a row", () => {
-  const rows = traceRows({ ids: {}, lines: { S4: [["s4_x", "s4_x.actual.txt", 2]] } });
+  const rows = traceRows({ kinds: KINDS, ids: {}, lines: { S4: [["s4_x", "s4_x.actual.txt", 2]] } });
   assert.deepEqual(rows.map((r) => [r.id, r.cells.map(([, l]) => l.length), r.lines.length]), [["S4", [0, 0, 0, 0, 0, 0, 0, 0, 0], 1]]);
 });
 
@@ -596,6 +613,30 @@ test("a run time is said in seconds to the tenth", () => {
   assert.equal(seconds(0), "0.0 s");
   assert.equal(seconds(10060), "10.1 s");
   assert.equal(seconds(71000), "71.0 s");
+});
+
+// Verifies: the coverage counts per id kind that the landing page and the trace page both
+// show, from the captured reverse index (Site for grading, Q10): an id with no scenario line
+// stays in the denominator, and a kind with no id is left out.
+const { coverageCounts } = require("./source-core.js");
+
+test("each id kind counts the ids a scenario line exercises, out of all its ids", () => {
+  const spec = { spec: [["SPEC.md", 1]] };
+  const index = {
+    ids: { T1: spec, T2: spec, T3: spec, P1: spec, AS1: spec, A1: spec },
+    lines: { T1: [["s1_main", "s1_main.actual.txt", 1]], T3: [["s1_main", "s1_main.actual.txt", 4]], P1: [], AS1: [["s2_x", "s2_x.actual.txt", 3]] },
+  };
+  assert.deepEqual(coverageCounts(index), [
+    { kind: "A", label: "Alternative flows", exercised: 0, total: 1 },
+    { kind: "P", label: "Properties", exercised: 0, total: 1 },
+    { kind: "AS", label: "Assumptions", exercised: 1, total: 1 },
+    { kind: "T", label: "Transitions", exercised: 2, total: 3 },
+  ]);
+});
+
+test("an id that only a scenario line names counts too, as on the trace page", () => {
+  assert.deepEqual(coverageCounts({ ids: {}, lines: { S4: [["s4_x", "s4_x.actual.txt", 2]] } }),
+    [{ kind: "S", label: "Scenarios", exercised: 1, total: 1 }]);
 });
 
 // Verifies: a run's captured verdicts, said once for both pages: the compare page's
