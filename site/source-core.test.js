@@ -386,3 +386,72 @@ test("a label's size in the drawing's units renders at 11 px whatever the drawin
 test("an unmeasured drawing keeps the default size", () => {
   assert.equal(labelSize({ width: 0, height: 0 }, view), 11);  // hidden, or not laid out yet
 });
+
+// Verifies: Play follows the captured gaps at the chosen speed, a gap longer than 3 s
+// at that speed shortened to 3 s and labelled with the run time it skips (player traceability, Q6).
+const { playDelay } = require("./source-core.js");
+
+test("a gap plays at the chosen speed", () => {
+  assert.deepEqual(playDelay(1000, 1), { wait: 1000, label: "" });
+  assert.deepEqual(playDelay(1000, 4), { wait: 250, label: "" });
+  assert.deepEqual(playDelay(32000, 16), { wait: 2000, label: "" });
+});
+
+test("a gap longer than 3 s at the speed is shortened to 3 s and labelled", () => {
+  assert.deepEqual(playDelay(30000, 1), { wait: 3000, label: "+27 s" });
+  assert.deepEqual(playDelay(20000, 4), { wait: 3000, label: "+8 s" });  // 20 s of run, 12 s of it played
+  assert.deepEqual(playDelay(3000, 1), { wait: 3000, label: "" });       // exactly 3 s is not shortened
+});
+
+test("lines logged together play without a wait", () => {
+  assert.deepEqual(playDelay(0, 1), { wait: 0, label: "" });
+});
+
+// Verifies: each controller box shows its running timer from Out(X, StartTimer(n)) to
+// Out(X, StopTimer) or its expiry line In(X, Timeout), the time left from the captured ms,
+// derived from the log lines only (player traceability, Q7; SPEC.md D15).
+const { runningTimers } = require("./source-core.js");
+
+test("a timer runs from its StartTimer to its StopTimer, its time left from the captured ms", () => {
+  const steps = runningTimers([
+    [1000, "Out(Road, StartTimer(5000))"],
+    [2500, "In(Road, BarriersDown)"],
+    [4000, "Out(Road, StopTimer)"],
+    [4100, "Out(Road, Release)"],
+  ]);
+  assert.equal(steps.length, 5);  // the rest step, then one per line
+  assert.deepEqual(steps[0], {});
+  assert.deepEqual(steps[1], { Road: { length: 5000, left: 5000 } });
+  assert.deepEqual(steps[2], { Road: { length: 5000, left: 3500 } });
+  assert.deepEqual(steps[3], { Road: { length: 5000, left: 2000, ended: "stopped" } });
+  assert.deepEqual(steps[4], {});
+});
+
+test("a timer ends at its expiry line, its time left never below zero", () => {
+  const steps = runningTimers([
+    [1118, "Out(Road, StartTimer(5000))"],
+    [6156, "In(Road, Timeout)"],
+    [6156, "Out(Road, Alarm)"],
+  ]);  // s12_barriers_stuck_down's run: the Timeout is received 38 ms after the deadline
+  assert.deepEqual(steps[2], { Road: { length: 5000, left: 0, ended: "expired" } });
+  assert.deepEqual(steps[3], {});
+});
+
+test("a StartTimer replaces the running timer, and each controller keeps its own", () => {
+  const steps = runningTimers([
+    [0, "Out(Road, StartTimer(5000))"],
+    [1000, "Out(Span, StartTimer(20000))"],
+    [3000, "Out(Road, StopTimer)"],
+    [3000, "Out(Road, Light(Green))"],
+    [3000, "Out(Road, StartTimer(30000))"],
+    [4000, "In(Span, Timeout)"],
+  ]);
+  assert.deepEqual(steps[2], { Road: { length: 5000, left: 4000 }, Span: { length: 20000, left: 20000 } });
+  assert.deepEqual(steps[4], { Span: { length: 20000, left: 18000 } });
+  assert.deepEqual(steps[5], { Road: { length: 30000, left: 30000 }, Span: { length: 20000, left: 18000 } });
+  assert.deepEqual(steps[6], { Road: { length: 30000, left: 29000 }, Span: { length: 20000, left: 17000, ended: "expired" } });
+});
+
+test("a StopTimer or Timeout with no running timer shows nothing", () => {
+  assert.deepEqual(runningTimers([[0, "Out(River, StopTimer)"], [10, "In(Road, Timeout)"]]), [{}, {}, {}]);
+});

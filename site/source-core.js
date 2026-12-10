@@ -284,7 +284,40 @@
     return scale > 0 ? px / scale : px;
   }
 
+  // How long Play waits for a gap of gapMs between two captured lines at speed (1, 4 or
+  // 16): the gap at that speed, but at most 3 s, labelled "+N s" with the run time the
+  // shortening skips, else "" (player traceability, Q6).
+  const MAX_WAIT_MS = 3000;
+  function playDelay(gapMs, speed) {
+    const wait = gapMs / speed;
+    if (wait <= MAX_WAIT_MS) return { wait, label: "" };
+    return { wait: MAX_WAIT_MS, label: "+" + Math.round((gapMs - MAX_WAIT_MS * speed) / 1000) + " s" };
+  }
+
+  // Each controller's running timer at every step of a run (step 0 is the rest, then one
+  // step per captured [ms, line]), derived from the log lines only (player traceability,
+  // Q7; SPEC.md D15): from Out(X, StartTimer(n)), which replaces any running one, to
+  // Out(X, StopTimer) or the expiry line In(X, Timeout). A step maps each controller with
+  // a timer to { length, left }, left being the time to its deadline from the captured ms
+  // (never below 0); the step that ends it adds ended: "stopped" or "expired".
+  function runningTimers(lines) {
+    const started = {}, out = [{}];
+    for (const [ms, line] of lines) {
+      const m = /^(In|Out)\((Road|River|Span), (StartTimer\((\d+)\)|StopTimer|Timeout)\)$/.exec(line);
+      if (m && m[4]) started[m[2]] = { ms, length: Number(m[4]) };
+      const step = {};
+      for (const [who, t] of Object.entries(started)) step[who] = { length: t.length, left: Math.max(0, t.ms + t.length - ms) };
+      if (m && !m[4] && started[m[2]]) {
+        step[m[2]].ended = m[3] === "StopTimer" ? "stopped" : "expired";
+        delete started[m[2]];
+      }
+      out.push(step);
+    }
+    return out;
+  }
+
   const api = {
+    playDelay, runningTimers,
     blocks, blockAt, segments, language, encodeState, decodeState, stepOf, withStep, withState, keepTabs, storageKey, modelShips,
     tokenRanges, tokenAt, tableRow, initialView, missingText, testRow, idLocations, runLabel, playerHref, runIndex, traceRows, capturedPaths, verifiesGroups, labelSize,
   };

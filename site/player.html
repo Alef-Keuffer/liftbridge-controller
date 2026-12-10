@@ -121,6 +121,8 @@
   .chip strong { font-weight: 600; }
   .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   .controls input[type="range"] { flex: 1 1 140px; min-width: 120px; accent-color: var(--primary); }
+  .skip { font-variant-numeric: tabular-nums; font-size: 13px; color: var(--muted-foreground); min-width: 3.5em; }
+  .box .timer { font-size: 12px; font-variant-numeric: tabular-nums; margin-top: 4px; }
   .stepcount { font-variant-numeric: tabular-nums; font-size: 13px; min-width: 7.5em; }
   .boxes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .box {
@@ -302,6 +304,8 @@
       <button type="button" id="prev">Previous</button>
       <button type="button" id="play" aria-pressed="false">Play</button>
       <button type="button" id="next">Step</button>
+      <label id="speedLabel">Speed <select id="speed"><option value="1">1×</option><option value="4">4×</option><option value="16">16×</option></select></label>
+      <span class="skip" id="skip" aria-live="polite"></span>
       <input id="scrub" type="range" min="0" max="0" value="0" aria-label="Step through the run">
       <span class="stepcount" id="stepcount">Rest</span>
     </div>
@@ -356,7 +360,7 @@ new ResizeObserver(([entry]) => {
   entry.target.style.setProperty("--label", SourceCore.labelSize(entry.contentRect, entry.target.viewBox.baseVal) + "px");
 }).observe(document.querySelector("svg.bridge"));
 const scene = $("scene"), log = $("log"), scrub = $("scrub"), playBtn = $("play");
-let snaps = [REST], index = 0, playing = null, data = null, lineIds = [], lineExpected = [], idIndex = { base: "", ids: {} };
+let snaps = [REST], index = 0, playing = null, timers = [{}], data = null, lineIds = [], lineExpected = [], idIndex = { base: "", ids: {} };
 
 function el(tag, cls, text) {
   const e = document.createElement(tag);
@@ -405,6 +409,8 @@ function render() {
     const box = el("article", "box" + (s.actor === who ? " on" : ""));
     box.appendChild(el("h2", "", NAMES[who]));
     if (s.actor === who) box.appendChild(el("div", "msg", (s.dir === "Out" ? "sends " : "receives ") + s.payload));
+    const t = (timers[index] || {})[who];  // its running timer, from the log lines only (Q7)
+    if (t) box.appendChild(el("div", "timer", "timer " + t.length + " ms: " + (t.ended || (t.left + " ms left"))));
     boxes.appendChild(box);
   }
 
@@ -429,8 +435,9 @@ function go(n) {
 }
 
 function stop() {
-  if (playing) clearInterval(playing);
+  if (playing) clearTimeout(playing);
   playing = null;
+  $("skip").textContent = "";
   playBtn.setAttribute("aria-pressed", "false");
   playBtn.textContent = "Play";
 }
@@ -521,6 +528,7 @@ function loadRun(k) {
   stop();
   const run = data.runs[k];
   snaps = [REST];
+  timers = SourceCore.runningTimers(run.lines);
   lineIds = run.ids || [];
   lineExpected = run.expected || [];  // a live run has no expected log
   for (const [ms, line] of run.lines) snaps.push(apply(snaps[snaps.length - 1], ms, line));
@@ -634,15 +642,29 @@ async function main() {
 
 $("prev").addEventListener("click", () => { stop(); go(index - 1); });
 $("next").addEventListener("click", () => { stop(); go(index + 1); });
-playBtn.addEventListener("click", () => {
+// Play waits each captured gap at the chosen speed, a long one shortened and labelled (Q6).
+function playNext() {
+  if (index >= snaps.length - 1) { stop(); return; }
+  const d = SourceCore.playDelay(snaps[index + 1].ms - (snaps[index].ms || 0), Number($("speed").value));
+  $("skip").textContent = d.label;
+  playing = setTimeout(() => { go(index + 1); playNext(); }, d.wait);
+}
+function togglePlay() {
   if (playing) { stop(); return; }
   if (index >= snaps.length - 1) go(0);
   playBtn.setAttribute("aria-pressed", "true");
   playBtn.textContent = "Pause";
-  playing = setInterval(() => {
-    if (index >= snaps.length - 1) { stop(); return; }
-    go(index + 1);
-  }, 700);
+  playNext();
+}
+playBtn.addEventListener("click", togglePlay);
+// Keys (Q8): ← → step, space plays or pauses, Home and End. A focused field keeps its own keys.
+document.addEventListener("keydown", (e) => {
+  if (e.altKey || e.ctrlKey || e.metaKey || e.target.closest("input, select, textarea, [contenteditable]")) return;
+  const to = { ArrowLeft: index - 1, ArrowRight: index + 1, Home: 0, End: snaps.length - 1 }[e.key];
+  if (to !== undefined) { stop(); go(to); }
+  else if (e.key === " " && !playBtn.hidden && !e.target.closest("button, a, summary")) togglePlay();
+  else return;
+  e.preventDefault();
 });
 scrub.addEventListener("input", () => { stop(); go(Number(scrub.value)); });
 
@@ -698,6 +720,7 @@ async function mainModel() {
   document.title = name + " · TLA+ trace";
   $("title").textContent = name + " · " + trace.module + ".tla";
   playBtn.hidden = true;
+  $("speedLabel").hidden = true;
   verdict(trace.kind + ": TLC finds " + trace.invariant + " violated", trace.kind === "witness");
   const p = $("provenance");
   p.replaceChildren(document.createTextNode(trace.title + " Traced by TLC from commit "));
