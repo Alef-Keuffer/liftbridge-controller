@@ -78,6 +78,7 @@ IMPLEMENTS, VERIFIES = 'Implements:', 'Verifies:'  # the two tag markers (AGENTS
 class Tag(NamedTuple):
     """One kind of traceability tag a language carries (Q8)."""
     kind: str  # its kind in ids.json
+    label: str  # what the popover and the trace page call it
     marker: str  # IMPLEMENTS or VERIFIES
     globs: Tuple[str, ...]  # the files that carry it
 
@@ -85,6 +86,7 @@ class Tag(NamedTuple):
 class Language(NamedTuple):
     """One implementation, as the capture sees it (Q7, Q8, Q23)."""
     name: str  # its folder, and the language the snapshot names: 'ada', 'java' or 'rust'
+    label: str  # its name on the pages: 'Ada', 'Java' or 'Rust'
     out: str  # its folder under site/runs/: Ada's runs stay at the top, where the player reads them
     commands: Tuple[Tuple[str, ...], ...]  # its one command (TEST.md, section 3.2), run in its folder
     checks: Tuple[str, ...]  # what the one command checks, for the summary table, in TEST.md's words (section 3.2)
@@ -101,30 +103,40 @@ class Language(NamedTuple):
 ADA_SOURCES, JAVA_SOURCES = ('ada/src/**/*.ad[sb]',), ('java/src/**/*.java',)
 RUST_SOURCES = ('rust/src/**/*.rs', 'rust/tests/**/*.rs')
 LANGUAGES = (
-    Language('ada', '', (('alr', 'test'),),
+    Language('ada', 'Ada', '', (('alr', 'test'),),
              ('GNAT warnings as errors', 'AUnit unit tests', 'per-run scenario processes', 'proves every SPARK unit',
               'scenariocheck'),
              tuple(f'ada/src/system/{unit}_controller.{ext}' for unit in ('road', 'river', 'span')
                    for ext in ('ads', 'adb')),
              '--', (), '',
              # A `Verifies:` tag in ada/src/ is a SPARK proof (Q11), in ada/tests/src/ an AUnit test.
-             (Tag('ada', IMPLEMENTS, ADA_SOURCES), Tag('proof', VERIFIES, ADA_SOURCES),
-              Tag('aunit', VERIFIES, ('ada/tests/src/**/*.ad[sb]',)))),
-    Language('java', 'java', (('mvn', 'verify'),),
+             (Tag('ada', 'Ada', IMPLEMENTS, ADA_SOURCES), Tag('proof', 'SPARK proof', VERIFIES, ADA_SOURCES),
+              Tag('aunit', 'AUnit', VERIFIES, ('ada/tests/src/**/*.ad[sb]',)))),
+    Language('java', 'Java', 'java', (('mvn', 'verify'),),
              ('JUnit 5', 'compiler warnings as errors', 'SpotBugs', 'scenariocheck'),
              tuple(f'java/src/main/java/liftbridge/{unit}Controller.java' for unit in ('Road', 'River', 'Span')),
              '//', ('/*', '*/'), '',
-             (Tag('java', IMPLEMENTS, JAVA_SOURCES), Tag('junit', VERIFIES, JAVA_SOURCES)),
+             (Tag('java', 'Java', IMPLEMENTS, JAVA_SOURCES), Tag('junit', 'JUnit', VERIFIES, JAVA_SOURCES)),
              C_COMMENT, re.compile(r'^\s*@(?!interface\b)\w'), JAVA_UNIT),
-    Language('rust', 'rust', (('cargo', 'test'), ('cargo', 'clippy', '--all-targets', '--', '-D', 'warnings')),
+    Language('rust', 'Rust', 'rust', (('cargo', 'test'), ('cargo', 'clippy', '--all-targets', '--', '-D', 'warnings')),
              ('every test', 'Clippy --all-targets -- -D warnings', 'scenariocheck'),
              tuple(f'rust/src/{unit}_controller.rs' for unit in ('road', 'river', 'span')),
              '//', ('/*', '*/'), '#[cfg(test)]',
-             (Tag('rust', IMPLEMENTS, RUST_SOURCES), Tag('rust_test', VERIFIES, RUST_SOURCES)),
+             (Tag('rust', 'Rust', IMPLEMENTS, RUST_SOURCES), Tag('rust_test', 'Rust tests', VERIFIES, RUST_SOURCES)),
              C_COMMENT, re.compile(r'^\s*#!?\['), RUST_UNIT),
 )
+
+
+class Kind(NamedTuple):
+    """A kind of location in ids.json, which ids.json lists so the pages keep no list of their own (Q8)."""
+    key: str  # its key in each id's entry
+    label: str  # what the popover and the trace page call it
+    language: str  # the popover groups an id's locations by it: SPEC.md and TLA+ are each their own
+
+
 # The kinds of ids.json, in the popover's order: SPEC.md, the model, then each language's tags.
-KINDS = ('spec', 'tla') + tuple(tag.kind for language in LANGUAGES for tag in language.tags)
+KINDS = (Kind('spec', 'SPEC.md', 'SPEC.md'), Kind('tla', 'TLA+', 'TLA+')) + tuple(
+    Kind(tag.kind, tag.label, language.label) for language in LANGUAGES for tag in language.tags)
 
 
 def number_order(name):
@@ -263,7 +275,7 @@ def id_index(root):
 
     def add(kind, path, number, found, *level):
         for i in found:
-            entry = index.setdefault(i, {k: [] for k in KINDS})
+            entry = index.setdefault(i, {k.key: [] for k in KINDS})
             entry[kind].append([path.relative_to(root).as_posix(), number, *level])
 
     for doc in (root / 'SPEC.md', root / 'TEST.md'):
@@ -302,6 +314,13 @@ def code_lines(path, language):
                 code = True
         count += code
     return count
+
+
+def ids_json(sha, index, lines):
+    """ids.json: the permalinks' base, pinned to `sha`; its kinds (`KINDS`), each with its
+    label and language, in the popover's order; where each id lives (`id_index`); and the
+    lines of Ada's runs that exercise each id (`capture`)."""
+    return {'base': f'{REPO}/blob/{sha}/', 'kinds': [k._asdict() for k in KINDS], 'ids': index, 'lines': lines}
 
 
 def cited_paths(index):
@@ -448,7 +467,7 @@ def main(argv=None):
     except CaptureError as error:
         print(f'ERROR {error}', file=sys.stderr)
         return 2
-    write_json(out / 'ids.json', {'base': f'{REPO}/blob/{sha}/', 'ids': index, 'lines': exercised['ada']})
+    write_json(out / 'ids.json', ids_json(sha, index, exercised['ada']))
     copy_sources(ROOT, sources, out / 'src')
     for row in summary['implementations']:
         counts = row['scenarios']

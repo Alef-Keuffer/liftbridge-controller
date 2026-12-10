@@ -559,7 +559,7 @@ const expectedLog = (name) => "scenarios/" + name + ".expected.txt";
 // smaller row of the language's unit-level ones (Q8, Q11, Q12; site for grading, Q8).
 let popovers = 0;
 function idChip(id) {
-  const { first, groups } = SourceCore.idLocations(idIndex.ids[id]);
+  const { first, groups } = SourceCore.idLocations(idIndex.ids[id], idIndex.kinds);
   const chip = el("span", "idchip");
   if (!first) {
     chip.appendChild(el("span", "", id + " (no location)"));
