@@ -277,10 +277,10 @@
   }
 
   // The size, in the drawing's units, of a label that renders at px pixels when the
-  // drawing's 640 by 340 viewBox is drawn in a width by height box, scaled to fit as SVG
-  // does (player traceability, Q14); px itself while the drawing is not laid out.
-  function labelSize(width, height, px = 11) {
-    const scale = Math.min(width / 640, height / 340);
+  // drawing's viewBox (view) is drawn in its rendered box, scaled to fit as SVG does
+  // (player traceability, Q14); px itself while the drawing is not laid out.
+  function labelSize(box, view, px = 11) {
+    const scale = Math.min(box.width / view.width, box.height / view.height);
     return scale > 0 ? px / scale : px;
   }
 

@@ -1,0 +1,25 @@
+# Showcase player: two columns, readable drawing labels, dark mode
+
+- **Who:** Alef Keuffer; test driver role (Ada)
+- **Tools:** T3 Code (Claude Code harness, Claude Opus 5.5); `mattpocock-skills:tdd`, `mattpocock-skills:code-review`
+- **Goal:** #241, the player's layout: two columns from about 1100 px (grilling Q13), drawing labels kept at about 11 px (Q14), and dark mode from `site.css`'s tokens (Q8), `docs/grilling/2026-12-10-player-traceability.md`
+- **Context given:** issue #241; AGENTS.md; the grilling record; `site/player.html`, `site/site.css`, `site/source-core.js` and its test, `site/source.js`, `site/model.html`, `site/trace.html`
+- **Prompt (summary):** implement #241 as test driver, test first, run every test and the linter, review the diff since `t3-alef/implement-issue-239` and fix the findings, then open the stacked PR.
+- **Outcome:** accepted.
+  - **Label size (Q14).** New pure function `SourceCore.labelSize(box, view)`. It gives the font size, in the drawing's units, that renders at 11 px. Its tests were written red first. A `ResizeObserver` in `player.html` sets `--label` from the SVG's rendered box and its `viewBox`.
+  - **Dropped labels (Q14).** Below a 500 px scene, "road light" and "barrier" are hidden, since the chips say the same. "road light" moved over its lamp and "cars →" moved left, because the two overlapped.
+  - **Two columns (Q13).** The page is split into `.stage` (run, scene, controls) and `.side` (log, then boxes). A container query on `.player` (1060 px, which is 1100 px of window) makes them a grid, with `.side` sticky at the viewport's height and the log filling it. An open drawer narrows the page, so it brings back one column.
+  - **Dark mode (Q8).** `site.css` redefines its tokens under `prefers-color-scheme: dark`. The player, model and trace pages load highlight.js's `github-dark` theme for dark. Mermaid gets its `dark` theme when the page first draws a diagram.
+  - **Checked by hand in the preview browser:**
+    - At 1536×960, the drawing, the controls, the log and the boxes are on one screen.
+    - At 390 px (iPhone 12 Pro), there is one column with the log above the boxes, and the labels' line box is 15 px, which is 11 px text.
+    - At scene widths from 520 to 688 px, no labels overlap.
+    - The player, the trace page and the drawer are legible in both themes.
+  - **Tests.** TEST.md 3.2 names the new test. 46 node tests pass, as do the site, safetycheck, scenariocheck and finishsession unittest suites. Ruff is clean.
+  - No Ada change. Nothing was copied from the airlock.
+- **Where it was wrong:**
+  - The grid rule first lost to the later `.sheet { display: flex }`, because the two rules had the same specificity.
+  - One test expected 5.5 for a 1280×340 box, but that box scales by 1, so the right answer is 11.
+  - `labelSize` repeated the 640 by 340 `viewBox` as constants; it now takes the `viewBox`.
+  - On a short window, the log could shrink to nothing. It now has a minimum height.
+- **Caught by:** the grid rule and the box scaling in the browser and the red run; the `viewBox` constants and the log's height by the `mattpocock-skills:code-review` sub-agents.

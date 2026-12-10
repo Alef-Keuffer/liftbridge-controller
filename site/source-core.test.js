@@ -374,14 +374,15 @@ test("AS ids are assumptions, not alternative flows, and M ids state machines", 
 });
 
 // Verifies: the drawing's labels keep about 11 px rendered at any width (player traceability, Q14).
+const { labelSize } = require("./source-core.js");
+const view = { width: 640, height: 340 };  // the player's drawing
+
 test("a label's size in the drawing's units renders at 11 px whatever the drawing's size", () => {
-  const { labelSize } = require("./source-core.js");
-  assert.equal(labelSize(640, 340), 11);   // drawn at its own size
-  assert.equal(labelSize(320, 170), 22);   // half size on a phone: twice the units
-  assert.equal(labelSize(1280, 170), 22);  // a box wider than the drawing: its height sets the scale
+  assert.equal(labelSize({ width: 640, height: 340 }, view), 11);   // drawn at its own size
+  assert.equal(labelSize({ width: 320, height: 170 }, view), 22);   // half size on a phone: twice the units
+  assert.equal(labelSize({ width: 1280, height: 170 }, view), 22);  // a box wider than the drawing: its height sets the scale
 });
 
 test("an unmeasured drawing keeps the default size", () => {
-  const { labelSize } = require("./source-core.js");
-  assert.equal(labelSize(0, 0), 11);  // hidden, or not laid out yet
+  assert.equal(labelSize({ width: 0, height: 0 }, view), 11);  // hidden, or not laid out yet
 });
