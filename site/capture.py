@@ -58,14 +58,15 @@ SPEC_ROW = re.compile(r'^\|\s*((?:AS|[A-Z])\d+)\s*\||:\s(T\d+)\b')  # a table ro
 RANGE = re.compile(r'\b(AS|[JAEPCXTDSM])(\d+)(?: to |\s*–\s*)\1(\d+)\b')
 # An Ada unit's declaration: a package, package body or subprogram.
 ADA_UNIT = re.compile(r'^\s*(?:(?:not\s+)?overriding\s+)?(?:generic|package|procedure|function)\b')
+# A Java type or method declaration, its parts named. A statement is not one.
+JAVA_ACCESS = r'(?:public|protected|private)'
 JAVA_MODIFIERS = r'(?:(?:static|final|abstract|sealed|non-sealed|strictfp|synchronized|native|default)\s+)*'
-# A Java type or method declaration: a class, interface, enum or record; a method (its type, its
-# name and "("); a constructor (an access modifier, its name and "("). A statement is not one.
-JAVA_UNIT = re.compile(rf'^\s*(?:(?:public|protected|private)\s+{JAVA_MODIFIERS}\w+\s*\(|'
-                       rf'(?:(?:public|protected|private)\s+)?{JAVA_MODIFIERS}'
-                       r'(?:(?:class|interface|enum|record|@interface)\b'
-                       r'|(?:<[^>]*>\s+)?(?!(?:return|new|throw|yield|case|else|assert)\b)[\w$.]+(?:<[^=;()]*>)?'
-                       r'(?:\[\])*\s+\w+\s*\())')
+JAVA_CLASS_LIKE = r'(?:class|interface|enum|record|@interface)\b'  # a class, interface, enum, record or annotation type
+# A type, its type arguments and array brackets; not a statement's keyword (`return x(`, `new X(`).
+JAVA_TYPE = r'(?!(?:return|new|throw|yield|case|else|assert)\b)[\w$.]+(?:<[^=;()]*>)?(?:\[\])*'
+JAVA_METHOD = rf'(?:<[^>]*>\s+)?{JAVA_TYPE}\s+\w+\s*\('  # its type parameters, its type, its name and "("
+JAVA_CONSTRUCTOR = rf'{JAVA_ACCESS}\s+{JAVA_MODIFIERS}\w+\s*\('  # an access modifier (no type), its name and "("
+JAVA_UNIT = re.compile(rf'^\s*(?:{JAVA_CONSTRUCTOR}|(?:{JAVA_ACCESS}\s+)?{JAVA_MODIFIERS}(?:{JAVA_CLASS_LIKE}|{JAVA_METHOD}))')
 # A Rust item: a function, module, impl, struct, enum, trait, type or macro.
 RUST_UNIT = re.compile(r'^\s*(?:pub(?:\([^)]*\))?\s+)?(?:(?:const|async|unsafe|default|extern(?:\s+"[^"]*")?)\s+)*'
                        r'(?:fn|mod|impl|struct|enum|trait|type|union|macro_rules!)\b')
