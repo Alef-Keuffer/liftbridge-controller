@@ -150,9 +150,9 @@
     return tabs.length ? { tabs, active } : null;
   }
 
-  // The localStorage key of a page and scenario (Source panel Q18): ("model") or ("trace");
-  // the player saves none (Site for grading, Q13).
-  const storageKey = (page, scenario) => "src:" + page + (scenario === undefined ? "" : ":" + scenario);
+  // The localStorage key of a page (Source panel Q18): "model" or "trace"; the player
+  // saves none (Site for grading, Q13).
+  const storageKey = (page) => "src:" + page;
 
   // The drawer's state on load: the hash's when it holds a tab, so a shared link reopens
   // its panel (Q14, Q18, Q19), else the saved text's; a page that saves nothing (saved
@@ -334,7 +334,8 @@
   // An expected line's narration (its comment) as the scene's sentence, or null when it
   // says nothing: only ids (capture.py's ID), constants (BARRIER_TIME), times ("71 s")
   // and punctuation. The player then says the generated sentence, the ids still shown
-  // as chips (Site for grading, Q12).
+  // as chips (Site for grading, Q12). Its id kinds repeat site/capture.py's `ID`:
+  // change both together.
   const SILENT = /\b(?:(?:AS|[JAEPCXTDSM])\d+|[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+|\d+(?:\.\d+)?\s*m?s)\b|[\s;:,.()]/g;
   const narration = (text) => (text && text.replace(SILENT, "") ? text : null);
 
