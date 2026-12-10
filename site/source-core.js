@@ -220,10 +220,9 @@
   function idLocations(where) {
     const groups = [], also = [];
     for (const [kind, label] of KINDS) {
-      const spots = (where && where[kind]) || [];
-      const precise = spots.filter((s) => s[2] !== "unit").map(([path, n]) => [path, n]);
+      const precise = [];
+      for (const [path, n, level] of (where && where[kind]) || []) (level === "unit" ? also : precise).push([path, n]);
       if (precise.length) groups.push([label, precise]);
-      for (const [path, n, level] of spots) if (level === "unit") also.push([path, n]);
     }
     return { first: groups.length ? groups[0][1][0] : also[0] || null, groups, also };
   }

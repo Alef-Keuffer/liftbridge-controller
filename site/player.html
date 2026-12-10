@@ -437,13 +437,13 @@ function idChip(id) {
   pop.id = "idpop" + ++popovers;
   pop.popover = "auto";
   pop.appendChild(el("h2", "", id));
-  const spots = (p, list) => { for (const [path, n] of list) p.appendChild(fileLink(path + ":" + n, path, n)); return p; };
+  const appendLinks = (p, list) => { for (const [path, n] of list) p.appendChild(fileLink(path + ":" + n, path, n)); return p; };
   for (const [label, list] of groups) {
     const p = el("p");
     p.appendChild(el("span", "kind", label));
-    pop.appendChild(spots(p, list));
+    pop.appendChild(appendLinks(p, list));
   }
-  if (also.length) pop.appendChild(spots(el("p", "also", "also listed by "), also));
+  if (also.length) pop.appendChild(appendLinks(el("p", "also", "also listed by "), also));
   pop.addEventListener("click", (e) => { if (e.target.closest("a")) pop.hidePopover(); });
   const toggle = el("button", "", "▾");
   toggle.type = "button";
