@@ -52,10 +52,35 @@ package body Log_Writer with SPARK_Mode is
          pragma Loop_Invariant (Rem_V < Messages.Pow10 (Pos - 1));
          pragma Loop_Invariant (if Rem_V = 0 then Buf (Pos) /= '0');
 
-         Pos := Pos - 1;
-         Digit := Rem_V mod 10;
-         Rem_V := Rem_V / 10;
-         Buf (Pos) := Character'Val (Character'Pos ('0') + Integer (Digit));
+         declare
+            --  Ghost steps for the second invariant: prepending a digit
+            --  unfolds Parse_Natural once and multiplies Pow10 by 10.
+            Old_Buf : constant String (1 .. 11) := Buf with Ghost;
+            Old_Rem : constant Long_Long_Integer := Rem_V with Ghost;
+         begin
+            Pos := Pos - 1;
+            Digit := Rem_V mod 10;
+            Rem_V := Rem_V / 10;
+            Buf (Pos) :=
+              Character'Val (Character'Pos ('0') + Integer (Digit));
+
+            pragma Assert (Old_Rem = 10 * Rem_V + Digit);
+            pragma Assert (Buf (Pos + 1 .. 11) = Old_Buf (Pos + 1 .. 11));
+            pragma Assert
+              (Messages.Parse_Natural (Buf (Pos + 1 .. 11))
+               = Messages.Parse_Natural (Old_Buf (Pos + 1 .. 11)));
+            pragma Assert (Messages.Digit_Value (Buf (Pos)) = Digit);
+            pragma Assert
+              (Messages.Parse_Natural (Buf (Pos .. 11))
+               = Digit * Messages.Pow10 (11 - Pos)
+                 + Messages.Parse_Natural (Buf (Pos + 1 .. 11)));
+            pragma Assert
+              (Messages.Pow10 (12 - Pos) = 10 * Messages.Pow10 (11 - Pos));
+            pragma Assert
+              (Old_Rem * Messages.Pow10 (11 - Pos)
+               = Rem_V * Messages.Pow10 (12 - Pos)
+                 + Digit * Messages.Pow10 (11 - Pos));
+         end;
       end loop;
 
       return Buf (Pos .. 11);
