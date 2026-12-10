@@ -194,6 +194,14 @@
   .idpop .kind { color: var(--muted-foreground, var(--muted)); margin-right: 6px; }
   .idpop a { font-family: var(--font-mono, ui-monospace, monospace); margin-right: 10px; }
   .idpop .also { font-size: 11px; color: var(--muted-foreground, var(--muted)); }
+  /* The run header's Verifies: list, its ids as chips grouped by kind (player traceability, Q15). */
+  .verifies { margin: 4px 0 0; font-size: 12px; color: var(--muted-foreground, var(--muted)); }
+  .verifies summary { cursor: pointer; }
+  .verifies .kindrow { display: grid; grid-template-columns: 8.5em 1fr; gap: 6px; margin-top: 6px; }
+  .verifies .kindrow > span { padding-top: 4px; }
+  .verifies .kindrow > div { display: flex; flex-wrap: wrap; gap: 6px; }
+  @media (max-width: 560px) { .verifies .kindrow { grid-template-columns: 1fr; } }
+  .verifies .written { margin: 6px 0 0; }
   @media (max-width: 560px) {
     .boxes { grid-template-columns: 1fr; }
   }
@@ -212,7 +220,7 @@
     <div class="verdicts" id="verdicts"></div>
     <ul class="problems" id="problems"></ul>
     <p class="meta" id="provenance"></p>
-    <p class="meta" id="verifies"></p>
+    <details class="verifies" id="verifies" hidden></details>
     <div class="files" id="files" hidden></div>
   </section>
 
@@ -511,15 +519,28 @@ function provenance() {
   a.href = REPO + "/commit/" + data.sha;
   p.appendChild(a);
   p.appendChild(document.createTextNode(" · " + data.runs.length + (data.runs.length > 1 ? " runs" : " run")));
-  // The scenario's Verifies: list; each id opens its locations.
+  // The scenario's Verifies: list in a details, open by default but on a phone; its ids
+  // as chips grouped by kind, a chip from a range keeping the range in a tooltip (Q4, Q15).
+  // The list as written follows, since its notes ("in MinOpen") are not ids.
   const v = $("verifies");
   v.replaceChildren();
+  v.hidden = !data.verifies;
   if (!data.verifies) return;
-  v.appendChild(document.createTextNode("Verifies: "));
-  for (const part of data.verifies.split(/(\b(?:AS|[JAEPCXTDSM])\d+\b)/)) {
-    if (!/^(?:AS|[JAEPCXTDSM])\d+$/.test(part)) { v.appendChild(document.createTextNode(part)); continue; }
-    v.appendChild(idChip(part));
+  const { count, groups } = SourceCore.verifiesGroups(data.verifies);
+  v.appendChild(el("summary", "", "Verifies " + count + (count === 1 ? " id" : " ids")));
+  for (const [label, ids] of groups) {
+    const chips = el("div");
+    for (const { id, range } of ids) {
+      const c = idChip(id);
+      if (range) c.title = "From " + range;
+      chips.appendChild(c);
+    }
+    const p = el("div", "kindrow");
+    p.append(el("span", "", label), chips);
+    v.appendChild(p);
   }
+  v.appendChild(el("p", "written", "As written: " + data.verifies));
+  v.open = !matchMedia("(max-width: 560px)").matches;
 }
 
 // The run header's three buttons: the scenario file, its expected log and its TEST.md row (Q10).

@@ -349,3 +349,32 @@ test("the captured files are every path ids.json cites", () => {
   const ids = { J1: { spec: [["SPEC.md", 39]], ada: [["ada/src/r.ads", 6, "unit"]] }, T1: { spec: [["SPEC.md", 300]], tla: [] } };
   assert.deepEqual([...capturedPaths(ids)], ["SPEC.md", "ada/src/r.ads"]);
 });
+
+const { verifiesGroups } = require("./source-core.js");
+
+// Verifies: a scenario's `Verifies:` list in the run header (player traceability, Q4, Q15).
+test("a Verifies: list gives its ids grouped by kind in SPEC.md's order, a range expanded and kept as text", () => {
+  const { count, groups } = verifiesGroups("J1, D13, P1 to P3, P9; T1 (in Open), T7 to T8.");
+  assert.equal(count, 9);
+  assert.deepEqual(groups, [
+    ["Journeys", [{ id: "J1", range: null }]],
+    ["Properties", [{ id: "P1", range: "P1 to P3" }, { id: "P2", range: "P1 to P3" }, { id: "P3", range: "P1 to P3" }, { id: "P9", range: null }]],
+    ["Transitions", [{ id: "T1", range: null }, { id: "T7", range: "T7 to T8" }, { id: "T8", range: "T7 to T8" }]],
+    ["Decisions", [{ id: "D13", range: null }]],
+  ]);
+});
+
+test("an id named again in a note counts once, its first mention kept", () => {
+  const { count, groups } = verifiesGroups("AS1, T3 to T4, T19 (T4 in the second alternative). P4 has no bound here.");
+  assert.equal(count, 5);
+  assert.deepEqual(groups, [
+    ["Properties", [{ id: "P4", range: null }]],
+    ["Assumptions", [{ id: "AS1", range: null }]],
+    ["Transitions", [{ id: "T3", range: "T3 to T4" }, { id: "T4", range: "T3 to T4" }, { id: "T19", range: null }]],
+  ]);
+});
+
+test("the count matches capture.py's expanded ids for s1_main", () => {
+  const list = "J1, J2, P1 to P5, P9, P11, P13, P14, D13, D17, D18, D19; T1 to T4, T7 to T17, T23, T25, T33, T36.";
+  assert.equal(verifiesGroups(list).count, 34);
+});

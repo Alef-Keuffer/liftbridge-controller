@@ -259,9 +259,29 @@
     }));
   }
 
+  // A scenario's `Verifies:` list as the run header's chips (player traceability, Q4,
+  // Q15): its ids, each once at its first mention, a range ("P1 to P5") expanded as
+  // capture.py's expand() does, grouped by kind in SPEC.md's order; `range` keeps the
+  // range's text for an id that came from one, else null; `count` is every id.
+  const ID_KINDS = [["J", "Journeys"], ["A", "Alternative flows"], ["E", "Exception flows"], ["P", "Properties"],
+    ["C", "Constraints"], ["AS", "Assumptions"], ["X", "Exclusions"], ["T", "Transitions"], ["D", "Decisions"],
+    ["S", "Scenarios"], ["M", "Machines"]];
+  function verifiesGroups(text) {
+    const seen = new Map();
+    for (const m of text.matchAll(/\b(AS|[JAEPCXTDSM])(\d+)(?: to \1(\d+))?\b/g)) {
+      const last = m[3] === undefined ? Number(m[2]) : Number(m[3]);
+      for (let n = Number(m[2]); n <= last; n++) {
+        const id = m[1] + n;
+        if (!seen.has(id)) seen.set(id, { kind: m[1], id, range: m[3] === undefined ? null : m[0] });
+      }
+    }
+    const groups = ID_KINDS.map(([kind, label]) => [label, [...seen.values()].filter((e) => e.kind === kind).map(({ id, range }) => ({ id, range }))]);
+    return { count: seen.size, groups: groups.filter(([, ids]) => ids.length) };
+  }
+
   const api = {
     blocks, blockAt, segments, language, encodeState, decodeState, stepOf, withStep, withState, keepTabs, storageKey, modelShips,
-    tokenRanges, tokenAt, tableRow, initialView, missingText, testRow, idLocations, runLabel, playerHref, runIndex, traceRows, capturedPaths,
+    tokenRanges, tokenAt, tableRow, initialView, missingText, testRow, idLocations, runLabel, playerHref, runIndex, traceRows, capturedPaths, verifiesGroups,
   };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.SourceCore = api;
