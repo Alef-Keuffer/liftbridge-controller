@@ -25,6 +25,13 @@ test("lines that matched the same expected line share one row", () => {
   assert.deepEqual(rows[1].cells.map((c) => c.ms), [20, 22, 21]);
 });
 
+test("a row carries its expected line's narration and label, from whichever run matched it", () => {
+  const named = { line: 11, narration: "T9: boat 1 at the approach", label: "t1", bounds: [], gap: false };
+  const java = run([[10060, "In(River, ApproachOccupied)", named]]);
+  const { rows } = alignRuns([null, java, null]);
+  assert.deepEqual([rows[0].narration, rows[0].label], ["T9: boat 1 at the approach", "t1"]);
+});
+
 test("the lines in one gap stack in rows of their own, as many as the longest column has", () => {
   const ada = run([[10, "In(Road, SpanOccupied)", gap(9)], [12, "In(Road, SpanClear)", gap(9)], [30, "In(River, ApproachOccupied)", at(10)]]);
   const java = run([[30, "In(River, ApproachOccupied)", at(10)]]);
