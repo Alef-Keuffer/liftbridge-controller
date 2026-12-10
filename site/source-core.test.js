@@ -637,27 +637,32 @@ test("a run time is said in seconds to the tenth", () => {
 });
 
 // Verifies: the coverage counts per id kind that the landing page and the trace page both
-// show, from the captured reverse index (Site for grading, Q10): an id with no scenario line
-// stays in the denominator, and a kind with no id is left out.
+// show, from the captured reverse index (Site for grading, Q10): only the kinds a scenario
+// line can carry, transitions, properties and decisions, in that order; an id with no
+// scenario line stays in the denominator, and a kind with no id is left out.
 const { coverageCounts } = require("./source-core.js");
 
-test("each id kind counts the ids a scenario line exercises, out of all its ids", () => {
+test("transitions, properties and decisions count the ids a scenario line exercises, out of all their ids", () => {
   const spec = { spec: [["SPEC.md", 1]] };
   const index = {
-    ids: { T1: spec, T2: spec, T3: spec, P1: spec, AS1: spec, A1: spec },
-    lines: { T1: [["s1_main", "s1_main.actual.txt", 1]], T3: [["s1_main", "s1_main.actual.txt", 4]], P1: [], AS1: [["s2_x", "s2_x.actual.txt", 3]] },
+    ids: { P1: spec, T1: spec, T2: spec, T3: spec, D4: spec, D9: spec, AS1: spec, A1: spec, J1: spec },
+    lines: { T1: [["s1_main", "s1_main.actual.txt", 1]], T3: [["s1_main", "s1_main.actual.txt", 4]], P1: [], D9: [["s2_x", "s2_x.actual.txt", 3]] },
   };
   assert.deepEqual(coverageCounts(index), [
-    { kind: "A", label: "Alternative flows", exercised: 0, total: 1 },
-    { kind: "P", label: "Properties", exercised: 0, total: 1 },
-    { kind: "AS", label: "Assumptions", exercised: 1, total: 1 },
     { kind: "T", label: "Transitions", exercised: 2, total: 3 },
+    { kind: "P", label: "Properties", exercised: 0, total: 1 },
+    { kind: "D", label: "Decisions", exercised: 1, total: 2 },
   ]);
 });
 
-test("an id that only a scenario line names counts too, as on the trace page", () => {
-  assert.deepEqual(coverageCounts({ ids: {}, lines: { S4: [["s4_x", "s4_x.actual.txt", 2]] } }),
-    [{ kind: "S", label: "Scenarios", exercised: 1, total: 1 }]);
+test("an id that only a scenario line names counts too, as on the trace page; a kind with no id is left out", () => {
+  assert.deepEqual(coverageCounts({ ids: {}, lines: { T36: [["s4_x", "s4_x.actual.txt", 2]] } }),
+    [{ kind: "T", label: "Transitions", exercised: 1, total: 1 }]);
+});
+
+test("kinds no scenario line carries are not counted", () => {
+  const spec = { spec: [["SPEC.md", 1]] };
+  assert.deepEqual(coverageCounts({ ids: { J1: spec, AS2: spec, X3: spec, S1: spec, M1: spec }, lines: {} }), []);
 });
 
 // Verifies: a run's captured verdicts, said once for both pages: the compare page's
@@ -699,25 +704,6 @@ test("each check gets a short pill and its whole verdict for the tooltip", () =>
 
 test("a run with no tracecheck verdict gets a safetycheck pill only", () => {
   assert.deepEqual(runVerdict({ safetycheck: [] }, 1).checks, [{ pass: true, short: "safetycheck ✓", long: "safetycheck: safe" }]);
-});
-
-
-// Verifies: the trace page's coverage counts per id kind, from the captured reverse index
-// (Site for grading, Q10): a count is a fact, and an id with no scenario line still counts
-// in the total.
-test("each id kind counts the ids a scenario line exercises among all its ids, in SPEC.md's order", () => {
-  const index = {
-    kinds: KINDS,
-    ids: { T2: { spec: [["SPEC.md", 301]] }, T1: { spec: [["SPEC.md", 300]] }, P1: {}, AS1: {}, A1: {} },
-    lines: { T1: [["s1_main", "s1_main.actual.txt", 1]], P1: [], S4: [["s4_x", "s4_x.actual.txt", 2]] },
-  };
-  assert.deepEqual(coverageCounts(index), [
-    { kind: "A", label: "Alternative flows", exercised: 0, total: 1 },
-    { kind: "P", label: "Properties", exercised: 0, total: 1 },
-    { kind: "AS", label: "Assumptions", exercised: 0, total: 1 },
-    { kind: "T", label: "Transitions", exercised: 1, total: 2 },
-    { kind: "S", label: "Scenarios", exercised: 1, total: 1 },
-  ]);
 });
 
 const { sideBySide } = require("./source-core.js");
