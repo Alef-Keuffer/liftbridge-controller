@@ -1048,3 +1048,28 @@ test("BrokenBarriers' broken T3 lights T3 in the road controller's tab", () => {
   assert.equal(steps[t3].actor, "Road");
   assert.deepEqual(steps[t3].Road.edges, [1]);
 });
+
+const { offMachine } = require("./source-core.js");
+const statesOf = (trace) => trace.steps.map((s) => s.state);
+
+// Verifies: a mutant's tab says when the model's state variable is not the lit SPEC.md state (Site for grading, Q11, Q22).
+test("BrokenBarriers' broken T3 leaves SPEC.md's machine: the road tab says the model's Closed beside the lit Closing", () => {
+  const trace = MODEL_TRACES.BrokenBarriers, views = modelSteps(M, trace.steps), states = statesOf(trace);
+  const t3 = actionStep(trace, "T3_BrokenRevokeOpen");
+  assert.equal(views[t3].Road.lit, "Closing");  // Q11: the lit state stays T3's target
+  assert.equal(offMachine("Road", views, states, t3), "model: Closed — this step leaves SPEC.md's machine");
+  assert.equal(offMachine("Road", views, states, t3 + 1), "model: Closed — off SPEC.md's machine since step " + (t3 + 1));
+  assert.equal(offMachine("Road", views, states, t3 - 1), null);
+  assert.equal(offMachine("Span", views, states, t3), null);
+});
+
+// Verifies: the unchanged model never leaves SPEC.md's machine (Site for grading, Q22).
+test("in every witness trace, no tab says the model left SPEC.md's machine", () => {
+  for (const [name, trace] of Object.entries(MODEL_TRACES)) {
+    if (trace.kind !== "witness") continue;
+    const views = modelSteps(M, trace.steps), states = statesOf(trace);
+    views.forEach((_, i) => {
+      for (const who of CONTROLLERS) assert.equal(offMachine(who, views, states, i), null, name + " step " + i + " " + who);
+    });
+  }
+});
