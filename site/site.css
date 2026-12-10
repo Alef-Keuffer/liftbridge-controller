@@ -153,6 +153,7 @@ body.src-open { padding-right: calc(var(--src-width) + 20px); }
   box-shadow: -4px 0 16px color-mix(in srgb, var(--foreground) 10%, transparent);
   z-index: 10;
   font-size: 14px;
+  container-type: inline-size;  /* the side-by-side panes' columns query its width */
 }
 
 .src-drawer[hidden] { display: none; }
@@ -235,12 +236,25 @@ body.src-open { padding-right: calc(var(--src-width) + 20px); }
   box-shadow: inset 3px 0 0 var(--warning);
 }
 
-/* An id side by side (Site for grading, Q6, Q15): Ada, Java and Rust stacked, each pane
-   with its own head and scroll, so a line keeps its full length. */
+/* An id side by side (Site for grading, Q6, Q15): Ada, Java and Rust, each pane with its
+   own head and scroll. Three columns once the drawer is 1100px wide: a column of about
+   366px holds some 43 characters of 12px code beside its line numbers, the least that
+   reads; a narrower drawer stacks them, so a line keeps its length (three columns in
+   half a 1366px screen would cut it to 30). For a side-by-side tab the drawer widens to
+   62vw only where that reaches 1100px (a window of 1775px or more, 1920 say), so a
+   smaller screen keeps half its width for the page. */
+@media (min-width: 1775px) {
+  body.src-open:has(.src-side-body) { --src-width: min(75rem, 62vw); }
+}
 .src-body.src-side-body { overflow: hidden; display: flex; }
 .src-side { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 0; }
-.src-pane { display: flex; flex-direction: column; flex: 1 1 0; min-height: 0; border-bottom: 1px solid var(--border); }
+.src-pane { display: flex; flex-direction: column; flex: 1 1 0; min-width: 0; min-height: 0; border-bottom: 1px solid var(--border); }
 .src-pane:last-child { border-bottom: 0; }
+@container (min-width: 1100px) {
+  .src-side { flex-direction: row; }
+  .src-pane { border-bottom: 0; border-right: 1px solid var(--border); }
+  .src-pane:last-child { border-right: 0; }
+}
 .src-pane-head {
   display: flex;
   flex: none;
