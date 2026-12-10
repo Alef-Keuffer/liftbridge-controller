@@ -355,8 +355,13 @@
     return parts;
   }
 
+  // A captured line's time from its run's start, in seconds to the tenth ("10.1 s"), as
+  // the compare page shows it (Site for grading, Q15). player.html's clock still formats
+  // its own: a later ticket moves it here.
+  const seconds = (ms) => (ms / 1000).toFixed(1) + " s";
+
   const api = {
-    playDelay, runningTimers, narration, rowMarker,
+    playDelay, runningTimers, narration, rowMarker, seconds,
     blocks, blockAt, segments, language, encodeState, decodeState, stepOf, withStep, withState, keepTabs, storageKey, startState, modelShips,
     tokenRanges, tokenAt, tableRow, initialView, missingText, testRow, idLocations, runLabel, playerHref, runOf, runIndex, traceRows, capturedPaths, verifiesGroups, labelSize,
   };

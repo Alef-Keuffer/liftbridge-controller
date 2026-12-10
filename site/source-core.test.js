@@ -560,3 +560,13 @@ test("a line with no label, bound or gap, or no expected line, has no marker", (
   assert.deepEqual(rowMarker(undefined), []);
   assert.deepEqual(rowMarker(null), []);
 });
+
+// Verifies: a captured line's time, from its run's start, in seconds to the tenth, as the
+// compare page's columns show it (Site for grading, Q6/Q15).
+const { seconds } = require("./source-core.js");
+
+test("a run time is said in seconds to the tenth", () => {
+  assert.equal(seconds(0), "0.0 s");
+  assert.equal(seconds(10060), "10.1 s");
+  assert.equal(seconds(71000), "71.0 s");
+});

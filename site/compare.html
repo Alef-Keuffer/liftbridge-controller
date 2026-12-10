@@ -90,7 +90,6 @@
     $("message").hidden = false;
     $("table").hidden = true;
   }
-  const seconds = (ms) => (ms / 1000).toFixed(1) + " s";
 
   // A column's header: the language, linked to the player at this run, and the run's
   // file with its captured verdicts; or why the column is empty.
@@ -113,7 +112,7 @@
 
   function logCell(cell) {
     const td = el("td", undefined, "log");
-    if (cell) td.append(el("span", seconds(cell.ms), "t"), el("span", cell.text));
+    if (cell) td.append(el("span", SourceCore.seconds(cell.ms), "t"), el("span", cell.text));
     return td;
   }
 
