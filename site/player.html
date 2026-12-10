@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/github.min.css" media="(prefers-color-scheme: light)">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
 <link rel="stylesheet" href="site.css">
+<script src="fresh.js"></script>
 <style>
   body { padding-bottom: 48px; }
   /* One column; from about 1100 px, two: the run, scene and controls on the left, and on
@@ -592,7 +593,7 @@ async function files(name) {
 async function main() {
   const start = SourceCore.stepOf(location.hash.slice(1));  // read before go(0) rewrites it
   const params = new URLSearchParams(location.search);
-  const catalog = await (await fetch("runs/index.json")).json();
+  const catalog = await (await fetch("runs/index.json", { cache: "no-cache" })).json();
   const name = params.get("run") || catalog.scenarios[0].name;
   const pick = $("scenarioPick");
   if (name === "live") catalog.scenarios.unshift({ name, passed: true });
@@ -605,10 +606,10 @@ async function main() {
   // href, not search: the hash holds this scenario's drawer and must not follow to the next.
   pick.addEventListener("change", () => { location.href = "?run=" + encodeURIComponent(pick.value); });
 
-  const res = await fetch("runs/" + encodeURIComponent(name) + ".json");
+  const res = await fetch("runs/" + encodeURIComponent(name) + ".json", { cache: "no-cache" });
   if (!res.ok) throw new Error("no captured run for " + name);
   data = await res.json();
-  const ids = await fetch("runs/ids.json");
+  const ids = await fetch("runs/ids.json", { cache: "no-cache" });
   if (ids.ok) idIndex = await ids.json();
   document.title = name + " · Scenario player";
   $("title").textContent = name;
@@ -701,7 +702,7 @@ function showValue(x) {
 
 async function mainModel() {
   const start = SourceCore.stepOf(location.hash.slice(1));
-  const catalog = await (await fetch("runs/model/index.json")).json();
+  const catalog = await (await fetch("runs/model/index.json", { cache: "no-cache" })).json();
   const name = new URLSearchParams(location.search).get("model") || catalog.demos[0].demo;
   const pick = $("scenarioPick");
   pick.parentNode.firstChild.textContent = "TLA+ trace ";
@@ -715,7 +716,7 @@ async function mainModel() {
   $("modeLink").textContent = "Scenario runs";
   $("modeLink").href = "player.html";
 
-  const res = await fetch("runs/model/" + encodeURIComponent(name) + ".json");
+  const res = await fetch("runs/model/" + encodeURIComponent(name) + ".json", { cache: "no-cache" });
   if (!res.ok) throw new Error("no captured trace for " + name);
   const trace = await res.json();
   traceSha = trace.sha;

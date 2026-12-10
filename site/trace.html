@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/github.min.css" media="(prefers-color-scheme: light)">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
 <link rel="stylesheet" href="site.css">
+<script src="fresh.js"></script>
 <style>
   .trace-wrap { max-width: 90rem; margin: 0 auto; }
   .trace-box { overflow-x: auto; margin: 1.75rem 0 0; }
@@ -71,7 +72,7 @@
   (async () => {
     const head = document.getElementById("head"), body = document.getElementById("rows");
     try {
-      const res = await fetch("runs/ids.json");
+      const res = await fetch("runs/ids.json", { cache: "no-cache" });
       if (!res.ok) throw new Error(res.status + " " + res.statusText);
       const index = await res.json();
       base = index.base;
