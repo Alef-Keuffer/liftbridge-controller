@@ -5,6 +5,7 @@ Run: python3 -m unittest discover site
 
 import json
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -333,6 +334,68 @@ class CopySources(unittest.TestCase):
         self.assertFalse(stale.exists())
         self.assertEqual(sorted(p.relative_to(self.out).as_posix() for p in self.out.rglob('*') if p.is_file()),
                          ['SPEC.md'])
+
+
+def git_repo(root, files):
+    """A git repository at `root` holding `files`, committed; its HEAD's SHA."""
+    for args in (['init', '-q'], ['config', 'user.email', 't@t'], ['config', 'user.name', 't']):
+        subprocess.run(['git', '-C', str(root), *args], check=True)
+    for name, text in files.items():
+        (root / name).parent.mkdir(parents=True, exist_ok=True)
+        (root / name).write_text(text, encoding='utf-8')
+    (root / '.gitignore').write_text('target/\n', encoding='utf-8')
+    subprocess.run(['git', '-C', str(root), 'add', '.'], check=True)
+    subprocess.run(['git', '-C', str(root), 'commit', '-qm', 'base'], check=True)
+    return subprocess.run(['git', '-C', str(root), 'rev-parse', 'HEAD'], check=True,
+                          capture_output=True, text=True).stdout.strip()
+
+
+def python(code):
+    return (sys.executable, '-c', code)
+
+
+WRITE_LOG = python("import pathlib; p = pathlib.Path('target/scenarios'); p.mkdir(parents=True); "
+                   "(p / 's1.actual.txt').write_text('In(Road, SpanOccupied)  # 0 ms\\n')")
+
+
+class RunLanguage(unittest.TestCase):
+    """Q7: one run per implementation, stamped with the commit SHA it ran at, outside
+    every tracked file (the target/ folders are build output)."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.sha = git_repo(self.root, {'java/pom.xml': 'x\n', 'scenarios/s1.expected.txt': CROSSING})
+
+    def language(self, *commands):
+        return capture.Language('java', 'java', commands, ('JUnit 5 tests',), ())
+
+    def test_a_run_is_stamped_with_the_sha_the_command_and_its_exit_status(self):
+        stamp = capture.run_language(self.language(WRITE_LOG), self.root)
+        self.assertTrue((self.root / 'java' / 'target' / 'scenarios' / 's1.actual.txt').exists())
+        saved = json.loads((self.root / 'java' / 'target' / capture.STAMP).read_text(encoding='utf-8'))
+        self.assertEqual(saved, stamp)
+        self.assertEqual((stamp['sha'], stamp['exit']), (self.sha, 0))
+        self.assertEqual(stamp['command'], capture.command_text(self.language(WRITE_LOG)))
+        self.assertLessEqual(stamp['started'], stamp['finished'])
+        self.assertEqual(capture.uncommitted(['.'], self.root), '')  # no tracked file changed
+
+    def test_a_failing_command_is_stamped_with_its_exit_status_and_stops_the_rest(self):
+        marker = python("open('ran', 'w').close()")
+        stamp = capture.run_language(self.language(WRITE_LOG, python('raise SystemExit(3)'), marker), self.root)
+        self.assertEqual(stamp['exit'], 3)
+        self.assertFalse((self.root / 'java' / 'ran').exists())
+
+    def test_uncommitted_changes_to_the_folder_or_the_shared_scenarios_refuse_the_run(self):
+        for path in ('java/pom.xml', 'scenarios/s1.expected.txt'):
+            with self.subTest(path=path):
+                original = (self.root / path).read_text(encoding='utf-8')
+                (self.root / path).write_text('changed\n', encoding='utf-8')
+                with self.assertRaisesRegex(capture.CaptureError, 'uncommitted'):
+                    capture.run_language(self.language(WRITE_LOG), self.root)
+                self.assertFalse((self.root / 'java' / 'target').exists())
+                (self.root / path).write_text(original, encoding='utf-8')
 
 
 class Uncommitted(unittest.TestCase):

@@ -26,6 +26,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
 from typing import NamedTuple, Tuple
 
@@ -36,6 +37,7 @@ import tracecheck  # noqa: E402
 
 EXPECTED = '.expected.txt'
 ACTUAL = '.actual.txt'
+STAMP = 'showcase-run.json'  # a run's stamp, in <language>/target/
 REPO = 'https://github.com/Alef-Keuffer/liftbridge-controller'  # where the permalinks point
 ID = re.compile(r'\b(?:AS|[JAEPCXTDSM])\d+\b')  # the id kinds of SPEC.md and TEST.md
 SPEC_ROW = re.compile(r'^\|\s*((?:AS|[A-Z])\d+)\s*\||:\s(T\d+)\b')  # a table row, or a transition in a figure
@@ -286,6 +288,41 @@ def capture(scenarios, actuals, out, sha, date, implementation):
     text = json.dumps({'sha': sha, 'date': date, 'implementation': implementation, 'scenarios': index}, indent=1) + '\n'
     (out / 'index.json').write_text(text, encoding='utf-8')
     return exercised
+
+
+class CaptureError(Exception):
+    """A capture refused: its message says why and what to do."""
+
+
+def run_inputs(language):
+    """What a language's run reads, relative to the repository: its folder and the
+    shared folders (TEST.md, section 3.2)."""
+    return [language.name, 'scenarios', 'tracecheck', 'safetycheck', 'scenariocheck']
+
+
+def run_language(language, root=ROOT):
+    """Run the one command of `language` in its folder and stamp the run in
+    `<folder>/target/STAMP`, build output that no tracked file holds (Q7): the commit
+    SHA it ran at, the command, its exit status (the first failure stops the rest, as
+    `&&` does) and when it started and finished, which bound its actual logs' times.
+    A run on uncommitted inputs is refused, so the SHA names what ran."""
+    changed = uncommitted(run_inputs(language), root)
+    if changed:
+        raise CaptureError(f'{language.name}: uncommitted changes; commit them first:\n{changed}')
+    sha = git('rev-parse', 'HEAD', root=root)
+    folder = root / language.name
+    started, code = time.time(), 0
+    for argv in language.commands:
+        code = subprocess.run(list(argv), cwd=str(folder), check=False).returncode
+        if code:
+            break
+    finished = time.time()
+    if git('rev-parse', 'HEAD', root=root) != sha:
+        raise CaptureError(f'{language.name}: HEAD moved during the run; run it again')
+    stamp = {'sha': sha, 'command': command_text(language), 'exit': code, 'started': started, 'finished': finished}
+    (folder / 'target').mkdir(parents=True, exist_ok=True)
+    (folder / 'target' / STAMP).write_text(json.dumps(stamp, indent=1) + '\n', encoding='utf-8')
+    return stamp
 
 
 def head_sha():
