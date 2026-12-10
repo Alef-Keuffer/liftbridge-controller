@@ -54,6 +54,9 @@ EXPECTED = '.expected.txt'
 REPO = 'https://github.com/Alef-Keuffer/liftbridge-controller'  # where the permalinks point
 ID = re.compile(r'\b(?:AS|[JAEPCXTDSM])\d+\b')  # the id kinds of SPEC.md and TEST.md
 SPEC_ROW = re.compile(r'^\|\s*((?:AS|[A-Z])\d+)\s*\||:\s(T\d+)\b')  # a table row, or a transition in a figure
+# A withdrawn id: its table row says "Withdrawn" ("| P7 | — | Withdrawn (...)"), or the text
+# says it is ("T21 is withdrawn").
+WITHDRAWN = re.compile(r'^\|\s*((?:AS|[A-Z])\d+)\s*\|[^|]*\|\s*Withdrawn\b|\b((?:AS|[A-Z])\d+)`? is withdrawn\b')
 # "P1 to P5" in a `Verifies:` list, or "S1–S3" (an en dash) in a Java tag
 RANGE = re.compile(r'\b(AS|[JAEPCXTDSM])(\d+)(?: to |\s*–\s*)\1(\d+)\b')
 # An Ada unit's declaration: a package, package body or subprogram.
@@ -288,7 +291,8 @@ def id_index(root):
     (`Implements:`), SPARK proofs (`Verifies:` in ada/src/, Q11) and AUnit tests
     (`Verifies:` in ada/tests/src/); Java's code and JUnit tests; Rust's code and tests
     (Q8). Each is a list of [path, line] pairs relative to `root`, each tag's pair
-    followed by its level (`tags`), under its kind (`KINDS`)."""
+    followed by its level (`tags`), under its kind (`KINDS`). An id SPEC.md or TEST.md
+    withdraws (`WITHDRAWN`) is no id of the specification and is left out (Q10)."""
     index = {}
 
     def add(kind, path, number, found, *level):
@@ -296,8 +300,10 @@ def id_index(root):
             entry = index.setdefault(i, {k.key: [] for k in KINDS})
             entry[kind].append([path.relative_to(root).as_posix(), number, *level])
 
+    withdrawn = set()
     for doc in (root / 'SPEC.md', root / 'TEST.md'):
         for number, raw in enumerate(doc.read_text(encoding='utf-8').splitlines(), 1):
+            withdrawn.update(i for m in WITHDRAWN.findall(raw) for i in m if i)
             add('spec', doc, number, [i for m in SPEC_ROW.findall(raw) for i in m if i])
     tla = root / 'model' / 'LiftBridge.tla'
     for number, found, level in tags(tla, IMPLEMENTS, TLA):
@@ -305,7 +311,7 @@ def id_index(root):
     for language in LANGUAGES:
         for kind, path, number, found, level in language_tags(root, language):
             add(kind, path, number, found, level)
-    return index
+    return {i: entry for i, entry in index.items() if i not in withdrawn}
 
 
 def code_lines(path, language):

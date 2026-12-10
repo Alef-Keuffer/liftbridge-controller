@@ -3,7 +3,9 @@
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { summaryRows, headlineFacts } = require("./landing-core.js");
+const fs = require("node:fs");
+const path = require("node:path");
+const { summaryRows, headlineFacts, coverageLine } = require("./landing-core.js");
 
 const ADA = {
   name: "ada", dir: "", date: "2026-12-10",
@@ -40,7 +42,7 @@ test("each language gets a row with its command, checks, verdict counts, decisio
     tracecheck: "21 of 21", safetycheck: "21 of 21", passed: true,
     decisionLines: 500, decisionParts: [], implements: 60, verifies: 50,
   });
-  assert.equal(ada.language, "Ada");
+  assert.equal(ada.language, "Ada/SPARK");
   assert.equal(ada.folder, "ada/");
   assert.deepEqual([rust.language, rust.exit, rust.tracecheck, rust.safetycheck, rust.passed], ["Rust", 1, "20 of 21", "21 of 21", false]);
 });
@@ -56,6 +58,7 @@ test("Ada's decision lines are split into bodies and specs with their SPARK cont
   ]);
 });
 
+// Verifies: Site for grading, Q23: with no capture, the table has no row to draw.
 test("no capture, no rows", () => {
   assert.deepEqual(summaryRows(null), []);
   assert.deepEqual(summaryRows({ implementations: [] }), []);
@@ -75,18 +78,52 @@ const S1 = { runs: [{ lines: [[45, "In(Road, SpanOccupied)"], [5158, "In(Road, S
 test("each stop's headline fact is read from the capture", () => {
   const facts = headlineFacts({ summary: SUMMARY, ids: IDS, index: INDEX, model: MODEL, s1: S1 });
   assert.deepEqual(facts, {
-    problem: "S1, the main opening, is 3 logged messages over 71.0 s in the captured Ada run.",
+    problem: "S1, the main opening, is 3 logged messages over 71.0 s in the captured Ada/SPARK run.",
     requirements: "2 journeys, 1 alternative and 2 exception flows, and 3 temporal properties.",
-    design: "3 numbered transitions, decided in 900 lines of Ada, 500 of Java and 450 of Rust.",
+    design: "3 numbered transitions, decided in 900 lines of Ada/SPARK, 500 of Java and 450 of Rust.",
     tests: "2 scenarios. Transitions: 2 of 3 exercised by a scenario line.",
-    solution: "Scenarios passing tracecheck and safetycheck: Ada 21 of 21, Java 21 of 21, Rust 20 of 21.",
-    verification: "TLC: 14 invariants and 4 properties hold over 3,442 distinct states. SPARK: 25 proof tags in Ada.",
+    solution: "Scenarios passing tracecheck and safetycheck: Ada/SPARK 21 of 21, Java 21 of 21, Rust 20 of 21.",
+    verification: "TLC: 14 invariants and 4 properties hold over 3,442 distinct states. SPARK: 25 proof tags in Ada/SPARK.",
     process: "Every run captured at commit f9806fa on 10 Dec 2026.",
   });
 });
 
+// Verifies: Site for grading, Q9: a stop whose data is missing says so, not a stale number.
 test("a fact whose data is not captured says so", () => {
   const facts = headlineFacts({});
   assert.equal(Object.keys(facts).length, 7);
   for (const fact of Object.values(facts)) assert.equal(fact, "Not captured yet.");
+});
+
+// Verifies: Site for grading, Q9: the opening stop names the language whose run it counts:
+// the one the scenario file names, or, in a capture from before files named it, the one
+// whose runs are in runs/ itself (summary.json's folder ""). Never Ada by assumption.
+test("the problem stop names the language of the S1 run it counts", () => {
+  const java = { ...S1, implementation: "java" };
+  assert.match(headlineFacts({ summary: SUMMARY, s1: java }).problem, /in the captured Java run\.$/);
+  const rootIsJava = { ...SUMMARY, implementations: [{ ...JAVA, dir: "" }, { ...ADA, dir: "ada/" }] };
+  assert.match(headlineFacts({ summary: rootIsJava, s1: S1 }).problem, /in the captured Java run\.$/);
+  assert.equal(headlineFacts({ s1: S1 }).problem, "Not captured yet.");
+});
+
+// Verifies: Site for grading, Q10: one sentence for a kind's coverage, on the Tests stop and
+// in the coverage list alike.
+test("a kind's coverage reads as exercised of total", () => {
+  assert.equal(coverageLine({ kind: "T", label: "Transitions", exercised: 34, total: 35 }),
+    "Transitions: 34 of 35 exercised by a scenario line");
+});
+
+// Verifies: Site for grading, Q9, Q10: on the committed capture, the Requirements stop counts
+// SPEC.md's 12 temporal properties (P1 to P14, with P7 and P10 withdrawn), and the Tests stop's
+// scenarios are TEST.md's scenario ids (S1 to S21, with S4 and S6 withdrawn).
+test("the committed capture counts no withdrawn id", (t) => {
+  const runs = path.join(__dirname, "runs");
+  if (!fs.existsSync(path.join(runs, "ids.json")) || !fs.existsSync(path.join(runs, "index.json"))) return t.skip("no capture");
+  const read = (name) => JSON.parse(fs.readFileSync(path.join(runs, name + ".json"), "utf8"));
+  const ids = read("ids"), index = read("index");
+  const facts = headlineFacts({ ids, index });
+  assert.match(facts.requirements, / 12 temporal properties\.$/);
+  const scenarioIds = Object.keys(ids.ids).filter((id) => /^S\d+$/.test(id));
+  assert.equal(index.scenarios.length, scenarioIds.length);
+  assert.match(facts.tests, new RegExp("^" + scenarioIds.length + " scenarios\\. "));
 });
