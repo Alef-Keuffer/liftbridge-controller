@@ -8,7 +8,8 @@ version it pins (from ~/.cache/tla2tools/<version>/, or the path in $TLA2TOOLS),
 and writes site/runs/model.json for the "About the model" page (ADR-0015, Q15):
 every INVARIANT and PROPERTY of model/LiftBridge.cfg, each with a GitHub
 permalink to its definition in model/LiftBridge.tla, and the run's distinct-state
-count and date. TLC v1.7.4 has no JSON export, so its text output is parsed.
+count and date, and copies the module into site/runs/model/src/ for the
+source panel. TLC v1.7.4 has no JSON export, so its text output is parsed.
 The permalinks pin the last commit that changed the model, which must be the
 model checked: a model with uncommitted changes is refused.
 Only the Python standard library is used.
@@ -20,6 +21,8 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+
+import capture
 
 ROOT = Path(__file__).resolve().parent.parent
 MODEL = 'model/LiftBridge.tla'
@@ -91,6 +94,11 @@ def tlc_version(workflow):
     return found.group(1)
 
 
+def copy_sources(root, out):
+    """Copy the file the page cites, the module, into `out` (Source panel, Q8)."""
+    capture.copy_sources(root, [MODEL], out)
+
+
 def git(*args):
     return subprocess.run(['git', '-C', str(ROOT), *args], check=True,
                           capture_output=True, text=True).stdout.strip()
@@ -124,6 +132,7 @@ def main():
     out = Path(__file__).resolve().parent / 'runs' / 'model.json'
     out.parent.mkdir(exist_ok=True)
     out.write_text(json.dumps(snap, indent=1) + '\n', encoding='utf-8')
+    copy_sources(ROOT, out.parent / 'model' / 'src')
     print(f'captured TLC {snap["version"]}: {snap["distinct"]} distinct states ({snap["date"]}) into {out}')
     return 0
 

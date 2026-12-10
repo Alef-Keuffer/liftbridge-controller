@@ -134,5 +134,36 @@ class IdIndex(unittest.TestCase):
         self.assertNotIn('P9', index)  # an id inside a tag's parentheses is a note, not a tag
 
 
+class CopySources(unittest.TestCase):
+    """Source panel, Q1, Q17: a capture ships the files its links cite."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root, self.out = Path(tmp.name) / 'repo', Path(tmp.name) / 'runs' / 'src'
+        self.files = {'SPEC.md': b'| P1 | safety |\n', 'ada/src/system/road_controller.adb': b'--  Implements: P1\r\n\xc3\xa9\n'}
+        for name, data in self.files.items():
+            (self.root / name).parent.mkdir(parents=True, exist_ok=True)
+            (self.root / name).write_bytes(data)
+
+    def test_every_cited_path_of_the_index_is_copied_byte_identical(self):
+        index = {'P1': {'spec': [['SPEC.md', 1]], 'tla': [], 'aunit': [],
+                        'ada': [['ada/src/system/road_controller.adb', 1], ['ada/src/system/road_controller.adb', 9]]}}
+        paths = capture.cited_paths(index)
+        self.assertEqual(paths, ['SPEC.md', 'ada/src/system/road_controller.adb'])
+        capture.copy_sources(self.root, paths, self.out)
+        for name, data in self.files.items():
+            self.assertEqual((self.out / name).read_bytes(), data)
+
+    def test_a_file_no_longer_cited_is_removed(self):
+        stale = self.out / 'ada' / 'src' / 'old.adb'
+        stale.parent.mkdir(parents=True)
+        stale.write_text('--  Implements: P9\n', encoding='utf-8')
+        capture.copy_sources(self.root, ['SPEC.md'], self.out)
+        self.assertFalse(stale.exists())
+        self.assertEqual(sorted(p.relative_to(self.out).as_posix() for p in self.out.rglob('*') if p.is_file()),
+                         ['SPEC.md'])
+
+
 if __name__ == '__main__':
     unittest.main()

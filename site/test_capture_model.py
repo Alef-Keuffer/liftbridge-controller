@@ -3,7 +3,9 @@ statistics and definition lines the "About the model" page shows (ADR-0015, Q15)
 Run: python3 -m unittest discover site
 """
 
+import tempfile
 import unittest
+from pathlib import Path
 
 import capture_model
 
@@ -102,6 +104,22 @@ class TlcVersion(unittest.TestCase):
     def test_missing_version_raises(self):
         with self.assertRaises(ValueError):
             capture_model.tlc_version('env: {}\n')
+
+
+class CitedSources(unittest.TestCase):
+    """Source panel, Q8, Q17: the model capture ships the file its links cite."""
+
+    def test_the_model_capture_copies_the_module_and_removes_stale_files(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root, out = Path(tmp) / 'repo', Path(tmp) / 'runs' / 'model' / 'src'
+            (root / 'model').mkdir(parents=True)
+            (root / capture_model.MODEL).write_bytes(TLA.encode('utf-8'))
+            (out / 'model').mkdir(parents=True)
+            (out / 'model' / 'Old.tla').write_text('---- MODULE Old ----\n', encoding='utf-8')
+            capture_model.copy_sources(root, out)
+            self.assertEqual((out / capture_model.MODEL).read_bytes(), TLA.encode('utf-8'))
+            self.assertEqual([p.relative_to(out).as_posix() for p in out.rglob('*') if p.is_file()],
+                             [capture_model.MODEL])
 
 
 if __name__ == '__main__':
