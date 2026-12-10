@@ -40,7 +40,7 @@ import re
 import shutil
 import sys
 from pathlib import Path
-from typing import NamedTuple, Optional, Tuple
+from typing import NamedTuple, Tuple
 
 from capture_run import (ACTUAL, ROOT, CaptureError, actuals_of, command_text, read_stamps, run_inputs,
                          run_language, unchanged_since, write_json)
@@ -56,9 +56,8 @@ ID = re.compile(r'\b(?:AS|[JAEPCXTDSM])\d+\b')  # the id kinds of SPEC.md and TE
 SPEC_ROW = re.compile(r'^\|\s*((?:AS|[A-Z])\d+)\s*\||:\s(T\d+)\b')  # a table row, or a transition in a figure
 # "P1 to P5" in a `Verifies:` list, or "S1–S3" (an en dash) in a Java tag
 RANGE = re.compile(r'\b(AS|[JAEPCXTDSM])(\d+)(?: to |\s*–\s*)\1(\d+)\b')
-COMMENT = re.compile(r'^\s*(--|\\\*)')  # an Ada or TLA+ comment's start
-UNIT = re.compile(r'^\s*(?:(?:not\s+)?overriding\s+)?(?:generic|package|procedure|function)\b')  # a unit's declaration
-C_COMMENT = re.compile(r'^\s*(//|/\*|\*)')  # a Java or Rust comment line: `//`, `///`, `/*`, a ` * ` javadoc line
+# An Ada unit's declaration: a package, package body or subprogram.
+ADA_UNIT = re.compile(r'^\s*(?:(?:not\s+)?overriding\s+)?(?:generic|package|procedure|function)\b')
 JAVA_MODIFIERS = r'(?:(?:static|final|abstract|sealed|non-sealed|strictfp|synchronized|native|default)\s+)*'
 # A Java type or method declaration: a class, interface, enum or record; a method (its type, its
 # name and "("); a constructor (an access modifier, its name and "("). A statement is not one.
@@ -70,6 +69,29 @@ JAVA_UNIT = re.compile(rf'^\s*(?:(?:public|protected|private)\s+{JAVA_MODIFIERS}
 # A Rust item: a function, module, impl, struct, enum, trait, type or macro.
 RUST_UNIT = re.compile(r'^\s*(?:pub(?:\([^)]*\))?\s+)?(?:(?:const|async|unsafe|default|extern(?:\s+"[^"]*")?)\s+)*'
                        r'(?:fn|mod|impl|struct|enum|trait|type|union|macro_rules!)\b')
+NOTHING = re.compile(r'(?!)')  # matches no line
+
+
+class Syntax(NamedTuple):
+    """How a language writes its comments and units: the one description from which
+    both line counting (`code_lines`) and tag reading (`tags`) work, so they cannot drift."""
+    line_comment: str  # what starts a comment that runs to the end of the line
+    block_comment: Tuple[str, ...]  # what opens and closes a block comment, or () if it has none
+    unit: 're.Pattern[str]'  # a unit's declaration, the code a unit-level tag annotates
+    annotation: 're.Pattern[str]' = NOTHING  # a line between a tag and its code: an annotation, an attribute
+
+    @property
+    def comment(self):
+        """A comment line, which a tag goes on over: one that starts with the line comment,
+        opens a block comment, or goes on inside one (a ` * ` line, as in a javadoc)."""
+        starts = (self.line_comment,) + ((self.block_comment[0], '*') if self.block_comment else ())
+        return re.compile(r'^\s*(?:' + '|'.join(map(re.escape, starts)) + ')')
+
+
+ADA = Syntax('--', (), ADA_UNIT)
+TLA = Syntax('\\*', ('(*', '*)'), NOTHING)  # a TLA+ action is no unit: each of its tags is precise
+JAVA = Syntax('//', ('/*', '*/'), JAVA_UNIT, re.compile(r'^\s*@(?!interface\b)\w'))
+RUST = Syntax('//', ('/*', '*/'), RUST_UNIT, re.compile(r'^\s*#!?\['))
 
 
 IMPLEMENTS, VERIFIES = 'Implements:', 'Verifies:'  # the two tag markers (AGENTS.md, Traceability)
@@ -91,13 +113,9 @@ class Language(NamedTuple):
     commands: Tuple[Tuple[str, ...], ...]  # its one command (TEST.md, section 3.2), run in its folder
     checks: Tuple[str, ...]  # what the one command checks, for the summary table, in TEST.md's words (section 3.2)
     controllers: Tuple[str, ...]  # the files of its road, river and span controllers
-    line_comment: str  # what starts a comment that runs to the end of the line
-    block_comment: Tuple[str, ...]  # what opens and closes a block comment, or () if it has none
+    syntax: Syntax  # its comments and units
     tests_start: str  # a line that starts with it starts the file's inline tests ('' if none)
     tags: Tuple[Tag, ...] = ()  # its traceability tags (Q8)
-    comment: 're.Pattern[str]' = COMMENT  # a comment line, which a tag goes on over
-    annotation: Optional['re.Pattern[str]'] = None  # a line between a tag and its code: an annotation, an attribute
-    unit: 're.Pattern[str]' = UNIT  # a unit's declaration, the code a unit-level tag annotates
 
 
 ADA_SOURCES, JAVA_SOURCES = ('ada/src/**/*.ad[sb]',), ('java/src/**/*.java',)
@@ -108,22 +126,20 @@ LANGUAGES = (
               'scenariocheck'),
              tuple(f'ada/src/system/{unit}_controller.{ext}' for unit in ('road', 'river', 'span')
                    for ext in ('ads', 'adb')),
-             '--', (), '',
+             ADA, '',
              # A `Verifies:` tag in ada/src/ is a SPARK proof (Q11), in ada/tests/src/ an AUnit test.
              (Tag('ada', 'Ada', IMPLEMENTS, ADA_SOURCES), Tag('proof', 'SPARK proof', VERIFIES, ADA_SOURCES),
               Tag('aunit', 'AUnit', VERIFIES, ('ada/tests/src/**/*.ad[sb]',)))),
     Language('java', 'Java', 'java', (('mvn', 'verify'),),
              ('JUnit 5', 'compiler warnings as errors', 'SpotBugs', 'scenariocheck'),
              tuple(f'java/src/main/java/liftbridge/{unit}Controller.java' for unit in ('Road', 'River', 'Span')),
-             '//', ('/*', '*/'), '',
-             (Tag('java', 'Java', IMPLEMENTS, JAVA_SOURCES), Tag('junit', 'JUnit', VERIFIES, JAVA_SOURCES)),
-             C_COMMENT, re.compile(r'^\s*@(?!interface\b)\w'), JAVA_UNIT),
+             JAVA, '',
+             (Tag('java', 'Java', IMPLEMENTS, JAVA_SOURCES), Tag('junit', 'JUnit', VERIFIES, JAVA_SOURCES))),
     Language('rust', 'Rust', 'rust', (('cargo', 'test'), ('cargo', 'clippy', '--all-targets', '--', '-D', 'warnings')),
              ('every test', 'Clippy --all-targets -- -D warnings', 'scenariocheck'),
              tuple(f'rust/src/{unit}_controller.rs' for unit in ('road', 'river', 'span')),
-             '//', ('/*', '*/'), '#[cfg(test)]',
-             (Tag('rust', 'Rust', IMPLEMENTS, RUST_SOURCES), Tag('rust_test', 'Rust tests', VERIFIES, RUST_SOURCES)),
-             C_COMMENT, re.compile(r'^\s*#!?\['), RUST_UNIT),
+             RUST, '#[cfg(test)]',
+             (Tag('rust', 'Rust', IMPLEMENTS, RUST_SOURCES), Tag('rust_test', 'Rust tests', VERIFIES, RUST_SOURCES))),
 )
 
 
@@ -221,15 +237,16 @@ def expand(text):
     return ids_in(RANGE.sub(every, text))
 
 
-def tags(path, marker, comment=COMMENT, unit=UNIT, annotation=None):
-    """(line number, ids, level) of each `marker` tag in a file: a tag goes on over the
-    next `comment` lines while it ends with a comma, ids in parentheses are notes, and
-    a range ("S1–S3") gives all its ids. The level is 'unit' when the next line of code
-    (an `annotation` line, such as Java's `@Test` or Rust's `#[test]`, skipped) declares
-    a unit (`unit`: an Ada package, package body or subprogram; a Java class or method;
-    a Rust item), and 'precise' otherwise: a branch, a statement, a contract case
+def tags(path, marker, syntax):
+    """(line number, ids, level) of each `marker` tag in a file written in `syntax` (a
+    `Syntax`): a tag goes on over the next comment lines while it ends with a comma, ids
+    in parentheses are notes, and a range ("S1–S3") gives all its ids. The level is
+    'unit' when the next line of code (an annotation line, such as Java's `@Test` or
+    Rust's `#[test]`, skipped) declares a unit (an Ada package, package body or
+    subprogram; a Java class or method; a Rust item), and 'precise' otherwise: a branch, a statement, a contract case
     (player traceability, Q12; site for grading, Q8)."""
     lines = path.read_text(encoding='utf-8').splitlines()
+    comment = syntax.comment
     for number, raw in enumerate(lines, 1):
         if marker not in raw:
             continue
@@ -239,8 +256,8 @@ def tags(path, marker, comment=COMMENT, unit=UNIT, annotation=None):
             text += ' ' + comment.sub('', lines[follow]).strip()
             follow += 1
         code = next((line for line in lines[follow:] if line.strip() and not comment.match(line)
-                     and not (annotation and annotation.match(line))), '')
-        yield number, expand(re.sub(r'\([^)]*\)', '', text)), 'unit' if unit.match(code) else 'precise'
+                     and not syntax.annotation.match(line)), '')
+        yield number, expand(re.sub(r'\([^)]*\)', '', text)), 'unit' if syntax.unit.match(code) else 'precise'
 
 
 def language_tags(root, language):
@@ -248,7 +265,7 @@ def language_tags(root, language):
     under `root`, kind by kind, each kind's files in path order (Q8)."""
     for tag in language.tags:
         for path in sorted({path for glob in tag.globs for path in root.glob(glob)}):
-            for number, found, level in tags(path, tag.marker, language.comment, language.unit, language.annotation):
+            for number, found, level in tags(path, tag.marker, language.syntax):
                 yield tag.kind, path, number, found, level
 
 
@@ -282,7 +299,7 @@ def id_index(root):
         for number, raw in enumerate(doc.read_text(encoding='utf-8').splitlines(), 1):
             add('spec', doc, number, [i for m in SPEC_ROW.findall(raw) for i in m if i])
     tla = root / 'model' / 'LiftBridge.tla'
-    for number, found, level in tags(tla, IMPLEMENTS):
+    for number, found, level in tags(tla, IMPLEMENTS, TLA):
         add('tla', tla, number, found, level)
     for language in LANGUAGES:
         for kind, path, number, found, level in language_tags(root, language):
@@ -292,11 +309,12 @@ def id_index(root):
 
 def code_lines(path, language):
     """The non-blank, non-comment lines of a controller's file in `language` (Q23),
-    a `Language`: no line or block comment of its own (Ada's `--`; Java's and Rust's
-    `//` and `/* */`, doc comments included). A file ends at its inline tests
+    a `Language`: no line or block comment of its own (its `Syntax`: Ada's `--`; Java's
+    and Rust's `//` and `/* */`, doc comments included). A file ends at its inline tests
     (`tests_start`: Rust's `#[cfg(test)]` module), which test the controller and are
     not part of it. A line with code before or after a comment counts."""
-    opens, closes = language.block_comment or (None, None)
+    syntax = language.syntax
+    opens, closes = syntax.block_comment or (None, None)
     count, in_block = 0, False
     for raw in path.read_text(encoding='utf-8').splitlines():
         if language.tests_start and raw.startswith(language.tests_start):
@@ -306,7 +324,7 @@ def code_lines(path, language):
             if in_block:
                 end = rest.find(closes)
                 rest, in_block = ('', True) if end < 0 else (rest[end + len(closes):].strip(), False)
-            elif rest.startswith(language.line_comment):
+            elif rest.startswith(syntax.line_comment):
                 rest = ''
             elif opens and rest.startswith(opens):
                 rest, in_block = rest[len(opens):], True
