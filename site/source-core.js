@@ -314,7 +314,7 @@
   // for grading, Q10: "Transitions: 35 of 35 exercised by a scenario line"). The ids are
   // those of the trace page's rows (traceRows), so the landing page and the trace page,
   // which both count with this function, always agree; an id with no line stays counted.
-  function idCoverage(index) {
+  function coverageCounts(index) {
     const ids = traceRows(index);
     const kindOf = (id) => /^(AS|[A-Z])/.exec(id)[1];
     return ID_KINDS.map(([kind, label]) => {
@@ -394,7 +394,7 @@
   const api = {
     playDelay, runningTimers, narration, rowMarker, seconds,
     blocks, blockAt, segments, language, encodeState, decodeState, stepOf, withStep, withState, keepTabs, storageKey, startState, modelShips,
-    tokenRanges, tokenAt, tableRow, initialView, missingText, testRow, idLocations, runLabel, playerHref, runOf, runIndex, traceRows, capturedPaths, verifiesGroups, idCoverage, labelSize,
+    tokenRanges, tokenAt, tableRow, initialView, missingText, testRow, idLocations, runLabel, playerHref, runOf, runIndex, traceRows, capturedPaths, verifiesGroups, coverageCounts, labelSize,
   };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.SourceCore = api;

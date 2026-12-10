@@ -2,7 +2,7 @@
 // guided path's headline facts (Q9), each read from the capture (runs/summary.json,
 // runs/ids.json, runs/index.json, runs/model.json, runs/s1_main.json). No DOM: index.html
 // draws, and `node --test 'site/*.test.js'` tests this file (landing-core.test.js).
-// The coverage counts come from SourceCore.idCoverage, which the trace page uses too (Q10).
+// The coverage counts come from SourceCore.coverageCounts, which the trace page uses too (Q10).
 (function (root) {
   "use strict";
   const SourceCore = typeof module === "object" && module.exports ? require("./source-core.js") : root.SourceCore;
@@ -51,7 +51,7 @@
   // capture: "Not captured yet." for a stop whose data is missing.
   function headlineFacts({ summary, ids, index, model, s1 }) {
     const missing = "Not captured yet.";
-    const coverage = ids ? SourceCore.idCoverage(ids) : [];
+    const coverage = ids ? SourceCore.coverageCounts(ids) : [];
     const total = (kind) => (coverage.find((c) => c.kind === kind) || { total: 0 }).total;
     const rows = summary ? summary.implementations : null;
     const facts = {};

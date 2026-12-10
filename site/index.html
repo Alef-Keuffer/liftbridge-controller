@@ -5,25 +5,160 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lift bridge</title>
 <link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="bridge.css">
 <script src="fresh.js"></script>
+<style>
+  /* The landing page (Site for grading, Q9, Q10, Q23, Q24): wider than the other pages' column, for the table. */
+  .landing { max-width: 56rem; margin: 0 auto; }
+  .landing .lede { max-width: 40rem; }
+  .opener { margin: 1.75rem 0 0; }
+  .opener .bridge-scene { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 8px; }
+  .opener figcaption { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; align-items: baseline; margin-top: 0.5rem; font-size: 0.9rem; color: var(--muted-foreground); }
+  .opener .now { font-family: var(--font-mono); font-size: 0.8rem; flex: 1 1 14rem; overflow-wrap: anywhere; }
+  .landing h2 { font-size: 1.35rem; font-weight: 600; margin: 2.75rem 0 0; }
+  .path { list-style: none; counter-reset: stop; padding: 0; margin: 1rem 0 0; }
+  .path > li { counter-increment: stop; display: grid; grid-template-columns: 2.25rem 1fr; column-gap: 0.75rem; padding: 1rem 0; border-top: 1px solid var(--border); }
+  .path > li:last-child { border-bottom: 1px solid var(--border); }
+  .path > li::before { content: counter(stop); font-size: 1.15rem; color: var(--muted-foreground); padding-top: 0.05rem; }
+  .path h3 { font-size: 1.15rem; font-weight: 600; margin: 0; }
+  .path p { margin: 0.3rem 0 0; font-size: 1rem; }
+  .path .fact { font-weight: 600; }
+  .path .evidence { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; margin-top: 0.4rem; font-size: 0.95rem; }
+  .summary-box { margin: 1rem 0 0; }
+  .summary { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
+  .summary caption { text-align: left; color: var(--muted-foreground); padding-bottom: 0.5rem; }
+  .summary th, .summary td { border-top: 1px solid var(--border); padding: 0.5rem 0.75rem 0.5rem 0; text-align: left; vertical-align: top; }
+  .summary thead th { font-weight: 600; font-size: 0.85rem; }
+  .summary td.n { font-variant-numeric: tabular-nums; }
+  .summary code { font-family: var(--font-mono); font-size: 0.8rem; }
+  .summary .checks, .summary .parts { display: block; color: var(--muted-foreground); font-size: 0.8rem; }
+  .summary .bad { color: var(--destructive); font-weight: 600; }
+  .coverage { list-style: none; padding: 0; margin: 1rem 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: 0.25rem 1.5rem; font-size: 0.95rem; }
+  .coverage li { padding: 0.35rem 0; border-top: 1px solid var(--border); font-variant-numeric: tabular-nums; }
+  .coverage .full { color: var(--success); }
+  .landing .entries { margin-top: 1rem; }
+  /* A phone: each language's row becomes a block, each cell labelled. */
+  @media (max-width: 640px) {
+    .summary thead { display: none; }
+    .summary tr { display: block; border-top: 1px solid var(--border); padding: 0.5rem 0; }
+    .summary th, .summary td { display: grid; grid-template-columns: 9rem 1fr; gap: 0.75rem; border: 0; padding: 0.2rem 0; }
+    .summary td::before { content: attr(data-label); color: var(--muted-foreground); font-size: 0.8rem; }
+    .summary tbody th { font-size: 1.05rem; }
+  }
+</style>
 </head>
 <body>
-<main class="wrap">
+<main class="landing">
   <h1>Lift bridge</h1>
-  <p class="lede">A lift bridge carries a road over a canal. Its span is shared between cars, which need it down, and boats, which need it raised. These pages replay what the Ada/SPARK implementation did in each scenario, one logged message at a time. They follow the captured logs. They do not decide.</p>
+  <p class="lede">A lift bridge carries a road over a canal. Its span is shared between cars, which need it down, and boats, which need it raised. These pages replay what the Ada/SPARK, Java and Rust implementations did in each scenario, one logged message at a time. They follow the captured logs. They do not decide.</p>
+
+  <!-- The S1 opener (Q24): S1 plays by itself at 16x and loops; still under prefers-reduced-motion. -->
+  <figure class="opener">
+    <div class="bridge-scene" id="opener" data-span="down" data-barriers="up" data-road="green" data-signal="red" data-car="clear" data-approach="clear" data-channel="clear" data-alarm="off"></div>
+    <figcaption>
+      <span id="openerSays">S1, the main opening, as the Ada/SPARK implementation ran it, at 16×.</span>
+      <span class="now" id="openerLine"></span>
+      <a href="player.html?run=s1_main">Open S1 in the player</a>
+    </figcaption>
+  </figure>
+
+  <!-- The guided path, in the brief's order (Q9): each stop two sentences, one headline fact from the capture, its evidence. -->
+  <h2>The path</h2>
+  <ol class="path">
+    <li>
+      <div>
+        <h3>The problem</h3>
+        <p>A lift bridge's one span is shared: cars need it down, and boats need it raised. Three controllers, for the road, the river and the span, share it through simulated sensors and actuators.</p>
+        <p class="fact" data-fact="problem">Loading the capture.</p>
+        <p class="evidence"><a data-repo="SPEC.md#1-context" href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/SPEC.md#1-context">SPEC.md, context</a> <a href="player.html?run=s1_main">S1 in the player</a></p>
+      </div>
+    </li>
+    <li>
+      <div>
+        <h3>Requirements</h3>
+        <p>Every journey, flow and temporal property has an id, and each property is one sentence that can be checked on a log. The code, the tests and the model cite those ids.</p>
+        <p class="fact" data-fact="requirements">Loading the capture.</p>
+        <p class="evidence"><a data-repo="SPEC.md#2-requirements" href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/SPEC.md#2-requirements">SPEC.md, requirements</a> <a data-repo="GLOSSARY.md" href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/GLOSSARY.md">Glossary</a> <a href="trace.html">Trace</a></p>
+      </div>
+    </li>
+    <li>
+      <div>
+        <h3>Design</h3>
+        <p>Each controller is its own thread with one bounded inbox, and a state machine whose transitions are numbered. The span controller owns the span and lends it with <code>Request</code>, <code>Granted</code>, <code>Release</code> and <code>Revoke</code>.</p>
+        <p class="fact" data-fact="design">Loading the capture.</p>
+        <p class="evidence"><a data-repo="SPEC.md#3-design" href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/SPEC.md#3-design">SPEC.md, design</a> <a data-repo="SPEC.md#33-state-machines" href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/SPEC.md#33-state-machines">State machines</a> <a data-repo="docs/adr" href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/docs/adr">Decision records</a></p>
+      </div>
+    </li>
+    <li>
+      <div>
+        <h3>Tests</h3>
+        <p>A scenario is a timed script of what the cars and boats do and what goes wrong, with an expected log written from the specification. <code>tracecheck</code> matches each actual log against it, time bounds included, and <code>safetycheck</code> reads every whole log for the safety properties.</p>
+        <p class="fact" data-fact="tests">Loading the capture.</p>
+        <p class="evidence"><a data-repo="TEST.md" href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/TEST.md">TEST.md</a> <a data-repo="scenarios" href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/scenarios">Scenarios and expected logs</a> <a href="#coverage">Coverage</a></p>
+      </div>
+    </li>
+    <li>
+      <div>
+        <h3>Working solution</h3>
+        <p>Ada/SPARK, Java and Rust implement the same specification, each run by one command that runs every check. The table below gives each one's results at one commit.</p>
+        <p class="fact" data-fact="solution">Loading the capture.</p>
+        <p class="evidence"><a href="#summary">Summary table</a> <a href="compare.html?run=s1_main">Compare languages</a> <a data-repo="README.md" href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/README.md">README.md</a></p>
+      </div>
+    </li>
+    <li>
+      <div>
+        <h3>Verification</h3>
+        <p>The TLA+ model has the same state machines, and TLC checks every interleaving of it, not only those the threads happened to take. In Ada, GNATprove proves every SPARK unit as part of its one command.</p>
+        <p class="fact" data-fact="verification">Loading the capture.</p>
+        <p class="evidence"><a href="model.html">About the model</a> <a data-repo="model/LiftBridge.tla" href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/model/LiftBridge.tla">LiftBridge.tla</a> <a data-repo="ada/src/system" href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/ada/src/system">SPARK contracts</a></p>
+      </div>
+    </li>
+    <li>
+      <div>
+        <h3>Process</h3>
+        <p>Every agent session has an entry in the agent log, and the work went in through reviewed pull requests. The retrospective says what worked, what did not, and how the agents' mistakes were caught.</p>
+        <p class="fact" data-fact="process">Loading the capture.</p>
+        <p class="evidence"><a data-repo="AGENT_LOG.md" href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/AGENT_LOG.md">Agent log</a> <a data-repo="agent-log" href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/agent-log">Its entries</a> <a data-repo="RETROSPECTIVE.md" href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/RETROSPECTIVE.md">Retrospective</a> <a href="https://github.com/Alef-Keuffer/liftbridge-controller/pulls?q=is%3Apr">Pull requests</a></p>
+      </div>
+    </li>
+  </ol>
+
+  <!-- The summary table (Q23): one row per language, all from the capture at one SHA. -->
+  <h2 id="summary">Three implementations, one commit</h2>
+  <div class="summary-box">
+    <table class="summary">
+      <caption id="summaryCaption">Loading the capture.</caption>
+      <thead><tr><th scope="col">Language</th><th scope="col">One command, and what it checks</th><th scope="col">Scenarios passing tracecheck</th><th scope="col">Scenarios passing safetycheck</th><th scope="col">Decision-function lines</th><th scope="col"><code>Implements:</code> tags</th><th scope="col"><code>Verifies:</code> tags</th></tr></thead>
+      <tbody id="summaryRows"></tbody>
+    </table>
+  </div>
+
+  <!-- Coverage counts per id kind (Q10), counted as the trace page counts them (SourceCore.coverageCounts). -->
+  <h2 id="coverage">Coverage</h2>
+  <p>How many ids of each kind a line of a captured Ada run exercises, out of all of them. An id that no line exercises still counts: the <a href="trace.html">trace page</a> lists each one.</p>
+  <ul class="coverage" id="coverageList"><li>Loading the capture.</li></ul>
+
+  <h2>Pages</h2>
   <ul class="entries">
     <li>
       <a href="player.html?run=s1_main">
         <time datetime="2026-12-09">9 Dec 2026</time>
         <span class="title">Scenario player</span>
-        <span class="blurb">Pick any scenario and watch the captured run of the Ada/SPARK implementation play on the bridge. It opens on S1, the main opening.</span>
+        <span class="blurb">Pick any scenario and watch a captured run play on the bridge. It opens on S1, the main opening.</span>
+      </a>
+    </li>
+    <li>
+      <a href="compare.html?run=s1_main">
+        <time datetime="2026-12-10">10 Dec 2026</time>
+        <span class="title">Compare languages</span>
+        <span class="blurb">One scenario's captured logs from Ada/SPARK, Java and Rust side by side, lined up by the expected line each matched.</span>
       </a>
     </li>
     <li>
       <a href="trace.html">
         <time datetime="2026-12-10">10 Dec 2026</time>
         <span class="title">Trace</span>
-        <span class="blurb">Every SPEC.md and TEST.md id with where it lives (SPEC.md, TLA+, Ada, SPARK proof, AUnit) and every captured scenario line that exercises it, each opening its source or the player at that step.</span>
+        <span class="blurb">Every SPEC.md and TEST.md id with where it lives (SPEC.md, TLA+, the three implementations, SPARK proof, the tests) and every captured scenario line that exercises it.</span>
       </a>
     </li>
     <li>
@@ -34,7 +169,120 @@
       </a>
     </li>
   </ul>
-  <p class="note">The runs are captured by <code>site/capture.py</code> after <code>alr test</code> in <code>ada/</code>.</p>
+  <p class="note">The runs are captured by <code>python3 site/capture.py --run</code>, which runs the one command of Ada, Java and Rust at one commit and copies their logs and verdicts here.</p>
 </main>
+<script src="source-core.js"></script>
+<script src="bridge.js"></script>
+<script src="landing-core.js"></script>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+function el(tag, text, cls) {
+  const e = document.createElement(tag);
+  if (text !== undefined) e.textContent = text;
+  if (cls) e.className = cls;
+  return e;
+}
+async function load(path) {
+  try {
+    const res = await fetch(path, { cache: "no-cache" });
+    return res.ok ? await res.json() : null;
+  } catch (err) {
+    console.warn("index: could not load " + path, err);  // its stop says "Not captured yet."
+    return null;
+  }
+}
+
+// The S1 opener (Q24): plays at 16x and loops; still, on the first step with the span raised, under reduced motion.
+const SPEED = 16;
+function opener(s1) {
+  const scene = $("opener");
+  scene.innerHTML = Bridge.markup();
+  const svg = scene.querySelector("svg");
+  new ResizeObserver(([entry]) => {
+    svg.style.setProperty("--label", SourceCore.labelSize(entry.contentRect, svg.viewBox.baseVal) + "px");
+  }).observe(svg);
+  const lines = s1 && s1.runs && s1.runs[0] ? s1.runs[0].lines : [];
+  const snaps = Bridge.snapshots(lines);
+  let step = 0, timer = null;
+  const showStep = (i) => {
+    step = i;
+    Bridge.show(scene, snaps[i]);
+    $("openerLine").textContent = snaps[i].line ? SourceCore.seconds(snaps[i].ms) + "  " + snaps[i].line : "at rest";
+  };
+  const tick = () => {
+    const next = Bridge.nextFrame(snaps, step, SPEED);
+    timer = setTimeout(() => { showStep(next.to); tick(); }, next.wait);
+  };
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
+  const start = () => {
+    clearTimeout(timer);
+    if (!lines.length) { showStep(0); $("openerSays").textContent = "S1 is not captured yet."; return; }
+    if (still.matches) {
+      showStep(Bridge.stillStep(snaps));
+      $("openerSays").textContent = "S1, the main opening, as the Ada/SPARK implementation ran it, held still: motion is reduced.";
+    } else {
+      $("openerSays").textContent = "S1, the main opening, as the Ada/SPARK implementation ran it, at 16×.";
+      showStep(0);
+      tick();
+    }
+  };
+  still.addEventListener("change", start);
+  start();
+}
+
+function summaryTable(summary) {
+  const body = $("summaryRows");
+  const rows = LandingCore.summaryRows(summary);
+  if (!rows.length) {
+    $("summaryCaption").textContent = "Not captured yet: run python3 site/capture.py --run.";
+    return;
+  }
+  $("summaryCaption").textContent = "Each language's one command, run at commit " + summary.sha.slice(0, 7) + " (" + summary.date + ").";
+  for (const r of rows) {
+    const tr = el("tr");
+    const head = el("th", r.language);
+    head.scope = "row";
+    tr.appendChild(head);
+    const cell = (label, ...children) => {
+      const td = el("td");
+      td.dataset.label = label;
+      td.append(...children);
+      tr.appendChild(td);
+      return td;
+    };
+    const exit = el("span", r.exit === 0 ? " exit 0" : " exit " + r.exit, r.exit === 0 ? undefined : "bad");
+    cell("One command", el("code", r.command), exit, el("span", r.checks.join(", "), "checks"));
+    cell("tracecheck", r.tracecheck).className = "n";
+    cell("safetycheck", r.safetycheck).className = "n";
+    const parts = r.decisionParts.map((p) => p.lines + " in " + p.label).join(", ");
+    const lines = cell("Decision-function lines", String(r.decisionLines));
+    lines.className = "n";
+    if (parts) lines.appendChild(el("span", parts, "parts"));
+    cell("Implements: tags", String(r.implements)).className = "n";
+    cell("Verifies: tags", String(r.verifies)).className = "n";
+    body.appendChild(tr);
+  }
+}
+
+function coverageList(ids) {
+  const list = $("coverageList");
+  const counts = ids ? SourceCore.coverageCounts(ids) : [];
+  list.replaceChildren(...(counts.length ? counts.map((c) => el("li", c.label + ": " + c.exercised + " of " + c.total + " exercised by a scenario line", c.exercised === c.total ? "full" : undefined))
+    : [el("li", "Not captured yet.")]));
+}
+
+(async () => {
+  const [summary, ids, index, model, s1] = await Promise.all(["summary", "ids", "index", "model", "s1_main"].map((n) => load("runs/" + n + ".json")));
+  opener(s1);
+  // The evidence links point at the captured commit, when there is one.
+  const sha = (summary && summary.sha) || (index && index.sha);
+  if (sha) for (const a of document.querySelectorAll("a[data-repo]")) a.href = "https://github.com/Alef-Keuffer/liftbridge-controller/blob/" + sha + "/" + a.dataset.repo;
+  const facts = LandingCore.headlineFacts({ summary, ids, index, model, s1 });
+  for (const p of document.querySelectorAll("[data-fact]")) p.textContent = facts[p.dataset.fact];
+  summaryTable(summary);
+  coverageList(ids);
+})();
+</script>
 </body>
 </html>
