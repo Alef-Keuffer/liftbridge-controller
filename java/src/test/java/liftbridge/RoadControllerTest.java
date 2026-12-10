@@ -17,8 +17,8 @@ import org.junit.jupiter.api.Test;
 /**
  * Deterministic unit tests for {@link RoadController#onInput} (M1; TEST.md, Criteria 1 and 4).
  *
- * <p>Verifies: T1, T2, T3, T4, T5, T6, T8, T26, T27, T31, T32, T33, A1, A2, E2, X9,
- * P1, P4, P5, P8, P9, P11, P12, P14, D5, D6, D11, D13, D14, D18, D19
+ * <p>Verifies: T1, T2, T3, T4, T5, T6, T7, T8, T26, T27, T31, T32, T33, A1, A2, E2,
+ * X9, P1, P3, P4, P5, P8, P9, P11, P12, P14, D5, D6, D11, D13, D14, D18, D19
  */
 class RoadControllerTest {
     // Verifies: T5, A1, P1, D11
@@ -66,24 +66,6 @@ class RoadControllerTest {
             Decision cleared = RoadController.onInput(occupied.next(), RoadIn.SpanClear, Timing.SPEC);
             assertEquals(clearState, cleared.next());
             assertTrue(cleared.outputs().isEmpty());
-        }
-    }
-
-    // Verifies: D14
-    @Test
-    void waitingClearIgnoresAllMessagesExceptSpanClear() {
-        State waitingClear = State.INITIAL.withMode(Mode.WaitingClear).withClear(false);
-        List<RoadIn> ignored = List.of(
-                RoadIn.SpanOccupied,
-                RoadIn.BarriersDown,
-                RoadIn.BarriersUp,
-                RoadIn.Revoke,
-                RoadIn.Granted,
-                RoadIn.Timeout);
-        for (RoadIn input : ignored) {
-            Decision decision = RoadController.onInput(waitingClear, input, Timing.SPEC);
-            assertEquals(waitingClear, decision.next(), "WaitingClear should ignore " + input);
-            assertTrue(decision.outputs().isEmpty(), "WaitingClear should emit nothing on " + input);
         }
     }
 
@@ -183,6 +165,58 @@ class RoadControllerTest {
         assertEquals(List.of(new RoadOut.Alarm()), decision.outputs());
     }
 
+    // Verifies: T7, J2, P3, P5, D3, D13, D19
+    @Test
+    void t7GrantedInClosedRaisesBarriersAndStartsTimer() {
+        State closed = State.INITIAL.withMode(Mode.Closed).withRevoked(true);
+        Decision decision = RoadController.onInput(closed, RoadIn.Granted, Timing.SPEC);
+        assertEquals(closed.withMode(Mode.Reopening), decision.next());
+        assertEquals(
+                List.of(
+                        new RoadOut.Barriers(Barriers.Up),
+                        new RoadOut.StartTimer(Timing.SPEC.barrierTime())),
+                decision.outputs());
+    }
+
+    // Verifies: D14
+    @Test
+    void sneakPathsAreIgnoredAcrossAllNonFaultStates() {
+        assertIgnored(
+                State.INITIAL.withMode(Mode.Open),
+                List.of(RoadIn.BarriersDown, RoadIn.BarriersUp, RoadIn.Granted, RoadIn.Timeout));
+        assertIgnored(
+                State.INITIAL.withMode(Mode.Closing),
+                List.of(RoadIn.BarriersUp, RoadIn.Revoke, RoadIn.Granted));
+        assertIgnored(
+                State.INITIAL.withMode(Mode.WaitingClear).withClear(false),
+                List.of(
+                        RoadIn.SpanOccupied,
+                        RoadIn.BarriersDown,
+                        RoadIn.BarriersUp,
+                        RoadIn.Revoke,
+                        RoadIn.Granted,
+                        RoadIn.Timeout));
+        assertIgnored(
+                State.INITIAL.withMode(Mode.Closed),
+                List.of(RoadIn.BarriersDown, RoadIn.BarriersUp, RoadIn.Timeout));
+        assertIgnored(
+                State.INITIAL.withMode(Mode.Reopening),
+                List.of(RoadIn.BarriersDown, RoadIn.Granted));
+        assertIgnored(
+                State.INITIAL.withMode(Mode.MinOpen),
+                List.of(RoadIn.BarriersDown, RoadIn.BarriersUp, RoadIn.Granted));
+    }
+
+    private static void assertIgnored(State state, List<RoadIn> ignoredInputs) {
+        ControllerTestSupport.assertIgnored(
+                state,
+                ignoredInputs,
+                (s, in) -> RoadController.onInput(s, in, Timing.SPEC),
+                Decision::next,
+                Decision::outputs,
+                State::mode);
+    }
+
     // Verifies: P11, P12, D6, D14, X9
     @Test
     void faultIgnoresEveryRoadInput() {
@@ -190,11 +224,7 @@ class RoadControllerTest {
                 State.INITIAL.withMode(Mode.Fault).withClear(false).withRevoked(false),
                 State.INITIAL.withMode(Mode.Fault).withClear(true).withRevoked(true));
         for (State fault : faultStates) {
-            for (RoadIn input : RoadIn.values()) {
-                Decision decision = RoadController.onInput(fault, input, Timing.SPEC);
-                assertEquals(fault, decision.next(), "Fault should ignore " + input);
-                assertTrue(decision.outputs().isEmpty(), "Fault should emit nothing on " + input);
-            }
+            assertIgnored(fault, List.of(RoadIn.values()));
         }
     }
 }

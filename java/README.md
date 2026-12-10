@@ -6,16 +6,17 @@ The Java 21 implementation of the lift bridge controller. The specification, the
 
 - Java 21 or later
 - Maven 3.9 or later
-- Python 3.8 or later (used by `../scenariocheck/scenariocheck.py` once the scenario harness is wired in)
+- Python 3.8 or later as `python3` (or set `PYTHON`), used by `../scenariocheck/scenariocheck.py`
 
 ## Run it
 
 From `java/`:
 
 ```bash
-mvn verify                      # compiles with -Xlint:all -Werror, runs JUnit 5, and runs SpotBugs (Low)
-mvn test -DallScenarios=true    # runs all scenarios regardless of the temporary PENDING list (from J-2 onward)
+mvn verify   # compiles with -Xlint:all -Werror, runs JUnit 5 + scenariocheck, and runs SpotBugs (Low)
 ```
+
+Actual logs are written to `java/target/scenarios/`.
 
 ## File map
 
@@ -29,5 +30,5 @@ All 10 language-independent modules of [SPEC.md, section 3.4](../SPEC.md) live i
 | Road, river, and span controllers (`onInput` + thread `run`) | [`src/main/java/liftbridge/RoadController.java`](src/main/java/liftbridge/RoadController.java), [`src/main/java/liftbridge/RiverController.java`](src/main/java/liftbridge/RiverController.java), [`src/main/java/liftbridge/SpanController.java`](src/main/java/liftbridge/SpanController.java) |
 | Fake road, river, and span hardware threads | [`src/main/java/liftbridge/RoadHardware.java`](src/main/java/liftbridge/RoadHardware.java), [`src/main/java/liftbridge/RiverHardware.java`](src/main/java/liftbridge/RiverHardware.java), [`src/main/java/liftbridge/SpanHardware.java`](src/main/java/liftbridge/SpanHardware.java) |
 | System wiring (8 bounded queues, 6 OS threads, `stop()`) | [`src/main/java/liftbridge/Bridge.java`](src/main/java/liftbridge/Bridge.java) |
-| Unit tests | [`src/test/java/liftbridge/`](src/test/java/liftbridge/) |
+| Unit tests and scenario driver | [`src/test/java/liftbridge/`](src/test/java/liftbridge/) |
 | Java agent rules and plan | [`AGENTS.md`](AGENTS.md), [`implementation-plan.md`](implementation-plan.md) |

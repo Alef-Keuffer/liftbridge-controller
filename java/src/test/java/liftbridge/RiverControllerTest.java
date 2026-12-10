@@ -14,9 +14,10 @@ import liftbridge.RiverController.State;
 import org.junit.jupiter.api.Test;
 
 /**
- * Deterministic unit tests for {@link RiverController#onInput} (M2; TEST.md, Criterion 1).
+ * Deterministic unit tests for {@link RiverController#onInput} (M2; TEST.md, Criteria 1 and 4).
  *
- * <p>Verifies: T12, T18, T20, T22, T24, T25, T35, T36, A2, E1, P8, P13, D5, D16, D17, D18, D20
+ * <p>Verifies: T9, T10, T11, T12, T18, T19, T20, T22, T23, T24, T25, T35, T36, J2, A2, E1, P2,
+ * P4, P8, P13, D3, D5, D12, D14, D15, D16, D17, D18, D20
  */
 class RiverControllerTest {
     // Verifies: T35, P13
@@ -123,6 +124,21 @@ class RiverControllerTest {
                 decision.outputs());
     }
 
+    // Verifies: T19, E1, P2, P13, D16
+    @Test
+    void t19ChannelOccupiedInConfirmingEntersPassingWithNoOutputs() {
+        for (boolean waiting : List.of(false, true)) {
+            State confirming = State.INITIAL
+                    .withMode(Mode.Confirming)
+                    .withWaiting(waiting)
+                    .withConfirmed(false);
+            Decision decision = RiverController.onInput(
+                    confirming, RiverIn.ChannelOccupied, Timing.SPEC);
+            assertEquals(confirming.withMode(Mode.Passing), decision.next());
+            assertTrue(decision.outputs().isEmpty());
+        }
+    }
+
     // Verifies: T20, T24, A2, E1, P8, P13, D16, D18, D20
     @Test
     void t20AndT24SignalRedWhileWaitingEmitsRequestBeforeRelease() {
@@ -138,5 +154,109 @@ class RiverControllerTest {
         assertEquals(
                 List.of(new RiverOut.Request(), new RiverOut.Release()),
                 decision.outputs());
+    }
+
+    // Verifies: T9, T10, T11, J2, P2, P4, P13, D3, D12, D15
+    @Test
+    void t9T10T11DriveIdleToWaitingToEnteringToPassing() {
+        Decision waiting = RiverController.onInput(
+                State.INITIAL, RiverIn.ApproachOccupied, Timing.SPEC);
+        assertEquals(State.INITIAL.withMode(Mode.Waiting).withWaiting(true), waiting.next());
+        assertEquals(List.of(new RiverOut.Request()), waiting.outputs());
+
+        Decision entering = RiverController.onInput(
+                waiting.next(), RiverIn.Granted, Timing.SPEC);
+        assertEquals(waiting.next().withMode(Mode.Entering), entering.next());
+        assertEquals(
+                List.of(
+                        new RiverOut.Signal(Light.Green),
+                        new RiverOut.StartTimer(Timing.SPEC.boatGiveUp())),
+                entering.outputs());
+
+        Decision passing = RiverController.onInput(
+                entering.next(), RiverIn.ChannelOccupied, Timing.SPEC);
+        assertEquals(
+                entering.next().withMode(Mode.Passing).withConfirmed(false),
+                passing.next());
+        assertEquals(
+                List.of(new RiverOut.Signal(Light.Red), new RiverOut.StopTimer()),
+                passing.outputs());
+    }
+
+    // Verifies: T23, D17
+    @Test
+    void t23ApproachClearClearsWaitingInEveryState() {
+        for (Mode mode : Mode.values()) {
+            for (boolean confirmed : List.of(false, true)) {
+                State before = State.INITIAL
+                        .withMode(mode)
+                        .withWaiting(true)
+                        .withConfirmed(confirmed);
+                Decision decision = RiverController.onInput(
+                        before, RiverIn.ApproachClear, Timing.SPEC);
+                assertEquals(
+                        before.withWaiting(false),
+                        decision.next(),
+                        "T23 should clear waiting in " + mode);
+                assertTrue(decision.outputs().isEmpty(), "T23 must emit nothing in " + mode);
+            }
+        }
+    }
+
+    // Verifies: T19, T36, T12, T25, E1, P2, P13, D16
+    @Test
+    void t19FollowedBySignalRedAndChannelClearReleasesSpan() {
+        State confirming = State.INITIAL.withMode(Mode.Confirming).withConfirmed(false);
+        Decision passing = RiverController.onInput(
+                confirming, RiverIn.ChannelOccupied, Timing.SPEC);
+        assertEquals(confirming.withMode(Mode.Passing), passing.next());
+        assertTrue(passing.outputs().isEmpty());
+
+        Decision confirmed = RiverController.onInput(
+                passing.next(), RiverIn.SignalRed, Timing.SPEC);
+        assertEquals(passing.next().withConfirmed(true), confirmed.next());
+        assertTrue(confirmed.outputs().isEmpty());
+
+        assertReleasesToIdle(RiverController.onInput(
+                confirmed.next(), RiverIn.ChannelClear, Timing.SPEC));
+    }
+
+    // Verifies: D14
+    @Test
+    void sneakPathsAreIgnoredAcrossAllStates() {
+        assertIgnored(
+                State.INITIAL.withMode(Mode.Idle),
+                List.of(
+                        RiverIn.ChannelOccupied,
+                        RiverIn.ChannelClear,
+                        RiverIn.SignalRed,
+                        RiverIn.Granted,
+                        RiverIn.Timeout));
+        assertIgnored(
+                State.INITIAL.withMode(Mode.Waiting).withWaiting(true),
+                List.of(
+                        RiverIn.ChannelOccupied,
+                        RiverIn.ChannelClear,
+                        RiverIn.SignalRed,
+                        RiverIn.Timeout));
+        assertIgnored(
+                State.INITIAL.withMode(Mode.Entering).withWaiting(true),
+                List.of(RiverIn.ChannelClear, RiverIn.SignalRed, RiverIn.Granted));
+        assertIgnored(
+                State.INITIAL.withMode(Mode.Passing).withConfirmed(false),
+                List.of(RiverIn.ChannelOccupied, RiverIn.Granted, RiverIn.Timeout));
+        assertIgnored(
+                State.INITIAL.withMode(Mode.Confirming).withConfirmed(false),
+                List.of(RiverIn.ChannelClear, RiverIn.Granted, RiverIn.Timeout));
+    }
+
+    private static void assertIgnored(State state, List<RiverIn> ignoredInputs) {
+        ControllerTestSupport.assertIgnored(
+                state,
+                ignoredInputs,
+                (s, in) -> RiverController.onInput(s, in, Timing.SPEC),
+                Decision::next,
+                Decision::outputs,
+                State::mode);
     }
 }
