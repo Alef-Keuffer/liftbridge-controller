@@ -150,9 +150,18 @@
     return tabs.length ? { tabs, active } : null;
   }
 
-  // The localStorage key of a page and scenario (Source panel Q18): ("player", run),
-  // ("player:model", trace) or ("model").
+  // The localStorage key of a page and scenario (Source panel Q18): ("model") or ("trace");
+  // the player saves none (Site for grading, Q13).
   const storageKey = (page, scenario) => "src:" + page + (scenario === undefined ? "" : ":" + scenario);
+
+  // The drawer's state on load: the hash's when it holds a tab, so a shared link reopens
+  // its panel (Q14, Q18, Q19), else the saved text's; a page that saves nothing (saved
+  // null: the player, Site for grading Q13) opens it from the hash only. Only the tabs
+  // keep(tab) accepts; null when none is left.
+  function startState(hash, saved, keep) {
+    const state = decodeState(hash) || (saved === null ? null : decodeState(saved));
+    return state && keepTabs(state, keep);
+  }
 
   // The rendered view (Source panel Q5, Q11, Q20). marked's lexer splits a file into
   // top-level tokens whose raw texts, joined, are the file; each token's source range
@@ -243,6 +252,10 @@
     return "player.html?run=" + encodeURIComponent(name) + (log ? "&log=" + encodeURIComponent(log) : "") + "#step=" + n;
   }
 
+  // The scenario the player shows for run=`asked` among the captured `names`: the first
+  // when run= is missing or empty, null when it names none of them (Site for grading, Q14).
+  const runOf = (names, asked) => (asked ? (names.includes(asked) ? asked : null) : names[0] || null);
+
   // The index of the run labelled `log` among a scenario's run files; the first run when
   // none is (a missing or stale log=).
   const runIndex = (files, name, log) => Math.max(0, files.findIndex((f) => runLabel(name, f) === log));
@@ -318,10 +331,17 @@
     return out;
   }
 
+  // An expected line's narration (its comment) as the scene's sentence, or null when it
+  // says nothing: only ids (capture.py's ID), constants (BARRIER_TIME), times ("71 s")
+  // and punctuation. The player then says the generated sentence, the ids still shown
+  // as chips (Site for grading, Q12).
+  const SILENT = /\b(?:(?:AS|[JAEPCXTDSM])\d+|[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+|\d+(?:\.\d+)?\s*m?s)\b|[\s;:,.()]/g;
+  const narration = (text) => (text && text.replace(SILENT, "") ? text : null);
+
   const api = {
-    playDelay, runningTimers,
-    blocks, blockAt, segments, language, encodeState, decodeState, stepOf, withStep, withState, keepTabs, storageKey, modelShips,
-    tokenRanges, tokenAt, tableRow, initialView, missingText, testRow, idLocations, runLabel, playerHref, runIndex, traceRows, capturedPaths, verifiesGroups, labelSize,
+    playDelay, runningTimers, narration,
+    blocks, blockAt, segments, language, encodeState, decodeState, stepOf, withStep, withState, keepTabs, storageKey, startState, modelShips,
+    tokenRanges, tokenAt, tableRow, initialView, missingText, testRow, idLocations, runLabel, playerHref, runOf, runIndex, traceRows, capturedPaths, verifiesGroups, labelSize,
   };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.SourceCore = api;
