@@ -9,20 +9,28 @@
 <link rel="stylesheet" href="site.css">
 <script src="fresh.js"></script>
 <style>
-  body { padding-bottom: 48px; }
-  /* One column; from about 1100 px, two: the run, scene and controls on the left, and on
-     the right, sticky at the viewport's height, the log filling it above the controller
-     boxes (player traceability, Q13). A container query, so that the open drawer, which
-     narrows the page, also brings back one column. */
+  /* Laid out for a 1366×768 projector first, then 1920×1080, then a phone (Site for
+     grading, Q17). The controls are a bar stuck to the bottom of the window at every
+     width; --bar-h, its height, is set from the bar as it renders. */
+  body { padding: 12px 20px calc(var(--bar-h, 56px) + 12px); }
+  /* One column (a phone: header, sentence, drawing, controllers, log); from about 1100 px,
+     a one-line header above two columns filling the window's height: the sentence, id
+     chips and drawing on the left; on the right the controllers above the log, which
+     fills the rest. A container query, so that the open drawer, which narrows the page,
+     also brings back one column. */
   .player { max-width: 880px; container-type: inline-size; }
   /* 1060 px of .player is 1100 px of window less the body's 2 * 20px padding: change both together. */
-  @media (min-width: 1100px) { .player { max-width: 1320px; } }
+  @media (min-width: 1100px) { .player { max-width: 1640px; } }
+  .frame { display: flex; flex-direction: column; gap: 12px; }
   .stage, .side { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
   @container (min-width: 1060px) {
-    .player .sheet { display: grid; grid-template-columns: minmax(0, 1fr) 30rem; align-items: start; }
-    .player .side { position: sticky; top: 16px; height: calc(100vh - 32px); }
-    .side .logcard { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
-    .side .log { flex: 1 1 auto; max-height: none; min-height: 8rem; }  /* still a log on a short window */
+    .frame { height: calc(100dvh - 24px - var(--bar-h, 56px)); }
+    .frame .sheet { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 34rem; }
+    .stage #scene { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+    #scene svg.bridge { flex: 1 1 0; min-height: 0; height: 100%; }
+    .side .logcard { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+    .side .log { flex: 1 1 auto; max-height: none; min-height: 6rem; }  /* still a log on a short window */
+    .head { flex-wrap: nowrap; }
   }
   button, input, select { font: inherit; color: inherit; }
   button, select {
@@ -49,17 +57,23 @@
     border-radius: var(--radius);
     padding: 16px;
   }
-  .pickers { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 14px; }
+  /* The header, one line on a wide window (Site for grading, Q17, Q18): the home link,
+     the pickers, the verdicts, the commit and the three file buttons, then "Verifies",
+     whose list drops over the page. An implementation picker joins the pickers later. */
+  .head { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; padding: 8px 10px; font-size: 13px; }
+  .head .home { margin: 0; font-size: 14px; white-space: nowrap; }
+  .head select, .head button { padding: 3px 4px; }
+  .head .meta { margin: 0; white-space: nowrap; }
+  .pickers { display: flex; gap: 8px; align-items: center; white-space: nowrap; }
   .pickers label { display: flex; gap: 6px; align-items: center; }
   .pickers label[hidden] { display: none; }
-  /* The verdicts, the commit and the three file buttons share one row (Site for grading, Q18). */
-  .headrow { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; margin-top: 10px; }
-  .headrow .meta { margin: 0; }
-  .verdicts { display: flex; flex-wrap: wrap; gap: 6px; }
-  .verdict { font-size: 12px; padding: 4px 8px; border-radius: var(--radius); color: var(--card); }
+  /* Named for a screen reader only; the picked name says what it is. */
+  .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .verdicts { display: flex; gap: 6px; white-space: nowrap; }
+  .verdict { font-size: 12px; padding: 3px 8px; border-radius: var(--radius); color: var(--card); }
   .verdict.pass { background: var(--success); }
   .verdict.fail { background: var(--destructive); }
-  .problems { margin: 6px 0 0; padding-left: 1.2em; font-family: var(--font-mono); font-size: 12px; color: var(--destructive); }
+  .problems { margin: 0; padding-left: 1.2em; font-family: var(--font-mono); font-size: 12px; color: var(--destructive); }
   .kicker {
     display: flex;
     justify-content: space-between;
@@ -70,7 +84,7 @@
     text-transform: uppercase;
     color: var(--muted-foreground, var(--muted));
   }
-  /* Fixed heights, so that the controls below stay put between steps (Step scroll, Q2). */
+  /* Fixed heights, so that the drawing and the log below stay put between steps (Step scroll, Q2). */
   .sentence { margin: 8px 0 0; font-size: 16px; line-height: 1.4; min-height: 2.8em; }
   .meta {
     margin: 4px 0 0;
@@ -92,10 +106,24 @@
   .car-body { fill: var(--chart-1); }
   .boat-hull { fill: var(--chart-3); }
   .on-span { fill: var(--card); font-size: var(--label, 11px); font-family: var(--font-sans, system-ui, sans-serif); }
-  #spanBody, #approachBoat, #channelBoat, #car, #roadLamp, #signalLamp { transition: transform 0.35s ease, opacity 0.25s ease, fill 0.2s ease; }
-  #scene[data-span="rising"] #spanBody,
-  #scene[data-span="lowering"] #spanBody { transform: translateY(-36px); }
-  #scene[data-span="raised"] #spanBody { transform: translateY(-74px); }
+  #spanBody, #spanShadow, .road-cut, #approachBoat, #channelBoat, #car, #roadLamp, #signalLamp { transition: transform 0.35s ease, opacity 0.25s ease, fill 0.2s ease; }
+  /* A span off the road lifts in place (Site for grading, Q20): slightly larger, over its
+     shadow, the road cut at its ends; half as much while it moves. */
+  #spanBody, #spanShadow { transform-box: view-box; transform-origin: 320px 174px; }
+  .span-shadow { fill: color-mix(in srgb, var(--foreground) 45%, transparent); }
+  .road-cut { fill: color-mix(in srgb, var(--info) 32%, var(--card)); stroke: color-mix(in srgb, var(--foreground) 55%, var(--card)); stroke-width: 1; }
+  #spanShadow, .road-cut { opacity: 0; }
+  #scene:not([data-span="down"]) #spanShadow, #scene:not([data-span="down"]) .road-cut { opacity: 1; }
+  #scene[data-span="rising"] #spanBody, #scene[data-span="lowering"] #spanBody { transform: scale(1.03); }
+  #scene[data-span="rising"] #spanShadow, #scene[data-span="lowering"] #spanShadow { transform: translate(3px, 4px) scale(1.03); }
+  #scene[data-span="raised"] #spanBody { transform: scale(1.06); }
+  #scene[data-span="raised"] #spanShadow { transform: translate(6px, 8px) scale(1.06); }
+  /* The Alarm, inside the drawing at every width (Site for grading, Q19). */
+  #alarmMark { display: none; }
+  #scene[data-alarm="raised"] #alarmMark { display: inline; }
+  .span-word { font-size: calc(var(--label, 11px) * 1.15); font-weight: 600; fill: var(--foreground); font-family: var(--font-sans, system-ui, sans-serif); }
+  .alarm-box { fill: var(--destructive); }
+  .alarm-text { fill: var(--card); font-weight: 700; font-size: calc(var(--label, 11px) * 1.3); font-family: var(--font-sans, system-ui, sans-serif); }
   #scene[data-road="green"] #roadLamp { fill: var(--success); }
   #scene[data-road="red"] #roadLamp { fill: var(--destructive); }
   #scene[data-signal="green"] #signalLamp { fill: var(--success); }
@@ -103,8 +131,10 @@
   #scene[data-car="clear"] #car,
   #scene[data-approach="clear"] #approachBoat,
   #scene[data-channel="clear"] #channelBoat { opacity: 0; }
-  /* One chip row is 24px (16px line-height + 2 * 4px padding), rows 6px apart. */
-  .chips { display: flex; flex-wrap: wrap; gap: 6px; align-content: flex-start; min-height: calc(3 * 24px + 2 * 6px); }
+  /* The state chips show only below 500 px of scene, where the drawing drops its labels
+     (Site for grading, Q19). One chip row is 24px (16px line-height + 2 * 4px padding),
+     rows 6px apart. */
+  .chips { display: none; flex-wrap: wrap; gap: 6px; align-content: flex-start; margin-top: 8px; }
   .chip {
     font-size: 12px;
     line-height: 16px;
@@ -114,16 +144,29 @@
     background: var(--secondary);
     color: var(--secondary-foreground, var(--foreground));
   }
-  .chip.alarm { background: var(--destructive); color: var(--card); }
-  .chip.off { visibility: hidden; }
   #scene { container-type: inline-size; }
-  @container (max-width: 500px) {
+  @container (width < 500px) {
     svg.bridge .wide-only { display: none; }  /* no longer fits; the chips carry the same facts */
     .sentence { min-height: 4.2em; }
-    .chips { min-height: calc(5 * 24px + 4 * 6px); }
+    .chips { display: flex; min-height: calc(4 * 24px + 3 * 6px); }
   }
   .chip strong { font-weight: 600; }
-  .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  /* The controls, a bar stuck to the bottom of the window, beside the open drawer (Q17). */
+  .bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 9;
+    padding: 8px 20px;
+    background: var(--card);
+    border-top: 1px solid var(--border);
+    box-shadow: 0 -2px 10px color-mix(in srgb, var(--foreground) 8%, transparent);
+    font-size: 15px;
+  }
+  .bar[hidden] { display: none; }
+  body.src-open .bar { right: var(--src-width); }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; max-width: 1640px; margin: 0 auto; }
   .controls input[type="range"] { flex: 1 1 140px; min-width: 120px; accent-color: var(--primary); }
   .skip { font-variant-numeric: tabular-nums; font-size: 13px; color: var(--muted-foreground); min-width: 3.5em; }
   .box .timer { font-size: 12px; font-variant-numeric: tabular-nums; margin-top: 4px; }
@@ -152,10 +195,14 @@
     border-radius: var(--radius);
     background: var(--code-background, var(--muted));
   }
+  /* A row is one line (Site for grading, Q21): its text cut short if it must, its
+     expected line's marker in line; only the current row shows its text whole, then its
+     expected line's full annotation. */
   .log button {
     display: grid;
-    grid-template-columns: 2.2em 5.5em 1fr;
+    grid-template-columns: 2.2em 5.5em minmax(0, 1fr) auto;
     gap: 8px;
+    align-items: baseline;
     width: 100%;
     text-align: left;
     background: transparent;
@@ -165,7 +212,14 @@
     font-family: var(--font-mono, ui-monospace, monospace);
     font-size: 11.5px;
   }
-  .log button.current { background: color-mix(in srgb, var(--primary) 18%, transparent); }
+  .log .current { background: color-mix(in srgb, var(--primary) 18%, transparent); }
+  .log button .text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .log .current .text { white-space: normal; overflow-wrap: anywhere; }
+  .log .mark { white-space: nowrap; display: flex; gap: 6px; }
+  .log .mark .label { font-weight: 600; }
+  .log .mark .bound { color: var(--primary); }
+  .log .mark .gap { color: var(--muted-foreground, var(--muted)); font-style: italic; }
+  .log .entry:not(.current) .exp, .log .current .mark { display: none; }
   .log button .n, .log button .t { color: var(--muted-foreground, var(--muted)); }
   .log button .t { text-align: right; font-variant-numeric: tabular-nums; }
   .foot { margin: 10px 0 0; font-size: 12px; color: var(--muted-foreground, var(--muted)); }
@@ -186,7 +240,7 @@
   .files { display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px; }
   .files[hidden] { display: none; }
   .files a {
-    padding: 2px 8px;
+    padding: 2px 6px;
     border: 1px solid var(--border);
     border-radius: var(--radius);
     background: var(--secondary);
@@ -217,8 +271,29 @@
   .idpop a { font-family: var(--font-mono, ui-monospace, monospace); margin-right: 10px; }
   .idpop .also { font-size: 11px; color: var(--muted-foreground, var(--muted)); }
   /* The run header's Verifies: list, its ids as chips grouped by kind (player traceability, Q15). */
-  .verifies { margin: 4px 0 0; font-size: 12px; color: var(--muted-foreground, var(--muted)); }
+  .verifies { position: relative; font-size: 12px; color: var(--muted-foreground, var(--muted)); white-space: nowrap; }
   .verifies summary { cursor: pointer; }
+  /* The open list drops over the page, so that the header stays one line (Q17). */
+  .verifies .list {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    z-index: 8;
+    width: min(40rem, calc(100vw - 40px));
+    max-height: 60vh;
+    overflow: auto;
+    padding: 10px 12px;
+    white-space: normal;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: 0 4px 16px color-mix(in srgb, var(--foreground) 12%, transparent);
+  }
+  .problems:empty { display: none; }
+  @container (width < 1060px) {
+    .verifies[open] { flex-basis: 100%; }
+    .verifies .list { position: static; width: auto; max-height: none; margin-top: 6px; padding: 0; border: 0; box-shadow: none; }
+  }
   .verifies .kindrow { display: grid; grid-template-columns: 8.5em 1fr; gap: 6px; margin-top: 6px; }
   .verifies .kindrow > span { padding-top: 4px; }
   .verifies .kindrow > div { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -231,25 +306,23 @@
 </head>
 <body>
 <main class="wrap player">
-<a class="home" href="index.html">Lift bridge</a>
+<div class="frame">
+<header class="card head" aria-label="Run">
+  <a class="home" href="index.html">Lift bridge</a>
+  <div class="pickers">
+    <label><span class="vh">Scenario </span><select id="scenarioPick"></select></label>
+    <label id="runLabel" hidden><span class="vh">Run </span><select id="runPick"></select></label>
+    <a id="modeLink" href="player.html?model">TLA+ traces</a>
+  </div>
+  <div class="verdicts" id="verdicts"></div>
+  <p class="meta" id="provenance"></p>
+  <div class="files" id="files" hidden></div>
+  <details class="verifies" id="verifies" hidden></details>
+</header>
+<ul class="problems" id="problems"></ul>
 <div class="sheet">
 <div class="stage">
-  <section class="card" aria-label="Run">
-    <div class="pickers">
-      <label>Scenario <select id="scenarioPick"></select></label>
-      <label id="runLabel" hidden>Run <select id="runPick"></select></label>
-      <a id="modeLink" href="player.html?model">TLA+ traces</a>
-    </div>
-    <div class="headrow">
-      <div class="verdicts" id="verdicts"></div>
-      <p class="meta" id="provenance"></p>
-      <div class="files" id="files" hidden></div>
-    </div>
-    <ul class="problems" id="problems"></ul>
-    <details class="verifies" id="verifies" hidden></details>
-  </section>
-
-  <section class="card" id="scene" data-span="down" data-barriers="up" data-road="green" data-signal="red" data-car="clear" data-approach="clear" data-channel="clear">
+  <section class="card" id="scene" data-span="down" data-barriers="up" data-road="green" data-signal="red" data-car="clear" data-approach="clear" data-channel="clear" data-alarm="off">
     <div class="kicker">
       <span id="title">Loading</span>
       <span id="clock"></span>
@@ -273,13 +346,18 @@
       <g id="approachBoat" transform="translate(292 278)">
         <path class="boat-hull" d="M28 4 L48 16 L44 28 L12 28 L8 16 Z"/>
       </g>
-      <g id="channelBoat" transform="translate(292 156)">
-        <path class="boat-hull" d="M28 4 L48 16 L44 28 L12 28 L8 16 Z"/>
-      </g>
+      <rect class="road-cut" x="231" y="146" width="7" height="56"/>
+      <rect class="road-cut" x="402" y="146" width="7" height="56"/>
+      <rect id="spanShadow" class="span-shadow" x="242" y="148" width="156" height="52" rx="3"/>
       <g id="spanBody">
         <rect class="span-body" x="242" y="148" width="156" height="52" rx="3"/>
         <line class="lane" x1="250" y1="174" x2="390" y2="174"/>
         <text class="on-span" x="320" y="170" text-anchor="middle">span</text>
+      </g>
+      <text class="span-word" id="spanWord" x="320" y="138" text-anchor="middle"></text>
+      <!-- Over the span, which in a top view would hide a boat passing under it raised. -->
+      <g id="channelBoat" transform="translate(292 156)">
+        <path class="boat-hull" d="M28 4 L48 16 L44 28 L12 28 L8 16 Z"/>
       </g>
       <g id="car" transform="translate(300 158)">
         <rect class="car-body" x="0" y="0" width="36" height="16" rx="3"/>
@@ -301,33 +379,37 @@
       <text class="label" x="378" y="246">boat signal</text>
       <text class="label" x="320" y="328" text-anchor="middle">approach ↑</text>
       <text class="label" x="320" y="18" text-anchor="middle">channel</text>
+      <g id="alarmMark">
+        <rect class="alarm-box" x="12" y="12" width="128" height="40" rx="6"/>
+        <text class="alarm-text" x="76" y="32" text-anchor="middle" dominant-baseline="central">Alarm</text>
+      </g>
     </svg>
     <div class="chips" id="chips"></div>
   </section>
-
-  <section class="card" id="controls">
-    <div class="controls">
-      <button type="button" id="prev">Previous</button>
-      <button type="button" id="play" aria-pressed="false">Play</button>
-      <button type="button" id="next">Step</button>
-      <label id="speedLabel">Speed <select id="speed"><option value="1">1×</option><option value="4">4×</option><option value="16">16×</option></select></label>
-      <span class="skip" id="skip" aria-live="polite"></span>
-      <input id="scrub" type="range" min="0" max="0" value="0" aria-label="Step through the run">
-      <span class="stepcount" id="stepcount">Rest</span>
-    </div>
-  </section>
-
 </div>
 <div class="side">
+  <!-- The controllers, above the log (Q17). -->
+  <section class="boxes" id="boxes"></section>
+
   <section class="card logcard">
     <div class="log" id="log" role="list"></div>
     <p class="foot">Plays the actual log that the Ada/SPARK implementation wrote for this scenario, captured by <code>site/capture.py</code>. The drawing follows only the commands and sensor reports in those lines. It does not decide, and it rechecks nothing: the verdicts above were computed at capture time. A line's ids show as chips under the sentence: a chip opens the id's first precise location, pinned to the captured commit, and its ▾ lists every location.</p>
   </section>
-
-  <section class="boxes" id="boxes"></section>
+</div>
 </div>
 </div>
 </main>
+<section class="bar" id="controls" aria-label="Controls">
+  <div class="controls">
+    <button type="button" id="prev">Previous</button>
+    <button type="button" id="play" aria-pressed="false">Play</button>
+    <button type="button" id="next">Step</button>
+    <label id="speedLabel">Speed <select id="speed"><option value="1">1×</option><option value="4">4×</option><option value="16">16×</option></select></label>
+    <span class="skip" id="skip" aria-live="polite"></span>
+    <input id="scrub" type="range" min="0" max="0" value="0" aria-label="Step through the run">
+    <span class="stepcount" id="stepcount">Rest</span>
+  </div>
+</section>
 <!-- Source panel (ADR-0015): highlight.js 11.11.1 with its Ada grammar, then the drawer. -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/highlight.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/languages/ada.min.js"></script>
@@ -365,6 +447,10 @@ const $ = (id) => document.getElementById(id);
 new ResizeObserver(([entry]) => {
   entry.target.style.setProperty("--label", SourceCore.labelSize(entry.contentRect, entry.target.viewBox.baseVal) + "px");
 }).observe(document.querySelector("svg.bridge"));
+// The page keeps room for the bottom bar, whatever its height (Q17).
+new ResizeObserver(([entry]) => {
+  document.body.style.setProperty("--bar-h", entry.target.offsetHeight + "px");
+}).observe($("controls"));
 const scene = $("scene"), log = $("log"), scrub = $("scrub"), playBtn = $("play");
 let snaps = [REST], index = 0, playing = null, timers = [{}], data = null, lineIds = [], lineExpected = [], idIndex = { base: "", ids: {} };
 
@@ -380,9 +466,8 @@ function render() {
   for (const k of ["span", "barriers", "car", "approach", "channel"]) scene.dataset[k] = s[k];
   scene.dataset.road = s.roadLight;
   scene.dataset.signal = s.boatSignal;
-  const lift = s.span === "raised" ? 74 : (s.span === "down" ? 0 : 36);
-  $("cableL").setAttribute("y2", String(148 - lift));
-  $("cableR").setAttribute("y2", String(148 - lift));
+  scene.dataset.alarm = s.alarm ? "raised" : "off";
+  $("spanWord").textContent = s.span === "down" ? "" : s.span;  // the span lifts in place (Q20)
   const barRot = { up: 0, down: -90, "moving-down": -48, "moving-up": -48 }[s.barriers];
   $("barrierArm").setAttribute("transform", "rotate(" + barRot + ")");
 
@@ -409,8 +494,7 @@ function render() {
   chip("Boat signal", s.boatSignal);
   chip("Span sensor", s.car);
   chip("Approach", s.approach);
-  chip("Channel", s.channel);
-  chip("Alarm", "raised", s.alarm ? "alarm" : "off");  // always takes its space (Step scroll, Q2)
+  chip("Channel", s.channel);  // the Alarm shows in the drawing (Q19)
 
   const boxes = $("boxes");
   boxes.replaceChildren();
@@ -424,16 +508,17 @@ function render() {
   }
 
   $("idChips").replaceChildren(...(lineIds[index - 1] || []).map(idChip));
-  for (const btn of log.querySelectorAll("button")) btn.classList.toggle("current", Number(btn.dataset.i) === index);
-  const current = log.querySelector("button.current");
+  for (const r of log.querySelectorAll("[data-i]")) r.classList.toggle("current", Number(r.dataset.i) === index);
+  scrub.value = String(index);
+  $("stepcount").textContent = index === 0 ? "Rest" : (index + " / " + (snaps.length - 1));
+  if (modelView) modelView(s);
+  // Last, once the controllers above the log have their height (Q17).
+  const current = log.querySelector(".current");
   if (current) {  // scroll the log box only, never the window (Step scroll, Q1)
     const r = current.getBoundingClientRect(), b = log.getBoundingClientRect();
     if (r.top < b.top) log.scrollTop += r.top - b.top;
     else if (r.bottom > b.bottom) log.scrollTop += r.bottom - b.bottom;
   }
-  scrub.value = String(index);
-  $("stepcount").textContent = index === 0 ? "Rest" : (index + " / " + (snaps.length - 1));
-  if (modelView) modelView(s);
 }
 
 function go(n) {
@@ -512,25 +597,32 @@ function annotation(e) {
   return a;
 }
 
+// A log row: one line, its expected line's short marker in line, and the full annotation
+// that only the current row shows (Site for grading, Q21).
 function row(i, ms, line) {
   const b = el("button");
   b.type = "button";
-  b.dataset.i = String(i);
+  b.title = line;
   b.appendChild(el("span", "n", i === 0 ? "—" : String(i)));
   b.appendChild(el("span", "t", i === 0 ? "" : ms + " ms"));
-  const text = el("span", "", line);
+  const text = el("span", "text", line);
   if (lineIds[i - 1] && lineIds[i - 1].length) text.appendChild(el("span", "ids", lineIds[i - 1].join(" ")));
   b.appendChild(text);
-  b.addEventListener("click", () => { stop(); go(i); });
   const e = lineExpected[i - 1];
-  if (!e) return b;
-  const entry = el("div");
-  entry.append(b, annotation(e));
+  b.appendChild(el("span", "mark"));
+  b.lastChild.append(...SourceCore.rowMarker(e).map((part) => el("span", part.kind, part.text)));
+  b.addEventListener("click", () => { stop(); go(i); });
+  const entry = el("div", "entry");
+  entry.dataset.i = String(i);
+  entry.appendChild(b);
+  if (e) entry.appendChild(annotation(e));
   return entry;
 }
 
-function verdict(text, pass) {
-  $("verdicts").appendChild(el("span", "verdict " + (pass ? "pass" : "fail"), text));
+// A verdict: short, so that the header stays one line (Q17), said whole in its tooltip.
+function verdict(text, pass, whole) {
+  const v = $("verdicts").appendChild(el("span", "verdict " + (pass ? "pass" : "fail"), text));
+  if (whole) v.title = whole;
 }
 
 function loadRun(k) {
@@ -547,8 +639,14 @@ function loadRun(k) {
 
   $("verdicts").replaceChildren();
   const t = run.tracecheck || { problems: [] };  // a live run (site/serve.py) has no expected log
-  if (run.tracecheck) verdict(t.matched ? "tracecheck: matches" + (data.alternatives > 1 ? " alternative " + t.matched + " of " + data.alternatives : "") : "tracecheck: fails", Boolean(t.matched));
-  verdict(run.safetycheck.length ? "safetycheck: " + run.safetycheck.length + " violation(s)" : "safetycheck: safe", !run.safetycheck.length);
+  const of = data.alternatives > 1 ? " " + t.matched + " of " + data.alternatives : "";
+  if (run.tracecheck) {
+    verdict(t.matched ? "tracecheck ✓" + of : "tracecheck ✗", Boolean(t.matched),
+      t.matched ? "tracecheck: matches" + (of && " alternative" + of) : "tracecheck: fails");
+  }
+  const violations = run.safetycheck.length;
+  verdict(violations ? "safetycheck ✗ " + violations : "safetycheck ✓", !violations,
+    violations ? "safetycheck: " + violations + " violation(s)" : "safetycheck: safe");
   $("problems").replaceChildren(...t.problems.concat(run.safetycheck).map((p) => el("li", "", p)));
   go(0);
 }
@@ -574,6 +672,7 @@ function provenance() {
   if (!data.verifies) return;
   const count = data.verifies_ids.length;
   v.appendChild(el("summary", "", "Verifies " + count + (count === 1 ? " id" : " ids")));
+  const list = v.appendChild(el("div", "list"));  // drops over the page (Q17)
   for (const [label, ids] of SourceCore.verifiesGroups(data.verifies, data.verifies_ids)) {
     const chips = el("div");
     for (const { id, range } of ids) {
@@ -583,9 +682,9 @@ function provenance() {
     }
     const p = el("div", "kindrow");
     p.append(el("span", "", label), chips);
-    v.appendChild(p);
+    list.appendChild(p);
   }
-  v.appendChild(el("p", "written", "As written: " + data.verifies));
+  list.appendChild(el("p", "written", "As written: " + data.verifies));
   v.open = false;
 }
 
@@ -772,7 +871,7 @@ async function mainModel() {
     b.dataset.i = String(i);
     b.appendChild(el("span", "n", String(i + 1)));
     b.appendChild(el("span", "t", ""));
-    b.appendChild(el("span", "", step.action));
+    b.appendChild(el("span", "text", step.action));
     b.addEventListener("click", () => go(i));
     log.appendChild(b);
   });
