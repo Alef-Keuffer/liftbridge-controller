@@ -731,3 +731,132 @@ test("a language with no location for the id keeps its pane, saying none", () =>
   assert.deepEqual(sideBySide({ spec: [["SPEC.md", 1]] }, KINDS).map((p) => [p.language, p.location]),
     [["Ada", null], ["Java", null], ["Rust", null]]);
 });
+
+// ---- The controller panel's pure part (Site for grading, Q3, Q11, Q16), driven by SPEC.md's
+// own state machines M1 to M3. These tests were machine-core.test.js; they live here, in
+// source-core.js's own test file, since what they test is in source-core.js. They read
+// SPEC.md as captured in runs/src/, the copy the player reads, and one test holds that
+// copy equal to the repository's SPEC.md.
+const fs = require("node:fs");
+const path = require("node:path");
+const { stateMachines, transitionOf, panelTab, machineSteps } = require("./source-core.js");
+
+const SPEC = fs.readFileSync(path.join(__dirname, "runs", "src", "SPEC.md"), "utf8");
+const M = stateMachines(SPEC);
+
+// Verifies: the panel draws the SPEC.md the repository holds (Site for grading, Q3).
+test("the captured SPEC.md the panel reads is the repository's SPEC.md", () => {
+  assert.equal(SPEC, fs.readFileSync(path.join(__dirname, "..", "SPEC.md"), "utf8"));
+});
+
+// Verifies: each tab's diagram is SPEC.md's M1, M2 or M3, as its Mermaid source says it (Site for grading, Q3, Q16).
+test("SPEC.md's three controller diagrams are found by their composite state", () => {
+  assert.deepEqual(Object.keys(M).sort(), ["River", "Road", "Span"]);
+  assert.match(M.Road, /^stateDiagram-v2\n/);
+  assert.match(M.Road, /state RoadController \{/);
+  assert.match(M.River, /Idle --> Waiting: T9 ApproachOccupied/);
+  assert.match(M.Span, /RoadHolds --> Revoking: T13 Request \/ Revoke/);
+  assert.doesNotMatch(M.Span, /```/);
+});
+
+// Verifies: a line's Tn highlights its edge, found by the label's id (Site for grading, Q11).
+test("a Tn on an edge is that edge: its index among the diagram's arrows, its source and target", () => {
+  // Road: [*] --> Open is arrow 0, Open --> Closing (T3) arrow 1.
+  assert.deepEqual(transitionOf(M.Road, "T3"), { tn: "T3", kind: "edge", edge: 1, from: "Open", to: "Closing" });
+  assert.deepEqual(transitionOf(M.Road, "T4"), { tn: "T4", kind: "edge", edge: 3, from: "released", to: "Closed" });
+  assert.deepEqual(transitionOf(M.Road, "T27"), { tn: "T27", kind: "edge", edge: 12, from: "Reopening", to: "Fault" });
+  // A target may be a choice: T12 ends in boatWaits, where T24 or T25 goes on.
+  assert.deepEqual(transitionOf(M.River, "T12"), { tn: "T12", kind: "edge", edge: 5, from: "Passing", to: "boatWaits" });
+  assert.deepEqual(transitionOf(M.Span, "T34"), { tn: "T34", kind: "edge", edge: 6, from: "lowered", to: "Revoking" });
+});
+
+// Verifies: an internal transition highlights its state's box (Site for grading, Q11).
+test("an internal Tn is text inside its states' boxes, every state that has it", () => {
+  assert.deepEqual(transitionOf(M.Road, "T1"),
+    { tn: "T1", kind: "internal", states: ["Open", "Closing", "Closed", "Reopening", "MinOpen"] });
+  assert.deepEqual(transitionOf(M.Road, "T31"), { tn: "T31", kind: "internal", states: ["Closed", "Reopening", "MinOpen"] });
+  assert.deepEqual(transitionOf(M.Span, "T30"), { tn: "T30", kind: "internal", states: ["RiverHolds", "Lowering"] });
+});
+
+// Verifies: only the diagram that has a Tn shows it (Site for grading, Q11).
+test("a Tn another diagram has, a withdrawn one, or a prefix of another is not in the diagram", () => {
+  assert.equal(transitionOf(M.River, "T1"), null);
+  assert.equal(transitionOf(M.Road, "T21"), null);  // withdrawn (ADR-0009)
+  assert.equal(transitionOf(M.Span, "T1"), null);   // T13 to T17 are not T1
+  assert.equal(transitionOf(M.Road, "P4"), null);
+});
+
+// Verifies: the tab follows the acting controller, a click pins it until unpinned (Site for grading, Q16).
+test("the tab follows the acting controller; a pinned tab stays; no actor keeps the tab shown", () => {
+  assert.equal(panelTab(null, "Span", "Road"), "Span");
+  assert.equal(panelTab("River", "Span", "Road"), "River");
+  assert.equal(panelTab(null, null, "River"), "River");
+  assert.equal(panelTab(null, null, null), "Road");  // at first, the road controller's
+});
+
+// s1_main's captured run: its lines and each line's ids, as capture.py wrote them. A step
+// is found by its line's text, so that a recapture that moves the lines keeps these tests.
+const S1 = JSON.parse(fs.readFileSync(path.join(__dirname, "runs", "s1_main.json"), "utf8")).runs[0];
+const S1_STEPS = machineSteps(M, S1.lines, S1.ids);
+const s1Step = (line) => {
+  const i = S1.lines.findIndex(([, l]) => l === line);
+  assert.ok(i >= 0, "s1_main has the line " + line);
+  return S1_STEPS[i + 1];
+};
+const quiet = (lit) => ({ lit, edges: [], boxes: [] });
+
+// Verifies: at rest each diagram lights its initial state (Site for grading, Q11).
+test("at rest each controller's initial state is lit, and no line acts", () => {
+  assert.equal(S1_STEPS.length, S1.lines.length + 1);
+  assert.deepEqual(S1_STEPS[0], { actor: null, Road: quiet("Open"), River: quiet("Idle"), Span: quiet("RoadHolds") });
+});
+
+// Verifies: a line's Tn lights its edge, its target lit until that controller's next Tn (Site for grading, Q11, Q16).
+test("stepping s1_main, a line's Tn lights its edge, and its target stays lit until that controller's next Tn", () => {
+  // In(River, ApproachOccupied), T9: Idle --> Waiting.
+  const t9 = s1Step("In(River, ApproachOccupied)");
+  assert.deepEqual(t9.River, { lit: "Waiting", edges: [1], boxes: [] });
+  assert.equal(t9.actor, "River");
+  // Out(River, Request), no Tn: Waiting stays lit, nothing highlighted.
+  assert.deepEqual(s1Step("Out(River, Request)").River, quiet("Waiting"));
+  // Out(Span, Revoke), T13: the span controller acts, the river keeps Waiting.
+  const t13 = s1Step("Out(Span, Revoke)");
+  assert.equal(t13.actor, "Span");
+  assert.deepEqual(t13.Span, { lit: "Revoking", edges: [1], boxes: [] });
+  assert.deepEqual(t13.River, quiet("Waiting"));
+  assert.deepEqual(t13.Road, quiet("Open"));
+  // In(River, ChannelClear), T12 into the choice; Out(River, Release), T25 on to Idle.
+  assert.deepEqual(s1Step("In(River, ChannelClear)").River, { lit: "boatWaits", edges: [5], boxes: [] });
+  assert.deepEqual(s1Step("Out(River, Release)").River, { lit: "Idle", edges: [10], boxes: [] });
+  // The last line, In(Road, Timeout), T33: minOpenEnds --> Open.
+  assert.deepEqual(s1Step("In(Road, Timeout)").Road, { lit: "Open", edges: [10], boxes: [] });
+});
+
+// Verifies: an internal Tn lights the lit state's box (Site for grading, Q11).
+test("an internal Tn lights the box of the state that is lit, the state staying lit", () => {
+  // In(Road, SpanOccupied), T1, at rest in Open.
+  assert.deepEqual(s1Step("In(Road, SpanOccupied)").Road, { lit: "Open", edges: [], boxes: ["Open"] });
+  // In(River, SignalRed), T36 inside Passing, entered by T11.
+  assert.deepEqual(s1Step("In(River, SignalRed)").River, { lit: "Passing", edges: [], boxes: ["Passing"] });
+});
+
+// Verifies: an internal Tn outside the lit state still shows where SPEC.md has it (Site for grading, Q11).
+test("an internal Tn whose box is not the lit state's lights every box that has it", () => {
+  // T22 with River lit in boatWaits, the choice T12 enters, which has no T22.
+  const steps = machineSteps(M, [[0, "In(River, ChannelClear)"], [1, "In(River, ApproachOccupied)"]], [["T12"], ["T22"]]);
+  assert.deepEqual(steps[2].River,
+    { lit: "boatWaits", edges: [], boxes: ["Waiting", "Entering", "Passing", "Confirming"] });
+});
+
+// Verifies: each Tn a line carries is highlighted (Site for grading, Q11).
+test("several Tn on one line light each, the last one's target staying lit", () => {
+  const steps = machineSteps(M, [[0, "In(Road, BarriersDown)"]], [["T5", "T6"]]);
+  assert.deepEqual(steps[1].Road, { lit: "Closed", edges: [4, 5], boxes: [] });
+});
+
+// Verifies: a Tn lights the diagram that has it, whoever the line names (Site for grading, Q11, Q16).
+test("a line with no controller acts for none; its Tn still lights the diagram that has it", () => {
+  const steps = machineSteps(M, [[0, "garbled"]], [["T13", "P4"]]);
+  assert.equal(steps[1].actor, null);
+  assert.deepEqual(steps[1].Span, { lit: "Revoking", edges: [1], boxes: [] });
+});
