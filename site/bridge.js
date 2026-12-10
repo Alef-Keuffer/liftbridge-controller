@@ -4,7 +4,7 @@
 // markup() is the drawing's SVG and show() sets a scene to a state, its look in bridge.css.
 // It follows the captured lines only: it does not decide, and it rechecks nothing.
 // `node --test 'site/*.test.js'` tests it (bridge.test.js).
-// player.html still carries its own copy of the drawing; a later step moves it here.
+// The player (player.html) and the landing page's opener (index.html) both draw with it.
 (function (root) {
   "use strict";
   const SourceCore = typeof module === "object" && module.exports ? require("./source-core.js") : root.SourceCore;
