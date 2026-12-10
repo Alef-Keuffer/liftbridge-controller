@@ -107,3 +107,110 @@ h1 {
   .entries a { grid-template-columns: 1fr; }
   .entries .blurb { grid-column: 1; }
 }
+
+/* Source panel (site/source.js): a non-modal drawer on the right, one tab per file
+   (ADR-0015, source panel amendment; Source panel Q2, Q6, Q15). */
+:root { --src-width: min(46rem, 50vw); --src-lh: 18px; --src-pad: 8px; }
+
+body.src-open { padding-right: calc(var(--src-width) + 20px); }
+
+.src-drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: var(--src-width);
+  display: flex;
+  flex-direction: column;
+  background: var(--card);
+  border-left: 1px solid var(--border);
+  box-shadow: -4px 0 16px color-mix(in srgb, var(--foreground) 10%, transparent);
+  z-index: 10;
+  font-size: 14px;
+}
+
+.src-drawer[hidden] { display: none; }
+
+.src-tabs {
+  display: flex;
+  flex: none;
+  overflow-x: auto;
+  white-space: nowrap;
+  background: var(--secondary);
+  border-bottom: 1px solid var(--border);
+}
+
+.src-tab { display: inline-flex; flex: none; align-items: center; border-right: 1px solid var(--border); }
+.src-tab.on { background: var(--card); }
+.src-tab button {
+  font: inherit;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 8px 6px 8px 12px;
+  cursor: pointer;
+}
+.src-tab .src-x { padding: 8px 10px 8px 4px; color: var(--muted-foreground); }
+.src-tab .src-x:hover { color: var(--foreground); }
+.src-tab button:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+
+.src-head {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: baseline;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+}
+.src-where { flex: 1 1 auto; font-family: var(--font-mono); font-size: 12px; overflow-wrap: anywhere; }
+.src-github { font-size: 13px; white-space: nowrap; }
+
+.src-body { flex: 1 1 auto; overflow: auto; background: var(--code-background); }
+.src-error { margin: 16px 12px; font-size: 14px; }
+
+.src-code {
+  position: relative;
+  display: flex;
+  width: max-content;
+  min-width: 100%;
+  padding: var(--src-pad) 0;
+}
+.src-code pre {
+  position: relative;
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: var(--src-lh);
+  white-space: pre;
+}
+.src-gutter {
+  padding: 0 10px 0 12px;
+  text-align: right;
+  color: var(--muted-foreground);
+  user-select: none;
+}
+.src-code pre.src-text.hljs { padding: 0 16px 0 0; background: transparent; overflow: visible; }
+
+/* Behind the text: a light band on the cited line's block, a strong one on the line (Q6). */
+.src-band { position: absolute; left: 0; right: 0; }
+.src-block {
+  top: calc(var(--src-pad) + (var(--a) - 1) * var(--src-lh));
+  height: calc((var(--b) - var(--a) + 1) * var(--src-lh));
+  background: color-mix(in srgb, var(--warning) 12%, transparent);
+}
+.src-line {
+  top: calc(var(--src-pad) + (var(--line) - 1) * var(--src-lh));
+  height: var(--src-lh);
+  background: color-mix(in srgb, var(--warning) 38%, transparent);
+  box-shadow: inset 3px 0 0 var(--warning);
+}
+
+@media (max-width: 700px) {
+  :root { --src-width: 100vw; }
+  body.src-open { padding-right: 20px; }
+  .src-drawer { border-left: 0; }
+}

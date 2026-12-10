@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Scenario player</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/github.min.css">
 <link rel="stylesheet" href="site.css">
 <style>
   body { padding-bottom: 48px; }
@@ -240,6 +241,11 @@
   </section>
 </div>
 </main>
+<!-- Source panel (ADR-0015): highlight.js 11.11.1 with its Ada grammar, then the drawer. -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/languages/ada.min.js"></script>
+<script src="source-core.js"></script>
+<script src="source.js"></script>
 <script>
 "use strict";
 const REPO = "https://github.com/Alef-Keuffer/liftbridge-controller";
@@ -342,7 +348,11 @@ function stop() {
 }
 
 // Where each id lives, as permalinks pinned to the captured commit (ids.json, from capture.py).
+// A plain click opens the captured copy (runs/src/) in the source drawer; a modified
+// click still follows the permalink.
 const KINDS = [["spec", "SPEC.md"], ["tla", "TLA+"], ["ada", "Ada"], ["aunit", "AUnit"]];
+const permalink = (path, n) => idIndex.base + path + "#L" + n;
+const drawer = SourceDrawer.create({ fetchText: SourceDrawer.fetcher("runs/src/"), permalink });
 function showIds(ids) {
   const panel = $("idPanel");
   panel.replaceChildren();
@@ -355,9 +365,12 @@ function showIds(ids) {
       const dd = el("dd", "", (where[kind] || []).length ? undefined : "none");
       for (const [path, n] of where[kind] || []) {
         const a = el("a", "", path + ":" + n);
-        a.href = idIndex.base + path + "#L" + n;
-        a.target = "_blank";
-        a.rel = "noopener";
+        a.href = permalink(path, n);
+        a.addEventListener("click", (e) => {
+          if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+          e.preventDefault();
+          drawer.open(path, n);
+        });
         dd.appendChild(a);
       }
       dl.appendChild(dd);
