@@ -3,6 +3,7 @@ runs, give the JSON files the player reads.
 Run: python3 -m unittest discover site
 """
 
+import datetime
 import json
 import os
 import subprocess
@@ -448,6 +449,91 @@ class ReadStamps(unittest.TestCase):
         (self.root / 'ada' / 'target' / 'scenarios' / 's1.actual.txt').unlink()
         with self.assertRaisesRegex(capture.CaptureError, r'ada.*no \*\.actual\.txt'):
             capture.read_stamps(self.root, capture.LANGUAGES)
+
+
+ADA_RAN = datetime.datetime(2026, 12, 9, 12, tzinfo=datetime.timezone.utc).timestamp()
+OTHERS_RAN = datetime.datetime(2026, 12, 10, 12, tzinfo=datetime.timezone.utc).timestamp()
+
+
+class CaptureAll(unittest.TestCase):
+    """Q7, Q23: Ada, Java and Rust captured at one SHA, with the summary table's numbers."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root, self.out = Path(tmp.name) / 'repo', Path(tmp.name) / 'runs'
+        files = {'scenarios/s1.expected.txt': CROSSING, 'scenarios/s2.expected.txt': '...\n',
+                 'ada/road.adb': '--  Implements: T1\npackage body Road is\nend Road;\n',
+                 'java/Road.java': '/** Road. */\nfinal class Road {\n}\n',
+                 'rust/road.rs': '//! Road.\npub struct Road;\n#[cfg(test)]\nmod tests {}\n'}
+        for name, text in files.items():
+            (self.root / name).parent.mkdir(parents=True, exist_ok=True)
+            (self.root / name).write_text(text, encoding='utf-8')
+        logs = {'ada': {'s1.actual.txt': CROSSED, 's2.actual.txt': ONTO},
+                'java': {'s1.actual.txt': CROSSED, 's2.actual.txt': ONTO},
+                'rust': {'s1.actual.txt': ONTO, 's2.actual.txt': GREEN_EARLY}}  # s1 unmatched, s2 unsafe
+        self.languages = []
+        for lang in capture.LANGUAGES:
+            path = {'ada': 'ada/road.adb', 'java': 'java/Road.java', 'rust': 'rust/road.rs'}[lang.name]
+            self.languages.append(lang._replace(controllers=(path,)))
+            ran = ADA_RAN if lang.name == 'ada' else OTHERS_RAN  # a language may run on another day
+            folder = self.root / lang.name / 'target'
+            (folder / 'scenarios').mkdir(parents=True)
+            for name, text in logs[lang.name].items():
+                (folder / 'scenarios' / name).write_text(text, encoding='utf-8')
+                os.utime(folder / 'scenarios' / name, (ran, ran))
+            stamp = {'sha': 'abc123', 'command': capture.command_text(lang), 'exit': 1 if lang.name == 'rust' else 0,
+                     'started': ran - 10, 'finished': ran + 10}
+            (folder / capture.STAMP).write_text(json.dumps(stamp), encoding='utf-8')
+
+    def read(self, path):
+        return json.loads((self.out / path).read_text(encoding='utf-8'))
+
+    def test_each_language_gets_its_folder_ada_staying_where_the_player_reads_it(self):
+        (self.out / 'java').mkdir(parents=True)
+        (self.out / 'java' / 's9_gone.json').write_text('{}', encoding='utf-8')
+        (self.out / 'model.json').write_text('{}', encoding='utf-8')
+        (self.out / 'model').mkdir()
+        sha, exercised = capture.capture_all(self.root, self.languages, self.out)
+        self.assertEqual(sha, 'abc123')
+        self.assertEqual(sorted(exercised), ['ada', 'java', 'rust'])
+        self.assertEqual([self.read(f'{d}index.json')['implementation'] for d in ('', 'java/', 'rust/')],
+                         ['ada', 'java', 'rust'])
+        self.assertEqual(self.read('rust/s2.json')['implementation'], 'rust')
+        self.assertTrue((self.out / 'rust' / 's2.actual.txt').exists())
+        self.assertFalse((self.out / 'java' / 's9_gone.json').exists())  # a stale run does not survive
+        self.assertTrue((self.out / 'model.json').exists() and (self.out / 'model').is_dir())  # the model's capture
+
+    def test_the_summary_gives_each_language_its_command_verdict_counts_and_controller_lines(self):
+        capture.capture_all(self.root, self.languages, self.out)
+        summary = self.read('summary.json')
+        self.assertEqual((summary['sha'], summary['date']), ('abc123', '2026-12-10'))  # the newest run's
+        ada, java, rust = summary['implementations']
+        self.assertEqual(ada, {
+            'name': 'ada', 'dir': '', 'date': '2026-12-09',
+            'command': {'text': 'alr test', 'exit': 0,
+                        'checks': ['GNAT warnings as errors', 'AUnit tests', 'every scenario', 'SPARK proof',
+                                   'scenariocheck']},
+            'scenarios': {'total': 2, 'tracecheck': 2, 'safetycheck': 2, 'passed': 2}, 'runs': 2,
+            'decision_lines': {'total': 2, 'files': [['ada/road.adb', 2]]}})
+        self.assertEqual((java['name'], java['dir'], java['command']['text']), ('java', 'java/', 'mvn verify'))
+        self.assertEqual(java['decision_lines'], {'total': 2, 'files': [['java/Road.java', 2]]})
+        self.assertEqual((rust['dir'], rust['command']['exit']), ('rust/', 1))
+        self.assertEqual(rust['scenarios'], {'total': 2, 'tracecheck': 1, 'safetycheck': 1, 'passed': 0})
+        self.assertEqual(rust['decision_lines']['total'], 1)  # its inline test module is not counted
+
+    def test_a_mix_of_commit_shas_writes_nothing(self):
+        stamp = self.root / 'java' / 'target' / capture.STAMP
+        stamp.write_text(stamp.read_text(encoding='utf-8').replace('abc123', 'def456'), encoding='utf-8')
+        with self.assertRaises(capture.CaptureError):
+            capture.capture_all(self.root, self.languages, self.out)
+        self.assertFalse(self.out.exists())
+
+    def test_runs_at_a_sha_other_than_head_write_nothing(self):
+        # The id index and the copied sources are read at HEAD: the runs must be too.
+        with self.assertRaisesRegex(capture.CaptureError, r'abc123.*HEAD.*def456'):
+            capture.capture_all(self.root, self.languages, self.out, head='def456')
+        self.assertFalse(self.out.exists())
 
 
 class Uncommitted(unittest.TestCase):
