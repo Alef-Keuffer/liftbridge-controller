@@ -259,24 +259,21 @@
     }));
   }
 
-  // A scenario's `Verifies:` list as the run header's chips (player traceability, Q4,
-  // Q15): its ids, each once at its first mention, a range ("P1 to P5") expanded as
-  // capture.py's expand() does, grouped by kind in SPEC.md's order; `range` keeps the
-  // range's text for an id that came from one, else null; `count` is every id.
+  // A scenario's `Verifies:` ids, as capture.py expanded them (`verifies_ids`), grouped
+  // by kind in SPEC.md's order for the run header's chips (player traceability, Q4, Q15);
+  // `range` is the text of the range ("P1 to P5") in the list as written that an id came
+  // from, else null. The page expands nothing: it only finds each range's text.
   const ID_KINDS = [["J", "Journeys"], ["A", "Alternative flows"], ["E", "Exception flows"], ["P", "Properties"],
     ["C", "Constraints"], ["AS", "Assumptions"], ["X", "Exclusions"], ["T", "Transitions"], ["D", "Decisions"],
-    ["S", "Scenarios"], ["M", "Machines"]];
-  function verifiesGroups(text) {
-    const seen = new Map();
-    for (const m of text.matchAll(/\b(AS|[JAEPCXTDSM])(\d+)(?: to \1(\d+))?\b/g)) {
-      const last = m[3] === undefined ? Number(m[2]) : Number(m[3]);
-      for (let n = Number(m[2]); n <= last; n++) {
-        const id = m[1] + n;
-        if (!seen.has(id)) seen.set(id, { kind: m[1], id, range: m[3] === undefined ? null : m[0] });
-      }
+    ["S", "Scenarios"], ["M", "State machines"]];
+  function verifiesGroups(text, ids) {
+    const ranges = new Map();
+    for (const m of text.matchAll(/\b(AS|[A-Z])(\d+) to \1(\d+)\b/g)) {
+      for (let n = Number(m[2]); n <= Number(m[3]); n++) if (!ranges.has(m[1] + n)) ranges.set(m[1] + n, m[0]);
     }
-    const groups = ID_KINDS.map(([kind, label]) => [label, [...seen.values()].filter((e) => e.kind === kind).map(({ id, range }) => ({ id, range }))]);
-    return { count: seen.size, groups: groups.filter(([, ids]) => ids.length) };
+    const kindOf = (id) => /^(AS|[A-Z])/.exec(id)[1];
+    return ID_KINDS.map(([kind, label]) => [label, ids.filter((id) => kindOf(id) === kind).map((id) => ({ id, range: ranges.get(id) || null }))])
+      .filter(([, list]) => list.length);
   }
 
   const api = {

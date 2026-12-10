@@ -200,10 +200,10 @@
   .verifies .kindrow { display: grid; grid-template-columns: 8.5em 1fr; gap: 6px; margin-top: 6px; }
   .verifies .kindrow > span { padding-top: 4px; }
   .verifies .kindrow > div { display: flex; flex-wrap: wrap; gap: 6px; }
-  @media (max-width: 560px) { .verifies .kindrow { grid-template-columns: 1fr; } }
   .verifies .written { margin: 6px 0 0; }
   @media (max-width: 560px) {
     .boxes { grid-template-columns: 1fr; }
+    .verifies .kindrow { grid-template-columns: 1fr; }
   }
 </style>
 </head>
@@ -526,13 +526,13 @@ function provenance() {
   v.replaceChildren();
   v.hidden = !data.verifies;
   if (!data.verifies) return;
-  const { count, groups } = SourceCore.verifiesGroups(data.verifies);
+  const count = data.verifies_ids.length;
   v.appendChild(el("summary", "", "Verifies " + count + (count === 1 ? " id" : " ids")));
-  for (const [label, ids] of groups) {
+  for (const [label, ids] of SourceCore.verifiesGroups(data.verifies, data.verifies_ids)) {
     const chips = el("div");
     for (const { id, range } of ids) {
       const c = idChip(id);
-      if (range) c.title = "From " + range;
+      if (range) c.firstChild.title = "From " + range;  // the id's link, not the popover inside the chip
       chips.appendChild(c);
     }
     const p = el("div", "kindrow");
