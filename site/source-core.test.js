@@ -372,3 +372,16 @@ test("AS ids are assumptions, not alternative flows, and M ids state machines", 
     ["State machines", [{ id: "M1", range: null }]],
   ]);
 });
+
+// Verifies: the drawing's labels keep about 11 px rendered at any width (player traceability, Q14).
+test("a label's size in the drawing's units renders at 11 px whatever the drawing's size", () => {
+  const { labelSize } = require("./source-core.js");
+  assert.equal(labelSize(640, 340), 11);   // drawn at its own size
+  assert.equal(labelSize(320, 170), 22);   // half size on a phone: twice the units
+  assert.equal(labelSize(1280, 170), 22);  // a box wider than the drawing: its height sets the scale
+});
+
+test("an unmeasured drawing keeps the default size", () => {
+  const { labelSize } = require("./source-core.js");
+  assert.equal(labelSize(0, 0), 11);  // hidden, or not laid out yet
+});

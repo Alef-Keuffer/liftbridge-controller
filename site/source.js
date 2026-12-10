@@ -165,7 +165,7 @@
   let mermaidReady = null;
   function drawDiagrams(nodes) {
     mermaidReady = mermaidReady || script(MERMAID).then(() => {
-      root.mermaid.initialize({ startOnLoad: false, theme: "neutral", securityLevel: "strict" });
+      root.mermaid.initialize({ startOnLoad: false, theme: root.matchMedia && root.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "neutral", securityLevel: "strict" });
     });
     return mermaidReady.then(() => root.mermaid.run({ nodes }));
   }

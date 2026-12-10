@@ -4,11 +4,24 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Scenario player</title>
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/github.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
 <link rel="stylesheet" href="site.css">
 <style>
   body { padding-bottom: 48px; }
-  .player { max-width: 880px; }
+  /* One column; from about 1100 px, two: the run, scene and controls on the left, and on
+     the right, sticky at the viewport's height, the log filling it above the controller
+     boxes (player traceability, Q13). A container query, so that the open drawer, which
+     narrows the page, also brings back one column. */
+  .player { max-width: 880px; container-type: inline-size; }
+  @media (min-width: 1100px) { .player { max-width: 1320px; } }
+  .stage, .side { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  @container (min-width: 1060px) {
+    .player .sheet { display: grid; grid-template-columns: minmax(0, 1fr) 30rem; align-items: start; }
+    .player .side { position: sticky; top: 16px; height: calc(100vh - 32px); }
+    .side .logcard { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+    .side .log { flex: 1 1 auto; max-height: none; }
+  }
   button, input, select { font: inherit; color: inherit; }
   button, select {
     background: var(--secondary);
@@ -61,7 +74,8 @@
     color: var(--muted-foreground, var(--muted));
   }
   svg.bridge { width: 100%; height: auto; display: block; }
-  .label { font-size: 11px; fill: var(--muted-foreground, var(--muted)); font-family: var(--font-sans, system-ui, sans-serif); }
+  /* --label, set from the drawing's rendered size, keeps labels at about 11 px (Q14). */
+  svg.bridge .label { font-size: var(--label, 11px); fill: var(--muted-foreground, var(--muted)); font-family: var(--font-sans, system-ui, sans-serif); }
   .bank { fill: color-mix(in srgb, var(--muted) 70%, var(--card)); }
   .road { fill: color-mix(in srgb, var(--foreground) 16%, var(--card)); }
   .canal { fill: color-mix(in srgb, var(--info) 32%, var(--card)); }
@@ -72,7 +86,7 @@
   .arm { fill: var(--warning, var(--chart-4, var(--foreground))); }
   .car-body { fill: var(--chart-1); }
   .boat-hull { fill: var(--chart-3); }
-  .on-span { fill: var(--card); font-size: 12px; font-family: var(--font-sans, system-ui, sans-serif); }
+  .on-span { fill: var(--card); font-size: var(--label, 11px); font-family: var(--font-sans, system-ui, sans-serif); }
   #spanBody, #approachBoat, #channelBoat, #car, #roadLamp, #signalLamp { transition: transform 0.35s ease, opacity 0.25s ease, fill 0.2s ease; }
   #scene[data-span="rising"] #spanBody,
   #scene[data-span="lowering"] #spanBody { transform: translateY(-36px); }
@@ -99,6 +113,7 @@
   .chip.off { visibility: hidden; }
   #scene { container-type: inline-size; }
   @container (max-width: 500px) {
+    svg.bridge .wide-only { display: none; }  /* no longer fits; the chips carry the same facts */
     .sentence { min-height: 4.2em; }
     .chips { min-height: calc(5 * 24px + 4 * 6px); }
   }
@@ -211,6 +226,7 @@
 <main class="wrap player">
 <a class="home" href="index.html">Lift bridge</a>
 <div class="sheet">
+<div class="stage">
   <section class="card" aria-label="Run">
     <div class="pickers">
       <label>Scenario <select id="scenarioPick"></select></label>
@@ -269,9 +285,9 @@
       </g>
       <circle id="roadLamp" cx="168" cy="174" r="8" fill="var(--success)"/>
       <circle id="signalLamp" cx="320" cy="242" r="8" fill="var(--destructive)"/>
-      <text class="label" x="78" y="140" text-anchor="middle">cars →</text>
-      <text class="label" x="100" y="132" text-anchor="middle">road light</text>
-      <text class="label" x="205" y="124" text-anchor="middle">barrier</text>
+      <text class="label" x="56" y="140" text-anchor="middle">cars →</text>
+      <text class="label wide-only" x="150" y="140" text-anchor="middle">road light</text>
+      <text class="label wide-only" x="205" y="124" text-anchor="middle">barrier</text>
       <text class="label" x="520" y="140" text-anchor="middle">exit only</text>
       <text class="label" x="378" y="246">boat signal</text>
       <text class="label" x="320" y="328" text-anchor="middle">approach ↑</text>
@@ -290,12 +306,15 @@
     </div>
   </section>
 
-  <section class="boxes" id="boxes"></section>
-
-  <section class="card">
+</div>
+<div class="side">
+  <section class="card logcard">
     <div class="log" id="log" role="list"></div>
     <p class="foot">Plays the actual log that the Ada/SPARK implementation wrote for this scenario, captured by <code>site/capture.py</code>. The drawing follows only the commands and sensor reports in those lines. It does not decide, and it rechecks nothing: the verdicts above were computed at capture time. A line's ids show as chips under the sentence: a chip opens the id's first precise location, pinned to the captured commit, and its ▾ lists every location.</p>
   </section>
+
+  <section class="boxes" id="boxes"></section>
+</div>
 </div>
 </main>
 <!-- Source panel (ADR-0015): highlight.js 11.11.1 with its Ada grammar, then the drawer. -->
@@ -331,6 +350,11 @@ function apply(state, ms, line) {
 }
 
 const $ = (id) => document.getElementById(id);
+// Sized from the drawing's rendered box, as the window or the drawer changes it (Q14).
+new ResizeObserver(([entry]) => {
+  const { width, height } = entry.contentRect;
+  entry.target.style.setProperty("--label", SourceCore.labelSize(width, height) + "px");
+}).observe(document.querySelector("svg.bridge"));
 const scene = $("scene"), log = $("log"), scrub = $("scrub"), playBtn = $("play");
 let snaps = [REST], index = 0, playing = null, data = null, lineIds = [], lineExpected = [], idIndex = { base: "", ids: {} };
 
