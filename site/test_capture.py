@@ -224,6 +224,13 @@ class Languages(unittest.TestCase):
                 self.assertGreater(capture.code_lines(capture.ROOT / path, lang.name), 50, path)
 
 
+    def test_run_names_some_languages_all_three_or_refuses_an_unknown_one(self):
+        self.assertEqual([lang.name for lang in capture.chosen(['rust', 'java'])], ['java', 'rust'])
+        self.assertEqual([lang.name for lang in capture.chosen([])], ['ada', 'java', 'rust'])
+        with self.assertRaisesRegex(capture.CaptureError, 'cobol'):
+            capture.chosen(['cobol'])
+
+
 class IdIndex(unittest.TestCase):
     def index_of(self, files):
         with tempfile.TemporaryDirectory() as tmp:
