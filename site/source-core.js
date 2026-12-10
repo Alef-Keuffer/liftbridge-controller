@@ -318,8 +318,15 @@
     return out;
   }
 
+  // An expected line's narration (its comment) as the scene's sentence, or null when it
+  // says nothing: only ids (capture.py's ID), constants (BARRIER_TIME), times ("71 s")
+  // and punctuation. The player then says the generated sentence, the ids still shown
+  // as chips (Site for grading, Q12).
+  const SILENT = /\b(?:(?:AS|[JAEPCXTDSM])\d+|[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+|\d+(?:\.\d+)?\s*m?s)\b|[\s;:,.()]/g;
+  const narration = (text) => (text && text.replace(SILENT, "") ? text : null);
+
   const api = {
-    playDelay, runningTimers,
+    playDelay, runningTimers, narration,
     blocks, blockAt, segments, language, encodeState, decodeState, stepOf, withStep, withState, keepTabs, storageKey, modelShips,
     tokenRanges, tokenAt, tableRow, initialView, missingText, testRow, idLocations, runLabel, playerHref, runIndex, traceRows, capturedPaths, verifiesGroups, labelSize,
   };

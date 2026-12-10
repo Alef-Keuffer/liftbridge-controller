@@ -381,8 +381,10 @@ function render() {
   const barRot = { up: 0, down: -90, "moving-down": -48, "moving-up": -48 }[s.barriers];
   $("barrierArm").setAttribute("transform", "rotate(" + barRot + ")");
 
-  const e = lineExpected[index - 1];  // the scene says the expected line's narration, if any (Q2)
-  $("sentence").textContent = e && !e.gap && e.narration ? e.narration
+  // The scene says the expected line's narration, if any (Q2), unless it is only ids or a
+  // constant: then the generated sentence, the ids still chips (Site for grading, Q12).
+  const said = lineExpected[index - 1] && !lineExpected[index - 1].gap && SourceCore.narration(lineExpected[index - 1].narration);
+  $("sentence").textContent = said ? said
     : s.line ? (s.actor ? NAMES[s.actor] + (s.dir === "Out" ? " sends " : " receives ") + s.payload + "." : s.line)
     : "The span is down, the road is open, and the boat signal is red.";
   $("meta").textContent = s.line ? s.line : "before any message";

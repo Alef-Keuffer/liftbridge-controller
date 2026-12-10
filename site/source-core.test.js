@@ -461,3 +461,20 @@ test("a StartTimer replaces the running timer, and each controller keeps its own
 test("a StopTimer or Timeout with no running timer shows nothing", () => {
   assert.deepEqual(runningTimers([[0, "Out(River, StopTimer)"], [10, "In(Road, Timeout)"]]), [{}, {}, {}]);
 });
+
+// Site for grading, Q12: a narration that is only ids or a constant counts as none, so
+// the scene's sentence falls back to the generated one.
+const { narration } = require("./source-core.js");
+
+test("a narration of only ids or a constant counts as none", () => {
+  for (const text of ["T15", "BARRIER_TIME", "T10; P4: BOAT_WAIT_LIMIT", "P5: ROAD_REOPEN_LIMIT (71 s); P14", "AS5", "", null]) {
+    assert.equal(narration(text), null, String(text));
+  }
+});
+
+test("a narration that says something is kept whole, its ids included", () => {
+  for (const text of ["T4: the span is clear", "T15 (car 3 arrived at the red road light at 25 s)",
+    "late confirmation: logged and ignored in Fault (P11, P12, D14)"]) {
+    assert.equal(narration(text), text);
+  }
+});
