@@ -246,10 +246,13 @@
   const runLabel = (name, file) => file.slice(name.length + 1).replace(/\.?actual\.txt$/, "");
 
   // The player at scenario `name`, the run logged in `file`, and step n, the log's
-  // line n (player traceability, Q3, Q5); log= names a run only when there are several.
-  function playerHref(name, file, n) {
+  // line n (player traceability, Q3, Q5), no step when n is null; log= names a run only
+  // when there are several. `impl` ("java" or "rust") names the implementation whose run
+  // it is with impl=; Ada's, the player's own, goes without it (Site for grading, Q15).
+  function playerHref(name, file, n, impl) {
     const log = runLabel(name, file);
-    return "player.html?run=" + encodeURIComponent(name) + (log ? "&log=" + encodeURIComponent(log) : "") + "#step=" + n;
+    return "player.html?run=" + encodeURIComponent(name) + (impl && impl !== "ada" ? "&impl=" + encodeURIComponent(impl) : "") +
+      (log ? "&log=" + encodeURIComponent(log) : "") + (n === null || n === undefined ? "" : "#step=" + n);
   }
 
   // The scenario the player shows for run=`asked` among the captured `names`: the first

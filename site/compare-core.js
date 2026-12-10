@@ -39,18 +39,6 @@
     return { rows, unaligned };
   }
 
-  // The run label of a captured log file ("run4", or "" for a scenario's one log).
-  const { runLabel } = typeof module === "object" && module.exports ? require("./source-core.js") : root.SourceCore;
-
-  // The player at scenario `name`, the run logged in `file`, for implementation `impl`:
-  // impl= names Java or Rust, and Ada, the player's own, goes without it; log= names
-  // the run only when the scenario has several (Site for grading, Q15).
-  function playerHref(name, impl, file) {
-    const log = runLabel(name, file);
-    return "player.html?run=" + encodeURIComponent(name) + (impl === "ada" ? "" : "&impl=" + encodeURIComponent(impl)) +
-      (log ? "&log=" + encodeURIComponent(log) : "");
-  }
-
   // The three implementations in the columns' order, each with the folder of its runs
   // under runs/ (`dir`): the one summary.json lists, null if it lists none for it; with
   // no summary.json, the folder capture.py writes (Language.out).
@@ -60,7 +48,7 @@
     return IMPLEMENTATIONS.map(([name, title, dir]) => ({ name, title, dir: listed ? (listed.has(name) ? listed.get(name) : null) : dir }));
   }
 
-  const api = { alignRuns, playerHref, implementations };
+  const api = { alignRuns, implementations };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.CompareCore = api;
 })(this);

@@ -3,7 +3,7 @@
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { alignRuns, playerHref, implementations } = require("./compare-core.js");
+const { alignRuns, implementations } = require("./compare-core.js");
 
 // A captured run as capture.py writes it: [ms, line] pairs and, for each, the expected
 // line it matched (a `...` gap's entry for the lines in that gap, null if none matched).
@@ -52,13 +52,6 @@ test("a run that matched no expected line is set apart, unaligned, and a missing
   const { rows, unaligned } = alignRuns([ada, java, null]);
   assert.deepEqual(texts(rows), [["In(Road, SpanOccupied)", null, null]]);
   assert.deepEqual(unaligned, [[], [{ ms: 10, text: "In(Road, SpanOccupied)" }, { ms: 15, text: "Out(Road, Light(Red))" }], []]);
-});
-
-test("each column links to the player for its language: Ada with no impl=, the others with theirs", () => {
-  assert.equal(playerHref("s1_main", "ada", "s1_main.actual.txt"), "player.html?run=s1_main");
-  assert.equal(playerHref("s1_main", "java", "s1_main.actual.txt"), "player.html?run=s1_main&impl=java");
-  assert.equal(playerHref("s3_give_up_race", "rust", "s3_give_up_race.run4.actual.txt"),
-    "player.html?run=s3_give_up_race&impl=rust&log=run4");
 });
 
 test("the three implementations take their folders from summary.json, or the capture's own when it has none", () => {

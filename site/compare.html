@@ -102,7 +102,7 @@
       return th;
     }
     const a = el("a", impl.title, "impl");
-    a.href = CompareCore.playerHref(name, impl.name, run.file);
+    a.href = SourceCore.playerHref(name, run.file, null, impl.name);
     a.title = "Open the " + impl.title + " run in the player";
     th.appendChild(a);
     const traced = run.tracecheck.matched, safe = !run.safetycheck.length;
