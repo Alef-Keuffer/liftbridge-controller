@@ -240,6 +240,7 @@ package River_Controller with SPARK_Mode is
           and then Step'Result.Actions.Count = 0,
 
         --  D14 (model/LiftBridge.tla lines 658-674): ignore unexpected messages
+        --  Verifies: D14
         others =>
           Step'Result.Next = S
           and then Step'Result.Actions.Count = 0);

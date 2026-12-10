@@ -223,6 +223,7 @@ package Span_Controller with SPARK_Mode is
         --  D6, D14 (model/LiftBridge.tla lines 840-870: SpanFaultIgnore and
         --  SpanUnexpectedIgnore): ignore every input in Fault and unexpected
         --  messages outside Fault
+        --  Verifies: D6, D14
         others =>
           Step'Result.Next = S
           and then Step'Result.Actions.Count = 0);
