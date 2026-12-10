@@ -1,0 +1,6 @@
+# S21, boat arrives at a clear approach while the boat signal is green:
+# boat 1 turns back while the span rises, leaving the approach clear, so
+# the signal turns green with no boat waiting. Boat 2 arrives during that
+# green (T22 in Entering) and passes in the same opening (T11; A2, J2).
+boat 1 at 0 turns back at 10000
+boat 2 at 25000

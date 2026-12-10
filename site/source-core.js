@@ -68,6 +68,7 @@
   const EXTENSIONS = { ads: "ada", adb: "ada", md: "markdown", tla: "tla" };
 
   function language(path) {
+    if (path.endsWith(".expected.txt")) return "expected";  // the site's grammar (player traceability, Q10)
     const dot = path.lastIndexOf(".");
     return dot < 0 ? "" : EXTENSIONS[path.slice(dot + 1).toLowerCase()] || "";
   }
@@ -93,12 +94,42 @@
     }
   }
 
-  // The state a text holds, its malformed tabs dropped; null when no tab is left.
-  function decodeState(text) {
-    const fields = new Map(text.split("&").map((f) => {
+  // The hash's "key=value&…" fields, in order, as a Map; an empty field is dropped.
+  function hashFields(text) {
+    return new Map(text.split("&").filter((f) => f !== "").map((f) => {
       const eq = f.indexOf("=");
       return eq < 0 ? [f, ""] : [f.slice(0, eq), f.slice(eq + 1)];
     }));
+  }
+
+  // The player's step in the hash ("step=<n>", player traceability Q5), or null.
+  function stepOf(text) {
+    const step = hashFields(text).get("step");
+    return /^\d+$/.test(step) ? Number(step) : null;
+  }
+
+  // The hash text with its fields set to `updates`, the others kept in place; a null
+  // value removes its field.
+  function withFields(text, updates) {
+    const fields = hashFields(text);
+    for (const [k, v] of Object.entries(updates)) {
+      if (v === null) fields.delete(k);
+      else fields.set(k, v);
+    }
+    return [...fields].map(([k, v]) => k + "=" + v).join("&");
+  }
+
+  // The hash text with step n in it; step 0, the bridge at rest, needs no field.
+  const withStep = (text, n) => withFields(text, { step: n > 0 ? String(n) : null });
+
+  // The hash text with the drawer's src= and tab= replaced by `state`'s, other fields
+  // (the player's step) kept; a closed drawer removes both.
+  const withState = (text, state) => withFields(text, Object.assign({ src: null, tab: null },
+    Object.fromEntries(hashFields(encodeState(state)))));
+
+  // The state a text holds, its malformed tabs dropped; null when no tab is left.
+  function decodeState(text) {
+    const fields = hashFields(text);
     const src = fields.get("src");
     if (!src) return null;
     const tab = fields.get("tab");
@@ -161,6 +192,14 @@
     return md && (path === "SPEC.md" || path === "TEST.md") ? "r" : "c";
   }
 
+  // The line of TEST.md's scenario table that holds scenario `name` (s1_main is row
+  // "| S1 |"), or null (player traceability, Q10).
+  function testRow(lines, name) {
+    const m = /^s(\d+)_/.exec(name);
+    const i = m ? lines.findIndex((l) => l.startsWith("| S" + m[1] + " |")) : -1;
+    return i < 0 ? null : i + 1;
+  }
+
   // Whether the model capture ships `path` in runs/model/src/: the module and the demo
   // modules, as site/capture_model.py's sources() lists them (issue #223).
   const modelShips = (path) => path === "model/LiftBridge.tla" || /^model\/demos\/[^/]+\.tla$/.test(path);
@@ -173,9 +212,116 @@
       : "The capture does not include this file.");
   }
 
+  // An id's locations in ids.json (`where`), ranked for its chip (player traceability,
+  // Q8, Q11, Q12): its precise locations grouped by kind, a SPEC.md row being precise;
+  // its unit-level ones folded into `also`; `first` the location the chip opens, the
+  // first precise one, else the first unit-level one, else null. Nothing is dropped.
+  const KINDS = [["spec", "SPEC.md"], ["tla", "TLA+"], ["ada", "Ada"], ["proof", "SPARK proof"], ["aunit", "AUnit"]];
+  function idLocations(where) {
+    const groups = [], also = [];
+    for (const [kind, label] of KINDS) {
+      const precise = [];
+      for (const [path, n, level] of (where && where[kind]) || []) (level === "unit" ? also : precise).push([path, n]);
+      if (precise.length) groups.push([label, precise]);
+    }
+    return { first: groups.length ? groups[0][1][0] : also[0] || null, groups, also };
+  }
+
+  // The paths ids.json's `ids` cite: exactly the files runs/src/ holds, so a drawer tab
+  // for any other file is dropped.
+  const capturedPaths = (ids) => new Set(Object.values(ids).flatMap((w) => Object.values(w).flat().map(([path]) => path)));
+
+  // The run label of a captured log file: "run3" for "<name>.run3.actual.txt", "" for
+  // "<name>.actual.txt", the label the player's run picker shows. `file` must be one of
+  // scenario `name`'s run files, as capture.py names them.
+  const runLabel = (name, file) => file.slice(name.length + 1).replace(/\.?actual\.txt$/, "");
+
+  // The player at scenario `name`, the run logged in `file`, and step n, the log's
+  // line n (player traceability, Q3, Q5); log= names a run only when there are several.
+  function playerHref(name, file, n) {
+    const log = runLabel(name, file);
+    return "player.html?run=" + encodeURIComponent(name) + (log ? "&log=" + encodeURIComponent(log) : "") + "#step=" + n;
+  }
+
+  // The index of the run labelled `log` among a scenario's run files; the first run when
+  // none is (a missing or stale log=).
+  const runIndex = (files, name, log) => Math.max(0, files.findIndex((f) => runLabel(name, f) === log));
+
+  // The trace page's rows (player traceability, Q3): every id of ids.json, in its order,
+  // then any id only a scenario line exercises; each with its five location cells, every
+  // location kept with its level, and its scenario lines. The page judges no gap.
+  function traceRows(index) {
+    const ids = [...new Set(Object.keys(index.ids).concat(Object.keys(index.lines)))];
+    return ids.map((id) => ({
+      id,
+      cells: KINDS.map(([kind, label]) => [label, ((index.ids[id] || {})[kind]) || []]),
+      lines: index.lines[id] || [],
+    }));
+  }
+
+  // A scenario's `Verifies:` ids, as capture.py expanded them (`verifies_ids`), grouped
+  // by kind in SPEC.md's order for the run header's chips (player traceability, Q4, Q15);
+  // `range` is the text of the range ("P1 to P5") in the list as written that an id came
+  // from, else null. The page expands nothing: it only finds each range's text.
+  const ID_KINDS = [["J", "Journeys"], ["A", "Alternative flows"], ["E", "Exception flows"], ["P", "Properties"],
+    ["C", "Constraints"], ["AS", "Assumptions"], ["X", "Exclusions"], ["T", "Transitions"], ["D", "Decisions"],
+    ["S", "Scenarios"], ["M", "State machines"]];
+  function verifiesGroups(text, ids) {
+    const ranges = new Map();
+    for (const m of text.matchAll(/\b(AS|[A-Z])(\d+) to \1(\d+)\b/g)) {
+      for (let n = Number(m[2]); n <= Number(m[3]); n++) if (!ranges.has(m[1] + n)) ranges.set(m[1] + n, m[0]);
+    }
+    const kindOf = (id) => /^(AS|[A-Z])/.exec(id)[1];
+    return ID_KINDS.map(([kind, label]) => [label, ids.filter((id) => kindOf(id) === kind).map((id) => ({ id, range: ranges.get(id) || null }))])
+      .filter(([, list]) => list.length);
+  }
+
+  // The size, in the drawing's units, of a label that renders at px pixels when the
+  // drawing's viewBox (view) is drawn in its rendered box, scaled to fit as SVG does
+  // (player traceability, Q14); px itself while the drawing is not laid out.
+  function labelSize(box, view, px = 11) {
+    const scale = Math.min(box.width / view.width, box.height / view.height);
+    return scale > 0 ? px / scale : px;
+  }
+
+  // How long Play waits for a gap of gapMs between two captured lines at speed (1, 4 or
+  // 16): the gap at that speed, but at most 3 s, labelled "+N s" with the run time the
+  // shortening skips, rounded, but at least 1 so that a shortened gap never says "+0 s", else ""
+  // (player traceability, Q6).
+  const MAX_WAIT_MS = 3000;
+  function playDelay(gapMs, speed) {
+    const wait = gapMs / speed;
+    if (wait <= MAX_WAIT_MS) return { wait, label: "" };
+    return { wait: MAX_WAIT_MS, label: "+" + Math.max(1, Math.round((gapMs - MAX_WAIT_MS * speed) / 1000)) + " s" };
+  }
+
+  // Each controller's running timer at every step of a run (step 0 is the rest, then one
+  // step per captured [ms, line]), derived from the log lines only (player traceability,
+  // Q7; SPEC.md D15): from Out(X, StartTimer(n)), which replaces any running one, to
+  // Out(X, StopTimer) or the expiry line In(X, Timeout). A step maps each controller with
+  // a timer to { length, left }, left being the time to its deadline from the captured ms
+  // (never below 0); the step that ends it adds ended: "stopped" or "expired".
+  function runningTimers(lines) {
+    const started = {}, out = [{}];
+    for (const [ms, line] of lines) {
+      const m = /^(?:In|Out)\((?<who>Road|River|Span), (?<what>StartTimer\((?<length>\d+)\)|StopTimer|Timeout)\)$/.exec(line);
+      const timer = m && m.groups;
+      if (timer && timer.length) started[timer.who] = { ms, length: Number(timer.length) };
+      const step = {};
+      for (const [who, t] of Object.entries(started)) step[who] = { length: t.length, left: Math.max(0, t.ms + t.length - ms) };
+      if (timer && !timer.length && started[timer.who]) {
+        step[timer.who].ended = timer.what === "StopTimer" ? "stopped" : "expired";
+        delete started[timer.who];
+      }
+      out.push(step);
+    }
+    return out;
+  }
+
   const api = {
-    blocks, blockAt, segments, language, encodeState, decodeState, keepTabs, storageKey, modelShips,
-    tokenRanges, tokenAt, tableRow, initialView, missingText,
+    playDelay, runningTimers,
+    blocks, blockAt, segments, language, encodeState, decodeState, stepOf, withStep, withState, keepTabs, storageKey, modelShips,
+    tokenRanges, tokenAt, tableRow, initialView, missingText, testRow, idLocations, runLabel, playerHref, runIndex, traceRows, capturedPaths, verifiesGroups, labelSize,
   };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.SourceCore = api;

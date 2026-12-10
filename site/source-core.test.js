@@ -212,3 +212,252 @@ test("a missing file gives the file:// advice only on a page opened from file://
   assert.match(served, /capture does not include this file/);
   assert.doesNotMatch(served, /file:\/\/|serve\.py/);
 });
+
+// The player's step in the hash, beside the drawer's src= and tab= (player traceability, Q5).
+const { stepOf, withStep, withState } = require("./source-core.js");
+
+test("step=N in the hash is step N, whatever the drawer fields around it", () => {
+  assert.equal(stepOf("step=17"), 17);
+  assert.equal(stepOf("src=SPEC.md:1:c&tab=0&step=3"), 3);
+  assert.equal(stepOf("step=0"), 0);
+});
+
+test("a missing or malformed step is no step", () => {
+  for (const text of ["", "src=SPEC.md:1:c&tab=0", "step=", "step=x", "step=-1", "step=1.5", "step"]) {
+    assert.equal(stepOf(text), null, text);
+  }
+});
+
+test("writing a step keeps the drawer's fields, and step 0 (at rest) leaves none", () => {
+  assert.equal(withStep("", 17), "step=17");
+  assert.equal(withStep("src=SPEC.md:1:c&tab=0", 4), "src=SPEC.md:1:c&tab=0&step=4");
+  assert.equal(withStep("src=SPEC.md:1:c&tab=0&step=4", 9), "src=SPEC.md:1:c&tab=0&step=9");
+  assert.equal(withStep("src=SPEC.md:1:c&tab=0&step=4", 0), "src=SPEC.md:1:c&tab=0");
+  assert.equal(withStep("step=4", 0), "");
+});
+
+test("writing the drawer's state keeps the step, and a closed drawer leaves the step alone", () => {
+  const state = { tabs: [{ path: "SPEC.md", line: 100, view: "c" }], active: 0 };
+  assert.equal(withState("step=17", state), "step=17&src=SPEC.md:100:c&tab=0");
+  assert.equal(withState("src=TEST.md:2:r&tab=0&step=17", state), "src=SPEC.md:100:c&tab=0&step=17");
+  assert.equal(withState("src=TEST.md:2:r&tab=0&step=17", { tabs: [], active: -1 }), "step=17");
+  assert.equal(withState("", { tabs: [], active: -1 }), "");
+  assert.deepEqual(decodeState(withState("step=17", state)), state);
+});
+
+// The run header's buttons and the drawer's expected-log grammar (player traceability, Q10).
+const { testRow } = require("./source-core.js");
+
+test("a scenario's TEST.md row is the table line that starts with its S number", () => {
+  const text = lines("# TEST\n\n| S1 | s1_main.txt | x |\n| S10 | s10_arrives_min_open.txt | y |\n| S11 | z |");
+  assert.equal(testRow(text, "s1_main"), 3);
+  assert.equal(testRow(text, "s10_arrives_min_open"), 4);
+  assert.equal(testRow(text, "s12_barriers_stuck_down"), null);
+  assert.equal(testRow(text, "live"), null);
+});
+
+test("an expected log has its own grammar; other .txt files have none", () => {
+  assert.equal(language("scenarios/s1_main.expected.txt"), "expected");
+  assert.equal(language("scenarios/s1_main.txt"), "");
+});
+
+// An id chip's locations, ranked (player traceability, Q8, Q11, Q12).
+const { idLocations } = require("./source-core.js");
+
+test("an id's precise locations come first, grouped by kind, SPARK proof apart from AUnit", () => {
+  const where = {
+    spec: [["SPEC.md", 46]],
+    tla: [["model/LiftBridge.tla", 80, "precise"]],
+    ada: [["ada/src/a.ads", 6, "unit"], ["ada/src/a.adb", 40, "precise"]],
+    proof: [["ada/src/a.ads", 120, "precise"]],
+    aunit: [["ada/tests/src/t.adb", 251, "unit"], ["ada/tests/src/t.adb", 300, "precise"]],
+  };
+  assert.deepEqual(idLocations(where), {
+    first: ["SPEC.md", 46],
+    groups: [
+      ["SPEC.md", [["SPEC.md", 46]]],
+      ["TLA+", [["model/LiftBridge.tla", 80]]],
+      ["Ada", [["ada/src/a.adb", 40]]],
+      ["SPARK proof", [["ada/src/a.ads", 120]]],
+      ["AUnit", [["ada/tests/src/t.adb", 300]]],
+    ],
+    also: [["ada/src/a.ads", 6], ["ada/tests/src/t.adb", 251]],
+  });
+});
+
+test("unit-level locations fold into one line, and nothing is dropped", () => {
+  const where = { spec: [], tla: [], ada: [["ada/src/a.ads", 6, "unit"], ["ada/src/b.adb", 3, "precise"]], proof: [], aunit: [["ada/tests/src/t.adb", 9, "unit"]] };
+  const got = idLocations(where);
+  assert.deepEqual(got.first, ["ada/src/b.adb", 3]);
+  assert.deepEqual(got.groups, [["Ada", [["ada/src/b.adb", 3]]]]);
+  assert.deepEqual(got.also, [["ada/src/a.ads", 6], ["ada/tests/src/t.adb", 9]]);
+});
+
+test("an id with only unit-level locations opens the first of them; one with none opens nothing", () => {
+  const unitOnly = { spec: [], tla: [], ada: [["ada/src/a.ads", 6, "unit"]], proof: [], aunit: [] };
+  assert.deepEqual(idLocations(unitOnly), { first: ["ada/src/a.ads", 6], groups: [], also: [["ada/src/a.ads", 6]] });
+  assert.deepEqual(idLocations(undefined), { first: null, groups: [], also: [] });
+});
+
+// The trace page (player traceability, Q3): its links to the player and its rows.
+const { playerHref } = require("./source-core.js");
+
+test("a scenario line links to the player at its run and step", () => {
+  assert.equal(playerHref("s1_main", "s1_main.actual.txt", 3), "player.html?run=s1_main#step=3");
+  assert.equal(playerHref("s3_give_up_race", "s3_give_up_race.run10.actual.txt", 17),
+    "player.html?run=s3_give_up_race&log=run10#step=17");
+});
+
+const { runIndex } = require("./source-core.js");
+
+test("the player opens the run log= names, else the first", () => {
+  const files = ["s3_give_up_race.run1.actual.txt", "s3_give_up_race.run10.actual.txt", "s3_give_up_race.run2.actual.txt"];
+  assert.equal(runIndex(files, "s3_give_up_race", "run2"), 2);
+  assert.equal(runIndex(files, "s3_give_up_race", "run10"), 1);
+  assert.equal(runIndex(files, "s3_give_up_race", "run7"), 0);
+  assert.equal(runIndex(files, "s3_give_up_race", null), 0);
+});
+
+const { traceRows } = require("./source-core.js");
+
+test("every id gets a row with all five location cells and its scenario lines, an empty cell empty", () => {
+  const index = {
+    ids: {
+      J1: { spec: [["SPEC.md", 39]], tla: [], ada: [["ada/src/r.ads", 6, "unit"]], proof: [], aunit: [] },
+      T1: { spec: [["SPEC.md", 300]], tla: [["model/LiftBridge.tla", 80, "precise"]], ada: [], proof: [], aunit: [] },
+    },
+    lines: { T1: [["s1_main", "s1_main.actual.txt", 1], ["s5_car_stays", "s5_car_stays.actual.txt", 1]] },
+  };
+  assert.deepEqual(traceRows(index), [
+    { id: "J1", cells: [
+      ["SPEC.md", [["SPEC.md", 39]]], ["TLA+", []], ["Ada", [["ada/src/r.ads", 6, "unit"]]], ["SPARK proof", []], ["AUnit", []],
+    ], lines: [] },
+    { id: "T1", cells: [
+      ["SPEC.md", [["SPEC.md", 300]]], ["TLA+", [["model/LiftBridge.tla", 80, "precise"]]], ["Ada", []], ["SPARK proof", []], ["AUnit", []],
+    ], lines: [["s1_main", "s1_main.actual.txt", 1], ["s5_car_stays", "s5_car_stays.actual.txt", 1]] },
+  ]);
+});
+
+test("an id exercised by a scenario line but given no location still gets a row", () => {
+  const rows = traceRows({ ids: {}, lines: { S4: [["s4_x", "s4_x.actual.txt", 2]] } });
+  assert.deepEqual(rows.map((r) => [r.id, r.cells.map(([, l]) => l.length), r.lines.length]), [["S4", [0, 0, 0, 0, 0], 1]]);
+});
+
+const { capturedPaths } = require("./source-core.js");
+
+test("the captured files are every path ids.json cites", () => {
+  const ids = { J1: { spec: [["SPEC.md", 39]], ada: [["ada/src/r.ads", 6, "unit"]] }, T1: { spec: [["SPEC.md", 300]], tla: [] } };
+  assert.deepEqual([...capturedPaths(ids)], ["SPEC.md", "ada/src/r.ads"]);
+});
+
+const { verifiesGroups } = require("./source-core.js");
+
+// Verifies: a scenario's `Verifies:` list in the run header (player traceability, Q4, Q15).
+test("a scenario's ids are grouped by kind in SPEC.md's order, each from a range keeping its text", () => {
+  const text = "J1, D13, P1 to P3, P9; T1 (in Open), T7 to T8.";
+  const ids = ["J1", "D13", "P1", "P2", "P3", "P9", "T1", "T7", "T8"];  // as capture.py expands them
+  assert.deepEqual(verifiesGroups(text, ids), [
+    ["Journeys", [{ id: "J1", range: null }]],
+    ["Properties", [{ id: "P1", range: "P1 to P3" }, { id: "P2", range: "P1 to P3" }, { id: "P3", range: "P1 to P3" }, { id: "P9", range: null }]],
+    ["Transitions", [{ id: "T1", range: null }, { id: "T7", range: "T7 to T8" }, { id: "T8", range: "T7 to T8" }]],
+    ["Decisions", [{ id: "D13", range: null }]],
+  ]);
+});
+
+test("AS ids are assumptions, not alternative flows, and M ids state machines", () => {
+  const groups = verifiesGroups("A1, AS1 to AS2, M1.", ["A1", "AS1", "AS2", "M1"]);
+  assert.deepEqual(groups, [
+    ["Alternative flows", [{ id: "A1", range: null }]],
+    ["Assumptions", [{ id: "AS1", range: "AS1 to AS2" }, { id: "AS2", range: "AS1 to AS2" }]],
+    ["State machines", [{ id: "M1", range: null }]],
+  ]);
+});
+
+// Verifies: the drawing's labels keep about 11 px rendered at any width (player traceability, Q14).
+const { labelSize } = require("./source-core.js");
+const view = { width: 640, height: 340 };  // the player's drawing
+
+test("a label's size in the drawing's units renders at 11 px whatever the drawing's size", () => {
+  assert.equal(labelSize({ width: 640, height: 340 }, view), 11);   // drawn at its own size
+  assert.equal(labelSize({ width: 320, height: 170 }, view), 22);   // half size on a phone: twice the units
+  assert.equal(labelSize({ width: 1280, height: 170 }, view), 22);  // a box wider than the drawing: its height sets the scale
+});
+
+test("an unmeasured drawing keeps the default size", () => {
+  assert.equal(labelSize({ width: 0, height: 0 }, view), 11);  // hidden, or not laid out yet
+});
+
+// Verifies: Play follows the captured gaps at the chosen speed, a gap longer than 3 s
+// at that speed shortened to 3 s and labelled with the run time it skips (player traceability, Q6).
+const { playDelay } = require("./source-core.js");
+
+test("a gap plays at the chosen speed", () => {
+  assert.deepEqual(playDelay(1000, 1), { wait: 1000, label: "" });
+  assert.deepEqual(playDelay(1000, 4), { wait: 250, label: "" });
+  assert.deepEqual(playDelay(32000, 16), { wait: 2000, label: "" });
+});
+
+test("a gap longer than 3 s at the speed is shortened to 3 s and labelled", () => {
+  assert.deepEqual(playDelay(30000, 1), { wait: 3000, label: "+27 s" });
+  assert.deepEqual(playDelay(20000, 4), { wait: 3000, label: "+8 s" });  // 20 s of run, 12 s of it played
+  assert.deepEqual(playDelay(3000, 1), { wait: 3000, label: "" });       // exactly 3 s is not shortened
+});
+
+test("a gap shortened by less than a second still says so", () => {
+  assert.deepEqual(playDelay(3052, 1), { wait: 3000, label: "+1 s" });   // s18_late_barriers_confirm's gap
+  assert.deepEqual(playDelay(12400, 4), { wait: 3000, label: "+1 s" });  // s3_give_up_race's at 4×
+  assert.deepEqual(playDelay(5038, 1), { wait: 3000, label: "+2 s" });   // s12_barriers_stuck_down's: 2.04 s, not 3
+});
+
+test("lines logged together play without a wait", () => {
+  assert.deepEqual(playDelay(0, 1), { wait: 0, label: "" });
+});
+
+// Verifies: each controller box shows its running timer from Out(X, StartTimer(n)) to
+// Out(X, StopTimer) or its expiry line In(X, Timeout), the time left from the captured ms,
+// derived from the log lines only (player traceability, Q7; SPEC.md D15).
+const { runningTimers } = require("./source-core.js");
+
+test("a timer runs from its StartTimer to its StopTimer, its time left from the captured ms", () => {
+  const steps = runningTimers([
+    [1000, "Out(Road, StartTimer(5000))"],
+    [2500, "In(Road, BarriersDown)"],
+    [4000, "Out(Road, StopTimer)"],
+    [4100, "Out(Road, Release)"],
+  ]);
+  assert.equal(steps.length, 5);  // the rest step, then one per line
+  assert.deepEqual(steps[0], {});
+  assert.deepEqual(steps[1], { Road: { length: 5000, left: 5000 } });
+  assert.deepEqual(steps[2], { Road: { length: 5000, left: 3500 } });
+  assert.deepEqual(steps[3], { Road: { length: 5000, left: 2000, ended: "stopped" } });
+  assert.deepEqual(steps[4], {});
+});
+
+test("a timer ends at its expiry line, its time left never below zero", () => {
+  const steps = runningTimers([
+    [1118, "Out(Road, StartTimer(5000))"],
+    [6156, "In(Road, Timeout)"],
+    [6156, "Out(Road, Alarm)"],
+  ]);  // s12_barriers_stuck_down's run: the Timeout is received 38 ms after the deadline
+  assert.deepEqual(steps[2], { Road: { length: 5000, left: 0, ended: "expired" } });
+  assert.deepEqual(steps[3], {});
+});
+
+test("a StartTimer replaces the running timer, and each controller keeps its own", () => {
+  const steps = runningTimers([
+    [0, "Out(Road, StartTimer(5000))"],
+    [1000, "Out(Span, StartTimer(20000))"],
+    [3000, "Out(Road, StopTimer)"],
+    [3000, "Out(Road, Light(Green))"],
+    [3000, "Out(Road, StartTimer(30000))"],
+    [4000, "In(Span, Timeout)"],
+  ]);
+  assert.deepEqual(steps[2], { Road: { length: 5000, left: 4000 }, Span: { length: 20000, left: 20000 } });
+  assert.deepEqual(steps[4], { Span: { length: 20000, left: 18000 } });
+  assert.deepEqual(steps[5], { Road: { length: 30000, left: 30000 }, Span: { length: 20000, left: 18000 } });
+  assert.deepEqual(steps[6], { Road: { length: 30000, left: 29000 }, Span: { length: 20000, left: 17000, ended: "expired" } });
+});
+
+test("a StopTimer or Timeout with no running timer shows nothing", () => {
+  assert.deepEqual(runningTimers([[0, "Out(River, StopTimer)"], [10, "In(Road, Timeout)"]]), [{}, {}, {}]);
+});

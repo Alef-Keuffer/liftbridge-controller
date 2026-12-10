@@ -24,6 +24,32 @@
   --code-background: #f7f3eb;
 }
 
+/* Dark mode: the same tokens, for a system set to dark (player traceability, Q8). */
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --background: #191713;
+    --foreground: #ece6da;
+    --card: #23201a;
+    --card-foreground: #ece6da;
+    --muted: #38332b;
+    --muted-foreground: #a89f90;
+    --border: #443d33;
+    --primary: #7fbf9f;
+    --primary-foreground: #191713;
+    --secondary: #2e2a23;
+    --secondary-foreground: #ece6da;
+    --success: #62b787;
+    --destructive: #e3796d;
+    --warning: #e0a040;
+    --info: #7aaed0;
+    --chart-1: #6aaed6;
+    --chart-3: #e0a040;
+    --ring: #7fbf9f;
+    --code-background: #1e1c17;
+  }
+}
+
 * { box-sizing: border-box; }
 
 html, body { margin: 0; }

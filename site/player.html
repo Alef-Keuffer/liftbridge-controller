@@ -4,11 +4,25 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Scenario player</title>
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/github.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
 <link rel="stylesheet" href="site.css">
 <style>
   body { padding-bottom: 48px; }
-  .player { max-width: 880px; }
+  /* One column; from about 1100 px, two: the run, scene and controls on the left, and on
+     the right, sticky at the viewport's height, the log filling it above the controller
+     boxes (player traceability, Q13). A container query, so that the open drawer, which
+     narrows the page, also brings back one column. */
+  .player { max-width: 880px; container-type: inline-size; }
+  /* 1060 px of .player is 1100 px of window less the body's 2 * 20px padding: change both together. */
+  @media (min-width: 1100px) { .player { max-width: 1320px; } }
+  .stage, .side { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  @container (min-width: 1060px) {
+    .player .sheet { display: grid; grid-template-columns: minmax(0, 1fr) 30rem; align-items: start; }
+    .player .side { position: sticky; top: 16px; height: calc(100vh - 32px); }
+    .side .logcard { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+    .side .log { flex: 1 1 auto; max-height: none; min-height: 8rem; }  /* still a log on a short window */
+  }
   button, input, select { font: inherit; color: inherit; }
   button, select {
     background: var(--secondary);
@@ -61,7 +75,8 @@
     color: var(--muted-foreground, var(--muted));
   }
   svg.bridge { width: 100%; height: auto; display: block; }
-  .label { font-size: 11px; fill: var(--muted-foreground, var(--muted)); font-family: var(--font-sans, system-ui, sans-serif); }
+  /* --label, set from the drawing's rendered size, keeps labels at about 11 px (Q14). */
+  svg.bridge .label { font-size: var(--label, 11px); fill: var(--muted-foreground, var(--muted)); font-family: var(--font-sans, system-ui, sans-serif); }
   .bank { fill: color-mix(in srgb, var(--muted) 70%, var(--card)); }
   .road { fill: color-mix(in srgb, var(--foreground) 16%, var(--card)); }
   .canal { fill: color-mix(in srgb, var(--info) 32%, var(--card)); }
@@ -72,7 +87,7 @@
   .arm { fill: var(--warning, var(--chart-4, var(--foreground))); }
   .car-body { fill: var(--chart-1); }
   .boat-hull { fill: var(--chart-3); }
-  .on-span { fill: var(--card); font-size: 12px; font-family: var(--font-sans, system-ui, sans-serif); }
+  .on-span { fill: var(--card); font-size: var(--label, 11px); font-family: var(--font-sans, system-ui, sans-serif); }
   #spanBody, #approachBoat, #channelBoat, #car, #roadLamp, #signalLamp { transition: transform 0.35s ease, opacity 0.25s ease, fill 0.2s ease; }
   #scene[data-span="rising"] #spanBody,
   #scene[data-span="lowering"] #spanBody { transform: translateY(-36px); }
@@ -99,12 +114,15 @@
   .chip.off { visibility: hidden; }
   #scene { container-type: inline-size; }
   @container (max-width: 500px) {
+    svg.bridge .wide-only { display: none; }  /* no longer fits; the chips carry the same facts */
     .sentence { min-height: 4.2em; }
     .chips { min-height: calc(5 * 24px + 4 * 6px); }
   }
   .chip strong { font-weight: 600; }
   .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   .controls input[type="range"] { flex: 1 1 140px; min-width: 120px; accent-color: var(--primary); }
+  .skip { font-variant-numeric: tabular-nums; font-size: 13px; color: var(--muted-foreground); min-width: 3.5em; }
+  .box .timer { font-size: 12px; font-variant-numeric: tabular-nums; margin-top: 4px; }
   .stepcount { font-variant-numeric: tabular-nums; font-size: 13px; min-width: 7.5em; }
   .boxes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .box {
@@ -149,14 +167,61 @@
   .foot { margin: 10px 0 0; font-size: 12px; color: var(--muted-foreground, var(--muted)); }
   .foot code { font-family: var(--font-mono); }
   .log button .ids { margin-left: 8px; color: var(--primary); }
-  .idlink { padding: 2px 6px; font-size: 12px; margin: 0 2px; }
-  .idpanel h2 { margin: 0 0 6px; font-size: 14px; }
-  .idpanel dl { display: grid; grid-template-columns: 6em 1fr; gap: 4px 8px; margin: 0 0 12px; font-size: 12px; }
-  .idpanel dt { color: var(--muted-foreground, var(--muted)); }
-  .idpanel dd { margin: 0; font-family: var(--font-mono, ui-monospace, monospace); overflow-wrap: anywhere; }
-  .idpanel dd a { margin-right: 10px; }
+  /* The expected line each row matched, under its text column (player traceability, Q2). */
+  .log .exp {
+    display: block;
+    padding: 0 8px 4px calc(16px + 2.2em + 5.5em + 16px);
+    font-size: 11px;
+    color: var(--muted-foreground, var(--muted));
+    text-decoration: none;
+    overflow-wrap: anywhere;
+  }
+  .log .exp:hover { text-decoration: underline; }
+  .log .exp .label { font-weight: 600; color: var(--foreground); }
+  .log .exp .bound { font-family: var(--font-mono, ui-monospace, monospace); color: var(--primary); }
+  .files { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; font-size: 12px; }
+  .files[hidden] { display: none; }
+  .files a {
+    padding: 2px 8px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--secondary);
+    color: var(--secondary-foreground, var(--foreground));
+    text-decoration: none;
+  }
+  /* A line's ids as chips under the sentence; a chip opens the id's first precise
+     location, its toggle a popover of every location (player traceability, Q8, Q12). */
+  .idchips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; min-height: 24px; }
+  .idchip { display: inline-flex; font-size: 12px; line-height: 16px; border: 1px solid var(--border); border-radius: var(--radius); }
+  .idchip a, .idchip button { padding: 3px 6px; font: inherit; border: 0; background: none; color: var(--primary); }
+  .idchip a { text-decoration: none; font-weight: 600; }
+  .idchip a:hover { text-decoration: underline; }
+  .idchip button { border-left: 1px solid var(--border); border-radius: 0; cursor: pointer; }
+  .idchip span { padding: 3px 6px; color: var(--muted-foreground, var(--muted)); }
+  .idpop {
+    max-width: min(560px, calc(100vw - 32px));
+    padding: 12px 14px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--card);
+    color: var(--foreground);
+    font-size: 12px;
+  }
+  .idpop h2 { margin: 0 0 8px; font-size: 14px; }
+  .idpop p { margin: 0 0 6px; overflow-wrap: anywhere; }
+  .idpop .kind { color: var(--muted-foreground, var(--muted)); margin-right: 6px; }
+  .idpop a { font-family: var(--font-mono, ui-monospace, monospace); margin-right: 10px; }
+  .idpop .also { font-size: 11px; color: var(--muted-foreground, var(--muted)); }
+  /* The run header's Verifies: list, its ids as chips grouped by kind (player traceability, Q15). */
+  .verifies { margin: 4px 0 0; font-size: 12px; color: var(--muted-foreground, var(--muted)); }
+  .verifies summary { cursor: pointer; }
+  .verifies .kindrow { display: grid; grid-template-columns: 8.5em 1fr; gap: 6px; margin-top: 6px; }
+  .verifies .kindrow > span { padding-top: 4px; }
+  .verifies .kindrow > div { display: flex; flex-wrap: wrap; gap: 6px; }
+  .verifies .written { margin: 6px 0 0; }
   @media (max-width: 560px) {
     .boxes { grid-template-columns: 1fr; }
+    .verifies .kindrow { grid-template-columns: 1fr; }
   }
 </style>
 </head>
@@ -164,6 +229,7 @@
 <main class="wrap player">
 <a class="home" href="index.html">Lift bridge</a>
 <div class="sheet">
+<div class="stage">
   <section class="card" aria-label="Run">
     <div class="pickers">
       <label>Scenario <select id="scenarioPick"></select></label>
@@ -173,7 +239,8 @@
     <div class="verdicts" id="verdicts"></div>
     <ul class="problems" id="problems"></ul>
     <p class="meta" id="provenance"></p>
-    <p class="meta" id="verifies"></p>
+    <details class="verifies" id="verifies" hidden></details>
+    <div class="files" id="files" hidden></div>
   </section>
 
   <section class="card" id="scene" data-span="down" data-barriers="up" data-road="green" data-signal="red" data-car="clear" data-approach="clear" data-channel="clear">
@@ -182,6 +249,7 @@
       <span id="clock"></span>
     </div>
     <p class="sentence" id="sentence">The span is down, the road is open, and the boat signal is red.</p>
+    <div class="idchips" id="idChips" aria-label="Ids of this line"></div>
     <p class="meta" id="meta">before any message</p>
     <svg class="bridge" viewBox="0 0 640 340" role="img" aria-labelledby="bridgeTitle">
       <title id="bridgeTitle">Lift bridge, top view, cars from the left, boats from below</title>
@@ -220,9 +288,9 @@
       </g>
       <circle id="roadLamp" cx="168" cy="174" r="8" fill="var(--success)"/>
       <circle id="signalLamp" cx="320" cy="242" r="8" fill="var(--destructive)"/>
-      <text class="label" x="78" y="140" text-anchor="middle">cars →</text>
-      <text class="label" x="100" y="132" text-anchor="middle">road light</text>
-      <text class="label" x="205" y="124" text-anchor="middle">barrier</text>
+      <text class="label" x="56" y="140" text-anchor="middle">cars →</text>
+      <text class="label wide-only" x="150" y="140" text-anchor="middle">road light</text>
+      <text class="label wide-only" x="205" y="124" text-anchor="middle">barrier</text>
       <text class="label" x="520" y="140" text-anchor="middle">exit only</text>
       <text class="label" x="378" y="246">boat signal</text>
       <text class="label" x="320" y="328" text-anchor="middle">approach ↑</text>
@@ -236,19 +304,22 @@
       <button type="button" id="prev">Previous</button>
       <button type="button" id="play" aria-pressed="false">Play</button>
       <button type="button" id="next">Step</button>
+      <label id="speedLabel">Speed <select id="speed"><option value="1">1×</option><option value="4">4×</option><option value="16">16×</option></select></label>
+      <span class="skip" id="skip" aria-live="polite"></span>
       <input id="scrub" type="range" min="0" max="0" value="0" aria-label="Step through the run">
       <span class="stepcount" id="stepcount">Rest</span>
     </div>
   </section>
 
-  <section class="boxes" id="boxes"></section>
-
-  <section class="card idpanel" id="idPanel" aria-live="polite" hidden></section>
-
-  <section class="card">
+</div>
+<div class="side">
+  <section class="card logcard">
     <div class="log" id="log" role="list"></div>
-    <p class="foot">Plays the actual log that the Ada/SPARK implementation wrote for this scenario, captured by <code>site/capture.py</code>. The drawing follows only the commands and sensor reports in those lines. It does not decide, and it rechecks nothing: the verdicts above were computed at capture time. Clicking a line with ids shows where each id lives, pinned to the captured commit.</p>
+    <p class="foot">Plays the actual log that the Ada/SPARK implementation wrote for this scenario, captured by <code>site/capture.py</code>. The drawing follows only the commands and sensor reports in those lines. It does not decide, and it rechecks nothing: the verdicts above were computed at capture time. A line's ids show as chips under the sentence: a chip opens the id's first precise location, pinned to the captured commit, and its ▾ lists every location.</p>
   </section>
+
+  <section class="boxes" id="boxes"></section>
+</div>
 </div>
 </main>
 <!-- Source panel (ADR-0015): highlight.js 11.11.1 with its Ada grammar, then the drawer. -->
@@ -284,8 +355,12 @@ function apply(state, ms, line) {
 }
 
 const $ = (id) => document.getElementById(id);
+// Sized from the drawing's rendered box, as the window or the drawer changes it (Q14).
+new ResizeObserver(([entry]) => {
+  entry.target.style.setProperty("--label", SourceCore.labelSize(entry.contentRect, entry.target.viewBox.baseVal) + "px");
+}).observe(document.querySelector("svg.bridge"));
 const scene = $("scene"), log = $("log"), scrub = $("scrub"), playBtn = $("play");
-let snaps = [REST], index = 0, playing = null, data = null, lineIds = [], idIndex = { base: "", ids: {} };
+let snaps = [REST], index = 0, playing = null, timers = [{}], data = null, lineIds = [], lineExpected = [], idIndex = { base: "", ids: {} };
 
 function el(tag, cls, text) {
   const e = document.createElement(tag);
@@ -305,8 +380,9 @@ function render() {
   const barRot = { up: 0, down: -90, "moving-down": -48, "moving-up": -48 }[s.barriers];
   $("barrierArm").setAttribute("transform", "rotate(" + barRot + ")");
 
-  $("sentence").textContent = s.line
-    ? (s.actor ? NAMES[s.actor] + (s.dir === "Out" ? " sends " : " receives ") + s.payload + "." : s.line)
+  const e = lineExpected[index - 1];  // the scene says the expected line's narration, if any (Q2)
+  $("sentence").textContent = e && !e.gap && e.narration ? e.narration
+    : s.line ? (s.actor ? NAMES[s.actor] + (s.dir === "Out" ? " sends " : " receives ") + s.payload + "." : s.line)
     : "The span is down, the road is open, and the boat signal is red.";
   $("meta").textContent = s.line ? s.line : "before any message";
   $("clock").textContent = s.line ? (s.ms / 1000).toFixed(1) + " s" : "";
@@ -333,10 +409,12 @@ function render() {
     const box = el("article", "box" + (s.actor === who ? " on" : ""));
     box.appendChild(el("h2", "", NAMES[who]));
     if (s.actor === who) box.appendChild(el("div", "msg", (s.dir === "Out" ? "sends " : "receives ") + s.payload));
+    const timer = (timers[index] || {})[who];  // its running timer, from the log lines only (Q7)
+    if (timer) box.appendChild(el("div", "timer", "timer " + timer.length + " ms: " + (timer.ended || (timer.left + " ms left"))));
     boxes.appendChild(box);
   }
 
-  if (lineIds[index - 1] && lineIds[index - 1].length) showIds(lineIds[index - 1]);
+  $("idChips").replaceChildren(...(lineIds[index - 1] || []).map(idChip));
   for (const btn of log.querySelectorAll("button")) btn.classList.toggle("current", Number(btn.dataset.i) === index);
   const current = log.querySelector("button.current");
   if (current) {  // scroll the log box only, never the window (Step scroll, Q1)
@@ -352,11 +430,14 @@ function render() {
 function go(n) {
   index = Math.max(0, Math.min(snaps.length - 1, n));
   render();
+  // step=N (Q5): the log line in a run; the shown step number, from 1, in a trace.
+  SourceDrawer.writeHash(SourceCore.withStep(location.hash.slice(1), index + (MODEL_MODE ? 1 : 0)));
 }
 
 function stop() {
-  if (playing) clearInterval(playing);
+  if (playing) clearTimeout(playing);
   playing = null;
+  $("skip").textContent = "";
   playBtn.setAttribute("aria-pressed", "false");
   playBtn.textContent = "Play";
 }
@@ -365,32 +446,61 @@ function stop() {
 // A plain click opens the captured copy (runs/src/) in the source drawer; a modified
 // click still follows the permalink. Model mode reads the model capture's copy
 // (runs/model/src/) instead, pinned to the trace's commit (traceSha).
-const KINDS = [["spec", "SPEC.md"], ["tla", "TLA+"], ["ada", "Ada"], ["aunit", "AUnit"]];
 const MODEL_MODE = new URLSearchParams(location.search).has("model");
 let traceSha = null;
 const permalink = (path, n) => (MODEL_MODE ? REPO + "/blob/" + traceSha + "/" : idIndex.base) + path + "#L" + n;
 const drawer = SourceDrawer.create({ fetchText: SourceDrawer.fetcher(MODEL_MODE ? "runs/model/src/" : "runs/src/"), permalink });
-function showIds(ids) {
-  const panel = $("idPanel");
-  panel.replaceChildren();
-  for (const id of ids) {
-    const where = idIndex.ids[id] || {};
-    panel.appendChild(el("h2", "", id));
-    const dl = el("dl");
-    for (const [kind, label] of KINDS) {
-      dl.appendChild(el("dt", "", label));
-      const dd = el("dd", "", (where[kind] || []).length ? undefined : "none");
-      for (const [path, n] of where[kind] || []) {
-        const a = el("a", "", path + ":" + n);
-        a.href = permalink(path, n);
-        drawer.link(a, path, n);
-        dd.appendChild(a);
-      }
-      dl.appendChild(dd);
-    }
-    panel.appendChild(dl);
+// A link to path at line n: the permalink, which a plain click opens in the drawer instead.
+function fileLink(text, path, n, cls) {
+  const a = el("a", cls, text);
+  a.href = permalink(path, n);
+  drawer.link(a, path, n);
+  return a;
+}
+// A scenario's file and its expected log, as copied into runs/src/ (Q10).
+const scenarioFile = (name) => "scenarios/" + name + ".txt";
+const expectedLog = (name) => "scenarios/" + name + ".expected.txt";
+// An id as a chip: the id opens its first precise location in the drawer, and ▾ opens a
+// popover of every location, precise ones grouped by kind, then one smaller "also listed
+// by" line of the unit-level ones (Q8, Q11, Q12).
+let popovers = 0;
+function idChip(id) {
+  const { first, groups, also } = SourceCore.idLocations(idIndex.ids[id]);
+  const chip = el("span", "idchip");
+  if (!first) {
+    chip.appendChild(el("span", "", id + " (no location)"));
+    return chip;
   }
-  panel.hidden = !ids.length;
+  chip.appendChild(fileLink(id, first[0], first[1]));
+  const pop = el("div", "idpop");
+  pop.id = "idpop" + ++popovers;
+  pop.popover = "auto";
+  pop.appendChild(el("h2", "", id));
+  const appendLinks = (p, list) => { for (const [path, n] of list) p.appendChild(fileLink(path + ":" + n, path, n)); return p; };
+  for (const [label, list] of groups) {
+    const p = el("p");
+    p.appendChild(el("span", "kind", label));
+    pop.appendChild(appendLinks(p, list));
+  }
+  if (also.length) pop.appendChild(appendLinks(el("p", "also", "also listed by "), also));
+  pop.addEventListener("click", (e) => { if (e.target.closest("a")) pop.hidePopover(); });
+  const toggle = el("button", "", "▾");
+  toggle.type = "button";
+  toggle.setAttribute("popovertarget", pop.id);
+  toggle.setAttribute("aria-label", "Every location of " + id);
+  chip.append(toggle, pop);
+  return chip;
+}
+
+// The expected line a row matched: its line, label, narration and bounds with the
+// measured time, or a gap marker; a click opens the expected log at that line (Q2, Q10).
+function annotation(e) {
+  const a = fileLink(undefined, expectedLog(data.name), e.line, "exp");
+  a.appendChild(document.createTextNode("expected line " + e.line + (e.gap ? ": in the … gap" : "")));
+  if (e.label) a.append(" · ", el("span", "label", e.label + ":"));
+  if (e.narration && !e.gap) a.append(e.label ? " " : " · ", e.narration);
+  for (const b of e.bounds) a.append(" · ", el("span", "bound", b.kind + " " + b.ms + " of " + b.of + ": " + b.measured + " ms"));
+  return a;
 }
 
 function row(i, ms, line) {
@@ -403,7 +513,11 @@ function row(i, ms, line) {
   if (lineIds[i - 1] && lineIds[i - 1].length) text.appendChild(el("span", "ids", lineIds[i - 1].join(" ")));
   b.appendChild(text);
   b.addEventListener("click", () => { stop(); go(i); });
-  return b;
+  const e = lineExpected[i - 1];
+  if (!e) return b;
+  const entry = el("div");
+  entry.append(b, annotation(e));
+  return entry;
 }
 
 function verdict(text, pass) {
@@ -414,8 +528,9 @@ function loadRun(k) {
   stop();
   const run = data.runs[k];
   snaps = [REST];
+  timers = SourceCore.runningTimers(run.lines);
   lineIds = run.ids || [];
-  $("idPanel").hidden = true;
+  lineExpected = run.expected || [];  // a live run has no expected log
   for (const [ms, line] of run.lines) snaps.push(apply(snaps[snaps.length - 1], ms, line));
   log.replaceChildren(row(0, 0, "at rest: span down, road open, boat signal red"));
   run.lines.forEach(([ms, line], i) => log.appendChild(row(i + 1, ms, line)));
@@ -436,21 +551,46 @@ function provenance() {
   a.href = REPO + "/commit/" + data.sha;
   p.appendChild(a);
   p.appendChild(document.createTextNode(" · " + data.runs.length + (data.runs.length > 1 ? " runs" : " run")));
-  // The scenario's Verifies: list; each id opens its locations.
+  // The scenario's Verifies: list in a details, open by default but on a phone; its ids
+  // as chips grouped by kind, a chip from a range keeping the range in a tooltip (Q4, Q15).
+  // The list as written follows, since its notes ("in MinOpen") are not ids.
   const v = $("verifies");
   v.replaceChildren();
+  v.hidden = !data.verifies;
   if (!data.verifies) return;
-  v.appendChild(document.createTextNode("Verifies: "));
-  for (const part of data.verifies.split(/(\b(?:AS|[JAEPCXTDSM])\d+\b)/)) {
-    if (!/^(?:AS|[JAEPCXTDSM])\d+$/.test(part)) { v.appendChild(document.createTextNode(part)); continue; }
-    const b = el("button", "idlink", part);
-    b.type = "button";
-    b.addEventListener("click", () => showIds([part]));
-    v.appendChild(b);
+  const count = data.verifies_ids.length;
+  v.appendChild(el("summary", "", "Verifies " + count + (count === 1 ? " id" : " ids")));
+  for (const [label, ids] of SourceCore.verifiesGroups(data.verifies, data.verifies_ids)) {
+    const chips = el("div");
+    for (const { id, range } of ids) {
+      const c = idChip(id);
+      if (range) c.firstChild.title = "From " + range;  // the id's link, not the popover inside the chip
+      chips.appendChild(c);
+    }
+    const p = el("div", "kindrow");
+    p.append(el("span", "", label), chips);
+    v.appendChild(p);
   }
+  v.appendChild(el("p", "written", "As written: " + data.verifies));
+  v.open = !matchMedia("(max-width: 560px)").matches;
+}
+
+// The run header's three buttons: the scenario file, its expected log and its TEST.md row (Q10).
+async function files(name) {
+  const box = $("files");
+  box.append(fileLink("Scenario file", scenarioFile(name), 1), fileLink("Expected log", expectedLog(name), 1));
+  box.hidden = false;
+  let n = null;
+  try {
+    n = SourceCore.testRow((await SourceDrawer.fetcher("runs/src/")("TEST.md")).split("\n"), name);
+  } catch (e) {
+    console.warn("Player: cannot read the captured TEST.md", e);
+  }
+  box.appendChild(fileLink("TEST.md row", "TEST.md", n || 1));
 }
 
 async function main() {
+  const start = SourceCore.stepOf(location.hash.slice(1));  // read before go(0) rewrites it
   const params = new URLSearchParams(location.search);
   const catalog = await (await fetch("runs/index.json")).json();
   const name = params.get("run") || catalog.scenarios[0].name;
@@ -480,24 +620,54 @@ async function main() {
     runPick.appendChild(o);
   });
   $("runLabel").hidden = data.runs.length < 2;
-  runPick.addEventListener("change", () => loadRun(Number(runPick.value)));
-  loadRun(0);
-  // runs/src/ holds exactly the files ids.json cites, so a tab for any other file is dropped.
-  const captured = new Set(Object.values(idIndex.ids).flatMap((w) => Object.values(w).flat().map(([path]) => path)));
+  // log= names the run (player traceability, Q3), kept in the URL as the picker changes.
+  const k = SourceCore.runIndex(data.runs.map((r) => r.file), name, params.get("log"));
+  runPick.value = String(k);
+  runPick.addEventListener("change", () => {
+    const q = new URLSearchParams(location.search), log = SourceCore.runLabel(name, data.runs[Number(runPick.value)].file);
+    if (log) q.set("log", log); else q.delete("log");
+    history.replaceState(history.state, "", "?" + q + location.hash);
+    loadRun(Number(runPick.value));
+  });
+  loadRun(k);
+  // runs/src/ also holds TEST.md and each scenario's two files (Q10).
+  const captured = SourceCore.capturedPaths(idIndex.ids);
+  if (name !== "live") {
+    for (const path of [scenarioFile(name), expectedLog(name), "TEST.md"]) captured.add(path);
+    await files(name);
+  }
   drawer.persist(SourceCore.storageKey("player", name), (tab) => captured.has(tab.path));
+  go(start || 0);
 }
 
 $("prev").addEventListener("click", () => { stop(); go(index - 1); });
 $("next").addEventListener("click", () => { stop(); go(index + 1); });
-playBtn.addEventListener("click", () => {
+// Play waits each captured gap at the chosen speed, a long one shortened and labelled (Q6);
+// the first gap is the first line's time from the start of the run.
+function playNext() {
+  if (index >= snaps.length - 1) { stop(); return; }
+  const delay = SourceCore.playDelay(snaps[index + 1].ms - (snaps[index].ms || 0), Number($("speed").value));
+  $("skip").textContent = delay.label;
+  playing = setTimeout(() => { go(index + 1); playNext(); }, delay.wait);
+}
+// A new speed applies to the gap being waited, from its start.
+$("speed").addEventListener("change", () => { if (playing) { clearTimeout(playing); playNext(); } });
+function togglePlay() {
   if (playing) { stop(); return; }
   if (index >= snaps.length - 1) go(0);
   playBtn.setAttribute("aria-pressed", "true");
   playBtn.textContent = "Pause";
-  playing = setInterval(() => {
-    if (index >= snaps.length - 1) { stop(); return; }
-    go(index + 1);
-  }, 700);
+  playNext();
+}
+playBtn.addEventListener("click", togglePlay);
+// Keys (Q8): ← → step, space plays or pauses, Home and End. A focused field keeps its own keys.
+document.addEventListener("keydown", (e) => {
+  if (e.altKey || e.ctrlKey || e.metaKey || e.target.closest("input, select, textarea, [contenteditable]")) return;
+  const to = { ArrowLeft: index - 1, ArrowRight: index + 1, Home: 0, End: snaps.length - 1 }[e.key];
+  if (to !== undefined) { stop(); go(to); }
+  else if (e.key === " " && !e.repeat && !playBtn.hidden && !e.target.closest("button, a, summary")) togglePlay();
+  else return;
+  e.preventDefault();
 });
 scrub.addEventListener("input", () => { stop(); go(Number(scrub.value)); });
 
@@ -530,6 +700,7 @@ function showValue(x) {
 }
 
 async function mainModel() {
+  const start = SourceCore.stepOf(location.hash.slice(1));
   const catalog = await (await fetch("runs/model/index.json")).json();
   const name = new URLSearchParams(location.search).get("model") || catalog.demos[0].demo;
   const pick = $("scenarioPick");
@@ -552,6 +723,7 @@ async function mainModel() {
   document.title = name + " · TLA+ trace";
   $("title").textContent = name + " · " + trace.module + ".tla";
   playBtn.hidden = true;
+  $("speedLabel").hidden = true;
   verdict(trace.kind + ": TLC finds " + trace.invariant + " violated", trace.kind === "witness");
   const p = $("provenance");
   p.replaceChildren(document.createTextNode(trace.title + " Traced by TLC from commit "));
@@ -601,7 +773,7 @@ async function mainModel() {
       boxes.appendChild(box);
     }
   };
-  go(0);
+  go((start || 1) - 1);
 }
 
 (MODEL_MODE ? mainModel() : main()).catch((e) => {

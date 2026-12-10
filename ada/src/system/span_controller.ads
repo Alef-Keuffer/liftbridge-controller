@@ -121,6 +121,7 @@ package Span_Controller with SPARK_Mode is
      Contract_Cases =>
        (--  T13 (model/LiftBridge.tla lines 681-694):
         --  RoadHolds -> Revoking: Request / Revoke
+        --  Verifies: T13
         Event = Request and then S.Phase = Road_Holds =>
           Step'Result.Next = (S with delta Phase => Revoking)
           and then Step'Result.Actions.Count = 1
@@ -130,12 +131,14 @@ package Span_Controller with SPARK_Mode is
         --  Internal in River_Holds | Lowering: Request / requested = true
         --  (Request in Revoking | Raising | Fault falls into others; D6, D14,
         --  lines 840-851, 858)
+        --  Verifies: T30
         Event = Request and then (S.Phase in River_Holds | Lowering) =>
           Step'Result.Next = (S with delta Requested => True)
           and then Step'Result.Actions.Count = 0,
 
         --  T14 (model/LiftBridge.tla lines 697-712):
         --  Revoking -> Raising: Release(Road) / Motor(Raise), StartTimer(SPAN_TIME)
+        --  Verifies: T14
         Event = Release_Road and then S.Phase = Revoking =>
           Step'Result.Next =
             (S with delta
@@ -147,6 +150,7 @@ package Span_Controller with SPARK_Mode is
 
         --  T15 (model/LiftBridge.tla lines 715-730):
         --  Raising -> RiverHolds: Raised / StopTimer, Granted(River)
+        --  Verifies: T15
         Event = Raised and then S.Phase = Raising =>
           Step'Result.Next =
             (S with delta
@@ -158,6 +162,7 @@ package Span_Controller with SPARK_Mode is
 
         --  T16 (model/LiftBridge.tla lines 733-748):
         --  RiverHolds -> Lowering: Release(River) / Motor(Lower), StartTimer(SPAN_TIME)
+        --  Verifies: T16
         Event = Release_River and then S.Phase = River_Holds =>
           Step'Result.Next =
             (S with delta
@@ -169,6 +174,7 @@ package Span_Controller with SPARK_Mode is
 
         --  T34 (model/LiftBridge.tla lines 770-786; D20, AS12):
         --  Lowering -> Revoking: Down [S.Requested] / StopTimer, Revoke, Granted(Road), requested = false
+        --  Verifies: T34, D20, AS12
         Event = Down and then S.Phase = Lowering and then S.Requested =>
           Step'Result.Next =
             (S with delta
@@ -182,6 +188,7 @@ package Span_Controller with SPARK_Mode is
 
         --  T17 (model/LiftBridge.tla lines 751-767):
         --  Lowering -> RoadHolds: Down [not S.Requested] / StopTimer, Granted(Road)
+        --  Verifies: T17
         Event = Down and then S.Phase = Lowering and then not S.Requested =>
           Step'Result.Next =
             (S with delta
@@ -193,6 +200,7 @@ package Span_Controller with SPARK_Mode is
 
         --  T28 (model/LiftBridge.tla lines 789-802; E3, P11, P12, D6, D19):
         --  Raising -> Fault: Timeout / Alarm
+        --  Verifies: T28, E3, P11, P12, D6, D19
         Event = Timeout and then S.Phase = Raising =>
           Step'Result.Next =
             (S with delta
@@ -203,6 +211,7 @@ package Span_Controller with SPARK_Mode is
 
         --  T29 (model/LiftBridge.tla lines 805-818; E3, P11, P12, D6, D19):
         --  Lowering -> Fault: Timeout / Alarm (keeps any pending Requested)
+        --  Verifies: T29, E3, P11, P12, D6, D19
         Event = Timeout and then S.Phase = Lowering =>
           Step'Result.Next =
             (S with delta
@@ -214,6 +223,7 @@ package Span_Controller with SPARK_Mode is
         --  D6, D14 (model/LiftBridge.tla lines 840-870: SpanFaultIgnore and
         --  SpanUnexpectedIgnore): ignore every input in Fault and unexpected
         --  messages outside Fault
+        --  Verifies: D6, D14
         others =>
           Step'Result.Next = S
           and then Step'Result.Actions.Count = 0);

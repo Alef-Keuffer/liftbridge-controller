@@ -1,0 +1,7 @@
+# S1, the main scenario: a car crosses the bridge at rest, then a boat gets an opening.
+# Compare the log with the sequence diagram in SPEC.md, section 3.2.
+car_cross = 5000
+boat_enter = 5000
+boat_pass = 10000
+car 1 at 0
+boat 1 at 10000
