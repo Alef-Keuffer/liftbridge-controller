@@ -266,7 +266,7 @@
         t.append(pick, x);
         strip.appendChild(t);
       });
-      if (persisting) save(key, state());
+      if (persistCalled) save(key, state());
       if (options.onChange) options.onChange(state());
       if (active < 0) return;
       const tab = tabs[active];
@@ -327,10 +327,10 @@
     // A hash with tabs wins over localStorage, so a shared link reopens its panel (Q14, Q18, Q19);
     // one with no well-formed tab (only the player's step, say) leaves the saved tabs in force.
     // With key null, localStorage is neither read nor written (Site for grading, Q13).
-    let key = null, persisting = false;
+    let key = null, persistCalled = false;
     function persist(storageKey, keep) {
       key = storageKey;
-      persisting = true;
+      persistCalled = true;
       const kept = core.startState(location.hash.slice(1), key === null ? null : load(key), keep);
       if (kept) {
         for (const t of kept.tabs) open(t.path, t.line, t.view);

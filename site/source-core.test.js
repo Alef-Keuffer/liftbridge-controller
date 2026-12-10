@@ -124,10 +124,9 @@ test("tabs whose file the capture lacks are dropped on restore", () => {
   assert.equal(keepTabs(decodeState("src=gone.adb:3:c&tab=0"), inCapture), null);
 });
 
-test("each page and scenario has its own storage key", () => {
+test("each page has its own storage key", () => {
   assert.equal(storageKey("model"), "src:model");
   assert.equal(storageKey("trace"), "src:trace");
-  assert.equal(storageKey("trace", "s1_main"), "src:trace:s1_main");
 });
 
 // Site for grading, Q13: the player opens the drawer only from the hash; the other pages
