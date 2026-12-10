@@ -3,7 +3,7 @@
  "module": "BrokenBarriers",
  "kind": "mutant",
  "title": "A broken road controller releases the span before the barriers are down; TLC finds the span rising while the barriers are still up.",
- "sha": "64db24d7e6c418daa95d279779d9a3ff6f5ca5e9",
+ "sha": "f14f095a34ebf0f51e14b40524c9d3471e6edd79",
  "invariant": "Inv_Phys_P1",
  "steps": [
   {
@@ -46,7 +46,9 @@
     "logSignalRedState": "Init",
     "requested": false,
     "spanCtrl": "RoadHolds"
-   }
+   },
+   "file": "model/LiftBridge.tla",
+   "line": 116
   },
   {
    "action": "BoatArrive",
@@ -90,7 +92,9 @@
     "logSignalRedState": "Init",
     "requested": false,
     "spanCtrl": "RoadHolds"
-   }
+   },
+   "file": "model/LiftBridge.tla",
+   "line": 958
   },
   {
    "action": "T9_RiverApproachIdle",
@@ -134,7 +138,9 @@
     "logSignalRedState": "Init",
     "requested": false,
     "spanCtrl": "RoadHolds"
-   }
+   },
+   "file": "model/LiftBridge.tla",
+   "line": 453
   },
   {
    "action": "T13_SpanRequestRoadHolds",
@@ -178,7 +184,9 @@
     "logSignalRedState": "Init",
     "requested": false,
     "spanCtrl": "Revoking"
-   }
+   },
+   "file": "model/LiftBridge.tla",
+   "line": 681
   },
   {
    "action": "T3_BrokenRevokeOpen",
@@ -225,7 +233,9 @@
     "logSignalRedState": "Init",
     "requested": false,
     "spanCtrl": "Revoking"
-   }
+   },
+   "file": "model/demos/BrokenBarriers.tla",
+   "line": 15
   },
   {
    "action": "T14_SpanReleaseRoad",
@@ -272,7 +282,9 @@
     "logSignalRedState": "Init",
     "requested": false,
     "spanCtrl": "Raising"
-   }
+   },
+   "file": "model/LiftBridge.tla",
+   "line": 697
   },
   {
    "action": "HwSpanProcess",
@@ -317,7 +329,9 @@
     "logSignalRedState": "Init",
     "requested": false,
     "spanCtrl": "Raising"
-   }
+   },
+   "file": "model/LiftBridge.tla",
+   "line": 914
   }
  ]
 }

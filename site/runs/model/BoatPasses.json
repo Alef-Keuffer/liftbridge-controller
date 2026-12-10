@@ -3,7 +3,7 @@
  "module": "Traps",
  "kind": "witness",
  "title": "A boat asks for the span, the road closes, the span rises and the boat passes.",
- "sha": "64db24d7e6c418daa95d279779d9a3ff6f5ca5e9",
+ "sha": "f14f095a34ebf0f51e14b40524c9d3471e6edd79",
  "invariant": "Trap_NoBoatPasses",
  "steps": [
   {
@@ -46,7 +46,9 @@
     "logSignalRedState": "Init",
     "requested": false,
     "spanCtrl": "RoadHolds"
-   }
+   },
+   "file": "model/LiftBridge.tla",
+   "line": 116
   },
   {
    "action": "BoatArrive",
@@ -90,7 +92,9 @@
     "logSignalRedState": "Init",
     "requested": false,
     "spanCtrl": "RoadHolds"
-   }
+   },
+   "file": "model/LiftBridge.tla",
+   "line": 958
   },
   {
    "action": "T9_RiverApproachIdle",
@@ -134,7 +138,9 @@
     "logSignalRedState": "Init",
     "requested": false,
     "spanCtrl": "RoadHolds"
-   }
+   },
+   "file": "model/LiftBridge.tla",
+   "line": 453
   },
   {
    "action": "T13_SpanRequestRoadHolds",
@@ -178,7 +184,9 @@
     "logSignalRedState": "Init",
     "requested": false,
     "spanCtrl": "Revoking"
-   }
+   },
+   "file": "model/LiftBridge.tla",
+   "line": 681
   },
   {
    "action": "T3_RoadRevokeOpen",
@@ -223,7 +231,9 @@
     "logSignalRedState": "Init",
     "requested": false,
     "spanCtrl": "Revoking"
-   }
+   },
+   "file": "model/LiftBridge.tla",
+   "line": 198
   },
   {
    "action": "HwRoadProcess",
@@ -267,7 +277,9 @@
     "logSignalRedState": "Init",
     "requested": false,
     "spanCtrl": "Revoking"
-   }
+   },
+   "file": "model/LiftBridge.tla",
+   "line": 876
   },
   {
    "action": "HwRoadProcess",
@@ -309,7 +321,9 @@
     "logSignalRedState": "Init",
     "requested": false,
     "spanCtrl": "Revoking"
-   }
+   },
+   "file": "model/LiftBridge.tla",
+   "line": 876
   },
   {
    "action": "HwBarriersFinish",
@@ -353,7 +367,9 @@
     "logSignalRedState": "Init",
     "requested": false,
     "spanCtrl": "Revoking"
-   }
+   },
+   "file": "model/LiftBridge.tla",
+   "line": 890
   },
   {
    "action": "T4_RoadBarriersDownClear",
@@ -397,7 +413,9 @@
     "logSignalRedState": "Init",
     "requested": false,
     "spanCtrl": "Revoking"
-   }
+   },
+   "file": "model/LiftBridge.tla",
+   "line": 217
   },
   {
    "action": "T14_SpanReleaseRoad",
@@ -441,7 +459,9 @@
     "logSignalRedState": "Init",
     "requested": false,
     "spanCtrl": "Raising"
-   }
+   },
+   "file": "model/LiftBridge.tla",
+   "line": 697
   },
   {
    "action": "HwSpanProcess",
@@ -483,7 +503,9 @@
     "logSignalRedState": "Init",
     "requested": false,
     "spanCtrl": "Raising"
-   }
+   },
+   "file": "model/LiftBridge.tla",
+   "line": 914
   },
   {
    "action": "HwSpanFinish",
@@ -527,7 +549,9 @@
     "logSignalRedState": "Init",
     "requested": false,
     "spanCtrl": "Raising"
-   }
+   },
+   "file": "model/LiftBridge.tla",
+   "line": 925
   },
   {
    "action": "T15_SpanRaised",
@@ -571,7 +595,9 @@
     "logSignalRedState": "Init",
     "requested": false,
     "spanCtrl": "RiverHolds"
-   }
+   },
+   "file": "model/LiftBridge.tla",
+   "line": 715
   },
   {
    "action": "T10_RiverGranted",
@@ -615,7 +641,9 @@
     "logSignalRedState": "Green",
     "requested": false,
     "spanCtrl": "RiverHolds"
-   }
+   },
+   "file": "model/LiftBridge.tla",
+   "line": 466
   },
   {
    "action": "HwRiverProcess",
@@ -657,7 +685,9 @@
     "logSignalRedState": "Green",
     "requested": false,
     "spanCtrl": "RiverHolds"
-   }
+   },
+   "file": "model/LiftBridge.tla",
+   "line": 901
   },
   {
    "action": "BoatPass",
@@ -702,7 +732,9 @@
     "logSignalRedState": "Green",
     "requested": false,
     "spanCtrl": "RiverHolds"
-   }
+   },
+   "file": "model/LiftBridge.tla",
+   "line": 976
   }
  ]
 }

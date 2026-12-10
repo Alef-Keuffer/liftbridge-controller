@@ -30,8 +30,19 @@
   <ul class="names" id="properties"></ul>
   <p class="note" id="note">The run is captured by <code>site/capture_model.py</code>, which runs TLC on the unchanged model.</p>
 </main>
+<!-- Source panel (ADR-0015): highlight.js 11.11.1, then the drawer. -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/highlight.min.js"></script>
+<script src="source-core.js"></script>
+<script src="source.js"></script>
 <script>
   "use strict";
+  // A plain click opens the module as captured in runs/model/src/ in the source
+  // drawer; a modified click follows the permalink, pinned to the model's commit.
+  let model = null;
+  const drawer = SourceDrawer.create({
+    fetchText: SourceDrawer.fetcher("runs/model/src/"),
+    permalink: (path, n) => "https://github.com/" + model.repo + "/blob/" + model.sha + "/" + path + "#L" + n
+  });
   function el(tag, text, cls) {
     const e = document.createElement(tag);
     if (text !== undefined) e.textContent = text;
@@ -48,6 +59,11 @@
       const li = el("li");
       const a = el("a", item.name);
       a.href = item.url;
+      a.addEventListener("click", (e) => {
+        if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        e.preventDefault();
+        drawer.open("model/LiftBridge.tla", item.line);
+      });
       li.append(a, " ", el("span", "line " + item.line, "line"));
       document.getElementById(id).append(li);
     }
@@ -56,7 +72,8 @@
     try {
       const res = await fetch("runs/model.json");
       if (!res.ok) throw new Error(res.status + " " + res.statusText);
-      const m = await res.json();
+      const m = model = await res.json();
+      drawer.persist(SourceCore.storageKey("model"), (tab) => SourceCore.modelShips(tab.path));
       const date = new Date(m.date + "T00:00:00Z").toLocaleDateString("en-GB",
         { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
       const stats = document.getElementById("stats");

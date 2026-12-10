@@ -161,8 +161,12 @@
     return md && (path === "SPEC.md" || path === "TEST.md") ? "r" : "c";
   }
 
+  // Whether the model capture ships `path` in runs/model/src/: the module and the demo
+  // modules, as site/capture_model.py's sources() lists them (issue #223).
+  const modelShips = (path) => path === "model/LiftBridge.tla" || /^model\/demos\/[^/]+\.tla$/.test(path);
+
   const api = {
-    blocks, blockAt, segments, language, encodeState, decodeState, keepTabs, storageKey,
+    blocks, blockAt, segments, language, encodeState, decodeState, keepTabs, storageKey, modelShips,
     tokenRanges, tokenAt, tableRow, initialView,
   };
   if (typeof module === "object" && module.exports) module.exports = api;

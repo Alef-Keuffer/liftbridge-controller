@@ -3,6 +3,7 @@ the player's model mode reads.
 Run: python3 -m unittest discover site
 """
 
+import json
 import unittest
 
 import tlctrace
@@ -55,6 +56,46 @@ class Parse(unittest.TestCase):
     def test_output_with_no_violated_invariant_is_refused(self):
         with self.assertRaises(ValueError):
             tlctrace.parse('Model checking completed. No error has been found.\n')
+
+
+# Where the model defines two of the trace's actions; the mutant's own action is
+# defined in its demo module, not in the model.
+MODEL = '''---- MODULE LiftBridge ----
+Init ==
+    /\\ roadCtrl = "Open"
+
+BoatArrive ==
+    /\\ approachBoats' = approachBoats + 1
+====
+'''
+MUTANT = '''---- MODULE BrokenBarriers ----
+EXTENDS LiftBridge
+
+T3_BrokenRevokeOpen ==
+    /\\ roadCtrl' = "Closed"
+====
+'''
+
+
+class ActionLines(unittest.TestCase):
+    """The source drawer in the player's model mode opens each step's action at
+    its definition (ADR-0015, source panel amendment; issue #223)."""
+
+    def test_each_action_gets_the_file_and_line_of_its_definition(self):
+        modules = [('model/LiftBridge.tla', MODEL), ('model/demos/BrokenBarriers.tla', MUTANT)]
+        steps = tlctrace.action_lines(tlctrace.parse(VIOLATED), modules)['steps']
+        self.assertEqual([(s['file'], s['line']) for s in steps],
+                         [('model/LiftBridge.tla', 2), ('model/LiftBridge.tla', 5),
+                          ('model/demos/BrokenBarriers.tla', 4)])
+
+    def test_the_shipped_traces_point_at_each_action_definition_in_the_shipped_sources(self):
+        out = tlctrace.ROOT / 'site' / 'runs' / 'model'
+        for demo, *_ in tlctrace.DEMOS:
+            trace = json.loads((out / f'{demo}.json').read_text(encoding='utf-8'))
+            for step in trace['steps']:
+                lines = (out / 'src' / step['file']).read_text(encoding='utf-8').splitlines()
+                self.assertTrue(lines[step['line'] - 1].startswith(step['action'] + ' =='),
+                                f"{demo}: {step['action']} at {step['file']}:{step['line']}")
 
 
 class Check(unittest.TestCase):
