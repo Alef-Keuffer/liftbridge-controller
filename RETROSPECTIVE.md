@@ -16,7 +16,7 @@ Each of us owned one implementation of the lift bridge controller, in a language
 
 ## What we would improve
 
-- **Agree on one agent workflow from the start.** We shared [`AGENTS.md`](AGENTS.md) and the [`agent-log/`](agent-log/README.md) entry format from day one, but not the skills. One member ran every session in Antigravity with no skill, outside the grilling, ticket, implement and review loop the others used. Agreeing on that loop upfront would likely have made our sessions and cross-member reviews more uniform.
+- **Agree on one agent workflow from the start.** We shared [`AGENTS.md`](AGENTS.md) and the [`agent-log/`](agent-log/README.md) entry format from day one, but not the skills. One member ran every session in Antigravity with no skill, outside the grilling, ticket, implement and review loop the others used (described in [Diogo Ferreira's reflection](#diogo-ferreira)). Agreeing on that loop upfront would likely have made our sessions and cross-member reviews more uniform.
 
 ## How collaboration between people and agents worked
 
@@ -36,11 +36,12 @@ Each is described in [Alef Keuffer's reflection](#alef-keuffer):
 - A proof close to the step limit, caught by a CI timeout. See [First drafts work, but are not tuned](#first-drafts-work-but-are-not-tuned).
 - A grilling record reported as recorded but never committed, caught later and answered by [`finishsession.py`](finishsession/finishsession.py). See [The overhead paid for itself](#the-overhead-paid-for-itself).
 
+Described in [Diogo Ferreira's reflection](#diogo-ferreira):
+
+- Plan, runtime and test-driver mismatches in the Java stack ([PR #168](https://github.com/Alef-Keuffer/liftbridge-controller/pull/168), [PR #179](https://github.com/Alef-Keuffer/liftbridge-controller/pull/179), [PR #181](https://github.com/Alef-Keuffer/liftbridge-controller/pull/181)), including `ADR-0007` role-boundary slips, `null` movement state, swallowed `InterruptedException`s, and broken waiting-car arrival order on `Stopped` replies; caught by PR reviews and fixed before merging. See [Mistakes and running without skills](#mistakes-and-running-without-skills).
+- Controller and traceability drift across the Java PRs ([PR #183](https://github.com/Alef-Keuffer/liftbridge-controller/pull/183) to [PR #188](https://github.com/Alef-Keuffer/liftbridge-controller/pull/188)), including duplicated transition logic (such as `boatWaits` across `T12` and `T20`), over-claimed traceability tags (`P6`, `P11`, `D18`), and stale test/CI leftovers after rebasing; caught by PR reviews and fixed before merging. See [Mistakes and running without skills](#mistakes-and-running-without-skills).
+
 ## Personal reflections
-
-### Diogo Ferreira
-
-Having to manage the Java implementation showed me how much faster and simpler agentic coding becomes once the documentation is well defined from the start, but also how easily small issues slip past initial test runs. Peer reviews on my stacked PRs caught what looked correct when I first checked but was in fact not agreeing with the specs. It seems that human review is the real bottleneck rather than code generation.
 
 ### Alef Keuffer
 
@@ -92,6 +93,30 @@ The rules, hooks and logging we added cost time, but each one answered a real fa
 - [`finishsession.py`](finishsession/finishsession.py) came after an agent reported a grilling record as recorded but never committed it.
 - The shared proof cache cut a fresh proof from 239 s to 3.8 s.
 - The TLC gate stopped the specification's race bugs from being found one at a time.
+
+### Diogo Ferreira
+
+I owned the Java 21 implementation ([`java/`](java/)) and ran my sessions in Antigravity without external skills.
+
+#### Importance of documentation
+
+Having to manage the Java implementation showed me how much faster and simpler agentic coding becomes once the documentation is well defined from the start. Starting after [`SPEC.md`](SPEC.md), [`TEST.md`](TEST.md), [`GLOSSARY.md`](GLOSSARY.md), and [`scenarios/`](scenarios/) were frozen made implementing all 19 scenarios straightforward, but it also showed how easily small contract and specification issues slip past initial test runs.
+
+#### Mistakes and running without skills
+
+Peer reviews on my stacked PRs caught what looked correct when I first checked but was in fact not agreeing with the specs. It seems that human review is the real bottleneck rather than code generation.
+
+A big reason for the volume of review findings was that I ran every session without skills, outside the `grill-with-docs`, `to-tickets`, `implement`, and `code-review` loop the others used. Desyncs with [`SPEC.md`](SPEC.md), [`TEST.md`](TEST.md), and [`java/AGENTS.md`](java/AGENTS.md) slipped into the stack and meant that many PRs ([PR #168](https://github.com/Alef-Keuffer/liftbridge-controller/pull/168), [#179](https://github.com/Alef-Keuffer/liftbridge-controller/pull/179), [#181](https://github.com/Alef-Keuffer/liftbridge-controller/pull/181), [#183](https://github.com/Alef-Keuffer/liftbridge-controller/pull/183)–[#188](https://github.com/Alef-Keuffer/liftbridge-controller/pull/188)) needed dedicated review-fix sessions:
+
+- **Plan desyncs ([PR #168](https://github.com/Alef-Keuffer/liftbridge-controller/pull/168)):** `ADR-0007` role boundaries were mixed (controller loops placed in a `test driver` ticket and tests in `controller` tickets), and `D15` timer rules were incomplete.
+- **Runtime and driver bugs hidden behind passing tests ([PR #179](https://github.com/Alef-Keuffer/liftbridge-controller/pull/179), [PR #181](https://github.com/Alef-Keuffer/liftbridge-controller/pull/181)):** The code used `null` movement state against [`java/AGENTS.md`](java/AGENTS.md), swallowed `InterruptedException`s on active runs, omitted `hwBarriers` and `hwSpanPos` tracking ([`SPEC.md`](SPEC.md)), and appended `Stopped` cars to the back of the waiting list instead of preserving arrival order.
+- **Controller and traceability drift ([PR #183](https://github.com/Alef-Keuffer/liftbridge-controller/pull/183)–[PR #188](https://github.com/Alef-Keuffer/liftbridge-controller/pull/188)):** Without a `code-review` skill enforcing Criterion 4, the agent over-claimed traceability tags (`P6`, `P11`, `D18`), duplicated transition logic across arms (such as `boatWaits` in `T12` and `T20`), and left stale test and CI artifacts after rebasing.
+
+Because the PRs were stacked, every fix near the bottom of the stack had to be rebased and re-verified all the way up. Adopting the same skill-driven review loop before pushing would have hopefully caught most of these desyncs locally instead of shifting the cost onto peer reviewers.
+
+#### Changing of models
+
+I noticed a huge difference in quality when moving from the free tier of GitHub Copilot to the Plus plan in Gemini (Antigravity), as well as between the Carbon and Neon models inside Gemini. The stronger models followed the frozen specification, [`java/AGENTS.md`](java/AGENTS.md) rules, and multi-file refactoring instructions much more reliably, cutting down the number of manual corrections needed per session.
 
 ### Luís Arruda
 
