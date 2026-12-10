@@ -12,18 +12,13 @@
 // ControllerPanel.diagrams(sources) draws SPEC.md's Mermaid source of each machine
 // (SourceCore.stateMachines) once, with the mermaid the drawer loads; its .place(who,
 // body, view) puts that controller's drawing in body and lights what
-// SourceCore.machineSteps says for the step (view: { lit, edges, boxes }).
+// SourceCore.machineSteps says for the step (view: { lit, edges, boxes, … }): the lit
+// state, a choice's diamond included, the Tn edges and the Tn boxes.
 (function (root) {
   "use strict";
   const core = root.SourceCore;
-  const ORDER = ["Road", "Span", "River"];
-
-  function el(tag, cls, text) {
-    const e = document.createElement(tag);
-    if (cls) e.className = cls;
-    if (text !== undefined) e.textContent = text;
-    return e;
-  }
+  const ORDER = core.CONTROLLERS;
+  const el = root.SourceDrawer.el;
 
   function create(host, { draw }) {
     let pinned = null, actor = null, current = null;
@@ -115,14 +110,18 @@
         for (const g of states(view.lit || "")) g.classList.add("lit");
         for (const i of view.edges) for (const e of s.querySelectorAll("[data-edge='" + i + "']")) e.classList.add("tn");
         for (const name of view.boxes) for (const g of states(name)) g.classList.add("tn");
-        // Scroll the drawing's box only, never the window, to the highlight, else the lit state.
-        const focus = [...s.querySelectorAll("path.tn, g.node.tn")].concat([...s.querySelectorAll("g.node.lit")]);
-        if (!focus.length) return;
-        const r = focus.map((e) => e.getBoundingClientRect()).reduce((a, b) => ({
+        // Scroll the drawing's box only, never the window, to the highlight and the lit
+        // state together, or, when they do not fit in the box, to the lit state alone.
+        const around = (els) => els.map((e) => e.getBoundingClientRect()).reduce((a, b) => ({
           left: Math.min(a.left, b.left), top: Math.min(a.top, b.top),
           right: Math.max(a.right, b.right), bottom: Math.max(a.bottom, b.bottom),
         }));
+        const lit = [...s.querySelectorAll("g.node.lit")];
+        const focus = [...s.querySelectorAll("path.tn, g.node.tn")].concat(lit);
+        if (!focus.length) return;
         const b = box.getBoundingClientRect();
+        let r = around(focus);
+        if (lit.length && (r.right - r.left > b.width || r.bottom - r.top > b.height)) r = around(lit);
         box.scrollLeft += (r.left + r.right) / 2 - (b.left + b.right) / 2;
         box.scrollTop += (r.top + r.bottom) / 2 - (b.top + b.bottom) / 2;
       },

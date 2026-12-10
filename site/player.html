@@ -200,14 +200,18 @@
   .ctl-info .tn { color: var(--warning); font-weight: 600; }
   .ctl-info .timer { font-variant-numeric: tabular-nums; color: var(--muted-foreground, var(--muted)); }
   .ctl-diagram {
-    flex: 1 1 auto; min-height: 0; height: 16rem; overflow: auto;
+    flex: 1 1 auto; min-height: 0; height: clamp(9rem, 25vh, 16rem); overflow: auto;
     border: 1px solid var(--border); border-radius: var(--radius); background: var(--background);
   }
   .ctl-diagram svg { display: block; height: auto; }
   .ctl-note { font-size: 12px; color: var(--muted-foreground, var(--muted)); margin: 0; }
+  .ctl-info .choice { font-weight: 400; color: var(--muted-foreground, var(--muted)); }
+  .ctl-info .msg.earlier { color: var(--muted-foreground, var(--muted)); font-style: italic; }
   /* The lit state is the target of the controller's last Tn; a line's Tn lights its edge,
-     or its state's box for an internal transition (Q11). */
-  .ctl-diagram g.node.lit rect { fill: color-mix(in srgb, var(--primary) 24%, var(--background)) !important; stroke: var(--primary) !important; stroke-width: 2px !important; }
+     or its state's box for an internal transition (Q11). A choice is a small diamond,
+     paths and no rect, drawn bolder so that its light shows. */
+  .ctl-diagram g.node.lit rect, .ctl-diagram g.node.lit path { fill: color-mix(in srgb, var(--primary) 24%, var(--background)) !important; stroke: var(--primary) !important; stroke-width: 2px !important; }
+  .ctl-diagram g.node.lit path { stroke-width: 3px !important; filter: drop-shadow(0 0 3px var(--primary)); }
   .ctl-diagram g.node.tn rect { stroke: var(--warning) !important; stroke-width: 3px !important; }
   .ctl-diagram path.tn { stroke: var(--warning) !important; stroke-width: 3.5px !important; }
   .ctl-diagram g.edgeLabel.tn .labelBkg, .ctl-diagram g.edgeLabel.tn span.edgeLabel { background: var(--warning) !important; color: #fff !important; }
@@ -246,7 +250,7 @@
   .log .entry:not(.current) .exp, .log .current .mark { display: none; }
   .log button .n, .log button .t { color: var(--muted-foreground, var(--muted)); }
   .log button .t { text-align: right; font-variant-numeric: tabular-nums; }
-  .foot { margin: 10px 0 0; font-size: 12px; color: var(--muted-foreground, var(--muted)); }
+  .foot { margin: 10px 0 0; font-size: 11px; line-height: 1.3; color: var(--muted-foreground, var(--muted)); }
   .foot code { font-family: var(--font-mono); }
   .log button .ids { margin-left: 8px; color: var(--primary); }
   /* The expected line each row matched, under its text column (player traceability, Q2). */
@@ -459,8 +463,9 @@ const SAYS = {
 const REST = { span: "down", barriers: "up", roadLight: "green", boatSignal: "red",
   car: "clear", approach: "clear", channel: "clear", alarm: false, line: null };
 
+const LINE = new RegExp("^(In|Out)\\((" + SourceCore.CONTROLLERS.join("|") + "), (.+)\\)$");
 function apply(state, ms, line) {
-  const m = /^(In|Out)\((Road|River|Span), (.+)\)$/.exec(line);
+  const m = LINE.exec(line);
   const s = Object.assign({}, state, { line, ms, dir: m && m[1], actor: m && m[2], payload: m && m[3] });
   return m && SAYS[m[3]] ? Object.assign(s, SAYS[m[3]]) : s;
 }
@@ -480,27 +485,28 @@ let snaps = [REST], index = 0, playing = null, timers = [{}], data = null, lineI
 // and their drawings once mermaid has drawn them; drawTab draws the shown tab's body.
 let machines = null, machineViews = [], diagrams = null, drawTab = null;
 
-function el(tag, cls, text) {
-  const e = document.createElement(tag);
-  if (cls) e.className = cls;
-  if (text !== undefined) e.textContent = text;
-  return e;
-}
+const el = SourceDrawer.el;
 
 // The controller panel (Q16): its tab follows the acting controller, a click pins it.
 const panel = ControllerPanel.create($("panel"), { draw: (who, body) => drawTab && drawTab(who, body) });
 
 // A run's tab: the controller's lit state and this line's Tn in its diagram, its current
-// message and running timer, then its diagram from SPEC.md (Q3, Q11, Q16).
+// message, or its last one marked earlier when another controller acts, and its running
+// timer, then its diagram from SPEC.md (Q3, Q11, Q16). A lit choice is named with the
+// ways on that SPEC.md's arrows out of it give; the next Tn line says which one was taken.
 function runTab(who, body) {
   const s = snaps[index], view = (machineViews[index] || {})[who];
   const info = el("div", "ctl-info");
-  info.appendChild(el("span", "state", NAMES[who] + (view && view.lit ? ": " + view.lit : "")));
-  for (const id of machines ? lineIds[index - 1] || [] : []) {
-    const t = SourceCore.transitionOf(machines[who], id);
-    if (t) info.appendChild(el("span", "tn", t.kind === "edge" ? id + ": " + t.from + " → " + t.to : id + " inside " + view.boxes.join(", ")));
+  const state = el("span", "state", NAMES[who] + (view && view.lit ? ": " + view.lit : ""));
+  if (view && view.choice) {
+    state.appendChild(el("span", "choice", " (choice: " + view.choice.join(" or ") + ")"));
+    state.title = "A choice in SPEC.md's diagram: the controller goes on by one of these arrows";
   }
-  if (s.actor === who) info.appendChild(el("span", "msg", (s.dir === "Out" ? "sends " : "receives ") + s.payload));
+  info.appendChild(state);
+  for (const label of view ? view.labels : []) info.appendChild(el("span", "tn", label));
+  const says = (step) => (step.dir === "Out" ? "sends " : "receives ") + step.payload;
+  if (s.actor === who) info.appendChild(el("span", "msg", says(s)));
+  else if (view && view.said) info.appendChild(el("span", "msg earlier", "earlier, line " + view.said + ": " + says(snaps[view.said])));
   const timer = (timers[index] || {})[who];  // its running timer, from the log lines only (Q7)
   if (timer) info.appendChild(el("span", "timer", "timer " + timer.length + " ms: " + (timer.ended || (timer.left + " ms left"))));
   body.replaceChildren(info);
@@ -512,7 +518,7 @@ function runTab(who, body) {
 async function loadMachines() {
   try {
     machines = SourceCore.stateMachines(await SourceDrawer.fetcher("runs/src/")("SPEC.md"));
-    if (data) machineViews = SourceCore.machineSteps(machines, data.runs[runIndex].lines, lineIds);
+    if (data) machineViews = SourceCore.machineSteps(machines, data.runs[shownRun].lines, lineIds);
     diagrams = await ControllerPanel.diagrams(machines);
   } catch (e) {
     machines = machines || {};
@@ -675,11 +681,11 @@ function verdict(text, pass, whole) {
   if (whole) v.title = whole;
 }
 
-let runIndex = 0;
+let shownRun = 0;  // the run loadRun shows, an index in data.runs
 function loadRun(k) {
   stop();
   const run = data.runs[k];
-  runIndex = k;
+  shownRun = k;
   snaps = [REST];
   timers = SourceCore.runningTimers(run.lines);
   lineIds = run.ids || [];
@@ -947,7 +953,7 @@ async function mainModel() {
       for (const k of vars.slice(1)) list.appendChild(el("div", "", (moved.includes(k) ? "▸ " : "") + k + " = " + showValue(v[k])));
       body.replaceChildren(list);
     };
-    panel.show(["Road", "Span", "River"].find((who) => changed(who).length) || null);
+    panel.show(SourceCore.CONTROLLERS.find((who) => changed(who).length) || null);
   };
   go((start || 1) - 1);
 }
