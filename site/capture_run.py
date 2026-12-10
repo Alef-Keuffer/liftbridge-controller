@@ -5,7 +5,9 @@ and stamps the run in `<language>/target/showcase-run.json`, build output no tra
 file holds: the commit SHA it ran at, the command, its exit status, and its start and
 end times. `read_stamps` gives the one commit SHA of the stamped runs, and refuses a
 language with no stamp, a mix of commit SHAs, and an actual log written outside its
-stamped run. Only the Python standard library is used.
+stamped run. `unchanged_since` refuses runs at a SHA that is neither HEAD nor an
+ancestor of it, or before which their inputs (`run_inputs`) or the cited sources
+changed, committed or not. Only the Python standard library is used.
 """
 
 import json
@@ -63,6 +65,29 @@ def run_inputs(language):
     """What a language's run reads, relative to the repository: its folder and the
     shared folders (TEST.md, section 3.2)."""
     return [language.name, 'scenarios', 'tracecheck', 'safetycheck', 'scenariocheck']
+
+
+def unchanged_since(sha, paths, root=ROOT):
+    """Refuse runs at `sha` unless HEAD would give the same logs and the same sources:
+    `sha` is HEAD or an ancestor of it, nothing under `paths` changed between them
+    (`git diff <sha> HEAD -- paths`), and nothing under `paths` has an uncommitted
+    change. A later commit elsewhere (a capture change in site/) keeps the runs, which
+    stay pinned to `sha`. The message names each changed path of `paths`."""
+    head = head_sha(root)
+    if sha != head:
+        ancestor = subprocess.run(['git', '-C', str(root), 'merge-base', '--is-ancestor', sha, 'HEAD'],
+                                  capture_output=True, check=False).returncode == 0
+        if not ancestor:
+            raise CaptureError(f'the runs are at {sha}, not HEAD or an ancestor of it ({head}); '
+                               f'run them again (`{RERUN}`)')
+        changed = git('diff', '--name-only', sha, 'HEAD', '--', *paths, root=root).splitlines()
+        if changed:
+            named = [path for path in paths if any(f == path or f.startswith(path + '/') for f in changed)]
+            raise CaptureError(f'the runs are at {sha}, and their inputs or cited sources changed since, up to '
+                               f'HEAD ({head}): {", ".join(named)}; run them again (`{RERUN}`)')
+    dirty = uncommitted(paths, root)
+    if dirty:
+        raise CaptureError(f'run inputs or cited sources have uncommitted changes; commit them first:\n{dirty}')
 
 
 def run_language(language, root=ROOT):
