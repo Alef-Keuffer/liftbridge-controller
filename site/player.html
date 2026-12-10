@@ -181,25 +181,37 @@
   .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; max-width: 1640px; margin: 0 auto; }
   .controls input[type="range"] { flex: 1 1 140px; min-width: 120px; accent-color: var(--primary); }
   .skip { font-variant-numeric: tabular-nums; font-size: 13px; color: var(--muted-foreground); min-width: 3.5em; }
-  .box .timer { font-size: 12px; font-variant-numeric: tabular-nums; margin-top: 4px; }
   .stepcount { font-variant-numeric: tabular-nums; font-size: 13px; min-width: 7.5em; }
-  .boxes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-  .box {
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    padding: 10px;
-    min-height: 72px;
-    background: var(--background);
+  /* The controller panel (Q3, Q11, Q16): tabs Road, Span and River, the acting one
+     marked with a dot; the body is the shown controller's state, its Tn, message and
+     timer, then its diagram from SPEC.md. */
+  .ctl { padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; min-height: 0; }
+  .ctl-tabs { display: flex; gap: 6px; align-items: center; }
+  .ctl-tabs button { padding: 3px 12px; font-size: 13px; }
+  .ctl-tab[aria-selected="true"] { background: var(--primary); color: var(--primary-foreground, var(--background)); border-color: transparent; }
+  .ctl-tab.acting::after { content: ""; display: inline-block; width: 6px; height: 6px; margin-left: 6px; border-radius: 50%; background: currentColor; vertical-align: middle; }
+  .ctl-tab.pinned::before { content: "\25AA  "; }
+  .ctl-follow { margin-left: auto; font-size: 12px; }
+  .ctl-follow[hidden] { display: none; }
+  .ctl-body { display: flex; flex-direction: column; gap: 6px; flex: 1 1 auto; min-height: 0; }
+  .ctl-info { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 12.5px; align-items: baseline; }
+  .ctl-info .state { font-weight: 600; }
+  .ctl-info .msg, .ctl-info .tn { font-family: var(--font-mono, ui-monospace, monospace); font-size: 11.5px; }
+  .ctl-info .tn { color: var(--warning); font-weight: 600; }
+  .ctl-info .timer { font-variant-numeric: tabular-nums; color: var(--muted-foreground, var(--muted)); }
+  .ctl-diagram {
+    flex: 1 1 auto; min-height: 0; height: 16rem; overflow: auto;
+    border: 1px solid var(--border); border-radius: var(--radius); background: var(--background);
   }
-  .box.on { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary); }
-  .box h2 { margin: 0; font-size: 13px; font-weight: 600; }
-  .box .msg {
-    margin-top: 8px;
-    font-family: var(--font-mono, ui-monospace, monospace);
-    font-size: 11px;
-    line-height: 1.35;
-    color: var(--foreground);
-  }
+  .ctl-diagram svg { display: block; height: auto; }
+  .ctl-note { font-size: 12px; color: var(--muted-foreground, var(--muted)); margin: 0; }
+  /* The lit state is the target of the controller's last Tn; a line's Tn lights its edge,
+     or its state's box for an internal transition (Q11). */
+  .ctl-diagram g.node.lit rect { fill: color-mix(in srgb, var(--primary) 24%, var(--background)) !important; stroke: var(--primary) !important; stroke-width: 2px !important; }
+  .ctl-diagram g.node.tn rect { stroke: var(--warning) !important; stroke-width: 3px !important; }
+  .ctl-diagram path.tn { stroke: var(--warning) !important; stroke-width: 3.5px !important; }
+  .ctl-diagram g.edgeLabel.tn .labelBkg, .ctl-diagram g.edgeLabel.tn span.edgeLabel { background: var(--warning) !important; color: #fff !important; }
+  .ctl-model { font-family: var(--font-mono, ui-monospace, monospace); font-size: 11.5px; line-height: 1.45; }
   .log {
     max-height: 220px;
     overflow: auto;
@@ -310,7 +322,6 @@
   .verifies .kindrow > div { display: flex; flex-wrap: wrap; gap: 6px; }
   .verifies .written { margin: 6px 0 0; }
   @media (max-width: 560px) {
-    .boxes { grid-template-columns: 1fr; }
     .verifies .kindrow { grid-template-columns: 1fr; }
   }
 </style>
@@ -399,12 +410,12 @@
   </section>
 </div>
 <div class="side">
-  <!-- The controllers, above the log (Q17). -->
-  <section class="boxes" id="boxes"></section>
+  <!-- The controller panel, above the log (Q16, Q17). -->
+  <section class="card" id="panel" aria-label="Controllers"></section>
 
   <section class="card logcard">
     <div class="log" id="log" role="list"></div>
-    <p class="foot">Plays the actual log that the Ada/SPARK implementation wrote for this scenario, captured by <code>site/capture.py</code>. The drawing follows only the commands and sensor reports in those lines. It does not decide, and it rechecks nothing: the verdicts above were computed at capture time. A line's ids show as chips under the sentence: a chip opens the id's first precise location, pinned to the captured commit, and its ▾ lists every location.</p>
+    <p class="foot">Plays the actual log that the Ada/SPARK implementation wrote for this scenario, captured by <code>site/capture.py</code>. The drawing follows only the commands and sensor reports in those lines. It does not decide, and it rechecks nothing: the verdicts above were computed at capture time. A line's ids show as chips under the sentence: a chip opens the id's first precise location, pinned to the captured commit, and its ▾ lists every location. The controller panel draws each controller's state machine from the captured SPEC.md: a line's Tn lights its edge, or its state's box for an internal transition, and the target of that controller's last Tn stays lit. That is read from SPEC.md's edges; the panel decides nothing either.</p>
   </section>
 </div>
 </div>
@@ -426,6 +437,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/languages/ada.min.js"></script>
 <script src="source-core.js"></script>
 <script src="source.js"></script>
+<script src="controller-panel.js"></script>
 <script>
 "use strict";
 const REPO = "https://github.com/Alef-Keuffer/liftbridge-controller";
@@ -464,12 +476,49 @@ new ResizeObserver(([entry]) => {
 }).observe($("controls"));
 const scene = $("scene"), log = $("log"), scrub = $("scrub"), playBtn = $("play");
 let snaps = [REST], index = 0, playing = null, timers = [{}], data = null, lineIds = [], lineExpected = [], idIndex = { base: "", ids: {} };
+// SPEC.md's state machines as captured (Q3), what each diagram lights at every step (Q11),
+// and their drawings once mermaid has drawn them; drawTab draws the shown tab's body.
+let machines = null, machineViews = [], diagrams = null, drawTab = null;
 
 function el(tag, cls, text) {
   const e = document.createElement(tag);
   if (cls) e.className = cls;
   if (text !== undefined) e.textContent = text;
   return e;
+}
+
+// The controller panel (Q16): its tab follows the acting controller, a click pins it.
+const panel = ControllerPanel.create($("panel"), { draw: (who, body) => drawTab && drawTab(who, body) });
+
+// A run's tab: the controller's lit state and this line's Tn in its diagram, its current
+// message and running timer, then its diagram from SPEC.md (Q3, Q11, Q16).
+function runTab(who, body) {
+  const s = snaps[index], view = (machineViews[index] || {})[who];
+  const info = el("div", "ctl-info");
+  info.appendChild(el("span", "state", NAMES[who] + (view && view.lit ? ": " + view.lit : "")));
+  for (const id of machines ? lineIds[index - 1] || [] : []) {
+    const t = SourceCore.transitionOf(machines[who], id);
+    if (t) info.appendChild(el("span", "tn", t.kind === "edge" ? id + ": " + t.from + " → " + t.to : id + " inside " + view.boxes.join(", ")));
+  }
+  if (s.actor === who) info.appendChild(el("span", "msg", (s.dir === "Out" ? "sends " : "receives ") + s.payload));
+  const timer = (timers[index] || {})[who];  // its running timer, from the log lines only (Q7)
+  if (timer) info.appendChild(el("span", "timer", "timer " + timer.length + " ms: " + (timer.ended || (timer.left + " ms left"))));
+  body.replaceChildren(info);
+  if (diagrams && view) diagrams.place(who, body, view);
+  else body.appendChild(el("p", "ctl-note", machines === null ? "Drawing SPEC.md's state machine…" : "SPEC.md's state machine could not be drawn."));
+}
+
+// SPEC.md as captured in runs/src/, its machines M1 to M3, drawn by the drawer's mermaid.
+async function loadMachines() {
+  try {
+    machines = SourceCore.stateMachines(await SourceDrawer.fetcher("runs/src/")("SPEC.md"));
+    if (data) machineViews = SourceCore.machineSteps(machines, data.runs[runIndex].lines, lineIds);
+    diagrams = await ControllerPanel.diagrams(machines);
+  } catch (e) {
+    machines = machines || {};
+    console.warn("Player: cannot draw SPEC.md's state machines", e);
+  }
+  render();
 }
 
 function render() {
@@ -507,16 +556,7 @@ function render() {
   chip("Approach", s.approach);
   chip("Channel", s.channel);  // the Alarm shows in the drawing (Q19)
 
-  const boxes = $("boxes");
-  boxes.replaceChildren();
-  for (const who of ["Road", "Span", "River"]) {
-    const box = el("article", "box" + (s.actor === who ? " on" : ""));
-    box.appendChild(el("h2", "", NAMES[who]));
-    if (s.actor === who) box.appendChild(el("div", "msg", (s.dir === "Out" ? "sends " : "receives ") + s.payload));
-    const timer = (timers[index] || {})[who];  // its running timer, from the log lines only (Q7)
-    if (timer) box.appendChild(el("div", "timer", "timer " + timer.length + " ms: " + (timer.ended || (timer.left + " ms left"))));
-    boxes.appendChild(box);
-  }
+  panel.show(s.actor || null);
 
   $("idChips").replaceChildren(...(lineIds[index - 1] || []).map(idChip));
   for (const r of log.querySelectorAll("[data-i]")) r.classList.toggle("current", Number(r.dataset.i) === index);
@@ -635,12 +675,15 @@ function verdict(text, pass, whole) {
   if (whole) v.title = whole;
 }
 
+let runIndex = 0;
 function loadRun(k) {
   stop();
   const run = data.runs[k];
+  runIndex = k;
   snaps = [REST];
   timers = SourceCore.runningTimers(run.lines);
   lineIds = run.ids || [];
+  machineViews = machines ? SourceCore.machineSteps(machines, run.lines, lineIds) : [];
   lineExpected = run.expected || [];  // a live run has no expected log
   for (const [ms, line] of run.lines) snaps.push(apply(snaps[snaps.length - 1], ms, line));
   log.replaceChildren(row(0, 0, "at rest: span down, road open, boat signal red"));
@@ -761,7 +804,9 @@ async function main() {
     history.replaceState(history.state, "", "?" + q + location.hash);
     loadRun(Number(runPick.value));
   });
+  drawTab = runTab;
   loadRun(k);
+  loadMachines();  // the panel draws its diagrams when they are ready
   // runs/src/ also holds TEST.md and each scenario's two files (Q10).
   const captured = SourceCore.capturedPaths(idIndex.ids);
   if (name !== "live") {
@@ -806,7 +851,7 @@ scrub.addEventListener("input", () => { stop(); go(Number(scrub.value)); });
 
 // ---- Model mode (?model=<demo>): steps through a TLC trace captured by site/tlctrace.py.
 // The model has no time, so it steps and never plays. The drawing reads the physical
-// variables only; the controllers' own variables show in the side panel.
+// variables only; the controllers' own variables show in the controller panel.
 let modelView = null;
 const PHYSICAL = {
   hwSpanPos: { Down: "down", Raising: "rising", Raised: "raised", Lowering: "lowering" },
@@ -864,7 +909,7 @@ async function mainModel() {
   a.href = REPO + "/commit/" + trace.sha;
   p.appendChild(a);
   document.querySelector(".foot").textContent = "Steps through the trace that TLC printed for model/demos/" + name +
-    ".cfg, captured by site/tlctrace.py. Each step is one action of the model, which has no time. The drawing reads only the hardware and environment variables; the controllers' variables are in the panels above.";
+    ".cfg, captured by site/tlctrace.py. Each step is one action of the model, which has no time. The drawing reads only the hardware and environment variables; the controllers' variables are in the panel above.";
 
   snaps = trace.steps.map(modelSnap);
   log.replaceChildren();
@@ -893,18 +938,16 @@ async function mainModel() {
       " · boats in channel " + v.channelBoats;
     $("clock").textContent = "";
     $("stepcount").textContent = "Step " + (index + 1) + " / " + snaps.length;
-    const boxes = $("boxes");
-    boxes.replaceChildren();
-    for (const who of ["Road", "Span", "River"]) {
-      const vars = CONTROLLER_VARS[who];
-      const changed = vars.filter((k) => showValue(v[k]) !== showValue(before[k]));
-      const box = el("article", "box" + (changed.length ? " on" : ""));
-      box.appendChild(el("h2", "", NAMES[who] + ": " + v[vars[0]]));
-      for (const k of vars.slice(1)) {
-        box.appendChild(el("div", "msg", (changed.includes(k) ? "▸ " : "") + k + " = " + showValue(v[k])));
-      }
-      boxes.appendChild(box);
-    }
+    // The panel's tabs show each controller's variables, a changed one marked ▸; the
+    // tab follows the first controller whose variables changed.
+    const changed = (who) => CONTROLLER_VARS[who].filter((k) => showValue(v[k]) !== showValue(before[k]));
+    drawTab = (who, body) => {
+      const vars = CONTROLLER_VARS[who], moved = changed(who), list = el("div", "ctl-model");
+      list.appendChild(el("div", "state", NAMES[who] + ": " + v[vars[0]]));
+      for (const k of vars.slice(1)) list.appendChild(el("div", "", (moved.includes(k) ? "▸ " : "") + k + " = " + showValue(v[k])));
+      body.replaceChildren(list);
+    };
+    panel.show(["Road", "Span", "River"].find((who) => changed(who).length) || null);
   };
   go((start || 1) - 1);
 }
