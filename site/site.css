@@ -235,6 +235,26 @@ body.src-open { padding-right: calc(var(--src-width) + 20px); }
   box-shadow: inset 3px 0 0 var(--warning);
 }
 
+/* An id side by side (Site for grading, Q6, Q15): Ada, Java and Rust stacked, each pane
+   with its own head and scroll, so a line keeps its full length. */
+.src-body.src-side-body { overflow: hidden; display: flex; }
+.src-side { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 0; }
+.src-pane { display: flex; flex-direction: column; flex: 1 1 0; min-height: 0; border-bottom: 1px solid var(--border); }
+.src-pane:last-child { border-bottom: 0; }
+.src-pane-head {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  align-items: baseline;
+  padding: 4px 12px;
+  background: var(--card);
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+}
+.src-pane-kind { color: var(--muted-foreground); font-size: 12px; }
+.src-pane-head .src-where { text-align: right; }
+
 /* The view toggle of a Markdown tab (Q5). */
 .src-views { display: inline-flex; }
 .src-views:empty { display: none; }
