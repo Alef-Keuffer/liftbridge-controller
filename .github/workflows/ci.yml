@@ -24,3 +24,12 @@ jobs:
         run: python -m unittest discover finishsession
       - name: Showcase capture tests
         run: python -m unittest discover site
+
+  source-panel:
+    # The showcase's source panel logic, with Node's built-in test runner and
+    # the runner's own Node; no npm package (ADR-0015, TEST.md 3.2).
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Source panel tests
+        run: node --test 'site/*.test.js'

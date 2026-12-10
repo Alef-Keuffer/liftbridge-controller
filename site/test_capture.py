@@ -4,6 +4,7 @@ Run: python3 -m unittest discover site
 """
 
 import json
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -132,6 +133,61 @@ class IdIndex(unittest.TestCase):
         self.assertEqual(index['D3']['ada'], [[road, 1]])
         self.assertEqual(index['S1']['spec'], [['TEST.md', 1]])
         self.assertNotIn('P9', index)  # an id inside a tag's parentheses is a note, not a tag
+
+
+class CopySources(unittest.TestCase):
+    """Source panel, Q1, Q17: a capture ships the files its links cite."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root, self.out = Path(tmp.name) / 'repo', Path(tmp.name) / 'runs' / 'src'
+        self.files = {'SPEC.md': b'| P1 | safety |\n', 'ada/src/system/road_controller.adb': b'--  Implements: P1\r\n\xc3\xa9\n'}
+        for name, data in self.files.items():
+            (self.root / name).parent.mkdir(parents=True, exist_ok=True)
+            (self.root / name).write_bytes(data)
+
+    def test_every_cited_path_of_the_index_is_copied_byte_identical(self):
+        index = {'P1': {'spec': [['SPEC.md', 1]], 'tla': [], 'aunit': [],
+                        'ada': [['ada/src/system/road_controller.adb', 1], ['ada/src/system/road_controller.adb', 9]]}}
+        paths = capture.cited_paths(index)
+        self.assertEqual(paths, ['SPEC.md', 'ada/src/system/road_controller.adb'])
+        capture.copy_sources(self.root, paths, self.out)
+        for name, data in self.files.items():
+            self.assertEqual((self.out / name).read_bytes(), data)
+
+    def test_a_file_no_longer_cited_is_removed(self):
+        stale = self.out / 'ada' / 'src' / 'old.adb'
+        stale.parent.mkdir(parents=True)
+        stale.write_text('--  Implements: P9\n', encoding='utf-8')
+        capture.copy_sources(self.root, ['SPEC.md'], self.out)
+        self.assertFalse(stale.exists())
+        self.assertEqual(sorted(p.relative_to(self.out).as_posix() for p in self.out.rglob('*') if p.is_file()),
+                         ['SPEC.md'])
+
+
+class Uncommitted(unittest.TestCase):
+    """A capture copies files at the captured SHA, so it refuses changes not committed."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        for args in (['init', '-q'], ['config', 'user.email', 't@t'], ['config', 'user.name', 't']):
+            subprocess.run(['git', '-C', str(self.root), *args], check=True)
+        for name in ('cited.md', 'other.md'):
+            (self.root / name).write_text('x\n', encoding='utf-8')
+        subprocess.run(['git', '-C', str(self.root), 'add', '.'], check=True)
+        subprocess.run(['git', '-C', str(self.root), 'commit', '-qm', 'base'], check=True)
+
+    def test_a_changed_path_is_reported_and_a_clean_one_is_not(self):
+        (self.root / 'cited.md').write_text('y\n', encoding='utf-8')
+        self.assertIn('cited.md', capture.uncommitted(['cited.md'], self.root))
+        self.assertEqual(capture.uncommitted(['other.md'], self.root), '')
+
+    def test_no_paths_checks_nothing_not_the_whole_tree(self):
+        (self.root / 'other.md').write_text('y\n', encoding='utf-8')
+        self.assertEqual(capture.uncommitted([], self.root), '')
 
 
 if __name__ == '__main__':

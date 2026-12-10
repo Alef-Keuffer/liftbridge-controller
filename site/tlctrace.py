@@ -8,7 +8,9 @@ a trap over the unchanged model gives a witness trace, and the mutant model
 gives a counterexample. The script exits 1 if any demo fails otherwise or
 passes, so tlc.yml runs it as the demo guard. Each trace is written to
 site/runs/model/<demo>.json, with site/runs/model/index.json listing them,
-for the player's model mode. Only the Python standard library is used.
+for the player's model mode. Each step carries the file and line of its
+action's definition, in model/LiftBridge.tla or the demo's module, copied into
+site/runs/model/src/ for the source drawer. Only the Python standard library is used.
 """
 
 import json
@@ -106,6 +108,20 @@ def check(text, invariant):
     return trace
 
 
+def action_lines(trace, modules):
+    """The trace with each step given the `file` and `line` where its action is
+    defined, the first of `modules` ([(path, text)]) that defines it, for the
+    source drawer (ADR-0015, source panel amendment). Raises ValueError for an
+    action no module defines."""
+    found = [(path, capture_model.definitions(text)) for path, text in modules]
+    for step in trace['steps']:
+        where = next(((path, lines[step['action']]) for path, lines in found if step['action'] in lines), None)
+        if not where:
+            raise ValueError(f"no definition of action {step['action']}")
+        step['file'], step['line'] = where
+    return trace
+
+
 def run_tlc(jar, demo, module):
     """TLC's output for one demo, run in a scratch folder that holds the model
     and the demos side by side: TLC 1.7.4 found no EXTENDS LiftBridge across folders."""
@@ -138,12 +154,19 @@ def main(argv):
     jar = Path(argv[1] if len(argv) > 1 else os.environ.get('TLA2TOOLS', cached))
     out = ROOT / 'site' / 'runs' / 'model'
     out.mkdir(parents=True, exist_ok=True)
+    sources = capture_model.sources(ROOT)
+    if capture.uncommitted(sources):  # the copies must be the files at the pinned SHA
+        print('ERROR model sources have uncommitted changes; commit them first', file=sys.stderr)
+        return 2
     sha = capture.head_sha()
+    modules = {path: (ROOT / path).read_text(encoding='utf-8') for path in sources}
     index, failed = [], 0
     for demo, module, invariant, kind, title in DEMOS:
         text = run_tlc(jar, demo, module)
+        own = f'model/demos/{module}.tla'
         try:
-            trace = check(text, invariant)
+            trace = action_lines(check(text, invariant),
+                                 [(capture_model.MODEL, modules[capture_model.MODEL]), (own, modules[own])])
         except ValueError as e:
             print(f'FAIL {demo}: {e}\n{text}', file=sys.stderr)
             failed += 1
@@ -157,6 +180,7 @@ def main(argv):
         return 1
     text = json.dumps({'sha': sha, 'demos': index}, indent=1) + '\n'
     (out / 'index.json').write_text(text, encoding='utf-8')
+    capture.copy_sources(ROOT, sources, out / 'src')  # the modules the action lines cite
     return 0
 
 

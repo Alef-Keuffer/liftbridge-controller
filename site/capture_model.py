@@ -8,7 +8,8 @@ version it pins (from ~/.cache/tla2tools/<version>/, or the path in $TLA2TOOLS),
 and writes site/runs/model.json for the "About the model" page (ADR-0015, Q15):
 every INVARIANT and PROPERTY of model/LiftBridge.cfg, each with a GitHub
 permalink to its definition in model/LiftBridge.tla, and the run's distinct-state
-count and date. TLC v1.7.4 has no JSON export, so its text output is parsed.
+count and date, and copies the module into site/runs/model/src/ for the
+source panel. TLC v1.7.4 has no JSON export, so its text output is parsed.
 The permalinks pin the last commit that changed the model, which must be the
 model checked: a model with uncommitted changes is refused.
 Only the Python standard library is used.
@@ -20,6 +21,8 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+
+import capture
 
 ROOT = Path(__file__).resolve().parent.parent
 MODEL = 'model/LiftBridge.tla'
@@ -45,13 +48,20 @@ def parse_cfg(text):
     return found
 
 
-def definition_lines(tla, names):
+def definitions(tla):
     """The 1-based line where each name is defined (`Name ==` at a line's start)."""
     lines = {}
     for number, line in enumerate(tla.splitlines(), 1):
         match = re.match(r'(\w+)\s*(\(.*\))?\s*==', line)
-        if match and match.group(1) in names:
+        if match:
             lines.setdefault(match.group(1), number)
+    return lines
+
+
+def definition_lines(tla, names):
+    """definitions(tla) of `names` only, refused if any is not defined."""
+    found = definitions(tla)
+    lines = {name: found[name] for name in names if name in found}
     missing = [name for name in names if name not in lines]
     if missing:
         raise KeyError(f'no definition of {", ".join(missing)}')
@@ -91,13 +101,15 @@ def tlc_version(workflow):
     return found.group(1)
 
 
-def git(*args):
-    return subprocess.run(['git', '-C', str(ROOT), *args], check=True,
-                          capture_output=True, text=True).stdout.strip()
+def sources(root):
+    """The files the model capture ships: the module, which the page cites, and the
+    demo modules, whose actions the TLC traces cite (Source panel, Q8; issue #223)."""
+    demos = sorted(p.relative_to(root).as_posix() for p in (Path(root) / 'model' / 'demos').glob('*.tla'))
+    return [MODEL, *demos]
 
 
 def main():
-    if git('status', '--porcelain', '--', MODEL, CONFIG):
+    if capture.uncommitted([MODEL, CONFIG]):
         print(f'ERROR {MODEL}: uncommitted changes; the permalinks would not match', file=sys.stderr)
         return 2
     try:
@@ -112,7 +124,7 @@ def main():
     run = subprocess.run(['java', '-XX:+UseParallelGC', '-cp', jar, 'tlc2.TLC', '-workers', 'auto',
                           '-coverage', '1', '-cleanup', '-config', CONFIG, MODEL],
                          cwd=str(ROOT), capture_output=True, text=True)
-    sha = git('log', '-1', '--format=%H', '--', MODEL, CONFIG)
+    sha = capture.git('log', '-1', '--format=%H', '--', MODEL, CONFIG)
     repo = subprocess.run(['gh', 'repo', 'view', '--json', 'nameWithOwner', '-q', '.nameWithOwner'],
                           cwd=str(ROOT), check=True, capture_output=True, text=True).stdout.strip()
     snap = snapshot((ROOT / CONFIG).read_text(encoding='utf-8'), (ROOT / MODEL).read_text(encoding='utf-8'), run.stdout, repo, sha)
@@ -124,6 +136,7 @@ def main():
     out = Path(__file__).resolve().parent / 'runs' / 'model.json'
     out.parent.mkdir(exist_ok=True)
     out.write_text(json.dumps(snap, indent=1) + '\n', encoding='utf-8')
+    capture.copy_sources(ROOT, sources(ROOT), out.parent / 'model' / 'src')  # the same set tlctrace.py ships
     print(f'captured TLC {snap["version"]}: {snap["distinct"]} distinct states ({snap["date"]}) into {out}')
     return 0
 

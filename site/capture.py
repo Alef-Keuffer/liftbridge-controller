@@ -12,7 +12,8 @@ computed here by importing both packages unchanged; the player rechecks
 nothing. The snapshot carries the commit SHA and the date of the run (the
 newest actual log's modification time). Each line carries the ids of the
 expected line it matched, each scenario its `Verifies:` list, and `ids.json`
-says where each id lives, as GitHub permalinks pinned to that SHA. Only the
+says where each id lives, as GitHub permalinks pinned to that SHA; every file it
+cites is copied into site/runs/src/<path> for the source panel. Only the
 Python standard library is used.
 """
 
@@ -124,6 +125,22 @@ def id_index(root):
     return index
 
 
+def cited_paths(index):
+    """Every path an id index cites, each once, in order of first citation."""
+    return list(dict.fromkeys(path for entry in index.values() for spots in entry.values() for path, _ in spots))
+
+
+def copy_sources(root, paths, out):
+    """Copy each path, relative to `root`, into `out` at the same path, so the source
+    panel shows the captured text offline (Source panel, Q1, Q8). `out` is cleared
+    first, so a file no longer cited does not linger."""
+    if out.exists():
+        shutil.rmtree(out)
+    for path in paths:
+        (out / path).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(root / path, out / path)
+
+
 def capture(scenarios, actuals, out, sha, date):
     """Write the snapshot of `actuals` into `out`. An expected log with no actual
     log raises FileNotFoundError, so a capture is never partial."""
@@ -150,8 +167,18 @@ def capture(scenarios, actuals, out, sha, date):
 
 
 def head_sha():
-    return subprocess.run(['git', '-C', str(ROOT), 'rev-parse', 'HEAD'], check=True,
+    return git('rev-parse', 'HEAD')
+
+
+def git(*args, root=ROOT):
+    return subprocess.run(['git', '-C', str(root), *args], check=True,
                           capture_output=True, text=True).stdout.strip()
+
+
+def uncommitted(paths, root=ROOT):
+    """`git status --porcelain` of `paths`, empty when they are committed. No paths
+    gives nothing: git given no path would report the whole tree."""
+    return git('status', '--porcelain', '--', *paths, root=root) if paths else ''
 
 
 def main():
@@ -159,6 +186,11 @@ def main():
     logs = list(actuals.glob('*' + ACTUAL))
     if not logs:
         print(f'ERROR {actuals}: no *{ACTUAL} files; run `alr test` in ada/ first', file=sys.stderr)
+        return 2
+    index = id_index(ROOT)
+    sources = cited_paths(index)
+    if uncommitted(sources):  # the copies must be the files at the captured SHA
+        print('ERROR cited sources have uncommitted changes; commit them first', file=sys.stderr)
         return 2
     sha = head_sha()
     newest = max(p.stat().st_mtime for p in logs)
@@ -168,8 +200,9 @@ def main():
         if old.is_file() and old.name != 'model.json':  # model.json, model/: capture_model.py, tlctrace.py
             old.unlink()
     capture(ROOT / 'scenarios', actuals, out, sha, date)
-    ids = {'base': f'{REPO}/blob/{sha}/', 'ids': id_index(ROOT)}
+    ids = {'base': f'{REPO}/blob/{sha}/', 'ids': index}
     (out / 'ids.json').write_text(json.dumps(ids, indent=1) + '\n', encoding='utf-8')
+    copy_sources(ROOT, sources, out / 'src')
     print(f'captured {len(logs)} actual logs at {sha[:7]} ({date}) into {out}')
     return 0
 

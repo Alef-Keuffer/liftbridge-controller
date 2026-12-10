@@ -1,0 +1,182 @@
+// The source panel's pure part: block ranges, line to block, the language of a
+// file and of each Markdown fence (ADR-0015, source panel amendment; grilling
+// record, Source panel Q6, Q7, Q21, Q22). No DOM: source.js draws, and
+// `node --test 'site/*.test.js'` tests this file (source-core.test.js).
+// Lines are numbered from 1, as in the citations of ids.json; a range is [first, last].
+(function (root) {
+  "use strict";
+
+  const OPEN = /^ {0,3}(`{3,}|~{3,})\s*([^\s`]*)/;
+  const CLOSE = /^ {0,3}(`{3,}|~{3,})\s*$/;
+
+  // The fence opened on line i (0-based) as { end, closed, lang }, end being the closing
+  // line (0-based, or the last line when it is never closed); null if none opens there.
+  function fenceAt(lines, i) {
+    const open = OPEN.exec(lines[i]);
+    if (!open) return null;
+    const mark = open[1];
+    for (let j = i + 1; j < lines.length; j++) {
+      const close = CLOSE.exec(lines[j]);
+      if (close && close[1][0] === mark[0] && close[1].length >= mark.length) return { end: j, closed: true, lang: open[2].toLowerCase() };
+    }
+    return { end: lines.length - 1, closed: false, lang: open[2].toLowerCase() };
+  }
+
+  // Blank-line-bounded blocks; a fence is always one block, blank lines inside it included.
+  function blocks(lines) {
+    const out = [];
+    let start = -1;
+    for (let i = 0; i < lines.length; i++) {
+      const fence = fenceAt(lines, i);
+      if (fence || lines[i].trim() !== "") {
+        if (start < 0) start = i;
+        if (fence) i = fence.end;
+        continue;
+      }
+      if (start >= 0) out.push([start + 1, i]);
+      start = -1;
+    }
+    if (start >= 0) out.push([start + 1, lines.length]);
+    return out;
+  }
+
+  // The block that holds line n; a blank line between blocks is its own block.
+  function blockAt(lines, n) {
+    n = Math.max(1, Math.min(lines.length, n));
+    return blocks(lines).find(([a, b]) => a <= n && n <= b) || [n, n];
+  }
+
+  // Runs of lines to colour with one grammar each. In Markdown, each fence body
+  // gets its fence's language ("" when it names none); its delimiters stay Markdown.
+  function segments(lines, lang) {
+    if (lang !== "markdown") return [{ lang, start: 1, end: lines.length }];
+    const out = [];
+    let start = 1;
+    for (let i = 0; i < lines.length; i++) {
+      const fence = fenceAt(lines, i);
+      if (!fence) continue;
+      const bodyEnd = fence.closed ? fence.end : fence.end + 1;  // 1-based last body line
+      out.push({ lang: "markdown", start, end: i + 1 });
+      if (bodyEnd > i + 1) out.push({ lang: fence.lang, start: i + 2, end: bodyEnd });
+      start = bodyEnd + 1;
+      i = fence.end;
+    }
+    if (start <= lines.length) out.push({ lang: "markdown", start, end: lines.length });
+    return out;
+  }
+
+  const EXTENSIONS = { ads: "ada", adb: "ada", md: "markdown", tla: "tla" };
+
+  function language(path) {
+    const dot = path.lastIndexOf(".");
+    return dot < 0 ? "" : EXTENSIONS[path.slice(dot + 1).toLowerCase()] || "";
+  }
+
+  // The drawer's state, { tabs: [{ path, line, view }], active }, as kept in the hash
+  // and in localStorage: "src=<path>:<line>:<r|c>;…&tab=<i>" (Source panel Q14, Q19).
+  // A path is percent-encoded but for "/", so ":", ";" and "&" in it cannot split it.
+  function encodeState(state) {
+    if (!state.tabs.length) return "";
+    const tab = (t) => encodeURIComponent(t.path).replace(/%2F/g, "/") + ":" + t.line + ":" + t.view;
+    return "src=" + state.tabs.map(tab).join(";") + "&tab=" + state.active;
+  }
+
+  // One "<path>:<line>:<r|c>" entry as a tab, or null when it is malformed.
+  function decodeTab(text) {
+    const m = /^([^:]+):([1-9]\d*):([rc])$/.exec(text);
+    if (!m) return null;
+    try {
+      return { path: decodeURIComponent(m[1]), line: Number(m[2]), view: m[3] };
+    } catch (e) {
+      if (e instanceof URIError) return null;  // a bad %-escape is a malformed entry
+      throw e;
+    }
+  }
+
+  // The state a text holds, its malformed tabs dropped; null when no tab is left.
+  function decodeState(text) {
+    const fields = new Map(text.split("&").map((f) => {
+      const eq = f.indexOf("=");
+      return eq < 0 ? [f, ""] : [f.slice(0, eq), f.slice(eq + 1)];
+    }));
+    const src = fields.get("src");
+    if (!src) return null;
+    const tab = fields.get("tab");
+    const active = /^\d+$/.test(tab) ? Number(tab) : -1;
+    return keepTabs({ tabs: src.split(";").map(decodeTab), active }, (t) => t !== null);
+  }
+
+  // The state with only the tabs `keep` accepts; the active tab stays active if kept,
+  // otherwise the first tab is. Null when no tab is left (Source panel Q18).
+  function keepTabs(state, keep) {
+    const tabs = [];
+    let active = 0;
+    state.tabs.forEach((t, i) => {
+      if (!keep(t)) return;
+      if (i === state.active) active = tabs.length;
+      tabs.push(t);
+    });
+    return tabs.length ? { tabs, active } : null;
+  }
+
+  // The localStorage key of a page and scenario (Source panel Q18): ("player", run),
+  // ("player:model", trace) or ("model").
+  const storageKey = (page, scenario) => "src:" + page + (scenario === undefined ? "" : ":" + scenario);
+
+  // The rendered view (Source panel Q5, Q11, Q20). marked's lexer splits a file into
+  // top-level tokens whose raw texts, joined, are the file; each token's source range
+  // is the lines its raw text covers, trailing blank lines left out. A token of blank
+  // lines only (a "space") gets null.
+  function tokenRanges(raws) {
+    let line = 1;
+    return raws.map((raw) => {
+      const start = line;
+      line += raw.split("\n").length - 1;
+      const body = raw.trimEnd();
+      return body ? [start, start + body.split("\n").length - 1] : null;
+    });
+  }
+
+  // The index of the token whose range holds line n; on a blank line, the next block;
+  // past the last block, the last one; -1 when there is no block at all.
+  function tokenAt(ranges, n) {
+    let last = -1;
+    for (let i = 0; i < ranges.length; i++) {
+      if (!ranges[i]) continue;
+      if (n <= ranges[i][1]) return i;
+      last = i;
+    }
+    return last;
+  }
+
+  // The row (0 the header) that line n of a table at [a, b] draws: the header and
+  // delimiter lines draw the header row, each later line one body row.
+  const tableRow = ([a], n) => Math.max(0, n - a - 1);
+
+  // A new tab's view: the one asked for if the file has it ("r" exists for Markdown
+  // only), else rendered for SPEC.md and TEST.md and code for the rest (Q5).
+  function initialView(path, view) {
+    const md = language(path) === "markdown";
+    if (view === "c" || (view === "r" && md)) return view;
+    return md && (path === "SPEC.md" || path === "TEST.md") ? "r" : "c";
+  }
+
+  // Whether the model capture ships `path` in runs/model/src/: the module and the demo
+  // modules, as site/capture_model.py's sources() lists them (issue #223).
+  const modelShips = (path) => path === "model/LiftBridge.tla" || /^model\/demos\/[^/]+\.tla$/.test(path);
+
+  // Why a tab's file did not load, given the page's location.protocol: from file://
+  // the page can fetch nothing; served, the capture lacks this file.
+  function missingText(path, error, protocol) {
+    return "Could not load " + path + " (" + error + "). " + (protocol === "file:"
+      ? "A page opened from file:// cannot read the captured sources; serve the site with python3 site/serve.py."
+      : "The capture does not include this file.");
+  }
+
+  const api = {
+    blocks, blockAt, segments, language, encodeState, decodeState, keepTabs, storageKey, modelShips,
+    tokenRanges, tokenAt, tableRow, initialView, missingText,
+  };
+  if (typeof module === "object" && module.exports) module.exports = api;
+  else root.SourceCore = api;
+})(this);

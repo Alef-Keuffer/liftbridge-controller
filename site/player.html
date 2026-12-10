@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Scenario player</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/github.min.css">
 <link rel="stylesheet" href="site.css">
 <style>
   body { padding-bottom: 48px; }
@@ -240,6 +241,11 @@
   </section>
 </div>
 </main>
+<!-- Source panel (ADR-0015): highlight.js 11.11.1 with its Ada grammar, then the drawer. -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/languages/ada.min.js"></script>
+<script src="source-core.js"></script>
+<script src="source.js"></script>
 <script>
 "use strict";
 const REPO = "https://github.com/Alef-Keuffer/liftbridge-controller";
@@ -342,7 +348,14 @@ function stop() {
 }
 
 // Where each id lives, as permalinks pinned to the captured commit (ids.json, from capture.py).
+// A plain click opens the captured copy (runs/src/) in the source drawer; a modified
+// click still follows the permalink. Model mode reads the model capture's copy
+// (runs/model/src/) instead, pinned to the trace's commit (traceSha).
 const KINDS = [["spec", "SPEC.md"], ["tla", "TLA+"], ["ada", "Ada"], ["aunit", "AUnit"]];
+const MODEL_MODE = new URLSearchParams(location.search).has("model");
+let traceSha = null;
+const permalink = (path, n) => (MODEL_MODE ? REPO + "/blob/" + traceSha + "/" : idIndex.base) + path + "#L" + n;
+const drawer = SourceDrawer.create({ fetchText: SourceDrawer.fetcher(MODEL_MODE ? "runs/model/src/" : "runs/src/"), permalink });
 function showIds(ids) {
   const panel = $("idPanel");
   panel.replaceChildren();
@@ -355,9 +368,8 @@ function showIds(ids) {
       const dd = el("dd", "", (where[kind] || []).length ? undefined : "none");
       for (const [path, n] of where[kind] || []) {
         const a = el("a", "", path + ":" + n);
-        a.href = idIndex.base + path + "#L" + n;
-        a.target = "_blank";
-        a.rel = "noopener";
+        a.href = permalink(path, n);
+        drawer.link(a, path, n);
         dd.appendChild(a);
       }
       dl.appendChild(dd);
@@ -436,7 +448,8 @@ async function main() {
     o.selected = s.name === name;
     pick.appendChild(o);
   }
-  pick.addEventListener("change", () => { location.search = "?run=" + encodeURIComponent(pick.value); });
+  // href, not search: the hash holds this scenario's drawer and must not follow to the next.
+  pick.addEventListener("change", () => { location.href = "?run=" + encodeURIComponent(pick.value); });
 
   const res = await fetch("runs/" + encodeURIComponent(name) + ".json");
   if (!res.ok) throw new Error("no captured run for " + name);
@@ -455,6 +468,9 @@ async function main() {
   $("runLabel").hidden = data.runs.length < 2;
   runPick.addEventListener("change", () => loadRun(Number(runPick.value)));
   loadRun(0);
+  // runs/src/ holds exactly the files ids.json cites, so a tab for any other file is dropped.
+  const captured = new Set(Object.values(idIndex.ids).flatMap((w) => Object.values(w).flat().map(([path]) => path)));
+  drawer.persist(SourceCore.storageKey("player", name), (tab) => captured.has(tab.path));
 }
 
 $("prev").addEventListener("click", () => { stop(); go(index - 1); });
@@ -510,13 +526,15 @@ async function mainModel() {
     o.selected = d.demo === name;
     pick.appendChild(o);
   }
-  pick.addEventListener("change", () => { location.search = "?model=" + encodeURIComponent(pick.value); });
+  pick.addEventListener("change", () => { location.href = "?model=" + encodeURIComponent(pick.value); });
   $("modeLink").textContent = "Scenario runs";
   $("modeLink").href = "player.html";
 
   const res = await fetch("runs/model/" + encodeURIComponent(name) + ".json");
   if (!res.ok) throw new Error("no captured trace for " + name);
   const trace = await res.json();
+  traceSha = trace.sha;
+  drawer.persist(SourceCore.storageKey("player:model", name), (tab) => SourceCore.modelShips(tab.path));
   document.title = name + " · TLA+ trace";
   $("title").textContent = name + " · " + trace.module + ".tla";
   playBtn.hidden = true;
@@ -545,8 +563,13 @@ async function mainModel() {
 
   modelView = (s) => {
     const v = s.step.state, before = index > 0 ? snaps[index - 1].step.state : v;
-    $("sentence").textContent = index === 0 ? "Initial state: the bridge at rest."
-      : "Step " + (index + 1) + ": action " + s.step.action + ".";
+    // The action's name opens its definition in the drawer: in the model, or in
+    // the demo's own module for a mutant's action.
+    const step = s.step, file = step.file || "model/LiftBridge.tla", action = el("a", "", step.action);
+    action.href = permalink(file, step.line);
+    drawer.link(action, file, step.line);
+    $("sentence").replaceChildren(...(index === 0 ? ["Initial state (", action, "): the bridge at rest."]
+      : ["Step " + (index + 1) + ": action ", action, "."]));
     $("meta").textContent = "cars on span " + v.spanCars + " · boats at approach " + v.approachBoats +
       " · boats in channel " + v.channelBoats;
     $("clock").textContent = "";
@@ -567,7 +590,7 @@ async function mainModel() {
   go(0);
 }
 
-(new URLSearchParams(location.search).has("model") ? mainModel() : main()).catch((e) => {
+(MODEL_MODE ? mainModel() : main()).catch((e) => {
   $("title").textContent = "Could not load the run";
   $("sentence").textContent = String(e.message || e);
 });

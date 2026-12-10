@@ -1,0 +1,214 @@
+// Tests of the source panel's pure part (ADR-0015, source panel amendment;
+// grilling record, Source panel Q6, Q21, Q22). Run with `node --test 'site/*.test.js'`.
+"use strict";
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { blocks, blockAt, segments, language } = require("./source-core.js");
+
+const lines = (text) => text.split("\n");
+
+test("blank lines bound the blocks", () => {
+  const text = lines("a\nb\n\nc\n\n\nd\ne\nf");
+  assert.deepEqual(blocks(text), [[1, 2], [4, 4], [7, 9]]);
+});
+
+test("a fence is one block, blank lines inside it included", () => {
+  const text = lines("Intro\n\n```mermaid\nA --> B\n\nB --> C\n```\nafter\n\nend");
+  assert.deepEqual(blocks(text), [[1, 1], [3, 8], [10, 10]]);
+});
+
+test("a fence opened with tildes closes only with tildes", () => {
+  const text = lines("~~~\n```\n\nx\n~~~\n\ny");
+  assert.deepEqual(blocks(text), [[1, 5], [7, 7]]);
+});
+
+test("an unclosed fence runs to the end of the file", () => {
+  assert.deepEqual(blocks(lines("a\n\n```\nb\n\nc")), [[1, 1], [3, 6]]);
+});
+
+test("a line maps to the block that holds it", () => {
+  const text = lines("a\nb\n\nc\n```\n\n```");
+  assert.deepEqual(blockAt(text, 2), [1, 2]);
+  assert.deepEqual(blockAt(text, 6), [4, 7]);
+});
+
+test("a blank line outside any block is its own block", () => {
+  assert.deepEqual(blockAt(lines("a\n\nb"), 2), [2, 2]);
+});
+
+test("a line beyond the file is clamped to its last line", () => {
+  assert.deepEqual(blockAt(lines("a\n\nb\nc"), 9), [3, 4]);
+});
+
+test("a Markdown file splits into Markdown and each fence body in its own language", () => {
+  const text = lines("# T\n\n```mermaid\nA-->B\n```\nx\n```\nplain\n```");
+  assert.deepEqual(segments(text, "markdown"), [
+    { lang: "markdown", start: 1, end: 3 },
+    { lang: "mermaid", start: 4, end: 4 },
+    { lang: "markdown", start: 5, end: 7 },
+    { lang: "", start: 8, end: 8 },
+    { lang: "markdown", start: 9, end: 9 },
+  ]);
+});
+
+test("a file in another language is one segment", () => {
+  assert.deepEqual(segments(lines("x\n```\ny"), "ada"), [{ lang: "ada", start: 1, end: 3 }]);
+});
+
+test("the language follows the file extension", () => {
+  assert.equal(language("ada/src/road_controller.adb"), "ada");
+  assert.equal(language("ada/tests/src/road_tests.ads"), "ada");
+  assert.equal(language("SPEC.md"), "markdown");
+  assert.equal(language("model/LiftBridge.tla"), "tla");
+  assert.equal(language("README"), "");
+});
+
+// The drawer's state in the hash and in localStorage (Source panel Q10, Q14, Q18, Q19).
+const { encodeState, decodeState } = require("./source-core.js");
+
+test("the state encodes as src=<path>:<line>:<view>;…&tab=<i> and decodes back", () => {
+  const state = {
+    tabs: [{ path: "SPEC.md", line: 100, view: "c" }, { path: "ada/src/road_controller.ads", line: 7, view: "c" }],
+    active: 1,
+  };
+  const text = "src=SPEC.md:100:c;ada/src/road_controller.ads:7:c&tab=1";
+  assert.equal(encodeState(state), text);
+  assert.deepEqual(decodeState(text), state);
+});
+
+test("a path with :, ;, &, %, # or a space survives the round trip", () => {
+  const state = { tabs: [{ path: "docs/a b:c;d&e%f#g.md", line: 3, view: "r" }], active: 0 };
+  const text = encodeState(state);
+  assert.equal(text, "src=docs/a%20b%3Ac%3Bd%26e%25f%23g.md:3:r&tab=0");
+  assert.deepEqual(decodeState(text), state);
+});
+
+test("a closed drawer encodes as nothing, and nothing decodes as no state", () => {
+  assert.equal(encodeState({ tabs: [], active: -1 }), "");
+  assert.equal(decodeState(""), null);
+});
+
+test("text with no well-formed tab decodes as no state", () => {
+  for (const text of ["foo", "tab=1", "src=", "src=&tab=0", "src=SPEC.md", "src=SPEC.md:0:c", "src=SPEC.md:x:c",
+    "src=SPEC.md:5:z", "src=SPEC.md:5:c:extra", "src=%E0%A4%A:5:c", "src=:5:c", "=&&="]) {
+    assert.equal(decodeState(text), null, text);
+  }
+});
+
+test("malformed tabs are dropped and the active tab follows its own entry", () => {
+  const spec = { path: "SPEC.md", line: 100, view: "c" };
+  const test = { path: "TEST.md", line: 4, view: "r" };
+  assert.deepEqual(decodeState("src=SPEC.md:100:c;bad;TEST.md:4:r&tab=2"), { tabs: [spec, test], active: 1 });
+  assert.deepEqual(decodeState("src=bad;SPEC.md:100:c;TEST.md:4:r&tab=0"), { tabs: [spec, test], active: 0 });
+});
+
+test("a missing or out-of-range tab index selects the first tab", () => {
+  const tabs = [{ path: "SPEC.md", line: 1, view: "c" }, { path: "TEST.md", line: 2, view: "c" }];
+  for (const tab of ["", "&tab=", "&tab=9", "&tab=-1", "&tab=1.5", "&tab=x"]) {
+    assert.deepEqual(decodeState("src=SPEC.md:1:c;TEST.md:2:c" + tab), { tabs, active: 0 }, tab);
+  }
+});
+
+const { keepTabs, storageKey } = require("./source-core.js");
+
+test("tabs whose file the capture lacks are dropped on restore", () => {
+  const captured = new Set(["SPEC.md", "model/LiftBridge.tla"]);
+  const inCapture = (t) => captured.has(t.path);
+  const state = decodeState("src=SPEC.md:9:c;gone.adb:3:c;model/LiftBridge.tla:40:c&tab=2");
+  assert.deepEqual(keepTabs(state, inCapture), {
+    tabs: [{ path: "SPEC.md", line: 9, view: "c" }, { path: "model/LiftBridge.tla", line: 40, view: "c" }],
+    active: 1,
+  });
+  assert.deepEqual(keepTabs(decodeState("src=SPEC.md:9:c;gone.adb:3:c&tab=1"), inCapture),
+    { tabs: [{ path: "SPEC.md", line: 9, view: "c" }], active: 0 });
+  assert.equal(keepTabs(decodeState("src=gone.adb:3:c&tab=0"), inCapture), null);
+});
+
+test("each page and scenario has its own storage key", () => {
+  assert.equal(storageKey("player", "J1_open_for_boat"), "src:player:J1_open_for_boat");
+  assert.equal(storageKey("player:model", "demo_trace"), "src:player:model:demo_trace");
+  assert.equal(storageKey("model"), "src:model");
+});
+
+// The rendered Markdown view (Source panel Q5, Q11, Q20): the source lines of each
+// top-level block, given the raw text of each top-level token as marked's lexer splits it.
+const { tokenRanges } = require("./source-core.js");
+
+test("each top-level token spans its own source lines; a blank run spans none", () => {
+  // How marked 15 splits "# T\n\npara\ngraph\n\n|a|\n|-|\n|1|\n\n- x\n\n- y":
+  const raws = ["# T\n", "\n", "para\ngraph\n", "\n", "|a|\n|-|\n|1|\n\n", "- x\n\n- y"];
+  assert.deepEqual(tokenRanges(raws), [[1, 1], null, [3, 4], null, [6, 8], [10, 12]]);
+});
+
+const { tokenAt } = require("./source-core.js");
+
+test("a cited line maps to the token that holds it, a mermaid diagram as a whole", () => {
+  const ranges = tokenRanges(["# T\n", "\n", "```mermaid\nA-->B\n\nB-->C\n```\n", "\n", "text"]);
+  assert.equal(tokenAt(ranges, 1), 0);
+  for (const n of [3, 4, 5, 7]) assert.equal(tokenAt(ranges, n), 2, n);
+  assert.equal(tokenAt(ranges, 9), 4);
+});
+
+test("a blank line maps to the next block, and a line past the last block to the last", () => {
+  const ranges = tokenRanges(["\n", "a\n", "\n\n", "b\n", "\n"]);
+  assert.equal(tokenAt(ranges, 1), 1);
+  assert.equal(tokenAt(ranges, 3), 3);
+  assert.equal(tokenAt(ranges, 6), 3);
+  assert.equal(tokenAt(ranges, 99), 3);
+});
+
+const { initialView } = require("./source-core.js");
+
+test("SPEC.md and TEST.md open rendered, other files in code, unless a view is asked", () => {
+  assert.equal(initialView("SPEC.md"), "r");
+  assert.equal(initialView("TEST.md"), "r");
+  assert.equal(initialView("docs/adr/0015-showcase-replays-captured-runs.md"), "c");
+  assert.equal(initialView("ada/src/road_controller.adb"), "c");
+  assert.equal(initialView("SPEC.md", "c"), "c");
+  assert.equal(initialView("GLOSSARY.md", "r"), "r");
+});
+
+test("only a Markdown file can be asked for rendered", () => {
+  assert.equal(initialView("model/LiftBridge.tla", "r"), "c");
+  assert.equal(initialView("SPEC.md", "x"), "r");
+});
+
+const { tableRow } = require("./source-core.js");
+
+test("a table line maps to its row: header and delimiter to the header row", () => {
+  // Lines 6-9: "| Id | Text |", "| :- | :- |", "| P1 | one |", "| P2 | two |"
+  assert.equal(tableRow([6, 9], 6), 0);
+  assert.equal(tableRow([6, 9], 7), 0);
+  assert.equal(tableRow([6, 9], 8), 1);
+  assert.equal(tableRow([6, 9], 9), 2);
+});
+
+test("a file with no block maps to no token", () => {
+  assert.equal(tokenAt(tokenRanges(["\n\n"]), 1), -1);
+});
+
+// Issue #223: a restored tab on model.html or in the player's model mode is kept only
+// when the model capture ships its file (capture_model.sources: the module and model/demos/*.tla).
+const { modelShips } = require("./source-core.js");
+
+test("the model capture ships the module and the demo modules, nothing else", () => {
+  assert.equal(modelShips("model/LiftBridge.tla"), true);
+  assert.equal(modelShips("model/demos/BrokenBarriers.tla"), true);
+  assert.equal(modelShips("model/demos/BoatPasses.cfg"), false);
+  assert.equal(modelShips("model/demos/x/Deep.tla"), false);
+  assert.equal(modelShips("SPEC.md"), false);
+});
+
+// Why a tab's file could not load: a page opened from file:// cannot fetch at all;
+// a served page lacks only that file. The drawer follows it with the GitHub link.
+const { missingText } = require("./source-core.js");
+
+test("a missing file gives the file:// advice only on a page opened from file://", () => {
+  const local = missingText("SPEC.md", "Failed to fetch", "file:");
+  assert.match(local, /^Could not load SPEC\.md \(Failed to fetch\)\. /);
+  assert.match(local, /python3 site\/serve\.py/);
+  const served = missingText("SPEC.md", "HTTP 404", "https:");
+  assert.match(served, /^Could not load SPEC\.md \(HTTP 404\)\. /);
+  assert.match(served, /capture does not include this file/);
+  assert.doesNotMatch(served, /file:\/\/|serve\.py/);
+});
