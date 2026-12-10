@@ -63,20 +63,21 @@ class Language(NamedTuple):
     name: str  # its folder, and the language the snapshot names: 'ada', 'java' or 'rust'
     out: str  # its folder under site/runs/: Ada's runs stay at the top, where the player reads them
     commands: Tuple[Tuple[str, ...], ...]  # its one command (TEST.md, section 3.2), run in its folder
-    checks: Tuple[str, ...]  # what the one command checks, for the summary table
+    checks: Tuple[str, ...]  # what the one command checks, for the summary table, in TEST.md's words (section 3.2)
     controllers: Tuple[str, ...]  # the files of its road, river and span controllers
 
 
 LANGUAGES = (
     Language('ada', '', (('alr', 'test'),),
-             ('GNAT warnings as errors', 'AUnit tests', 'every scenario', 'SPARK proof', 'scenariocheck'),
+             ('GNAT warnings as errors', 'AUnit unit tests', 'per-run scenario processes', 'proves every SPARK unit',
+              'scenariocheck'),
              tuple(f'ada/src/system/{unit}_controller.{ext}' for unit in ('road', 'river', 'span')
                    for ext in ('ads', 'adb'))),
     Language('java', 'java', (('mvn', 'verify'),),
-             ('compiler warnings as errors', 'JUnit 5 tests', 'every scenario', 'scenariocheck', 'SpotBugs'),
+             ('JUnit 5', 'compiler warnings as errors', 'SpotBugs', 'scenariocheck'),
              tuple(f'java/src/main/java/liftbridge/{unit}Controller.java' for unit in ('Road', 'River', 'Span'))),
     Language('rust', 'rust', (('cargo', 'test'), ('cargo', 'clippy', '--all-targets', '--', '-D', 'warnings')),
-             ('unit tests', 'every scenario', 'scenariocheck', 'Clippy -D warnings'),
+             ('every test', 'Clippy --all-targets -- -D warnings', 'scenariocheck'),
              tuple(f'rust/src/{unit}_controller.rs' for unit in ('road', 'river', 'span'))),
 )
 

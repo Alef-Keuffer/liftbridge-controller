@@ -215,6 +215,17 @@ class Languages(unittest.TestCase):
         for lang in capture.LANGUAGES:
             self.assertIn(f'| `{lang.name}/` | `{capture.command_text(lang)}`', section)
 
+    def test_each_check_is_named_in_its_test_md_row_or_the_text_every_row_shares(self):
+        # What the summary table says a one command checks is what TEST.md says, not more.
+        section = capture.ROOT.joinpath('TEST.md').read_text(encoding='utf-8').split('### 3.2', 1)[1].split('### 3.3')[0]
+        shared = section.split('| Folder |', 1)[0].rsplit('\n\n', 2)[-2]  # the paragraph the table closes
+        self.assertIn('runs scenariocheck as its last test', shared)
+        for lang in capture.LANGUAGES:
+            row = next(line for line in section.splitlines() if line.startswith(f'| `{lang.name}/` |'))
+            for check in lang.checks:
+                with self.subTest(language=lang.name, check=check):
+                    self.assertTrue(check.lower() in row.lower() or check.lower() in shared.lower(), check)
+
     def test_the_controllers_are_the_road_river_and_span_files_of_each_repository_folder(self):
         for lang in capture.LANGUAGES:
             self.assertEqual(len(lang.controllers), 6 if lang.name == 'ada' else 3, lang.name)
@@ -519,8 +530,8 @@ class CaptureAll(unittest.TestCase):
         self.assertEqual(ada, {
             'name': 'ada', 'dir': '', 'date': '2026-12-09',
             'command': {'text': 'alr test', 'exit': 0,
-                        'checks': ['GNAT warnings as errors', 'AUnit tests', 'every scenario', 'SPARK proof',
-                                   'scenariocheck']},
+                        'checks': ['GNAT warnings as errors', 'AUnit unit tests', 'per-run scenario processes',
+                                   'proves every SPARK unit', 'scenariocheck']},
             'scenarios': {'total': 2, 'tracecheck': 2, 'safetycheck': 2, 'passed': 2}, 'runs': 2,
             'decision_lines': {'total': 2, 'files': [['ada/road.adb', 2]]}})
         self.assertEqual((java['name'], java['dir'], java['command']['text']), ('java', 'java/', 'mvn verify'))
