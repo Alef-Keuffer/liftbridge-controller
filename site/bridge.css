@@ -1,6 +1,6 @@
 /* The bridge drawing (bridge.js): its look in a scene, an element of class bridge-scene
-   whose data- attributes bridge.js sets from the state. The same look as the player's
-   drawing, which still carries its own copy (Site for grading, Q19, Q20, Q24). */
+   whose data- attributes bridge.js sets from the state: the player's drawing and the
+   landing page's opener (Site for grading, Q19, Q20, Q24). */
 .bridge-scene { container-type: inline-size; }
 .bridge-scene svg.bridge { width: 100%; height: auto; display: block; }
 .bridge-scene svg.bridge .label { font-size: var(--label, 11px); fill: var(--muted-foreground); font-family: var(--font-sans, system-ui, sans-serif); }

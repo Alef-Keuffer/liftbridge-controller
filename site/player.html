@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/github.min.css" media="(prefers-color-scheme: light)">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
 <link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="bridge.css">
 <script src="fresh.js"></script>
 <style>
   /* Laid out for a 1366×768 projector first, then 1920×1080, then a phone (Site for
@@ -63,14 +64,16 @@
   }
   /* The header, one line on a wide window (Site for grading, Q17, Q18): the home link,
      the pickers, the verdicts, the commit and the three file buttons, then "Verifies",
-     whose list drops over the page. An implementation picker joins the pickers later. */
+     whose list drops over the page. The pickers: scenario, run, implementation (Q15),
+     then "Compare languages". */
   .head { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; padding: 8px 10px; font-size: 13px; }
   .head .home { margin: 0; font-size: 14px; white-space: nowrap; }
   .head select, .head button { padding: 3px 4px; }
   .head .meta { margin: 0; white-space: nowrap; }
-  .pickers { display: flex; gap: 8px; align-items: center; white-space: nowrap; }
+  /* They wrap on a phone, where five no longer fit one line; never at 1366 px (Q17). */
+  .pickers { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; white-space: nowrap; }
   .pickers label { display: flex; gap: 6px; align-items: center; }
-  .pickers label[hidden] { display: none; }
+  .pickers label[hidden], .pickers a[hidden] { display: none; }
   /* Named for a screen reader only; the picked name says what it is. */
   .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .verdicts { display: flex; gap: 6px; white-space: nowrap; }
@@ -97,45 +100,8 @@
     font-size: 12px;
     color: var(--muted-foreground, var(--muted));
   }
-  svg.bridge { width: 100%; height: auto; display: block; }
-  /* --label, set from the drawing's rendered size, keeps labels at about 11 px (Q14). */
-  svg.bridge .label { font-size: var(--label, 11px); fill: var(--muted-foreground, var(--muted)); font-family: var(--font-sans, system-ui, sans-serif); }
-  .bank { fill: color-mix(in srgb, var(--muted) 70%, var(--card)); }
-  .road { fill: color-mix(in srgb, var(--foreground) 16%, var(--card)); }
-  .canal { fill: color-mix(in srgb, var(--info) 32%, var(--card)); }
-  .tower { fill: color-mix(in srgb, var(--foreground) 55%, var(--card)); }
-  .span-body { fill: color-mix(in srgb, var(--foreground) 72%, var(--card)); }
-  .cable { stroke: color-mix(in srgb, var(--foreground) 45%, var(--card)); stroke-width: 1.5; }
-  .lane { stroke: color-mix(in srgb, var(--foreground) 35%, var(--card)); stroke-width: 1.25; stroke-dasharray: 6 7; }
-  .arm { fill: var(--warning, var(--chart-4, var(--foreground))); }
-  .car-body { fill: var(--chart-1); }
-  .boat-hull { fill: var(--chart-3); }
-  .on-span { fill: var(--card); font-size: var(--label, 11px); font-family: var(--font-sans, system-ui, sans-serif); }
-  #spanBody, #spanShadow, .road-cut, #approachBoat, #channelBoat, #car, #roadLamp, #signalLamp { transition: transform 0.35s ease, opacity 0.25s ease, fill 0.2s ease; }
-  /* A span off the road rises in place (Site for grading, Q20): slightly larger, over its
-     shadow, the road cut at its ends; half as much while it moves. */
-  #spanBody, #spanShadow { transform-box: view-box; transform-origin: 320px 174px; }
-  .span-shadow { fill: color-mix(in srgb, var(--foreground) 45%, transparent); }
-  .road-cut { fill: color-mix(in srgb, var(--info) 32%, var(--card)); stroke: color-mix(in srgb, var(--foreground) 55%, var(--card)); stroke-width: 1; }
-  #spanShadow, .road-cut { opacity: 0; }
-  #scene:not([data-span="down"]) #spanShadow, #scene:not([data-span="down"]) .road-cut { opacity: 1; }
-  #scene[data-span="rising"] #spanBody, #scene[data-span="lowering"] #spanBody { transform: scale(1.03); }
-  #scene[data-span="rising"] #spanShadow, #scene[data-span="lowering"] #spanShadow { transform: translate(3px, 4px) scale(1.03); }
-  #scene[data-span="raised"] #spanBody { transform: scale(1.06); }
-  #scene[data-span="raised"] #spanShadow { transform: translate(6px, 8px) scale(1.06); }
-  /* The Alarm, inside the drawing at every width (Site for grading, Q19). */
-  #alarmMark { display: none; }
-  #scene[data-alarm="raised"] #alarmMark { display: inline; }
-  .span-word { font-size: calc(var(--label, 11px) * 1.15); font-weight: 600; fill: var(--foreground); font-family: var(--font-sans, system-ui, sans-serif); }
-  .alarm-box { fill: var(--destructive); }
-  .alarm-text { fill: var(--card); font-weight: 700; font-size: calc(var(--label, 11px) * 1.3); font-family: var(--font-sans, system-ui, sans-serif); }
-  #scene[data-road="green"] #roadLamp { fill: var(--success); }
-  #scene[data-road="red"] #roadLamp { fill: var(--destructive); }
-  #scene[data-signal="green"] #signalLamp { fill: var(--success); }
-  #scene[data-signal="red"] #signalLamp { fill: var(--destructive); }
-  #scene[data-car="clear"] #car,
-  #scene[data-approach="clear"] #approachBoat,
-  #scene[data-channel="clear"] #channelBoat { opacity: 0; }
+  /* The drawing's look is bridge.css's, shared with the landing page's opener (#263);
+     --label, set from the drawing's rendered size, keeps its labels at about 11 px (Q14). */
   /* The state chips show only below 500 px of scene, where the drawing drops its labels
      (Site for grading, Q19). One chip row is 24px (16px line-height + 2 * 4px padding),
      rows 6px apart. */
@@ -149,9 +115,7 @@
     background: var(--secondary);
     color: var(--secondary-foreground, var(--foreground));
   }
-  #scene { container-type: inline-size; }
-  @container (width < 500px) {
-    svg.bridge .wide-only { display: none; }  /* no longer fits; the chips carry the same facts */
+  @container (width < 500px) {  /* where the drawing drops its labels (bridge.css); the chips carry the same facts */
     .sentence { min-height: 4.2em; }
     .chips { display: flex; min-height: calc(4 * 24px + 3 * 6px); }
   }
@@ -345,6 +309,8 @@
   <div class="pickers">
     <label><span class="visually-hidden">Scenario </span><select id="scenarioPick"></select></label>
     <label id="runLabel" hidden><span class="visually-hidden">Run </span><select id="runPick"></select></label>
+    <label id="implLabel"><span class="visually-hidden">Implementation </span><select id="implPick"></select></label>
+    <a id="compareLink" href="compare.html" hidden>Compare languages</a>
     <a id="modeLink" href="player.html?model">TLA+ traces</a>
   </div>
   <div class="verdicts" id="verdicts"></div>
@@ -355,7 +321,7 @@
 <ul class="problems" id="problems"></ul>
 <div class="sheet">
 <div class="stage">
-  <section class="card" id="scene" data-span="down" data-barriers="up" data-road="green" data-signal="red" data-car="clear" data-approach="clear" data-channel="clear" data-alarm="off">
+  <section class="card bridge-scene" id="scene" data-span="down" data-barriers="up" data-road="green" data-signal="red" data-car="clear" data-approach="clear" data-channel="clear" data-alarm="off">
     <div class="kicker">
       <span id="title">Loading</span>
       <span id="clock"></span>
@@ -363,60 +329,7 @@
     <p class="sentence" id="sentence">The span is down, the road is open, and the boat signal is red.</p>
     <div class="idchips" id="idChips" aria-label="Ids of this line"></div>
     <p class="meta" id="meta">before any message</p>
-    <svg class="bridge" viewBox="0 0 640 340" role="img" aria-labelledby="bridgeTitle">
-      <title id="bridgeTitle">Lift bridge, top view, cars from the left, boats from below</title>
-      <rect class="canal" x="248" y="0" width="144" height="340"/>
-      <rect class="bank" x="0" y="0" width="248" height="340"/>
-      <rect class="bank" x="392" y="0" width="248" height="340"/>
-      <rect class="road" x="0" y="148" width="248" height="52"/>
-      <rect class="road" x="392" y="148" width="248" height="52"/>
-      <line class="lane" x1="16" y1="174" x2="236" y2="174"/>
-      <line class="lane" x1="404" y1="174" x2="624" y2="174"/>
-      <rect class="tower" x="236" y="28" width="14" height="120" rx="2"/>
-      <rect class="tower" x="390" y="28" width="14" height="120" rx="2"/>
-      <line class="cable" x1="243" y1="28" x2="250" y2="148"/>
-      <line class="cable" x1="397" y1="28" x2="390" y2="148"/>
-      <g id="approachBoat" transform="translate(292 278)">
-        <path class="boat-hull" d="M28 4 L48 16 L44 28 L12 28 L8 16 Z"/>
-      </g>
-      <rect class="road-cut" x="231" y="146" width="7" height="56"/>
-      <rect class="road-cut" x="402" y="146" width="7" height="56"/>
-      <rect id="spanShadow" class="span-shadow" x="242" y="148" width="156" height="52" rx="3"/>
-      <g id="spanBody">
-        <rect class="span-body" x="242" y="148" width="156" height="52" rx="3"/>
-        <line class="lane" x1="250" y1="174" x2="390" y2="174"/>
-        <text class="on-span" x="320" y="170" text-anchor="middle">span</text>
-      </g>
-      <text class="span-word" id="spanWord" x="320" y="138" text-anchor="middle"></text>
-      <!-- Over the span, which in a top view would hide a boat passing under it raised. -->
-      <g id="channelBoat" transform="translate(292 156)">
-        <path class="boat-hull" d="M28 4 L48 16 L44 28 L12 28 L8 16 Z"/>
-      </g>
-      <g id="car" transform="translate(300 158)">
-        <rect class="car-body" x="0" y="0" width="36" height="16" rx="3"/>
-        <circle cx="8" cy="16" r="3" fill="var(--foreground)"/>
-        <circle cx="28" cy="16" r="3" fill="var(--foreground)"/>
-      </g>
-      <g id="barrier" transform="translate(230 148)">
-        <g id="barrierArm" transform="rotate(0)">
-          <rect class="arm" x="-46" y="-4" width="46" height="8" rx="2"/>
-        </g>
-        <circle cx="0" cy="0" r="3.5" fill="var(--foreground)"/>
-      </g>
-      <circle id="roadLamp" cx="168" cy="174" r="8" fill="var(--success)"/>
-      <circle id="signalLamp" cx="320" cy="242" r="8" fill="var(--destructive)"/>
-      <text class="label" x="56" y="140" text-anchor="middle">cars →</text>
-      <text class="label wide-only" x="150" y="140" text-anchor="middle">road light</text>
-      <text class="label wide-only" x="205" y="124" text-anchor="middle">barrier</text>
-      <text class="label" x="520" y="140" text-anchor="middle">exit only</text>
-      <text class="label" x="378" y="246">boat signal</text>
-      <text class="label" x="320" y="328" text-anchor="middle">approach ↑</text>
-      <text class="label" x="320" y="18" text-anchor="middle">channel</text>
-      <g id="alarmMark">
-        <rect class="alarm-box" x="12" y="12" width="128" height="40" rx="6"/>
-        <text class="alarm-text" x="76" y="32" text-anchor="middle" dominant-baseline="central">Alarm</text>
-      </g>
-    </svg>
+    <div id="drawing"></div>
     <div class="chips" id="chips"></div>
   </section>
 </div>
@@ -426,7 +339,7 @@
 
   <section class="card logcard">
     <div class="log" id="log" role="list"></div>
-    <p class="foot">Plays the actual log that the Ada/SPARK implementation wrote for this scenario, captured by <code>site/capture.py</code>. The drawing follows only the commands and sensor reports in those lines. It does not decide, and it rechecks nothing: the verdicts above were computed at capture time. A line's ids show as chips under the sentence: a chip opens the id's first precise location, pinned to the captured commit, and its ▾ lists every location. The controller panel draws each controller's state machine from the captured SPEC.md: a line's Tn lights its edge, or its state's box for an internal transition, and the target of that controller's last Tn stays lit. That is read from SPEC.md's edges; the panel decides nothing either.</p>
+    <p class="foot">Plays the actual log that the <span id="footLang">Ada/SPARK</span> implementation wrote for this scenario, captured by <code>site/capture.py</code>. The drawing follows only the commands and sensor reports in those lines. It does not decide, and it rechecks nothing: the verdicts above were computed at capture time. A line's ids show as chips under the sentence: a chip opens the id's first precise location, pinned to the captured commit, and its ▾ lists every location. The controller panel draws each controller's state machine from the captured SPEC.md: a line's Tn lights its edge, or its state's box for an internal transition, and the target of that controller's last Tn stays lit. That is read from SPEC.md's edges; the panel decides nothing either.</p>
   </section>
 </div>
 </div>
@@ -447,6 +360,8 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/highlight.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/languages/ada.min.js"></script>
 <script src="source-core.js"></script>
+<script src="bridge.js"></script>
+<script src="compare-core.js"></script>
 <script src="source.js"></script>
 <script src="controller-panel.js"></script>
 <script>
@@ -454,30 +369,10 @@
 const REPO = "https://github.com/Alef-Keuffer/liftbridge-controller";
 const NAMES = { Road: "Road controller", River: "River controller", Span: "Span controller" };
 const BAR = { up: "up", down: "down", "moving-down": "moving down", "moving-up": "moving up" };
-// What each command or sensor report says about the bridge. Any other line is a message only.
-const SAYS = {
-  "Light(Red)": { roadLight: "red" }, "Light(Green)": { roadLight: "green" },
-  "Barriers(Down)": { barriers: "moving-down" }, "BarriersDown": { barriers: "down" },
-  "Barriers(Up)": { barriers: "moving-up" }, "BarriersUp": { barriers: "up" },
-  "Motor(Raise)": { span: "rising" }, "Raised": { span: "raised" },
-  "Motor(Lower)": { span: "lowering" }, "Down": { span: "down" },
-  "Signal(Green)": { boatSignal: "green" }, "Signal(Red)": { boatSignal: "red" },
-  "SpanOccupied": { car: "occupied" }, "SpanClear": { car: "clear" },
-  "ApproachOccupied": { approach: "occupied" }, "ApproachClear": { approach: "clear" },
-  "ChannelOccupied": { channel: "occupied" }, "ChannelClear": { channel: "clear" },
-  "Alarm": { alarm: true }
-};
-const REST = { span: "down", barriers: "up", roadLight: "green", boatSignal: "red",
-  car: "clear", approach: "clear", channel: "clear", alarm: false, line: null };
-
-const LINE = new RegExp("^(In|Out)\\((" + SourceCore.CONTROLLERS.join("|") + "), (.+)\\)$");
-function apply(state, ms, line) {
-  const m = LINE.exec(line);
-  const s = Object.assign({}, state, { line, ms, dir: m && m[1], actor: m && m[2], payload: m && m[3] });
-  return m && SAYS[m[3]] ? Object.assign(s, SAYS[m[3]]) : s;
-}
-
 const $ = (id) => document.getElementById(id);
+// The drawing is bridge.js's, shared with the landing page's opener (#263).
+const { REST } = Bridge;
+$("drawing").outerHTML = Bridge.markup();
 // Sized from the drawing's rendered box, as the window or the drawer changes it (Q14).
 new ResizeObserver(([entry]) => {
   entry.target.style.setProperty("--label", SourceCore.labelSize(entry.contentRect, entry.target.viewBox.baseVal) + "px");
@@ -554,13 +449,7 @@ async function loadMachines() {
 
 function render() {
   const s = snaps[index];
-  for (const k of ["span", "barriers", "car", "approach", "channel"]) scene.dataset[k] = s[k];
-  scene.dataset.road = s.roadLight;
-  scene.dataset.signal = s.boatSignal;
-  scene.dataset.alarm = s.alarm ? "raised" : "off";
-  $("spanWord").textContent = s.span === "down" ? "" : s.span;  // the span rises in place (Q20)
-  const barRot = { up: 0, down: -90, "moving-down": -48, "moving-up": -48 }[s.barriers];
-  $("barrierArm").setAttribute("transform", "rotate(" + barRot + ")");
+  Bridge.show(scene, s);  // the span rises in place (Q20), the Alarm in the drawing (Q19)
 
   // The scene says the expected line's narration, if any (Q2), unless it is only ids or a
   // constant: then the generated sentence, the ids still chips (Site for grading, Q12).
@@ -718,12 +607,12 @@ function loadRun(k) {
   stop();
   const run = data.runs[k];
   shownRun = k;
-  snaps = [REST];
+  $("compareLink").href = SourceCore.compareHref(data.name, run.file);  // log= follows the run (Q15)
+  snaps = Bridge.snapshots(run.lines);
   timers = SourceCore.runningTimers(run.lines);
   lineIds = run.ids || [];
   machineViews = machines ? MODE.views(machines) : [];
   lineExpected = run.expected || [];  // a live run has no expected log
-  for (const [ms, line] of run.lines) snaps.push(apply(snaps[snaps.length - 1], ms, line));
   log.replaceChildren(row(0, 0, "at rest: span down, road open, boat signal red"));
   run.lines.forEach(([ms, line], i) => log.appendChild(row(i + 1, ms, line)));
   scrub.max = String(run.lines.length);
@@ -737,14 +626,14 @@ function loadRun(k) {
 
 function provenance() {
   const p = $("provenance");
-  // Short enough to share the verdicts' row (Site for grading, Q18): the commit and the
-  // capture's date (ADR-0015), the run count in its tooltip; the run picker shows when
-  // there are several.
+  // Short enough to share the verdicts' row with the implementation picker and "Compare
+  // languages" (Site for grading, Q15, Q18): the commit, the capture's date (ADR-0015) and
+  // the run count in its tooltip; the run picker shows when there are several.
   const sha = data.sha.slice(0, 7);
   p.replaceChildren(document.createTextNode("commit "));
   const a = el("a", "", sha);
   a.href = REPO + "/commit/" + data.sha;
-  p.append(a, " · " + data.date);
+  p.append(a);
   p.title = "Captured " + data.date + " from commit " + sha + " · " + data.runs.length + (data.runs.length > 1 ? " runs" : " run");
   // The scenario's Verifies: list in a details, closed at every width (Site for grading,
   // Q18); its ids as chips grouped by kind, a chip from a range keeping the range in a
@@ -786,13 +675,75 @@ async function files(name) {
   box.appendChild(fileLink("TEST.md row", "TEST.md", n || 1));
 }
 
+// The implementations captured, each with its runs' folder under runs/ (summary.json's
+// `dir`, CompareCore.implementations), Ada's, the player's own, first.
+async function capturedImplementations() {
+  let summary = null;
+  try {
+    const res = await fetch("runs/summary.json", { cache: "no-cache" });
+    if (res.ok) summary = await res.json();
+  } catch (e) {
+    console.warn("Player: no summary.json, so each language's folder is the capture's own", e);
+  }
+  return CompareCore.implementations(summary).filter((i) => i.dir !== null);
+}
+
+// The implementation picker (Site for grading, Q15): the same scenario and run in another
+// language, at the step SourceCore.stepIn keeps; the drawer's tabs stay in the hash.
+// Without that language's run, its page says so.
+async function switchImplementation(target, name) {
+  stop();
+  const from = data.runs[shownRun], label = SourceCore.runLabel(name, from.file);
+  let href = SourceCore.playerHref(name, from.file, null, target.name), hash = location.hash.slice(1);
+  try {
+    const res = await fetch("runs/" + target.dir + encodeURIComponent(name) + ".json", { cache: "no-cache" });
+    if (!res.ok) throw new Error(res.status + " " + res.statusText);
+    const other = await res.json(), files = other.runs.map((r) => r.file);
+    const to = other.runs[SourceCore.runIndex(files, name, label)];
+    href = SourceCore.playerHref(name, to.file, null, target.name);
+    hash = SourceCore.withStep(hash, SourceCore.stepIn(from, to, index));
+  } catch (e) {
+    console.warn("Player: no " + target.title + " run of " + name, e);
+  }
+  location.href = href + (hash ? "#" + hash : "");
+}
+
+// Nothing to step through (Site for grading, Q14): the page says why, and the keys and
+// buttons do nothing.
+function nothingShown(title, sentence) {
+  document.title = title + " · Scenario player";
+  $("title").textContent = title;
+  $("sentence").textContent = sentence;
+  $("meta").textContent = "";
+  $("controls").hidden = true;
+}
+
 async function main() {
   const start = SourceCore.stepOf(location.hash.slice(1));  // read before go(0) rewrites it
   const params = new URLSearchParams(location.search);
-  const catalog = await (await fetch("runs/index.json", { cache: "no-cache" })).json();
-  const asked = params.get("run");
+  const asked = params.get("run"), askedImpl = params.get("impl");
+  const live = asked === "live";  // a live run (site/serve.py) is Ada's, with no other language
+  const impls = await capturedImplementations();
+  const implName = live ? "ada" : SourceCore.implOf(impls.map((i) => i.name), askedImpl);
+  const impl = impls.find((i) => i.name === implName) || null;
+  const implPick = $("implPick");
+  $("implLabel").hidden = live;
+  if (impl === null) {  // an unknown impl= selects no implementation, as an unknown run= does (Q14)
+    const none = el("option", "", "Pick an implementation");
+    none.value = "";
+    none.disabled = none.selected = true;
+    implPick.appendChild(none);
+  }
+  for (const i of impls) {
+    const o = el("option", "", i.title);
+    o.value = i.name;
+    o.selected = i === impl;
+    implPick.appendChild(o);
+  }
+  // The scenarios of the implementation shown, Ada's when impl= names none.
+  const catalog = await (await fetch("runs/" + (impl ? impl.dir : "") + "index.json", { cache: "no-cache" })).json();
   const pick = $("scenarioPick");
-  if (asked === "live") catalog.scenarios.unshift({ name: asked, passed: true });
+  if (live) catalog.scenarios.unshift({ name: asked, passed: true });
   const name = SourceCore.runOf(catalog.scenarios.map((s) => s.name), asked);
   if (name === null) {  // an unknown run= selects no scenario (Site for grading, Q14)
     const none = el("option", "", "Pick a scenario");
@@ -807,23 +758,29 @@ async function main() {
     o.selected = s.name === name;
     pick.appendChild(o);
   }
+  // Scenario `run` in implementation `lang`, impl= only for Java's and Rust's (playerHref).
+  const there = (run, lang) => "?run=" + encodeURIComponent(run) + (lang && lang !== "ada" ? "&impl=" + encodeURIComponent(lang) : "");
   // href, not search: the hash holds this scenario's drawer and must not follow to the next.
-  pick.addEventListener("change", () => { location.href = "?run=" + encodeURIComponent(pick.value); });
-  if (name === null) {
-    document.title = "No such run · Scenario player";
-    $("title").textContent = "No such run";
-    $("sentence").textContent = asked ? "No run named “" + asked + "” was captured. Pick a scenario above." : "No run was captured.";
-    $("meta").textContent = "";
-    $("controls").hidden = true;  // nothing to step through: the keys and buttons do nothing
+  pick.addEventListener("change", () => { location.href = there(pick.value, impl && impl.name); });
+  if (impl === null) {
+    implPick.addEventListener("change", () => { location.href = there(name || "", implPick.value); });
+    nothingShown("No such implementation", "No implementation named “" + askedImpl + "” was captured. Pick an implementation above.");
     return;
   }
+  implPick.addEventListener("change", () => switchImplementation(impls.find((i) => i.name === implPick.value), name));
+  if (name === null) {
+    nothingShown("No such run", asked ? "No run named “" + asked + "” was captured. Pick a scenario above." : "No run was captured.");
+    return;
+  }
+  $("compareLink").hidden = live;
+  $("footLang").textContent = impl.title;
 
-  const res = await fetch("runs/" + encodeURIComponent(name) + ".json", { cache: "no-cache" });
-  if (!res.ok) throw new Error("no captured run for " + name);
+  const res = await fetch("runs/" + impl.dir + encodeURIComponent(name) + ".json", { cache: "no-cache" });
+  if (!res.ok) throw new Error("no captured " + impl.title + " run for " + name);
   data = await res.json();
   const ids = await fetch("runs/ids.json", { cache: "no-cache" });
   if (ids.ok) idIndex = await ids.json();
-  document.title = name + " · Scenario player";
+  document.title = name + " · " + impl.title + " · Scenario player";
   $("title").textContent = name;
   provenance();
   const runPick = $("runPick");
@@ -946,6 +903,7 @@ async function mainModel() {
     pick.appendChild(o);
   }
   pick.addEventListener("change", () => { location.href = "?model=" + encodeURIComponent(pick.value); });
+  $("implLabel").hidden = true;  // a trace is the model's, of no implementation
   $("modeLink").textContent = "Scenario runs";
   $("modeLink").href = "player.html";
 
