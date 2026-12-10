@@ -67,31 +67,11 @@ test("the three implementations take their folders from summary.json, or the cap
   assert.deepEqual(implementations(null).map((i) => i.title), ["Ada/SPARK", "Java", "Rust"]);
 });
 
-// Verifies: each column's header says the run's captured verdicts and, for an `or`
-// scenario, which alternative of the expected log it matched (Site for grading, Q6/Q15).
-const { columnVerdict } = require("./compare-core.js");
-
-const verdicts = (matched, violations) => ({ tracecheck: { matched, problems: [] }, safetycheck: violations });
-
-test("a run that passes both checks passes, naming its alternative when the expected log has several", () => {
-  assert.deepEqual(columnVerdict(verdicts(1, []), 1), { pass: true, text: "passes" });
-  assert.deepEqual(columnVerdict(verdicts(4, []), 4), { pass: true, text: "passes · alternative 4 of 4" });
-});
-
-test("a run that fails says which check it fails", () => {
-  assert.deepEqual(columnVerdict(verdicts(0, []), 4), { pass: false, text: "fails tracecheck" });
-  assert.deepEqual(columnVerdict(verdicts(2, ["P1 violated at line 7"]), 4), { pass: false, text: "fails safetycheck · alternative 2 of 4" });
-  assert.deepEqual(columnVerdict(verdicts(null, ["P1 violated at line 7"]), 1), { pass: false, text: "fails tracecheck and safetycheck" });
-});
-
-test("a run with no tracecheck verdict is judged by safetycheck alone", () => {
-  assert.deepEqual(columnVerdict({ safetycheck: [] }, 4), { pass: true, text: "passes safetycheck" });
-  assert.deepEqual(columnVerdict({ safetycheck: ["P1 violated at line 7"] }, 4), { pass: false, text: "fails safetycheck" });
-});
-
 // Verifies: runs of an `or` scenario that matched different alternatives share no row,
 // and the page says why instead of lining them up (Site for grading, Q6/Q15).
 const { alternativesNote } = require("./compare-core.js");
+
+const verdicts = (matched, violations) => ({ tracecheck: { matched, problems: [] }, safetycheck: violations });
 
 test("columns that matched different alternatives are named with theirs, and why their rows differ is said", () => {
   const columns = [{ title: "Ada/SPARK", run: verdicts(4, []) }, { title: "Java", run: null }, { title: "Rust", run: verdicts(2, []) }];

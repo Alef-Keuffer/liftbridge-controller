@@ -360,8 +360,34 @@
   // its own: a later ticket moves it here.
   const seconds = (ms) => (ms / 1000).toFixed(1) + " s";
 
+  // A run's verdicts as capture.py recorded them ({ tracecheck: { matched }, safetycheck:
+  // [violation] }), said once for both pages. `text` is the compare page's column header
+  // (Site for grading, Q6, Q15): "passes", or "fails" and the checks it fails; then, when
+  // the run matched one of the expected log's several `alternatives`, "alternative n of N".
+  // `checks` are the player's pills, one per check: `short` so that its header stays one
+  // line (Q17, Q18), `long` its tooltip. A run with no tracecheck verdict (a live run has
+  // no expected log) is judged by safetycheck alone.
+  function runVerdict(run, alternatives) {
+    const violations = run.safetycheck.length, safe = !violations;
+    const checks = [];
+    if (run.tracecheck) {
+      const matched = run.tracecheck.matched, of = alternatives > 1 ? " " + matched + " of " + alternatives : "";
+      checks.push(matched
+        ? { pass: true, short: "tracecheck ✓" + of, long: "tracecheck: matches" + (of && " alternative" + of) }
+        : { pass: false, short: "tracecheck ✗", long: "tracecheck: fails" });
+    }
+    checks.push(safe
+      ? { pass: true, short: "safetycheck ✓", long: "safetycheck: safe" }
+      : { pass: false, short: "safetycheck ✗ " + violations, long: "safetycheck: " + violations + " violation(s)" });
+    if (!run.tracecheck) return { pass: safe, text: (safe ? "passes" : "fails") + " safetycheck", checks };
+    const traced = checks[0].pass;
+    const failed = [traced ? "" : "tracecheck", safe ? "" : "safetycheck"].filter(Boolean);
+    const which = traced && alternatives > 1 ? " · alternative " + run.tracecheck.matched + " of " + alternatives : "";
+    return { pass: !failed.length, text: (failed.length ? "fails " + failed.join(" and ") : "passes") + which, checks };
+  }
+
   const api = {
-    playDelay, runningTimers, narration, rowMarker, seconds,
+    playDelay, runningTimers, narration, rowMarker, seconds, runVerdict,
     blocks, blockAt, segments, language, encodeState, decodeState, stepOf, withStep, withState, keepTabs, storageKey, startState, modelShips,
     tokenRanges, tokenAt, tableRow, initialView, missingText, testRow, idLocations, runLabel, playerHref, runOf, runIndex, traceRows, capturedPaths, verifiesGroups, labelSize,
   };

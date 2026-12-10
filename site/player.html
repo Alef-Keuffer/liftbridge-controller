@@ -638,16 +638,9 @@ function loadRun(k) {
   scrub.max = String(run.lines.length);
 
   $("verdicts").replaceChildren();
-  const t = run.tracecheck || { problems: [] };  // a live run (site/serve.py) has no expected log
-  const of = data.alternatives > 1 ? " " + t.matched + " of " + data.alternatives : "";
-  if (run.tracecheck) {
-    verdict(t.matched ? "tracecheck ✓" + of : "tracecheck ✗", Boolean(t.matched),
-      t.matched ? "tracecheck: matches" + (of && " alternative" + of) : "tracecheck: fails");
-  }
-  const violations = run.safetycheck.length;
-  verdict(violations ? "safetycheck ✗ " + violations : "safetycheck ✓", !violations,
-    violations ? "safetycheck: " + violations + " violation(s)" : "safetycheck: safe");
-  $("problems").replaceChildren(...t.problems.concat(run.safetycheck).map((p) => el("li", "", p)));
+  for (const c of SourceCore.runVerdict(run, data.alternatives).checks) verdict(c.short, c.pass, c.long);
+  const problems = run.tracecheck ? run.tracecheck.problems : [];  // a live run (site/serve.py) has no expected log
+  $("problems").replaceChildren(...problems.concat(run.safetycheck).map((p) => el("li", "", p)));
   go(0);
 }
 

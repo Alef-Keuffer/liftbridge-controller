@@ -570,3 +570,44 @@ test("a run time is said in seconds to the tenth", () => {
   assert.equal(seconds(10060), "10.1 s");
   assert.equal(seconds(71000), "71.0 s");
 });
+
+// Verifies: a run's captured verdicts, said once for both pages: the compare page's
+// column header in one phrase, with the alternative an `or` scenario's run matched
+// (Site for grading, Q6/Q15); the player's one pill per check, short so that the header
+// stays one line, and said whole in its tooltip (Q17, Q18).
+const { runVerdict } = require("./source-core.js");
+
+const verdicts = (matched, violations) => ({ tracecheck: { matched, problems: [] }, safetycheck: violations });
+const said = (v) => [v.pass, v.text];
+
+test("a run that passes both checks passes, naming its alternative when the expected log has several", () => {
+  assert.deepEqual(said(runVerdict(verdicts(1, []), 1)), [true, "passes"]);
+  assert.deepEqual(said(runVerdict(verdicts(4, []), 4)), [true, "passes · alternative 4 of 4"]);
+});
+
+test("a run that fails says which check it fails", () => {
+  assert.deepEqual(said(runVerdict(verdicts(0, []), 4)), [false, "fails tracecheck"]);
+  assert.deepEqual(said(runVerdict(verdicts(2, ["P1 violated at line 7"]), 4)), [false, "fails safetycheck · alternative 2 of 4"]);
+  assert.deepEqual(said(runVerdict(verdicts(null, ["P1 violated at line 7"]), 1)), [false, "fails tracecheck and safetycheck"]);
+});
+
+test("a run with no tracecheck verdict is judged by safetycheck alone", () => {
+  assert.deepEqual(said(runVerdict({ safetycheck: [] }, 4)), [true, "passes safetycheck"]);
+  assert.deepEqual(said(runVerdict({ safetycheck: ["P1 violated at line 7"] }, 4)), [false, "fails safetycheck"]);
+});
+
+test("each check gets a short pill and its whole verdict for the tooltip", () => {
+  assert.deepEqual(runVerdict(verdicts(1, []), 1).checks, [
+    { pass: true, short: "tracecheck ✓", long: "tracecheck: matches" },
+    { pass: true, short: "safetycheck ✓", long: "safetycheck: safe" },
+  ]);
+  assert.deepEqual(runVerdict(verdicts(2, []), 4).checks[0], { pass: true, short: "tracecheck ✓ 2 of 4", long: "tracecheck: matches alternative 2 of 4" });
+  assert.deepEqual(runVerdict(verdicts(0, ["P1 violated at line 7", "P3 violated at line 9"]), 4).checks, [
+    { pass: false, short: "tracecheck ✗", long: "tracecheck: fails" },
+    { pass: false, short: "safetycheck ✗ 2", long: "safetycheck: 2 violation(s)" },
+  ]);
+});
+
+test("a run with no tracecheck verdict gets a safetycheck pill only", () => {
+  assert.deepEqual(runVerdict({ safetycheck: [] }, 1).checks, [{ pass: true, short: "safetycheck ✓", long: "safetycheck: safe" }]);
+});
