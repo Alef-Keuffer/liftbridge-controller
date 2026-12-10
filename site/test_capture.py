@@ -6,6 +6,7 @@ Run: python3 -m unittest discover site
 import datetime
 import json
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -277,6 +278,23 @@ class IdIndex(unittest.TestCase):
         self.assertEqual(index['D3']['ada'], [[road, 1, 'precise']])
         self.assertEqual(index['S1']['spec'], [['TEST.md', 1]])
         self.assertNotIn('P9', index)  # an id inside a tag's parentheses is a note, not a tag
+
+    # Verifies: Site for grading, Q10: a withdrawn id is no id of the specification, so no
+    # page lists or counts it (SPEC.md: "P1 to P14, with P7 and P10 withdrawn"; TEST.md:
+    # "S4 and S6 withdrawn", "T21 is withdrawn").
+    def test_a_withdrawn_id_is_not_indexed_even_where_a_tag_names_it(self):
+        index = self.index_of({
+            'SPEC.md': '| P6 | safety | never |\n| P7 | — | Withdrawn ([ADR-0011](x.md)). | — |\n'
+                       'Its transitions T1 to T8 (T21 is withdrawn: [ADR-0009](y.md)).\n',
+            'TEST.md': '| S4 | — | Withdrawn ([ADR-0011](x.md)): covered by S3. | — |\n| S5 | `s5.txt` | a car | J1 |\n',
+            'ada/src/system/road_controller.adb': '--  Implements: P6, P7, T21\nbegin\n',
+        })
+        self.assertEqual(sorted(index), ['P6', 'S5'])
+
+    def test_the_repository_indexes_no_withdrawn_id(self):
+        index = capture.id_index(capture.ROOT)
+        self.assertEqual([i for i in ('P7', 'P10', 'S4', 'S6', 'T21') if i in index], [])
+        self.assertEqual(len([i for i in index if re.fullmatch(r'P\d+', i)]), 12)
 
     def test_a_tag_on_a_package_or_subprogram_is_unit_level_and_any_other_is_precise(self):
         # Q12: classified by what the tag annotates, the next line of code after it.
