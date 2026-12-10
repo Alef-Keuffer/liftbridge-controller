@@ -207,6 +207,8 @@
   .ctl-note { font-size: 12px; color: var(--muted-foreground, var(--muted)); margin: 0; }
   .ctl-info .choice { font-weight: 400; color: var(--muted-foreground, var(--muted)); }
   .ctl-info .msg.earlier { color: var(--muted-foreground, var(--muted)); font-style: italic; }
+  /* The model's own state, when a mutant's action leaves SPEC.md's machine (Q11, Q22). */
+  .ctl-info .off { color: var(--destructive); font-weight: 600; }
   /* The lit state is the target of the controller's last Tn; a line's Tn lights its edge,
      or its state's box for an internal transition (Q11). A choice is a small diamond,
      paths and no rect, drawn bolder so that its light shows. */
@@ -487,16 +489,20 @@ new ResizeObserver(([entry]) => {
 const scene = $("scene"), log = $("log"), scrub = $("scrub"), playBtn = $("play");
 let snaps = [REST], index = 0, playing = null, timers = [{}], data = null, lineIds = [], lineExpected = [], idIndex = { base: "", ids: {} };
 // SPEC.md's state machines as captured (Q3), what each diagram lights at every step (Q11),
-// and their drawings once mermaid has drawn them; drawTab draws the shown tab's body.
-let machines = null, machineViews = [], diagrams = null, drawTab = null;
-// The views of what is shown, once the machines are read: the shown run's lines, or in
-// model mode the trace's actions.
-let viewsOf = (m) => (data ? SourceCore.machineSteps(m, data.runs[shownRun].lines, lineIds) : []);
+// and their drawings once mermaid has drawn them.
+let machines = null, machineViews = [], diagrams = null;
 
 const el = SourceDrawer.el;
 
 // The controller panel (Q16): its tab follows the acting controller, a click pins it.
-const panel = ControllerPanel.create($("panel"), { draw: (who, body) => drawTab && drawTab(who, body) });
+const panel = ControllerPanel.create($("panel"), { draw: (who, body) => MODE.tab(who, body) });
+
+// The acting controller's message (said(index)), or its last one marked earlier, named by
+// where(step) (Q16): a run's line or a trace's step.
+function saidSpan(info, acting, view, said, where) {
+  if (acting) info.appendChild(el("span", "msg", said(index)));
+  else if (view && view.said) info.appendChild(el("span", "msg earlier", "earlier, " + where(view.said) + ": " + said(view.said)));
+}
 
 // A run's tab: the controller's lit state and this line's Tn in its diagram, its current
 // message, or its last one marked earlier when another controller acts, and its running
@@ -505,9 +511,8 @@ const panel = ControllerPanel.create($("panel"), { draw: (who, body) => drawTab 
 function runTab(who, body) {
   const s = snaps[index], view = (machineViews[index] || {})[who];
   const info = machineInfo(who, view);
-  const says = (step) => (step.dir === "Out" ? "sends " : "receives ") + step.payload;
-  if (s.actor === who) info.appendChild(el("span", "msg", says(s)));
-  else if (view && view.said) info.appendChild(el("span", "msg earlier", "earlier, line " + view.said + ": " + says(snaps[view.said])));
+  const says = (k) => (snaps[k].dir === "Out" ? "sends " : "receives ") + snaps[k].payload;
+  saidSpan(info, s.actor === who, view, says, (k) => "line " + k);
   const timer = (timers[index] || {})[who];  // its running timer, from the log lines only (Q7)
   if (timer) info.appendChild(el("span", "timer", "timer " + timer.length + " ms: " + (timer.ended || (timer.left + " ms left"))));
   body.replaceChildren(info);
@@ -538,7 +543,7 @@ function placeDiagram(who, body, view) {
 async function loadMachines() {
   try {
     machines = SourceCore.stateMachines(await SourceDrawer.fetcher("runs/src/")("SPEC.md"));
-    machineViews = viewsOf(machines);
+    machineViews = MODE.views(machines);
     diagrams = await ControllerPanel.diagrams(machines);
   } catch (e) {
     machines = machines || {};
@@ -582,8 +587,8 @@ function render() {
   chip("Approach", s.approach);
   chip("Channel", s.channel);  // the Alarm shows in the drawing (Q19)
 
-  // A run's line names its controller; a trace's action does by its Tn (Q22), once SPEC.md is read.
-  panel.show((MODEL_MODE ? (machineViews[index] || {}).actor : s.actor) || null);
+  // The step's view names its controller: a run's line, a trace's action by its Tn (Q22).
+  panel.show((machineViews[index] || {}).actor || null);
 
   $("idChips").replaceChildren(...(lineIds[index - 1] || []).map(idChip));
   for (const r of log.querySelectorAll("[data-i]")) r.classList.toggle("current", Number(r.dataset.i) === index);
@@ -619,6 +624,12 @@ function stop() {
 // click still follows the permalink. Model mode reads the model capture's copy
 // (runs/model/src/) instead, pinned to the trace's commit (traceSha).
 const MODEL_MODE = new URLSearchParams(location.search).has("model");
+// What differs by mode, chosen once: the views of what is shown once the machines are
+// read (the shown run's lines, or the trace's actions) and how a tab is drawn.
+let trace = null;
+const MODE = MODEL_MODE
+  ? { views: (m) => (trace ? SourceCore.modelSteps(m, trace.steps) : []), tab: modelTab }
+  : { views: (m) => (data ? SourceCore.machineSteps(m, data.runs[shownRun].lines, lineIds) : []), tab: runTab };
 let traceSha = null;
 const permalink = (path, n) => (MODEL_MODE ? REPO + "/blob/" + traceSha + "/" : idIndex.base) + path + "#L" + n;
 const drawer = SourceDrawer.create({ fetchText: SourceDrawer.fetcher(MODEL_MODE ? "runs/model/src/" : "runs/src/"), permalink });
@@ -710,7 +721,7 @@ function loadRun(k) {
   snaps = [REST];
   timers = SourceCore.runningTimers(run.lines);
   lineIds = run.ids || [];
-  machineViews = machines ? SourceCore.machineSteps(machines, run.lines, lineIds) : [];
+  machineViews = machines ? MODE.views(machines) : [];
   lineExpected = run.expected || [];  // a live run has no expected log
   for (const [ms, line] of run.lines) snaps.push(apply(snaps[snaps.length - 1], ms, line));
   log.replaceChildren(row(0, 0, "at rest: span down, road open, boat signal red"));
@@ -831,7 +842,6 @@ async function main() {
     history.replaceState(history.state, "", "?" + q + location.hash);
     loadRun(Number(runPick.value));
   });
-  drawTab = runTab;
   loadRun(k);
   loadMachines();  // the panel draws its diagrams when they are ready
   // runs/src/ also holds TEST.md and each scenario's two files (Q10).
@@ -902,8 +912,11 @@ function modelSnap(step, i) {
 function modelTab(who, body) {
   const s = snaps[index], view = (machineViews[index] || {})[who];
   const info = machineInfo(who, view);
-  if (view && view.said === index && index > 0) info.appendChild(el("span", "msg", s.step.action));
-  else if (view && view.said) info.appendChild(el("span", "msg earlier", "earlier, step " + (view.said + 1) + ": " + snaps[view.said].step.action));
+  saidSpan(info, view && view.said === index && index > 0, view, (k) => snaps[k].step.action, (k) => "step " + (k + 1));
+  // A mutant's broken action can leave SPEC.md's machine: the lit state stays its Tn's
+  // target (Q11), and the tab says the model's own state beside it.
+  const off = SourceCore.offMachine(who, machineViews, snaps.map((x) => x.step.state), index);
+  if (off) info.appendChild(el("span", "off", off));
   const rows = SourceCore.modelRows(who, s.step.state, index > 0 ? snaps[index - 1].step.state : null);
   const vars = el("div", "ctl-model");
   const group = (label, list) => {
@@ -938,7 +951,7 @@ async function mainModel() {
 
   const res = await fetch("runs/model/" + encodeURIComponent(name) + ".json", { cache: "no-cache" });
   if (!res.ok) throw new Error("no captured trace for " + name);
-  const trace = await res.json();
+  trace = await res.json();
   traceSha = trace.sha;
   drawer.persist(null, (tab) => SourceCore.modelShips(tab.path));  // from the hash only (Q13)
   document.title = name + " · TLA+ trace";
@@ -955,15 +968,28 @@ async function mainModel() {
   p.appendChild(a);
   p.title = trace.title;
   pick.title = trace.title;
-  document.querySelector(".foot").textContent = trace.title + " Steps through the trace that TLC printed for model/demos/" + name +
+  // The diagrams come from the scenario capture's SPEC.md (runs/src/), whose commit is in
+  // its index, not from the trace's commit.
+  let specSha = null;
+  try {
+    specSha = (await (await fetch("runs/index.json", { cache: "no-cache" })).json()).sha || null;
+  } catch (e) {
+    console.warn("Player: cannot read the scenario capture's commit", e);
+  }
+  const specFrom = ["SPEC.md as captured with the scenario runs"];
+  if (specSha) {
+    const c = el("a", "", specSha.slice(0, 7));
+    c.href = REPO + "/commit/" + specSha;
+    specFrom.push(", at commit ", c);
+  }
+  document.querySelector(".foot").replaceChildren(trace.title + " Steps through the trace that TLC printed for model/demos/" + name +
     ".cfg, captured by site/tlctrace.py from commit " + trace.sha.slice(0, 7) + ". Each step is one action of the model, which has no time. " +
-    "The drawing reads only the hardware and environment variables. The controller panel draws each controller's state machine from SPEC.md: " +
-    "an action named T<n>_ is SPEC.md's Tn, so it lights its edge, or its state's box, in its controller's tab, and the target stays lit, as in a run. " +
-    "Each tab lists the model's variables of that controller and of the hardware it commands; a variable the action changed is marked ▸.";
+    "The drawing reads only the hardware and environment variables. The controller panel draws each controller's state machine from ", ...specFrom,
+    " (not from the trace's commit): an action named T<n>_ is SPEC.md's Tn, so it lights its edge, or its state's box, in its controller's tab, and the target stays lit, as in a run. " +
+    "When the model's own state variable is not the lit state, as after a mutant's broken action, the tab says so. " +
+    "Each tab lists the model's variables of that controller and of the hardware it commands; a variable the action changed is marked ▸.");
 
   snaps = trace.steps.map(modelSnap);
-  viewsOf = (m) => SourceCore.modelSteps(m, trace.steps);
-  drawTab = modelTab;
   loadMachines();  // SPEC.md's machines, as the scenario capture holds it (runs/src/)
   log.replaceChildren();
   trace.steps.forEach((step, i) => {
