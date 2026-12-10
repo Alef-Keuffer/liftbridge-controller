@@ -513,7 +513,14 @@
   // acting controller's, else the tab shown, the road controller's at first.
   const panelTab = (pinned, actor, shown) => pinned || actor || shown || "Road";
 
+  // ---- The implementations' names (Site for grading, Q23): one map, so every page names
+  // each the same way; Ada is "Ada/SPARK", as the pages' prose calls it. A name not in the
+  // map is shown as captured.
+  const LANGUAGE_NAMES = { ada: "Ada/SPARK", java: "Java", rust: "Rust" };
+  const languageName = (name) => LANGUAGE_NAMES[name] || name;
+
   const api = {
+    languageName,
     stateMachines, transitionOf, actorOf, machineSteps, panelTab,
     playDelay, runningTimers, narration, rowMarker, seconds, boundText, runVerdict,
     blocks, blockAt, segments, language, encodeState, decodeState, stepOf, withStep, withState, keepTabs, storageKey, startState, modelShips,

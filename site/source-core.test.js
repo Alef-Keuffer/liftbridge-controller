@@ -679,3 +679,11 @@ test("each check gets a short pill and its whole verdict for the tooltip", () =>
 test("a run with no tracecheck verdict gets a safetycheck pill only", () => {
   assert.deepEqual(runVerdict({ safetycheck: [] }, 1).checks, [{ pass: true, short: "safetycheck ✓", long: "safetycheck: safe" }]);
 });
+
+// Verifies: Site for grading, Q23: every page names an implementation the same way, from
+// one map: "Ada/SPARK", as the pages' prose calls it, "Java" and "Rust".
+test("each implementation has one name on every page", () => {
+  const { languageName } = require("./source-core.js");
+  assert.deepEqual(["ada", "java", "rust"].map(languageName), ["Ada/SPARK", "Java", "Rust"]);
+  assert.equal(languageName("cobol"), "cobol");
+});
