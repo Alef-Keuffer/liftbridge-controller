@@ -5,7 +5,9 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.BlockingQueue;
 
+import liftbridge.Messages.Barriers;
 import liftbridge.Messages.Entry;
+import liftbridge.Messages.Light;
 import liftbridge.Messages.RoadHardwareIn;
 import liftbridge.Messages.RoadIn;
 import liftbridge.Messages.RoadOut;
@@ -37,6 +39,18 @@ public final class RoadController {
         public State {
             Objects.requireNonNull(mode, "mode");
         }
+
+        public State withMode(Mode nextMode) {
+            return new State(nextMode, clear, revoked);
+        }
+
+        public State withClear(boolean nextClear) {
+            return new State(mode, nextClear, revoked);
+        }
+
+        public State withRevoked(boolean nextRevoked) {
+            return new State(mode, clear, nextRevoked);
+        }
     }
 
     /** Result of one pure decision step: next state and ordered outputs. */
@@ -49,16 +63,88 @@ public final class RoadController {
 
     private RoadController() {}
 
+    // Implements: D14
+    private static Decision ignore(State state) {
+        return new Decision(state, List.of());
+    }
+
     /**
-     * Pure decision function for M1 (SPEC.md, D5).
+     * Pure decision function for M1 (SPEC.md, Figure 4, D5).
      *
-     * <p>Skeleton stub: transitions are implemented in controller tickets (J-4 through J-8).
+     * <p>Implements: J1, J2, P1, P4, P5, P9, P14, D3, D5, D11, D13, D14, D15, D18, D19,
+     * T1, T2, T3, T4, T7, T8, T33
      */
     public static Decision onInput(State state, RoadIn input, Timing timing) {
         Objects.requireNonNull(state, "state");
         Objects.requireNonNull(input, "input");
         Objects.requireNonNull(timing, "timing");
-        return new Decision(state, List.of());
+
+        return switch (input) {
+            case SpanOccupied -> switch (state.mode()) {
+                // Implements: T1, J1
+                case Open, Closing, Closed, Reopening, MinOpen ->
+                        new Decision(state.withClear(false), List.of());
+                // Implements: D14
+                case WaitingClear, Fault -> ignore(state);
+            };
+            case SpanClear -> switch (state.mode()) {
+                // Implements: T2, J1
+                case Open, Closing, Closed, Reopening, MinOpen ->
+                        new Decision(state.withClear(true), List.of());
+                // Implements: D14 (T6 in WaitingClear deferred to J-6)
+                case WaitingClear, Fault -> ignore(state);
+            };
+            case Revoke -> switch (state.mode()) {
+                // Implements: T3, J2, P1, P4, D11, D19
+                case Open -> new Decision(
+                        state.withMode(Mode.Closing),
+                        List.of(
+                                new RoadOut.Light(Light.Red),
+                                new RoadOut.Barriers(Barriers.Down),
+                                new RoadOut.StartTimer(timing.barrierTime())));
+                // Implements: D14 (T31 in Closed, Reopening, MinOpen deferred to J-7)
+                case Closing, WaitingClear, Closed, Reopening, MinOpen, Fault -> ignore(state);
+            };
+            case BarriersDown -> switch (state.mode()) {
+                // Implements: T4, J2, P1, P4, D3, D11, D19 (T5 when !clear deferred to J-6)
+                case Closing -> state.clear()
+                        ? new Decision(
+                                state.withMode(Mode.Closed),
+                                List.of(new RoadOut.StopTimer(), new RoadOut.Release()))
+                        : ignore(state);
+                // Implements: D14
+                case Open, WaitingClear, Closed, Reopening, MinOpen, Fault -> ignore(state);
+            };
+            case Granted -> switch (state.mode()) {
+                // Implements: T7, J2, P5, D3, D13, D19
+                case Closed -> new Decision(
+                        state.withMode(Mode.Reopening),
+                        List.of(
+                                new RoadOut.Barriers(Barriers.Up),
+                                new RoadOut.StartTimer(timing.barrierTime())));
+                // Implements: D14
+                case Open, Closing, WaitingClear, Reopening, MinOpen, Fault -> ignore(state);
+            };
+            case BarriersUp -> switch (state.mode()) {
+                // Implements: T8, J2, P5, P9, P14, D13, D15, D18, D19
+                case Reopening -> new Decision(
+                        state.withMode(Mode.MinOpen),
+                        List.of(
+                                new RoadOut.StopTimer(),
+                                new RoadOut.Light(Light.Green),
+                                new RoadOut.StartTimer(timing.roadMinOpen())));
+                // Implements: D14
+                case Open, Closing, WaitingClear, Closed, MinOpen, Fault -> ignore(state);
+            };
+            case Timeout -> switch (state.mode()) {
+                // Implements: T33, J2, P9, D18 (T32 when revoked deferred to J-7)
+                case MinOpen -> !state.revoked()
+                        ? new Decision(state.withMode(Mode.Open), List.of())
+                        : ignore(state);
+                // Implements: D14 (T26 in Closing and T27 in Reopening deferred to J-8)
+                case Open, Closing, WaitingClear, Closed, Reopening, Fault -> ignore(state);
+            };
+        };
     }
 
     /** Runs the road controller thread loop until {@code context.stopped()}. */
