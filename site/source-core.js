@@ -616,6 +616,31 @@
     return CONTROLLERS.find((who) => String(action).startsWith(who)) || null;
   }
 
+  // Each tab's model variables (Q22): `own`, the controller's as model/LiftBridge.tla's
+  // roadVars, spanVars and riverVars list them, its state first; `hardware`, the fake
+  // hardware it alone commands, split out of hwVars. The environment's (envVars, the cars
+  // and boats) show in the drawing and the scene's line, as the hardware's positions do too;
+  // the ghost log variables (logVars), the invariants' bookkeeping, show nowhere.
+  const MODEL_VARS = {
+    Road: { own: ["roadCtrl", "clear", "revoked", "roadTimer", "roadInbox"], hardware: ["hwRoadLight", "hwBarriers", "hwRoadInbox"] },
+    Span: { own: ["spanCtrl", "requested", "spanTimer", "spanInbox"], hardware: ["hwSpanPos", "hwSpanInbox"] },
+    River: { own: ["riverCtrl", "waiting", "confirmed", "riverTimer", "riverInbox"], hardware: ["hwBoatSignal", "hwRiverInbox"] },
+  };
+
+  // A value of tlctrace.py's JSON as TLA+ writes it: "Open" quoted, TRUE, <<"Request">>.
+  const tlaValue = (x) => (Array.isArray(x) ? "<<" + x.map(tlaValue).join(", ") + ">>"
+    : typeof x === "boolean" ? (x ? "TRUE" : "FALSE") : typeof x === "string" ? JSON.stringify(x) : String(x));
+
+  // A tab's rows at a step, { own, hardware }, each [{ name, value, changed }], changed
+  // when the step's action changed it (never at Init, `before` null).
+  function modelRows(who, state, before) {
+    const row = (name) => {
+      const value = tlaValue(state[name]);
+      return { name, value, changed: before !== null && value !== tlaValue(before[name]) };
+    };
+    return { own: MODEL_VARS[who].own.map(row), hardware: MODEL_VARS[who].hardware.map(row) };
+  }
+
   // The panel's tab (Site for grading, Q16): the pinned one while a click pins it, else the
   // acting controller's, else the tab shown, the road controller's at first.
   const panelTab = (pinned, actor, shown) => pinned || actor || shown || "Road";
@@ -628,7 +653,7 @@
 
   const api = {
     languageName,
-    CONTROLLERS, stateMachines, transitionOf, actorOf, machineSteps, modelSteps, panelTab, actionIds, actionActor,
+    CONTROLLERS, stateMachines, transitionOf, actorOf, machineSteps, modelSteps, panelTab, actionIds, actionActor, MODEL_VARS, modelRows,
     playDelay, runningTimers, narration, rowMarker, seconds, boundText, runVerdict,
     blocks, blockAt, segments, language, encodeState, decodeState, stepOf, withStep, withState, keepTabs, storageKey, startState, modelShips,
     tokenRanges, tokenAt, tableRow, initialView, missingText, testRow, idLocations, sideBySide, runLabel, playerHref, runOf, runIndex, traceIds, traceRows, coverageCounts, kindOf, capturedPaths, traceKeep, verifiesGroups, labelSize,

@@ -1008,6 +1008,39 @@ test("in every captured trace of the unchanged model, each lit state is the cont
   }
 });
 
+const { MODEL_VARS, modelRows } = require("./source-core.js");
+const TLA = fs.readFileSync(path.join(__dirname, "..", "model", "LiftBridge.tla"), "utf8");
+// A tuple the model defines, as `name == <<a, b, …>>`, its names in order.
+const tuple = (name) => new RegExp("^" + name + "\\s*==\\s*<<([^>]*)>>", "m").exec(TLA)[1].split(",").map((s) => s.trim());
+
+// Verifies: each tab shows the model's own variables of that controller, and the hardware it commands (Site for grading, Q22).
+test("each controller's variables are the model's roadVars, spanVars or riverVars; the hardware's split by who commands it", () => {
+  assert.deepEqual(MODEL_VARS.Road.own, tuple("roadVars"));
+  assert.deepEqual(MODEL_VARS.Span.own, tuple("spanVars"));
+  assert.deepEqual(MODEL_VARS.River.own, tuple("riverVars"));
+  assert.deepEqual(MODEL_VARS.Road.hardware, ["hwRoadLight", "hwBarriers", "hwRoadInbox"]);
+  assert.deepEqual(MODEL_VARS.Span.hardware, ["hwSpanPos", "hwSpanInbox"]);
+  assert.deepEqual(MODEL_VARS.River.hardware, ["hwBoatSignal", "hwRiverInbox"]);
+  assert.deepEqual(CONTROLLERS.flatMap((who) => MODEL_VARS[who].hardware).sort(), tuple("hwVars").sort());
+});
+
+// Verifies: a tab lists its controller's variables as TLC printed them, the changed ones marked (Site for grading, Q22).
+test("a tab's rows are its variables' values at the step, those the step changed marked", () => {
+  const trace = MODEL_TRACES.BoatPasses, t13 = actionStep(trace, "T13_SpanRequestRoadHolds");
+  const rows = modelRows("Span", trace.steps[t13].state, trace.steps[t13 - 1].state);
+  assert.deepEqual(rows.own.map((r) => r.name), ["spanCtrl", "requested", "spanTimer", "spanInbox"]);
+  assert.deepEqual(rows.own[0], { name: "spanCtrl", value: "\"Revoking\"", changed: true });
+  assert.deepEqual(rows.own[1], { name: "requested", value: "FALSE", changed: false });
+  assert.deepEqual(rows.hardware.map((r) => r.name), ["hwSpanPos", "hwSpanInbox"]);
+  // Values print as TLA+ writes them, sequences as tuples; at Init nothing has changed.
+  const init = modelRows("Road", trace.steps[0].state, null);
+  assert.deepEqual(init.own.find((r) => r.name === "roadInbox"), { name: "roadInbox", value: "<<>>", changed: false });
+  assert.ok(init.own.concat(init.hardware).every((r) => !r.changed));
+  const t3 = actionStep(trace, "T3_RoadRevokeOpen");
+  const road = modelRows("Road", trace.steps[t3].state, trace.steps[t3 - 1].state);
+  assert.deepEqual(road.hardware.find((r) => r.name === "hwRoadInbox").value, "<<\"LightRed\", \"BarriersDownCmd\">>");
+});
+
 // Verifies: a mutant's broken action still names its Tn, and its controller's tab follows it (Site for grading, Q22).
 test("BrokenBarriers' broken T3 lights T3 in the road controller's tab", () => {
   const trace = MODEL_TRACES.BrokenBarriers, steps = modelSteps(M, trace.steps);
