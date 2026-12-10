@@ -562,17 +562,15 @@ async function mainModel() {
 
   modelView = (s) => {
     const v = s.step.state, before = index > 0 ? snaps[index - 1].step.state : v;
-    // The action's name opens its definition in the drawer; a mutant's own action,
-    // not in model/LiftBridge.tla, has no line and stays plain text.
-    const step = s.step, action = step.line ? el("a", "", step.action) : document.createTextNode(step.action);
-    if (step.line) {
-      action.href = permalink("model/LiftBridge.tla", step.line);
-      action.addEventListener("click", (e) => {
-        if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-        e.preventDefault();
-        drawer.open("model/LiftBridge.tla", step.line);
-      });
-    }
+    // The action's name opens its definition in the drawer: in the model, or in
+    // the demo's own module for a mutant's action.
+    const step = s.step, file = step.file || "model/LiftBridge.tla", action = el("a", "", step.action);
+    action.href = permalink(file, step.line);
+    action.addEventListener("click", (e) => {
+      if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      drawer.open(file, step.line);
+    });
     $("sentence").replaceChildren(...(index === 0 ? ["Initial state (", action, "): the bridge at rest."]
       : ["Step " + (index + 1) + ": action ", action, "."]));
     $("meta").textContent = "cars on span " + v.spanCars + " · boats at approach " + v.approachBoats +

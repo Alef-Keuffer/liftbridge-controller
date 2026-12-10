@@ -101,9 +101,17 @@ def tlc_version(workflow):
     return found.group(1)
 
 
+def sources(root):
+    """The files the model capture ships: the module, which the page cites, and the
+    demo modules, whose actions the TLC traces cite (Source panel, Q8; issue #223)."""
+    demos = sorted(p.relative_to(root).as_posix() for p in (Path(root) / 'model' / 'demos').glob('*.tla'))
+    return [MODEL, *demos]
+
+
 def copy_sources(root, out):
-    """Copy the file the page cites, the module, into `out` (Source panel, Q8)."""
-    capture.copy_sources(root, [MODEL], out)
+    """Copy sources(root) into `out`. capture_model.py and tlctrace.py both call it,
+    so each leaves model/src/ holding the same set."""
+    capture.copy_sources(root, sources(root), out)
 
 
 def git(*args):
