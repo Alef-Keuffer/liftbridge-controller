@@ -322,7 +322,7 @@
     }
 
     // A hash with tabs wins over localStorage, so a shared link reopens its panel (Q14, Q18, Q19);
-    // one with only the player's step leaves the saved tabs in force.
+    // one with no well-formed tab (only the player's step, say) leaves the saved tabs in force.
     let key = null;
     function persist(storageKey, keep) {
       key = storageKey;

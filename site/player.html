@@ -396,6 +396,16 @@ const MODEL_MODE = new URLSearchParams(location.search).has("model");
 let traceSha = null;
 const permalink = (path, n) => (MODEL_MODE ? REPO + "/blob/" + traceSha + "/" : idIndex.base) + path + "#L" + n;
 const drawer = SourceDrawer.create({ fetchText: SourceDrawer.fetcher(MODEL_MODE ? "runs/model/src/" : "runs/src/"), permalink });
+// A link to path at line n: the permalink, which a plain click opens in the drawer instead.
+function fileLink(text, path, n, cls) {
+  const a = el("a", cls, text);
+  a.href = permalink(path, n);
+  drawer.link(a, path, n);
+  return a;
+}
+// A scenario's file and its expected log, as copied into runs/src/ (Q10).
+const scenarioFile = (name) => "scenarios/" + name + ".txt";
+const expectedLog = (name) => "scenarios/" + name + ".expected.txt";
 function showIds(ids) {
   const panel = $("idPanel");
   panel.replaceChildren();
@@ -407,10 +417,7 @@ function showIds(ids) {
       dl.appendChild(el("dt", "", label));
       const dd = el("dd", "", (where[kind] || []).length ? undefined : "none");
       for (const [path, n] of where[kind] || []) {
-        const a = el("a", "", path + ":" + n);
-        a.href = permalink(path, n);
-        drawer.link(a, path, n);
-        dd.appendChild(a);
+        dd.appendChild(fileLink(path + ":" + n, path, n));
       }
       dl.appendChild(dd);
     }
@@ -422,10 +429,7 @@ function showIds(ids) {
 // The expected line a row matched: its line, label, narration and bounds with the
 // measured time, or a gap marker; a click opens the expected log at that line (Q2, Q10).
 function annotation(e) {
-  const path = "scenarios/" + data.name + ".expected.txt";
-  const a = el("a", "exp");
-  a.href = permalink(path, e.line);
-  drawer.link(a, path, e.line);
+  const a = fileLink(undefined, expectedLog(data.name), e.line, "exp");
   a.appendChild(document.createTextNode("expected line " + e.line + (e.gap ? ": in the … gap" : "")));
   if (e.label) a.append(" · ", el("span", "label", e.label + ":"));
   if (e.narration && !e.gap) a.append(e.label ? " " : " · ", e.narration);
@@ -498,14 +502,7 @@ function provenance() {
 // The run header's three buttons: the scenario file, its expected log and its TEST.md row (Q10).
 async function files(name) {
   const box = $("files");
-  const add = (text, path, n) => {
-    const a = el("a", "", text);
-    a.href = permalink(path, n);
-    drawer.link(a, path, n);
-    box.appendChild(a);
-  };
-  add("Scenario file", "scenarios/" + name + ".txt", 1);
-  add("Expected log", "scenarios/" + name + ".expected.txt", 1);
+  box.append(fileLink("Scenario file", scenarioFile(name), 1), fileLink("Expected log", expectedLog(name), 1));
   box.hidden = false;
   let n = null;
   try {
@@ -513,7 +510,7 @@ async function files(name) {
   } catch (e) {
     console.warn("Player: cannot read the captured TEST.md", e);
   }
-  add("TEST.md row", "TEST.md", n || 1);
+  box.appendChild(fileLink("TEST.md row", "TEST.md", n || 1));
 }
 
 async function main() {
@@ -553,8 +550,7 @@ async function main() {
   // runs/src/ also holds TEST.md and each scenario's two files (Q10).
   const captured = new Set(Object.values(idIndex.ids).flatMap((w) => Object.values(w).flat().map(([path]) => path)));
   if (name !== "live") {
-    for (const suffix of [".txt", ".expected.txt"]) captured.add("scenarios/" + name + suffix);
-    captured.add("TEST.md");
+    for (const path of [scenarioFile(name), expectedLog(name), "TEST.md"]) captured.add(path);
     await files(name);
   }
   drawer.persist(SourceCore.storageKey("player", name), (tab) => captured.has(tab.path));
