@@ -16,7 +16,7 @@ Each of us owned one implementation of the lift bridge controller, in a language
 
 ## What we would improve
 
-- **Agree on one agent workflow from the start.** We shared [`AGENTS.md`](AGENTS.md) and the [`agent-log/`](agent-log/README.md) entry format from day one, but not the skills. One member ran every session in Antigravity with no skill, outside the grilling, ticket, implement and review loop the others used. Agreeing on that loop upfront would likely have made our sessions and cross-member reviews more uniform.
+- **Agree on one agent workflow from the start.** We shared [`AGENTS.md`](AGENTS.md) and the [`agent-log/`](agent-log/README.md) entry format from day one, but not the skills. One member ran every session in Antigravity with no skill, outside the grilling, ticket, implement and review loop the others used (described in [Diogo Ferreira's reflection](#diogo-ferreira)). Agreeing on that loop upfront would likely have made our sessions and cross-member reviews more uniform.
 
 ## How collaboration between people and agents worked
 
