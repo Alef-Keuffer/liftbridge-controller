@@ -38,7 +38,7 @@ import re
 import shutil
 import sys
 from pathlib import Path
-from typing import NamedTuple, Tuple
+from typing import NamedTuple, Optional, Tuple
 
 from capture_run import (ACTUAL, ROOT, CaptureError, actuals_of, command_text, read_stamps, run_inputs,
                          run_language, unchanged_since, write_json)
@@ -52,13 +52,26 @@ EXPECTED = '.expected.txt'
 REPO = 'https://github.com/Alef-Keuffer/liftbridge-controller'  # where the permalinks point
 ID = re.compile(r'\b(?:AS|[JAEPCXTDSM])\d+\b')  # the id kinds of SPEC.md and TEST.md
 SPEC_ROW = re.compile(r'^\|\s*((?:AS|[A-Z])\d+)\s*\||:\s(T\d+)\b')  # a table row, or a transition in a figure
-RANGE = re.compile(r'\b(AS|[JAEPCXTDSM])(\d+) to \1(\d+)\b')  # "P1 to P5" in a `Verifies:` list
+# "P1 to P5" in a `Verifies:` list, or "S1–S3" (an en dash) in a Java tag
+RANGE = re.compile(r'\b(AS|[JAEPCXTDSM])(\d+)(?: to |\s*–\s*)\1(\d+)\b')
 COMMENT = re.compile(r'^\s*(--|\\\*)')  # an Ada or TLA+ comment's start
 UNIT = re.compile(r'^\s*(?:(?:not\s+)?overriding\s+)?(?:generic|package|procedure|function)\b')  # a unit's declaration
+C_COMMENT = re.compile(r'^\s*(//|/\*|\*)')  # a Java or Rust comment line: `//`, `///`, `/*`, a ` * ` javadoc line
+JAVA_MODIFIERS = r'(?:(?:static|final|abstract|sealed|non-sealed|strictfp|synchronized|native|default)\s+)*'
+# A Java type or method declaration: a class, interface, enum or record; a method (its type, its
+# name and "("); a constructor (an access modifier, its name and "("). A statement is not one.
+JAVA_UNIT = re.compile(rf'^\s*(?:(?:public|protected|private)\s+{JAVA_MODIFIERS}\w+\s*\(|'
+                       rf'(?:(?:public|protected|private)\s+)?{JAVA_MODIFIERS}'
+                       r'(?:(?:class|interface|enum|record|@interface)\b'
+                       r'|(?:<[^>]*>\s+)?(?!(?:return|new|throw|yield|case|else|assert)\b)[\w$.]+(?:<[^=;()]*>)?'
+                       r'(?:\[\])*\s+\w+\s*\())')
+# A Rust item: a function, module, impl, struct, enum, trait, type or macro.
+RUST_UNIT = re.compile(r'^\s*(?:pub(?:\([^)]*\))?\s+)?(?:(?:const|async|unsafe|default|extern(?:\s+"[^"]*")?)\s+)*'
+                       r'(?:fn|mod|impl|struct|enum|trait|type|union|macro_rules!)\b')
 
 
 class Language(NamedTuple):
-    """One implementation, as the capture sees it (Q7, Q23)."""
+    """One implementation, as the capture sees it (Q7, Q8, Q23)."""
     name: str  # its folder, and the language the snapshot names: 'ada', 'java' or 'rust'
     out: str  # its folder under site/runs/: Ada's runs stay at the top, where the player reads them
     commands: Tuple[Tuple[str, ...], ...]  # its one command (TEST.md, section 3.2), run in its folder
@@ -67,24 +80,40 @@ class Language(NamedTuple):
     line_comment: str  # what starts a comment that runs to the end of the line
     block_comment: Tuple[str, ...]  # what opens and closes a block comment, or () if it has none
     tests_start: str  # a line that starts with it starts the file's inline tests ('' if none)
+    # Its traceability tags (Q8): (kind in ids.json, marker, globs of the files that carry it)
+    tags: Tuple[Tuple[str, str, Tuple[str, ...]], ...] = ()
+    comment: 're.Pattern[str]' = COMMENT  # a comment line, which a tag goes on over
+    annotation: Optional['re.Pattern[str]'] = None  # a line between a tag and its code: an annotation, an attribute
+    unit: 're.Pattern[str]' = UNIT  # a unit's declaration, the code a unit-level tag annotates
 
 
+ADA_SOURCES, JAVA_SOURCES = ('ada/src/**/*.ad[sb]',), ('java/src/**/*.java',)
+RUST_SOURCES = ('rust/src/**/*.rs', 'rust/tests/**/*.rs')
 LANGUAGES = (
     Language('ada', '', (('alr', 'test'),),
              ('GNAT warnings as errors', 'AUnit unit tests', 'per-run scenario processes', 'proves every SPARK unit',
               'scenariocheck'),
              tuple(f'ada/src/system/{unit}_controller.{ext}' for unit in ('road', 'river', 'span')
                    for ext in ('ads', 'adb')),
-             '--', (), ''),
+             '--', (), '',
+             # A `Verifies:` tag in ada/src/ is a SPARK proof (Q11), in ada/tests/src/ an AUnit test.
+             (('ada', 'Implements:', ADA_SOURCES), ('proof', 'Verifies:', ADA_SOURCES),
+              ('aunit', 'Verifies:', ('ada/tests/src/**/*.ad[sb]',)))),
     Language('java', 'java', (('mvn', 'verify'),),
              ('JUnit 5', 'compiler warnings as errors', 'SpotBugs', 'scenariocheck'),
              tuple(f'java/src/main/java/liftbridge/{unit}Controller.java' for unit in ('Road', 'River', 'Span')),
-             '//', ('/*', '*/'), ''),
+             '//', ('/*', '*/'), '',
+             (('java', 'Implements:', JAVA_SOURCES), ('junit', 'Verifies:', JAVA_SOURCES)),
+             C_COMMENT, re.compile(r'^\s*@(?!interface\b)\w'), JAVA_UNIT),
     Language('rust', 'rust', (('cargo', 'test'), ('cargo', 'clippy', '--all-targets', '--', '-D', 'warnings')),
              ('every test', 'Clippy --all-targets -- -D warnings', 'scenariocheck'),
              tuple(f'rust/src/{unit}_controller.rs' for unit in ('road', 'river', 'span')),
-             '//', ('/*', '*/'), '#[cfg(test)]'),
+             '//', ('/*', '*/'), '#[cfg(test)]',
+             (('rust', 'Implements:', RUST_SOURCES), ('rust_test', 'Verifies:', RUST_SOURCES)),
+             C_COMMENT, re.compile(r'^\s*#!?\['), RUST_UNIT),
 )
+# The kinds of ids.json, in the popover's order: SPEC.md, the model, then each language's tags.
+KINDS = ('spec', 'tla') + tuple(kind for language in LANGUAGES for kind, _, _ in language.tags)
 
 
 def number_order(name):
@@ -163,18 +192,20 @@ def verifies(expected):
 
 
 def expand(text):
-    """The ids of a `Verifies:` list, each range ("P1 to P5") given as all its ids."""
+    """The ids of a `Verifies:` list or a tag, each range ("P1 to P5", "S1–S3") given as all its ids."""
     def every(m):
         return ' '.join(f'{m[1]}{n}' for n in range(int(m[2]), int(m[3]) + 1))
     return ids_in(RANGE.sub(every, text))
 
 
-def tags(path, marker):
+def tags(path, marker, comment=COMMENT, unit=UNIT, annotation=None):
     """(line number, ids, level) of each `marker` tag in a file: a tag goes on over the
-    next comment lines while it ends with a comma, and ids in parentheses are notes.
-    The level is 'unit' when the next line of code declares a package, package body
-    or subprogram, and 'precise' otherwise: a branch, a statement, a contract case
-    (player traceability, Q12)."""
+    next `comment` lines while it ends with a comma, ids in parentheses are notes, and
+    a range ("S1–S3") gives all its ids. The level is 'unit' when the next line of code
+    (an `annotation` line, such as Java's `@Test` or Rust's `#[test]`, skipped) declares
+    a unit (`unit`: an Ada package, package body or subprogram; a Java class or method;
+    a Rust item), and 'precise' otherwise: a branch, a statement, a contract case
+    (player traceability, Q12; site for grading, Q8)."""
     lines = path.read_text(encoding='utf-8').splitlines()
     for number, raw in enumerate(lines, 1):
         if marker not in raw:
@@ -182,35 +213,45 @@ def tags(path, marker):
         text = raw.split(marker, 1)[1].strip()
         follow = number
         while text.endswith(',') and follow < len(lines):
-            text += ' ' + COMMENT.sub('', lines[follow]).strip()
+            text += ' ' + comment.sub('', lines[follow]).strip()
             follow += 1
-        code = next((line for line in lines[follow:] if line.strip() and not COMMENT.match(line)), '')
-        yield number, ids_in(re.sub(r'\([^)]*\)', '', text)), 'unit' if UNIT.match(code) else 'precise'
+        code = next((line for line in lines[follow:] if line.strip() and not comment.match(line)
+                     and not (annotation and annotation.match(line))), '')
+        yield number, expand(re.sub(r'\([^)]*\)', '', text)), 'unit' if unit.match(code) else 'precise'
+
+
+def language_tags(root, language):
+    """(kind, path, line number, ids, level) of each tag of `language` (a `Language`)
+    under `root`, kind by kind, each kind's files in path order (Q8)."""
+    for kind, marker, globs in language.tags:
+        for path in sorted({path for glob in globs for path in root.glob(glob)}):
+            for number, found, level in tags(path, marker, language.comment, language.unit, language.annotation):
+                yield kind, path, number, found, level
 
 
 def id_index(root):
     """Where each id lives: its SPEC.md (or TEST.md) row, its TLA+ actions
-    (`\\* Implements:`), its Ada code (`Implements:`), its SPARK proofs (`Verifies:` in
-    ada/src/, Q11) and its AUnit tests (`Verifies:` in ada/tests/src/), as [path, line]
-    pairs relative to `root`, each tag's pair followed by its level (`tags`)."""
+    (`\\* Implements:`), and each language's tags (`Language.tags`): Ada's code
+    (`Implements:`), SPARK proofs (`Verifies:` in ada/src/, Q11) and AUnit tests
+    (`Verifies:` in ada/tests/src/); Java's code and JUnit tests; Rust's code and tests
+    (Q8). Each is a list of [path, line] pairs relative to `root`, each tag's pair
+    followed by its level (`tags`), under its kind (`KINDS`)."""
     index = {}
 
     def add(kind, path, number, found, *level):
         for i in found:
-            entry = index.setdefault(i, {'spec': [], 'tla': [], 'ada': [], 'proof': [], 'aunit': []})
+            entry = index.setdefault(i, {k: [] for k in KINDS})
             entry[kind].append([path.relative_to(root).as_posix(), number, *level])
 
     for doc in (root / 'SPEC.md', root / 'TEST.md'):
         for number, raw in enumerate(doc.read_text(encoding='utf-8').splitlines(), 1):
             add('spec', doc, number, [i for m in SPEC_ROW.findall(raw) for i in m if i])
-    ada = sorted((root / 'ada' / 'src').rglob('*.ad[sb]'))
-    sources = [('tla', [root / 'model' / 'LiftBridge.tla'], 'Implements:'),
-               ('ada', ada, 'Implements:'), ('proof', ada, 'Verifies:'),
-               ('aunit', sorted((root / 'ada' / 'tests' / 'src').rglob('*.ad[sb]')), 'Verifies:')]
-    for kind, paths, marker in sources:
-        for path in paths:
-            for number, found, level in tags(path, marker):
-                add(kind, path, number, found, level)
+    tla = root / 'model' / 'LiftBridge.tla'
+    for number, found, level in tags(tla, 'Implements:'):
+        add('tla', tla, number, found, level)
+    for language in LANGUAGES:
+        for kind, path, number, found, level in language_tags(root, language):
+            add(kind, path, number, found, level)
     return index
 
 

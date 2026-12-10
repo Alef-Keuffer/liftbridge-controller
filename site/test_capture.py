@@ -245,6 +245,9 @@ class Languages(unittest.TestCase):
             capture.chosen(['cobol'])
 
 
+NO_JAVA_OR_RUST = {'java': [], 'junit': [], 'rust': [], 'rust_test': []}  # an id with Ada locations only
+
+
 class IdIndex(unittest.TestCase):
     def index_of(self, files):
         with tempfile.TemporaryDirectory() as tmp:
@@ -268,9 +271,9 @@ class IdIndex(unittest.TestCase):
         road = 'ada/src/system/road_controller.adb'
         self.assertEqual(index['T1'], {'spec': [['SPEC.md', 4]], 'tla': [['model/LiftBridge.tla', 1, 'precise']],
                                        'ada': [[road, 1, 'precise']], 'proof': [],
-                                       'aunit': [['ada/tests/src/road_tests.adb', 1, 'precise']]})
+                                       'aunit': [['ada/tests/src/road_tests.adb', 1, 'precise']], **NO_JAVA_OR_RUST})
         self.assertEqual(index['P1'], {'spec': [['SPEC.md', 3]], 'tla': [],
-                                       'ada': [[road, 1, 'precise'], [road, 4, 'precise']], 'proof': [], 'aunit': []})
+                                       'ada': [[road, 1, 'precise'], [road, 4, 'precise']], 'proof': [], 'aunit': [], **NO_JAVA_OR_RUST})
         self.assertEqual(index['D3']['ada'], [[road, 1, 'precise']])
         self.assertEqual(index['S1']['spec'], [['TEST.md', 1]])
         self.assertNotIn('P9', index)  # an id inside a tag's parentheses is a note, not a tag
@@ -304,8 +307,63 @@ class IdIndex(unittest.TestCase):
             test: '   --  Verifies: T10\n   procedure Test_Request;\n',
         })
         self.assertEqual(index['T10'], {'spec': [], 'tla': [], 'ada': [[ads, 1, 'unit']],
-                                        'proof': [[ads, 4, 'precise']], 'aunit': [[test, 1, 'unit']]})
+                                        'proof': [[ads, 4, 'precise']], 'aunit': [[test, 1, 'unit']], **NO_JAVA_OR_RUST})
         self.assertEqual(index['P1']['proof'], [[ads, 4, 'precise']])
+
+    def test_java_line_and_javadoc_tags_index_as_java_code_and_junit_tests(self):
+        # Q8: `// Implements:` and javadoc `* <p>Verifies:` tags, continued over ` * ` lines,
+        # ranges written "S1–S3", notes in parentheses; a class or method is unit-level.
+        road, test = 'java/src/main/java/liftbridge/RoadController.java', 'java/src/test/java/liftbridge/RoadTest.java'
+        index = self.index_of({
+            road: '/**\n * Road.\n *\n * <p>Implements: J1, P1,\n * T1, T2\n */\npublic final class RoadController {\n'  # 4
+                  '    /**\n     * <p>Implements: T3\n     */\n    public static Decision onInput(State s) {\n'  # 9
+                  '        // Implements: T4, P14 (E2: P9 is a note)\n        case Idle -> new Decision(\n'  # 12
+                  '        // Implements: T5\n        return new Decision(s, List.of());\n',  # 14
+            test: '/**\n * <p>Verifies: D8, S1–S3, S5\n */\nclass RoadTest {\n'  # 2
+                  '    // Verifies: T1\n    @Test\n    void t1() {\n'  # 5
+                  '        // Verifies: AS1\n        RunContext context = new RunContext();\n',  # 8
+        })
+        self.assertEqual(index['T1']['java'], [[road, 4, 'unit']])
+        self.assertEqual(index['T2']['java'], [[road, 4, 'unit']])
+        self.assertEqual(index['T3']['java'], [[road, 9, 'unit']])
+        self.assertEqual(index['T4']['java'], [[road, 12, 'precise']])
+        self.assertEqual(index['T5']['java'], [[road, 14, 'precise']])
+        self.assertEqual(index['T1']['junit'], [[test, 5, 'unit']])
+        self.assertEqual(index['AS1']['junit'], [[test, 8, 'precise']])
+        self.assertEqual([i for i in ('S1', 'S2', 'S3', 'S4', 'S5') if index.get(i, {}).get('junit')],
+                         ['S1', 'S2', 'S3', 'S5'])
+        self.assertNotIn('P9', index)
+        self.assertEqual((index['T1']['ada'], index['T1']['proof'], index['T1']['aunit']), ([], [], []))
+
+    def test_rust_tags_index_as_rust_code_and_rust_tests_in_src_and_tests(self):
+        # Q8: a match arm is precise; an item (fn, impl, struct), past its attributes, is unit-level.
+        road, bridge = 'rust/src/road_controller.rs', 'rust/tests/bridge_test.rs'
+        index = self.index_of({
+            road: '// Implements: D14\npub fn run(\n'  # 1
+                  '    // Implements: T1, J1\n    (Open, In::SpanOccupied) => {\n'  # 3
+                  '    // Implements: T2 (internal, in every state M1 draws it in)\n'  # 5
+                  '    (_, In::SpanClear) if self.clear => self.close(),\n'
+                  '// Implements: C1\n#[derive(Debug)]\npub struct Road {\n'  # 7
+                  '// Implements: D8\nimpl fmt::Display for Entry {\n'  # 10
+                  '#[cfg(test)]\nmod tests {\n    // Verifies: T1, T2\n    #[test]\n    fn t1() {\n'  # 14
+                  '        // Verifies: P14\n        let mut road = Road::new();\n',  # 17
+            bridge: '// Verifies: S1\n#[test]\nfn s1() {\n',
+        })
+        self.assertEqual(index['D14']['rust'], [[road, 1, 'unit']])
+        self.assertEqual(index['T1']['rust'], [[road, 3, 'precise']])
+        self.assertEqual(index['T2']['rust'], [[road, 5, 'precise']])
+        self.assertNotIn('M1', index)
+        self.assertEqual((index['C1']['rust'], index['D8']['rust']), ([[road, 7, 'unit']], [[road, 10, 'unit']]))
+        self.assertEqual(index['T1']['rust_test'], [[road, 14, 'unit']])
+        self.assertEqual(index['P14']['rust_test'], [[road, 17, 'precise']])
+        self.assertEqual(index['S1']['rust_test'], [[bridge, 1, 'unit']])
+        self.assertEqual((index['T1']['java'], index['T1']['junit']), ([], []))
+
+    def test_the_repository_places_every_transition_in_java_and_rust_code_and_expands_java_ranges(self):
+        index = capture.id_index(capture.ROOT)
+        transitions = [i for i, entry in index.items() if i.startswith('T') and entry['spec']]
+        self.assertEqual([t for t in transitions if not (index[t]['java'] and index[t]['rust'])], [])
+        self.assertTrue(index['S2']['junit'])  # BridgeTest.java's `Verifies: ..., S1–S3, ...`
 
     def test_the_repository_lists_its_step_cases_as_precise_spark_proofs(self):
         # #234 tagged 38 `Step` cases (35 transition cases and 3 `others`), not the 29 Q11 counted.
