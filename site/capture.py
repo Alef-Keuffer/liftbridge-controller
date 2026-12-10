@@ -13,7 +13,10 @@ nothing. The snapshot carries the commit SHA and the date of the run (the
 newest actual log's modification time). Each line carries the ids of the
 expected line it matched, each scenario its `Verifies:` list, and `ids.json`
 says where each id lives, as GitHub permalinks pinned to that SHA; every file it
-cites is copied into site/runs/src/<path> for the source panel. Only the
+cites, and each scenario file, its expected log and TEST.md, is copied into
+site/runs/src/<path> for the source panel. Each line also carries the expected
+line it matched (narration, label, bounds with the measured time, or its `...`
+gap), and each scenario its `Verifies:` ids with ranges expanded. Only the
 Python standard library is used.
 """
 
@@ -35,6 +38,7 @@ ACTUAL = '.actual.txt'
 REPO = 'https://github.com/Alef-Keuffer/liftbridge-controller'  # where the permalinks point
 ID = re.compile(r'\b(?:AS|[JAEPCXTDSM])\d+\b')  # the id kinds of SPEC.md and TEST.md
 SPEC_ROW = re.compile(r'^\|\s*((?:AS|[A-Z])\d+)\s*\||:\s(T\d+)\b')  # a table row, or a transition in a figure
+RANGE = re.compile(r'\b(AS|[A-Z])(\d+) to \1(\d+)\b')  # "P1 to P5" in a `Verifies:` list
 COMMENT = re.compile(r'^\s*(--|\\\*)')  # an Ada or TLA+ comment's start
 
 
@@ -59,17 +63,38 @@ def ids_in(text):
     return list(dict.fromkeys(ID.findall(text)))
 
 
-def line_ids(expected, log, matched):
-    """For each log line, the ids in the comment of the expected line that
-    `tracecheck.align` matched it to: none in a `...` gap, or if no alternative matched."""
-    ids = [[] for _ in log]
-    if matched:
-        comments = [raw.partition('#')[2] for raw in expected.read_text(encoding='utf-8').splitlines()]
-        alternative = tracecheck.read_expected(expected)[matched - 1]
-        for line, at in zip(alternative, tracecheck.align(log, alternative)):
-            if at is not None:
-                ids[at] = ids_in(comments[line.number - 1])
-    return ids
+def matched_lines(expected, log, matched):
+    """For each log line, the expected line `tracecheck.align` matched it to: its line
+    number, narration (its comment), label, and bounds with the time measured from the
+    two lines' `ms`, or the `...` whose gap it fell in (`gap`). All None if no
+    alternative matched. Display data only: nothing is rechecked (Q2)."""
+    entries = [None] * len(log)
+    if not matched:
+        return entries
+    comments = [raw.partition('#')[2].strip() for raw in expected.read_text(encoding='utf-8').splitlines()]
+    alternative = tracecheck.read_expected(expected)[matched - 1]
+    times, gap, after = {}, None, 0
+    for line, at in zip(alternative, tracecheck.align(log, alternative)):
+        entry = {'line': line.number, 'narration': comments[line.number - 1], 'label': line.label,
+                 'bounds': [], 'gap': at is None}
+        if at is None:
+            gap = entry
+            continue
+        entries[after:at] = [gap] * (at - after)
+        t = log[at][0]
+        if line.label:
+            times[line.label] = t
+        entry['bounds'] = [{'kind': 'after' if is_after else 'within', 'ms': ms, 'of': of, 'measured': t - times[of]}
+                           for is_after, ms, of in line.bounds]
+        entries[at], after = entry, at + 1
+    entries[after:] = [gap] * (len(log) - after)
+    return entries
+
+
+def line_ids(entries):
+    """For each log line, the ids in the narration of the expected line it matched:
+    none in a `...` gap, or if no alternative matched."""
+    return [ids_in(e['narration']) if e and not e['gap'] else [] for e in entries]
 
 
 def verifies(expected):
@@ -84,6 +109,13 @@ def verifies(expected):
         elif parts:
             break
     return ' '.join(parts)
+
+
+def expand(text):
+    """The ids of a `Verifies:` list, each range ("P1 to P5") given as all its ids."""
+    def every(m):
+        return ' '.join(f'{m[1]}{n}' for n in range(int(m[2]), int(m[3]) + 1))
+    return ids_in(RANGE.sub(every, text))
 
 
 def tags(path, marker):
@@ -130,6 +162,13 @@ def cited_paths(index):
     return list(dict.fromkeys(path for entry in index.values() for spots in entry.values() for path, _ in spots))
 
 
+def scenario_paths(root):
+    """TEST.md, then each scenario file and its expected log, in number order, relative
+    to `root`: the files the drawer opens from a run's header (Q10)."""
+    names = sorted((p.name[:-len(EXPECTED)] for p in (root / 'scenarios').glob('*' + EXPECTED)), key=number_order)
+    return ['TEST.md'] + [f'scenarios/{name}{suffix}' for name in names for suffix in ('.txt', EXPECTED)]
+
+
 def copy_sources(root, paths, out):
     """Copy each path, relative to `root`, into `out` at the same path, so the source
     panel shows the captured text offline (Source panel, Q1, Q8). `out` is cleared
@@ -154,10 +193,12 @@ def capture(scenarios, actuals, out, sha, date):
             trace, safety = verdicts(expected, path)
             log = tracecheck.read_actual(path)
             shutil.copyfile(path, out / path.name)
+            expected_lines = matched_lines(expected, log, trace['matched'])
             runs.append({'file': path.name, 'lines': [list(line) for line in log],
-                         'ids': line_ids(expected, log, trace['matched']),
+                         'ids': line_ids(expected_lines), 'expected': expected_lines,
                          'tracecheck': trace, 'safetycheck': safety})
-        scenario = {'name': name, 'sha': sha, 'date': date, 'verifies': verifies(expected),
+        listed = verifies(expected)
+        scenario = {'name': name, 'sha': sha, 'date': date, 'verifies': listed, 'verifies_ids': expand(listed),
                     'alternatives': len(tracecheck.read_expected(expected)), 'runs': runs}
         (out / f'{name}.json').write_text(json.dumps(scenario, indent=1) + '\n', encoding='utf-8')
         passed = all(r['tracecheck']['matched'] and not r['safetycheck'] for r in runs)
@@ -188,7 +229,7 @@ def main():
         print(f'ERROR {actuals}: no *{ACTUAL} files; run `alr test` in ada/ first', file=sys.stderr)
         return 2
     index = id_index(ROOT)
-    sources = cited_paths(index)
+    sources = list(dict.fromkeys(cited_paths(index) + scenario_paths(ROOT)))
     if uncommitted(sources):  # the copies must be the files at the captured SHA
         print('ERROR cited sources have uncommitted changes; commit them first', file=sys.stderr)
         return 2

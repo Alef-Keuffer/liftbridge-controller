@@ -102,10 +102,39 @@ class Capture(unittest.TestCase):
         self.run_capture()
         s4 = self.read('s4')
         self.assertEqual(s4['verifies'], 'J1, P1 to P3; T1, T2.')
+        self.assertEqual(s4['verifies_ids'], ['J1', 'P1', 'P2', 'P3', 'T1', 'T2'])
         # run1: a "..." gap, a commented match, a comment with no id, an uncommented match;
         # run2 matches the second alternative; run3 matches none, so no line has ids.
         self.assertEqual([r['ids'] for r in s4['runs']],
                          [[[], ['T1', 'P13'], [], []], [['T5']], [[], []]])
+
+    def test_each_line_carries_the_expected_line_it_matched_with_its_bounds_measured(self):
+        self.write(self.scenarios, 's6.expected.txt',
+                   '# Expected log of S6.\n# Verifies: P4\n'
+                   '...                              # cars cross\n'
+                   't1: In(River, ApproachOccupied)  # T9: boat 1 at the approach\n'
+                   'Out(River, Request)\n'
+                   'Out(River, Signal(Green))  within 30000 of t1  # P4: BOAT_WAIT_LIMIT\n'
+                   'Out(River, StopTimer)  after 1000 of t1  within 40000 of t1\n')
+        self.write(self.actuals, 's6.run1.actual.txt',
+                   'Out(Road, Light(Green))  # 0 ms\nOut(Road, Light(Red))  # 5 ms\n'
+                   'In(River, ApproachOccupied)  # 100 ms\nOut(River, Request)  # 110 ms\n'
+                   'Out(River, Signal(Green))  # 25100 ms\nOut(River, StopTimer)  # 26100 ms\n')
+        self.write(self.actuals, 's6.run2.actual.txt', ONTO)
+        self.run_capture()
+        matched, unmatched = self.read('s6')['runs']
+        gap = {'line': 3, 'narration': 'cars cross', 'label': None, 'bounds': [], 'gap': True}
+        self.assertEqual(matched['expected'], [
+            gap, gap,
+            {'line': 4, 'narration': 'T9: boat 1 at the approach', 'label': 't1', 'bounds': [], 'gap': False},
+            {'line': 5, 'narration': '', 'label': None, 'bounds': [], 'gap': False},
+            {'line': 6, 'narration': 'P4: BOAT_WAIT_LIMIT', 'label': None, 'gap': False,
+             'bounds': [{'kind': 'within', 'ms': 30000, 'of': 't1', 'measured': 25000}]},
+            {'line': 7, 'narration': '', 'label': None, 'gap': False,
+             'bounds': [{'kind': 'after', 'ms': 1000, 'of': 't1', 'measured': 26000},
+                        {'kind': 'within', 'ms': 40000, 'of': 't1', 'measured': 26000}]},
+        ])
+        self.assertEqual(unmatched['expected'], [None])  # no alternative matched: nothing to show
 
 
 class IdIndex(unittest.TestCase):
@@ -155,6 +184,19 @@ class CopySources(unittest.TestCase):
         capture.copy_sources(self.root, paths, self.out)
         for name, data in self.files.items():
             self.assertEqual((self.out / name).read_bytes(), data)
+
+    def test_each_scenario_file_its_expected_log_and_test_md_are_copied(self):
+        # Q10: the drawer opens the scenario, its expected log and its TEST.md row.
+        for name in ('TEST.md', 'scenarios/s10_b.txt', 'scenarios/s10_b.expected.txt',
+                     'scenarios/s2_a.txt', 'scenarios/s2_a.expected.txt', 'scenarios/README.md'):
+            (self.root / name).parent.mkdir(parents=True, exist_ok=True)
+            (self.root / name).write_text(name + '\n', encoding='utf-8')
+        paths = capture.scenario_paths(self.root)
+        self.assertEqual(paths, ['TEST.md', 'scenarios/s2_a.txt', 'scenarios/s2_a.expected.txt',
+                                 'scenarios/s10_b.txt', 'scenarios/s10_b.expected.txt'])
+        capture.copy_sources(self.root, paths, self.out)
+        for name in paths:
+            self.assertEqual((self.out / name).read_text(encoding='utf-8'), name + '\n')
 
     def test_a_file_no_longer_cited_is_removed(self):
         stale = self.out / 'ada' / 'src' / 'old.adb'
