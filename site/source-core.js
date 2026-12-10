@@ -302,9 +302,10 @@
   // ids.json's `kinds` names and orders them (SPEC.md, TLA+, then Ada's, Java's and
   // Rust's), every location kept with its level, and its scenario lines. The page judges
   // no gap.
+  // The ids of the trace page's rows: every indexed id, and any id only a scenario line names.
+  const traceIds = (index) => [...new Set(Object.keys(index.ids).concat(Object.keys(index.lines)))];
   function traceRows(index) {
-    const ids = [...new Set(Object.keys(index.ids).concat(Object.keys(index.lines)))];
-    return ids.map((id) => ({
+    return traceIds(index).map((id) => ({
       id,
       cells: index.kinds.map(({ key, label }) => [label, ((index.ids[id] || {})[key]) || []]),
       lines: index.lines[id] || [],
@@ -328,16 +329,17 @@
       .filter(([, list]) => list.length);
   }
 
-  // The coverage counts per id kind, in SPEC.md's order (Site for grading, Q10): of the
-  // ids the trace page lists (ids.json's, then those only a scenario line exercises),
-  // `total` of each kind, `exercised` those with at least one scenario line. A count is
-  // a fact, not a verdict; a kind with no id is left out.
+  // How many ids of each kind a captured scenario line exercises, out of all its ids, in
+  // SPEC.md's order: [{ kind, label, exercised, total }], a kind with no id left out (Site
+  // for grading, Q10: "Transitions: 35 of 35 exercised by a scenario line"). The ids are
+  // those of the trace page's rows (traceIds, as traceRows), so the landing page and the trace page,
+  // which both count with this function, always agree; an id with no line stays counted.
   function coverageCounts(index) {
-    const ids = [...new Set(Object.keys(index.ids).concat(Object.keys(index.lines)))];
+    const ids = traceIds(index);
     const kindOf = (id) => /^(AS|[A-Z])/.exec(id)[1];
     return ID_KINDS.map(([kind, label]) => {
-      const mine = ids.filter((id) => kindOf(id) === kind);
-      return { kind, label, exercised: mine.filter((id) => (index.lines[id] || []).length).length, total: mine.length };
+      const own = ids.filter((id) => kindOf(id) === kind);
+      return { kind, label, exercised: own.filter((id) => (index.lines[id] || []).length).length, total: own.length };
     }).filter((c) => c.total);
   }
 
