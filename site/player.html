@@ -409,8 +409,8 @@ function render() {
     const box = el("article", "box" + (s.actor === who ? " on" : ""));
     box.appendChild(el("h2", "", NAMES[who]));
     if (s.actor === who) box.appendChild(el("div", "msg", (s.dir === "Out" ? "sends " : "receives ") + s.payload));
-    const t = (timers[index] || {})[who];  // its running timer, from the log lines only (Q7)
-    if (t) box.appendChild(el("div", "timer", "timer " + t.length + " ms: " + (t.ended || (t.left + " ms left"))));
+    const timer = (timers[index] || {})[who];  // its running timer, from the log lines only (Q7)
+    if (timer) box.appendChild(el("div", "timer", "timer " + timer.length + " ms: " + (timer.ended || (timer.left + " ms left"))));
     boxes.appendChild(box);
   }
 
@@ -642,13 +642,16 @@ async function main() {
 
 $("prev").addEventListener("click", () => { stop(); go(index - 1); });
 $("next").addEventListener("click", () => { stop(); go(index + 1); });
-// Play waits each captured gap at the chosen speed, a long one shortened and labelled (Q6).
+// Play waits each captured gap at the chosen speed, a long one shortened and labelled (Q6);
+// the first gap is the first line's time from the start of the run.
 function playNext() {
   if (index >= snaps.length - 1) { stop(); return; }
-  const d = SourceCore.playDelay(snaps[index + 1].ms - (snaps[index].ms || 0), Number($("speed").value));
-  $("skip").textContent = d.label;
-  playing = setTimeout(() => { go(index + 1); playNext(); }, d.wait);
+  const delay = SourceCore.playDelay(snaps[index + 1].ms - (snaps[index].ms || 0), Number($("speed").value));
+  $("skip").textContent = delay.label;
+  playing = setTimeout(() => { go(index + 1); playNext(); }, delay.wait);
 }
+// A new speed applies to the gap being waited, from its start.
+$("speed").addEventListener("change", () => { if (playing) { clearTimeout(playing); playNext(); } });
 function togglePlay() {
   if (playing) { stop(); return; }
   if (index >= snaps.length - 1) go(0);
@@ -662,7 +665,7 @@ document.addEventListener("keydown", (e) => {
   if (e.altKey || e.ctrlKey || e.metaKey || e.target.closest("input, select, textarea, [contenteditable]")) return;
   const to = { ArrowLeft: index - 1, ArrowRight: index + 1, Home: 0, End: snaps.length - 1 }[e.key];
   if (to !== undefined) { stop(); go(to); }
-  else if (e.key === " " && !playBtn.hidden && !e.target.closest("button, a, summary")) togglePlay();
+  else if (e.key === " " && !e.repeat && !playBtn.hidden && !e.target.closest("button, a, summary")) togglePlay();
   else return;
   e.preventDefault();
 });

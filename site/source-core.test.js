@@ -403,6 +403,12 @@ test("a gap longer than 3 s at the speed is shortened to 3 s and labelled", () =
   assert.deepEqual(playDelay(3000, 1), { wait: 3000, label: "" });       // exactly 3 s is not shortened
 });
 
+test("a gap shortened by less than a second still says so", () => {
+  assert.deepEqual(playDelay(3052, 1), { wait: 3000, label: "+1 s" });   // s18_late_barriers_confirm's gap
+  assert.deepEqual(playDelay(12400, 4), { wait: 3000, label: "+1 s" });  // s3_give_up_race's at 4×
+  assert.deepEqual(playDelay(5038, 1), { wait: 3000, label: "+2 s" });   // s12_barriers_stuck_down's: 2.04 s, not 3
+});
+
 test("lines logged together play without a wait", () => {
   assert.deepEqual(playDelay(0, 1), { wait: 0, label: "" });
 });

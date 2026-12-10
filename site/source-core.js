@@ -286,12 +286,13 @@
 
   // How long Play waits for a gap of gapMs between two captured lines at speed (1, 4 or
   // 16): the gap at that speed, but at most 3 s, labelled "+N s" with the run time the
-  // shortening skips, else "" (player traceability, Q6).
+  // shortening skips, rounded, but at least 1 so that a shortened gap never says "+0 s", else ""
+  // (player traceability, Q6).
   const MAX_WAIT_MS = 3000;
   function playDelay(gapMs, speed) {
     const wait = gapMs / speed;
     if (wait <= MAX_WAIT_MS) return { wait, label: "" };
-    return { wait: MAX_WAIT_MS, label: "+" + Math.round((gapMs - MAX_WAIT_MS * speed) / 1000) + " s" };
+    return { wait: MAX_WAIT_MS, label: "+" + Math.max(1, Math.round((gapMs - MAX_WAIT_MS * speed) / 1000)) + " s" };
   }
 
   // Each controller's running timer at every step of a run (step 0 is the rest, then one
@@ -303,13 +304,14 @@
   function runningTimers(lines) {
     const started = {}, out = [{}];
     for (const [ms, line] of lines) {
-      const m = /^(In|Out)\((Road|River|Span), (StartTimer\((\d+)\)|StopTimer|Timeout)\)$/.exec(line);
-      if (m && m[4]) started[m[2]] = { ms, length: Number(m[4]) };
+      const m = /^(?:In|Out)\((?<who>Road|River|Span), (?<what>StartTimer\((?<length>\d+)\)|StopTimer|Timeout)\)$/.exec(line);
+      const timer = m && m.groups;
+      if (timer && timer.length) started[timer.who] = { ms, length: Number(timer.length) };
       const step = {};
       for (const [who, t] of Object.entries(started)) step[who] = { length: t.length, left: Math.max(0, t.ms + t.length - ms) };
-      if (m && !m[4] && started[m[2]]) {
-        step[m[2]].ended = m[3] === "StopTimer" ? "stopped" : "expired";
-        delete started[m[2]];
+      if (timer && !timer.length && started[timer.who]) {
+        step[timer.who].ended = timer.what === "StopTimer" ? "stopped" : "expired";
+        delete started[timer.who];
       }
       out.push(step);
     }
