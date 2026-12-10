@@ -417,7 +417,104 @@
     return { pass: !failed.length, text: (failed.length ? "fails " + failed.join(" and ") : "passes") + which, checks };
   }
 
+  // ---- The controller panel (Site for grading, Q3, Q11, Q16): SPEC.md's state machines
+  // M1 to M3 as its Mermaid source says them, and which edge or state a line's Tn lights.
+  // A display rule read from SPEC.md's edges: the player still decides nothing.
+
+  // SPEC.md's three controller diagrams, { Road, River, Span }, each the Mermaid source
+  // of the fence that holds "state <X>Controller {", exactly as written.
+  function stateMachines(spec) {
+    const lines = spec.split("\n"), found = {};
+    for (let i = 0; i < lines.length; i++) {
+      const f = fenceAt(lines, i);
+      if (!f) continue;
+      const body = lines.slice(i + 1, f.end).join("\n");
+      const m = f.lang === "mermaid" && /^\s*state (Road|River|Span)Controller \{/m.exec(body);
+      if (m) found[m[1]] = body;
+      i = f.end;
+    }
+    return found;
+  }
+
+  // An arrow "A --> B" with its label, and an internal transition "A : <label>", as
+  // stateDiagram-v2 writes them; mermaid draws the arrows as edge0, edge1, … in this order.
+  const ARROW = /^\s*(\S+)\s*-->\s*([^\s:]+)\s*(?::\s*(.*))?$/;
+  const INSIDE = /^\s*(\w+)\s+:\s*(.*)$/;
+
+  // Where `tn` is in a diagram's source: { kind: "edge", edge, from, to } for the arrow
+  // whose label starts with it (edge its index among the arrows), { kind: "internal",
+  // states } for the boxes that hold it as text, in the source's order; null when the
+  // diagram does not have it.
+  function transitionOf(source, tn) {
+    const starts = (label) => label !== undefined && label.split(/\s/)[0] === tn;
+    let edge = 0;
+    const states = [];
+    for (const line of source.split("\n")) {
+      const a = ARROW.exec(line);
+      if (a) {
+        if (starts(a[3])) return { tn, kind: "edge", edge, from: a[1], to: a[2] };
+        edge++;
+        continue;
+      }
+      const s = INSIDE.exec(line);
+      if (s && starts(s[2]) && !states.includes(s[1])) states.push(s[1]);
+    }
+    return states.length ? { tn, kind: "internal", states } : null;
+  }
+
+  // The controller a log line is In or Out of ("Road", "River" or "Span"), or null.
+  function actorOf(line) {
+    const m = /^(?:In|Out)\((Road|River|Span), /.exec(line);
+    return m ? m[1] : null;
+  }
+
+  // What each diagram shows at every step of a run (step 0 the rest, then one per
+  // captured line; Site for grading, Q11): `actor`, the controller the line is In or Out
+  // of, and per controller { lit, edges, boxes }. A line's Tn, in the diagram that has
+  // it, highlights its edge (edges, as transitionOf numbers them), or for an internal
+  // transition the lit state's box, every box that has it when the lit state has not;
+  // the target of that controller's last Tn stays lit, its initial state ([*] -->) at
+  // rest. `machines` is stateMachines' result, `ids` each line's ids (capture.py's).
+  function machineSteps(machines, lines, ids) {
+    const names = Object.keys(machines);
+    const lit = {};
+    for (const who of names) {
+      const start = /^\s*\[\*\]\s*-->\s*(\S+)/m.exec(machines[who]);
+      lit[who] = start ? start[1] : null;
+    }
+    const step = (actor, shown) => {
+      const s = { actor };
+      for (const who of names) s[who] = { lit: lit[who], edges: [], boxes: [], ...shown[who] };
+      return s;
+    };
+    const steps = [step(null, {})];
+    lines.forEach(([, line], i) => {
+      const shown = {};
+      for (const id of ids[i] || []) {
+        for (const who of names) {
+          const t = transitionOf(machines[who], id);
+          if (!t) continue;
+          const s = shown[who] || (shown[who] = { edges: [], boxes: [] });
+          if (t.kind === "edge") {
+            s.edges.push(t.edge);
+            lit[who] = t.to;
+          } else {
+            for (const b of t.states.includes(lit[who]) ? [lit[who]] : t.states) if (!s.boxes.includes(b)) s.boxes.push(b);
+          }
+        }
+      }
+      for (const who in shown) shown[who].lit = lit[who];
+      steps.push(step(actorOf(line), shown));
+    });
+    return steps;
+  }
+
+  // The panel's tab (Site for grading, Q16): the pinned one while a click pins it, else the
+  // acting controller's, else the tab shown, the road controller's at first.
+  const panelTab = (pinned, actor, shown) => pinned || actor || shown || "Road";
+
   const api = {
+    stateMachines, transitionOf, actorOf, machineSteps, panelTab,
     playDelay, runningTimers, narration, rowMarker, seconds, boundText, runVerdict,
     blocks, blockAt, segments, language, encodeState, decodeState, stepOf, withStep, withState, keepTabs, storageKey, startState, modelShips,
     tokenRanges, tokenAt, tableRow, initialView, missingText, testRow, idLocations, runLabel, playerHref, runOf, runIndex, traceRows, capturedPaths, verifiesGroups, coverageCounts, labelSize,
