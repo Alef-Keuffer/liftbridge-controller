@@ -52,7 +52,10 @@
   .pickers { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 14px; }
   .pickers label { display: flex; gap: 6px; align-items: center; }
   .pickers label[hidden] { display: none; }
-  .verdicts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  /* The verdicts, the commit and the three file buttons share one row (Site for grading, Q18). */
+  .headrow { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; margin-top: 10px; }
+  .headrow .meta { margin: 0; }
+  .verdicts { display: flex; flex-wrap: wrap; gap: 6px; }
   .verdict { font-size: 12px; padding: 4px 8px; border-radius: var(--radius); color: var(--card); }
   .verdict.pass { background: var(--success); }
   .verdict.fail { background: var(--destructive); }
@@ -180,7 +183,7 @@
   .log .exp:hover { text-decoration: underline; }
   .log .exp .label { font-weight: 600; color: var(--foreground); }
   .log .exp .bound { font-family: var(--font-mono, ui-monospace, monospace); color: var(--primary); }
-  .files { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; font-size: 12px; }
+  .files { display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px; }
   .files[hidden] { display: none; }
   .files a {
     padding: 2px 8px;
@@ -237,11 +240,13 @@
       <label id="runLabel" hidden>Run <select id="runPick"></select></label>
       <a id="modeLink" href="player.html?model">TLA+ traces</a>
     </div>
-    <div class="verdicts" id="verdicts"></div>
+    <div class="headrow">
+      <div class="verdicts" id="verdicts"></div>
+      <p class="meta" id="provenance"></p>
+      <div class="files" id="files" hidden></div>
+    </div>
     <ul class="problems" id="problems"></ul>
-    <p class="meta" id="provenance"></p>
     <details class="verifies" id="verifies" hidden></details>
-    <div class="files" id="files" hidden></div>
   </section>
 
   <section class="card" id="scene" data-span="down" data-barriers="up" data-road="green" data-signal="red" data-car="clear" data-approach="clear" data-channel="clear">
@@ -549,13 +554,16 @@ function loadRun(k) {
 
 function provenance() {
   const p = $("provenance");
-  p.replaceChildren(document.createTextNode("Captured " + data.date + " from commit "));
+  // Short enough to share the verdicts' row (Site for grading, Q18): the commit, the
+  // capture's date and run count in its tooltip; the run picker shows when there are several.
+  p.replaceChildren(document.createTextNode("commit "));
   const a = el("a", "", data.sha.slice(0, 7));
   a.href = REPO + "/commit/" + data.sha;
   p.appendChild(a);
-  p.appendChild(document.createTextNode(" · " + data.runs.length + (data.runs.length > 1 ? " runs" : " run")));
-  // The scenario's Verifies: list in a details, open by default but on a phone; its ids
-  // as chips grouped by kind, a chip from a range keeping the range in a tooltip (Q4, Q15).
+  p.title = "Captured " + data.date + " from commit " + data.sha.slice(0, 7) + " · " + data.runs.length + (data.runs.length > 1 ? " runs" : " run");
+  // The scenario's Verifies: list in a details, closed at every width (Site for grading,
+  // Q18); its ids as chips grouped by kind, a chip from a range keeping the range in a
+  // tooltip (Q4, Q15).
   // The list as written follows, since its notes ("in MinOpen") are not ids.
   const v = $("verifies");
   v.replaceChildren();
@@ -575,7 +583,7 @@ function provenance() {
     v.appendChild(p);
   }
   v.appendChild(el("p", "written", "As written: " + data.verifies));
-  v.open = !matchMedia("(max-width: 560px)").matches;
+  v.open = false;
 }
 
 // The run header's three buttons: the scenario file, its expected log and its TEST.md row (Q10).
