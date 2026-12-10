@@ -65,8 +65,9 @@
   function headlineFacts({ summary, ids, index, model, s1 }) {
     const missing = "Not captured yet.";
     const coverage = ids ? SourceCore.coverageCounts(ids) : [];
-    // How many ids of a kind the specification has (withdrawn ones are not in ids.json).
-    const total = (kind) => Object.keys(ids.ids).filter((id) => new RegExp("^" + kind + "\\d+$").test(id)).length;
+    // How many ids of a kind the trace page lists, counted or not by coverageCounts (Q10).
+    const listed = ids ? SourceCore.traceIds(ids) : [];
+    const total = (kind) => listed.filter((id) => new RegExp("^" + kind + "\\d").test(id)).length;
     const rows = summary ? summary.implementations : null;
     const facts = {};
 

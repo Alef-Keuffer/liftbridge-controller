@@ -85,6 +85,16 @@ test("a path with :, ;, &, %, # or a space survives the round trip", () => {
   assert.deepEqual(decodeState(text), state);
 });
 
+// Verifies: the trace page's side-by-side tab of an id (Site for grading, Q6, Q15) is
+// kept in the hash and localStorage like a file's tab, with view "s".
+test("an id's side-by-side tab encodes as <id>:1:s and decodes back, keeping its view", () => {
+  const state = { tabs: [{ path: "SPEC.md", line: 300, view: "c" }, { path: "T1", line: 1, view: "s" }], active: 1 };
+  const text = "src=SPEC.md:300:c;T1:1:s&tab=1";
+  assert.equal(encodeState(state), text);
+  assert.deepEqual(decodeState(text), state);
+  assert.equal(initialView("T1", "s"), "s");
+});
+
 test("a closed drawer encodes as nothing, and nothing decodes as no state", () => {
   assert.equal(encodeState({ tabs: [], active: -1 }), "");
   assert.equal(decodeState(""), null);
@@ -124,6 +134,17 @@ test("tabs whose file the capture lacks are dropped on restore", () => {
   assert.deepEqual(keepTabs(decodeState("src=SPEC.md:9:c;gone.adb:3:c&tab=1"), inCapture),
     { tabs: [{ path: "SPEC.md", line: 9, view: "c" }], active: 0 });
   assert.equal(keepTabs(decodeState("src=gone.adb:3:c&tab=0"), inCapture), null);
+});
+
+const { traceKeep } = require("./source-core.js");
+
+test("the trace page keeps a file tab whose file it captured and a side-by-side tab whose id it lists", () => {
+  const index = { ids: { T1: { spec: [["SPEC.md", 300]] } }, lines: { S4: [["s4_x", "s4_x.actual.txt", 2]] } };
+  const state = decodeState("src=SPEC.md:300:c;T1:1:s;S4:1:s;T9:1:s;gone.adb:3:c;T1:1:c&tab=1");
+  assert.deepEqual(keepTabs(state, traceKeep(index)), {
+    tabs: [{ path: "SPEC.md", line: 300, view: "c" }, { path: "T1", line: 1, view: "s" }, { path: "S4", line: 1, view: "s" }],
+    active: 1,
+  });
 });
 
 test("each page has its own storage key", () => {
@@ -616,27 +637,32 @@ test("a run time is said in seconds to the tenth", () => {
 });
 
 // Verifies: the coverage counts per id kind that the landing page and the trace page both
-// show, from the captured reverse index (Site for grading, Q10): an id with no scenario line
-// stays in the denominator, and a kind with no id is left out.
+// show, from the captured reverse index (Site for grading, Q10): only the kinds a scenario
+// line can carry, transitions, properties and decisions, in that order; an id with no
+// scenario line stays in the denominator, and a kind with no id is left out.
 const { coverageCounts } = require("./source-core.js");
 
-test("each id kind counts the ids a scenario line exercises, out of all its ids", () => {
+test("transitions, properties and decisions count the ids a scenario line exercises, out of all their ids", () => {
   const spec = { spec: [["SPEC.md", 1]] };
   const index = {
-    ids: { T1: spec, T2: spec, T3: spec, P1: spec, AS1: spec, A1: spec },
-    lines: { T1: [["s1_main", "s1_main.actual.txt", 1]], T3: [["s1_main", "s1_main.actual.txt", 4]], P1: [], AS1: [["s2_x", "s2_x.actual.txt", 3]] },
+    ids: { P1: spec, T1: spec, T2: spec, T3: spec, D4: spec, D9: spec, AS1: spec, A1: spec, J1: spec },
+    lines: { T1: [["s1_main", "s1_main.actual.txt", 1]], T3: [["s1_main", "s1_main.actual.txt", 4]], P1: [], D9: [["s2_x", "s2_x.actual.txt", 3]] },
   };
   assert.deepEqual(coverageCounts(index), [
-    { kind: "A", label: "Alternative flows", exercised: 0, total: 1 },
-    { kind: "P", label: "Properties", exercised: 0, total: 1 },
-    { kind: "AS", label: "Assumptions", exercised: 1, total: 1 },
     { kind: "T", label: "Transitions", exercised: 2, total: 3 },
+    { kind: "P", label: "Properties", exercised: 0, total: 1 },
+    { kind: "D", label: "Decisions", exercised: 1, total: 2 },
   ]);
 });
 
-test("an id that only a scenario line names counts too, as on the trace page", () => {
-  assert.deepEqual(coverageCounts({ ids: {}, lines: { S4: [["s4_x", "s4_x.actual.txt", 2]] } }),
-    [{ kind: "S", label: "Scenarios", exercised: 1, total: 1 }]);
+test("an id that only a scenario line names counts too, as on the trace page; a kind with no id is left out", () => {
+  assert.deepEqual(coverageCounts({ ids: {}, lines: { T36: [["s4_x", "s4_x.actual.txt", 2]] } }),
+    [{ kind: "T", label: "Transitions", exercised: 1, total: 1 }]);
+});
+
+test("kinds no scenario line carries are not counted", () => {
+  const spec = { spec: [["SPEC.md", 1]] };
+  assert.deepEqual(coverageCounts({ ids: { J1: spec, AS2: spec, X3: spec, S1: spec, M1: spec }, lines: {} }), []);
 });
 
 // Verifies: a run's captured verdicts, said once for both pages: the compare page's
@@ -686,4 +712,30 @@ test("each implementation has one name on every page", () => {
   const { languageName } = require("./source-core.js");
   assert.deepEqual(["ada", "java", "rust"].map(languageName), ["Ada/SPARK", "Java", "Rust"]);
   assert.equal(languageName("cobol"), "cobol");
+});
+
+const { sideBySide } = require("./source-core.js");
+
+// Verifies: a trace row opens the id's Ada, Java and Rust locations side by side
+// (Site for grading, Q6, Q15): each language's first precise location, its code before
+// its proof and tests, else its first unit-level one, else none.
+test("an id's side-by-side panes are Ada, Java and Rust, each at its first precise location", () => {
+  const where = {
+    spec: [["SPEC.md", 300]],
+    ada: [["ada/src/r.adb", 3, "unit"], ["ada/src/r.adb", 92, "precise"]],
+    proof: [["ada/src/r.ads", 186, "precise"]],
+    junit: [["java/src/test/java/T.java", 9, "precise"]],
+    rust: [["rust/src/road.rs", 12, "unit"]],
+    rust_test: [["rust/tests/t.rs", 40, "unit"]],
+  };
+  assert.deepEqual(sideBySide(where, KINDS), [
+    { language: "Ada", label: "Ada", location: ["ada/src/r.adb", 92] },
+    { language: "Java", label: "JUnit", location: ["java/src/test/java/T.java", 9] },
+    { language: "Rust", label: "Rust, unit-level", location: ["rust/src/road.rs", 12] },
+  ]);
+});
+
+test("a language with no location for the id keeps its pane, saying none", () => {
+  assert.deepEqual(sideBySide({ spec: [["SPEC.md", 1]] }, KINDS).map((p) => [p.language, p.location]),
+    [["Ada", null], ["Java", null], ["Rust", null]]);
 });
