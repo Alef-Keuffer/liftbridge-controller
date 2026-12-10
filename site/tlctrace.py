@@ -8,7 +8,9 @@ a trap over the unchanged model gives a witness trace, and the mutant model
 gives a counterexample. The script exits 1 if any demo fails otherwise or
 passes, so tlc.yml runs it as the demo guard. Each trace is written to
 site/runs/model/<demo>.json, with site/runs/model/index.json listing them,
-for the player's model mode. Only the Python standard library is used.
+for the player's model mode. Each step carries the line of its action's
+definition in model/LiftBridge.tla, copied into site/runs/model/src/ for the
+source drawer. Only the Python standard library is used.
 """
 
 import json
@@ -106,6 +108,17 @@ def check(text, invariant):
     return trace
 
 
+def action_lines(trace, tla):
+    """The trace with each step's action given the line of its definition in the
+    model `tla`, for the source drawer (ADR-0015, source panel amendment). An action
+    the model does not define, such as a mutant's own, gets no line."""
+    defined = capture_model.definitions(tla)
+    for step in trace['steps']:
+        if step['action'] in defined:
+            step['line'] = defined[step['action']]
+    return trace
+
+
 def run_tlc(jar, demo, module):
     """TLC's output for one demo, run in a scratch folder that holds the model
     and the demos side by side: TLC 1.7.4 found no EXTENDS LiftBridge across folders."""
@@ -139,11 +152,12 @@ def main(argv):
     out = ROOT / 'site' / 'runs' / 'model'
     out.mkdir(parents=True, exist_ok=True)
     sha = capture.head_sha()
+    tla = (ROOT / capture_model.MODEL).read_text(encoding='utf-8')
     index, failed = [], 0
     for demo, module, invariant, kind, title in DEMOS:
         text = run_tlc(jar, demo, module)
         try:
-            trace = check(text, invariant)
+            trace = action_lines(check(text, invariant), tla)
         except ValueError as e:
             print(f'FAIL {demo}: {e}\n{text}', file=sys.stderr)
             failed += 1
@@ -157,6 +171,7 @@ def main(argv):
         return 1
     text = json.dumps({'sha': sha, 'demos': index}, indent=1) + '\n'
     (out / 'index.json').write_text(text, encoding='utf-8')
+    capture_model.copy_sources(ROOT, out / 'src')  # the module the action lines cite
     return 0
 
 

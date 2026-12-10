@@ -3,6 +3,7 @@ the player's model mode reads.
 Run: python3 -m unittest discover site
 """
 
+import json
 import unittest
 
 import tlctrace
@@ -55,6 +56,38 @@ class Parse(unittest.TestCase):
     def test_output_with_no_violated_invariant_is_refused(self):
         with self.assertRaises(ValueError):
             tlctrace.parse('Model checking completed. No error has been found.\n')
+
+
+# Where the model defines two of the trace's actions; the mutant's own action is
+# defined in its demo module, not in the model.
+MODEL = '''---- MODULE LiftBridge ----
+Init ==
+    /\\ roadCtrl = "Open"
+
+BoatArrive ==
+    /\\ approachBoats' = approachBoats + 1
+====
+'''
+
+
+class ActionLines(unittest.TestCase):
+    """The source drawer in the player's model mode opens each step's action at
+    its definition (ADR-0015, source panel amendment; issue #223)."""
+
+    def test_each_action_defined_in_the_model_gets_its_definition_line(self):
+        steps = tlctrace.action_lines(tlctrace.parse(VIOLATED), MODEL)['steps']
+        self.assertEqual([s.get('line') for s in steps], [2, 5, None])
+
+    def test_the_shipped_traces_point_at_each_action_definition_in_the_shipped_model(self):
+        out = tlctrace.ROOT / 'site' / 'runs' / 'model'
+        model = (out / 'src' / 'model' / 'LiftBridge.tla').read_text(encoding='utf-8').splitlines()
+        for demo, *_ in tlctrace.DEMOS:
+            trace = json.loads((out / f'{demo}.json').read_text(encoding='utf-8'))
+            self.assertTrue(any('line' in s for s in trace['steps']), demo)
+            for step in trace['steps']:
+                if 'line' in step:
+                    self.assertTrue(model[step['line'] - 1].startswith(step['action'] + ' =='),
+                                    f"{demo}: {step['action']} at line {step['line']}")
 
 
 class Check(unittest.TestCase):

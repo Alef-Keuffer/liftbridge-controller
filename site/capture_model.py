@@ -48,13 +48,20 @@ def parse_cfg(text):
     return found
 
 
-def definition_lines(tla, names):
+def definitions(tla):
     """The 1-based line where each name is defined (`Name ==` at a line's start)."""
     lines = {}
     for number, line in enumerate(tla.splitlines(), 1):
         match = re.match(r'(\w+)\s*(\(.*\))?\s*==', line)
-        if match and match.group(1) in names:
+        if match:
             lines.setdefault(match.group(1), number)
+    return lines
+
+
+def definition_lines(tla, names):
+    """definitions(tla) of `names` only, refused if any is not defined."""
+    found = definitions(tla)
+    lines = {name: found[name] for name in names if name in found}
     missing = [name for name in names if name not in lines]
     if missing:
         raise KeyError(f'no definition of {", ".join(missing)}')
