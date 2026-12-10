@@ -559,14 +559,14 @@ test("a labelled line is marked with its label", () => {
 
 test("a bound is marked with its kind, time and label, and a ✓", () => {
   assert.deepEqual(rowMarker(entry({ bounds: [{ kind: "within", ms: 30000, of: "t1", measured: 19267 }] })),
-    [{ kind: "bound", text: "within 30 s of t1 ✓" }]);
+    [{ kind: "bound", text: "within 30.0 s of t1 ✓" }]);
   assert.deepEqual(rowMarker(entry({ bounds: [{ kind: "after", ms: 1500, of: "t3", measured: 1509 }] })),
     [{ kind: "bound", text: "after 1.5 s of t3 ✓" }]);
 });
 
 test("a label comes before the bounds, each bound marked", () => {
   const e = entry({ label: "t6", bounds: [{ kind: "after", ms: 5000, of: "t1", measured: 5032 }, { kind: "within", ms: 5000, of: "t1", measured: 5032 }] });
-  assert.deepEqual(rowMarker(e), [{ kind: "label", text: "t6" }, { kind: "bound", text: "after 5 s of t1 ✓" }, { kind: "bound", text: "within 5 s of t1 ✓" }]);
+  assert.deepEqual(rowMarker(e), [{ kind: "label", text: "t6" }, { kind: "bound", text: "after 5.0 s of t1 ✓" }, { kind: "bound", text: "within 5.0 s of t1 ✓" }]);
 });
 
 test("a line in a … gap is marked gap, whatever the gap line carries", () => {
@@ -579,6 +579,15 @@ test("a line with no label, bound or gap, or no expected line, has no marker", (
   assert.deepEqual(rowMarker(null), []);
 });
 
+// Verifies: a bound is said in the same seconds as the run's times, in a row's marker
+// and in the current row's full annotation with the time measured (Site for grading, Q21).
+const { boundText } = require("./source-core.js");
+
+test("a bound is its kind, its time in seconds and the label it counts from", () => {
+  assert.equal(boundText({ kind: "within", ms: 30000, of: "t1", measured: 19267 }), "within 30.0 s of t1");
+  assert.equal(boundText({ kind: "after", ms: 1500, of: "t3", measured: 1509 }), "after 1.5 s of t3");
+});
+
 // Verifies: a captured line's time, from its run's start, in seconds to the tenth, as the
 // compare page's columns show it (Site for grading, Q6/Q15).
 const { seconds } = require("./source-core.js");
@@ -587,4 +596,45 @@ test("a run time is said in seconds to the tenth", () => {
   assert.equal(seconds(0), "0.0 s");
   assert.equal(seconds(10060), "10.1 s");
   assert.equal(seconds(71000), "71.0 s");
+});
+
+// Verifies: a run's captured verdicts, said once for both pages: the compare page's
+// column header in one phrase, with the alternative an `or` scenario's run matched
+// (Site for grading, Q6/Q15); the player's one pill per check, short so that the header
+// stays one line, and said whole in its tooltip (Q17, Q18).
+const { runVerdict } = require("./source-core.js");
+
+const verdicts = (matched, violations) => ({ tracecheck: { matched, problems: [] }, safetycheck: violations });
+const said = (v) => [v.pass, v.text];
+
+test("a run that passes both checks passes, naming its alternative when the expected log has several", () => {
+  assert.deepEqual(said(runVerdict(verdicts(1, []), 1)), [true, "passes"]);
+  assert.deepEqual(said(runVerdict(verdicts(4, []), 4)), [true, "passes · alternative 4 of 4"]);
+});
+
+test("a run that fails says which check it fails", () => {
+  assert.deepEqual(said(runVerdict(verdicts(0, []), 4)), [false, "fails tracecheck"]);
+  assert.deepEqual(said(runVerdict(verdicts(2, ["P1 violated at line 7"]), 4)), [false, "fails safetycheck · alternative 2 of 4"]);
+  assert.deepEqual(said(runVerdict(verdicts(null, ["P1 violated at line 7"]), 1)), [false, "fails tracecheck and safetycheck"]);
+});
+
+test("a run with no tracecheck verdict is judged by safetycheck alone", () => {
+  assert.deepEqual(said(runVerdict({ safetycheck: [] }, 4)), [true, "passes safetycheck"]);
+  assert.deepEqual(said(runVerdict({ safetycheck: ["P1 violated at line 7"] }, 4)), [false, "fails safetycheck"]);
+});
+
+test("each check gets a short pill and its whole verdict for the tooltip", () => {
+  assert.deepEqual(runVerdict(verdicts(1, []), 1).checks, [
+    { pass: true, short: "tracecheck ✓", long: "tracecheck: matches" },
+    { pass: true, short: "safetycheck ✓", long: "safetycheck: safe" },
+  ]);
+  assert.deepEqual(runVerdict(verdicts(2, []), 4).checks[0], { pass: true, short: "tracecheck ✓ 2 of 4", long: "tracecheck: matches alternative 2 of 4" });
+  assert.deepEqual(runVerdict(verdicts(0, ["P1 violated at line 7", "P3 violated at line 9"]), 4).checks, [
+    { pass: false, short: "tracecheck ✗", long: "tracecheck: fails" },
+    { pass: false, short: "safetycheck ✗ 2", long: "safetycheck: 2 violation(s)" },
+  ]);
+});
+
+test("a run with no tracecheck verdict gets a safetycheck pill only", () => {
+  assert.deepEqual(runVerdict({ safetycheck: [] }, 1).checks, [{ pass: true, short: "safetycheck ✓", long: "safetycheck: safe" }]);
 });
