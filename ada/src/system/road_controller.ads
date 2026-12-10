@@ -130,6 +130,7 @@ package Road_Controller with SPARK_Mode is
         --  SpanOccupied / clear = false in Open | Closing | Closed | Reopening | Min_Open
         --  (excluded in Waiting_Clear and Fault, which fall into others; D6, D14,
         --  lines 404-421, 428)
+        --  Verifies: T1
         Event = Span_Occupied
         and then (S.Phase in Open | Closing | Closed | Reopening | Min_Open) =>
           Step'Result.Next = (S with delta Clear => False)
@@ -139,6 +140,7 @@ package Road_Controller with SPARK_Mode is
         --  SpanClear / clear = true in Open | Closing | Closed | Reopening | Min_Open
         --  (excluded in Waiting_Clear, where SpanClear takes T6, and Fault,
         --  which falls into others; D6, D14, lines 404-421)
+        --  Verifies: T2
         Event = Span_Clear
         and then (S.Phase in Open | Closing | Closed | Reopening | Min_Open) =>
           Step'Result.Next = (S with delta Clear => True)
@@ -146,6 +148,7 @@ package Road_Controller with SPARK_Mode is
 
         --  T3 (model/LiftBridge.tla lines 198-214):
         --  Open -> Closing: Revoke / Light(Red), Barriers(Down), StartTimer(BARRIER_TIME)
+        --  Verifies: T3
         Event = Revoke and then S.Phase = Open =>
           Step'Result.Next =
             (S with delta
@@ -159,12 +162,14 @@ package Road_Controller with SPARK_Mode is
         --  T31 (model/LiftBridge.tla lines 343-367: T31a-T31c):
         --  Internal in Closed | Reopening | Min_Open: Revoke / revoked = true
         --  (Revoke in Closing | Waiting_Clear falls into others; D14, line 429)
+        --  Verifies: T31
         Event = Revoke and then (S.Phase in Closed | Reopening | Min_Open) =>
           Step'Result.Next = (S with delta Revoked => True)
           and then Step'Result.Actions.Count = 0,
 
         --  T4 (model/LiftBridge.tla lines 217-234):
         --  Closing -> Closed: BarriersDown [S.Clear] / StopTimer, Release
+        --  Verifies: T4
         Event = Barriers_Down
         and then S.Phase = Closing
         and then S.Clear =>
@@ -178,6 +183,7 @@ package Road_Controller with SPARK_Mode is
 
         --  T5 (model/LiftBridge.tla lines 237-251):
         --  Closing -> WaitingClear: BarriersDown [not S.Clear] / StopTimer
+        --  Verifies: T5
         Event = Barriers_Down
         and then S.Phase = Closing
         and then not S.Clear =>
@@ -190,6 +196,7 @@ package Road_Controller with SPARK_Mode is
 
         --  T6 (model/LiftBridge.tla lines 254-269):
         --  WaitingClear -> Closed: SpanClear / clear = true, Release
+        --  Verifies: T6
         Event = Span_Clear and then S.Phase = Waiting_Clear =>
           Step'Result.Next =
             (S with delta
@@ -200,6 +207,7 @@ package Road_Controller with SPARK_Mode is
 
         --  T7 (model/LiftBridge.tla lines 272-288):
         --  Closed -> Reopening: Granted / Barriers(Up), StartTimer(BARRIER_TIME)
+        --  Verifies: T7
         Event = Granted and then S.Phase = Closed =>
           Step'Result.Next =
             (S with delta
@@ -211,6 +219,7 @@ package Road_Controller with SPARK_Mode is
 
         --  T8 (model/LiftBridge.tla lines 291-308):
         --  Reopening -> MinOpen: BarriersUp / StopTimer, Light(Green), StartTimer(ROAD_MIN_OPEN)
+        --  Verifies: T8
         Event = Barriers_Up and then S.Phase = Reopening =>
           Step'Result.Next =
             (S with delta
@@ -223,6 +232,7 @@ package Road_Controller with SPARK_Mode is
 
         --  T26 (model/LiftBridge.tla lines 311-324; E2, P11, P12, D6, D19):
         --  Closing -> Fault: Timeout / Alarm
+        --  Verifies: T26, E2, P11, P12, D6, D19
         Event = Timeout and then S.Phase = Closing =>
           Step'Result.Next =
             (S with delta
@@ -233,6 +243,7 @@ package Road_Controller with SPARK_Mode is
 
         --  T27 (model/LiftBridge.tla lines 327-340; E2, P11, P12, D6, D19):
         --  Reopening -> Fault: Timeout / Alarm
+        --  Verifies: T27, E2, P11, P12, D6, D19
         Event = Timeout and then S.Phase = Reopening =>
           Step'Result.Next =
             (S with delta
@@ -244,6 +255,7 @@ package Road_Controller with SPARK_Mode is
         --  T32 (model/LiftBridge.tla lines 370-387; P9, P14, D13, D15, D18, AS12):
         --  MinOpen -> Closing: Timeout [S.Revoked] /
         --    revoked = false, Light(Red), Barriers(Down), StartTimer(BARRIER_TIME)
+        --  Verifies: T32, P9, P14, D13, D15, D18, AS12
         Event = Timeout and then S.Phase = Min_Open and then S.Revoked =>
           Step'Result.Next =
             (S with delta
@@ -257,6 +269,7 @@ package Road_Controller with SPARK_Mode is
 
         --  T33 (model/LiftBridge.tla lines 390-400):
         --  MinOpen -> Open: Timeout [not S.Revoked]
+        --  Verifies: T33
         Event = Timeout and then S.Phase = Min_Open and then not S.Revoked =>
           Step'Result.Next =
             (S with delta
