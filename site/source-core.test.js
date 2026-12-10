@@ -212,3 +212,51 @@ test("a missing file gives the file:// advice only on a page opened from file://
   assert.match(served, /capture does not include this file/);
   assert.doesNotMatch(served, /file:\/\/|serve\.py/);
 });
+
+// The player's step in the hash, beside the drawer's src= and tab= (player traceability, Q5).
+const { stepOf, withStep, withState } = require("./source-core.js");
+
+test("step=N in the hash is step N, whatever the drawer fields around it", () => {
+  assert.equal(stepOf("step=17"), 17);
+  assert.equal(stepOf("src=SPEC.md:1:c&tab=0&step=3"), 3);
+  assert.equal(stepOf("step=0"), 0);
+});
+
+test("a missing or malformed step is no step", () => {
+  for (const text of ["", "src=SPEC.md:1:c&tab=0", "step=", "step=x", "step=-1", "step=1.5", "step"]) {
+    assert.equal(stepOf(text), null, text);
+  }
+});
+
+test("writing a step keeps the drawer's fields, and step 0 (at rest) leaves none", () => {
+  assert.equal(withStep("", 17), "step=17");
+  assert.equal(withStep("src=SPEC.md:1:c&tab=0", 4), "src=SPEC.md:1:c&tab=0&step=4");
+  assert.equal(withStep("src=SPEC.md:1:c&tab=0&step=4", 9), "src=SPEC.md:1:c&tab=0&step=9");
+  assert.equal(withStep("src=SPEC.md:1:c&tab=0&step=4", 0), "src=SPEC.md:1:c&tab=0");
+  assert.equal(withStep("step=4", 0), "");
+});
+
+test("writing the drawer's state keeps the step, and a closed drawer leaves the step alone", () => {
+  const state = { tabs: [{ path: "SPEC.md", line: 100, view: "c" }], active: 0 };
+  assert.equal(withState("step=17", state), "step=17&src=SPEC.md:100:c&tab=0");
+  assert.equal(withState("src=TEST.md:2:r&tab=0&step=17", state), "src=SPEC.md:100:c&tab=0&step=17");
+  assert.equal(withState("src=TEST.md:2:r&tab=0&step=17", { tabs: [], active: -1 }), "step=17");
+  assert.equal(withState("", { tabs: [], active: -1 }), "");
+  assert.deepEqual(decodeState(withState("step=17", state)), state);
+});
+
+// The run header's buttons and the drawer's expected-log grammar (player traceability, Q10).
+const { testRow } = require("./source-core.js");
+
+test("a scenario's TEST.md row is the table line that starts with its S number", () => {
+  const text = lines("# TEST\n\n| S1 | s1_main.txt | x |\n| S10 | s10_arrives_min_open.txt | y |\n| S11 | z |");
+  assert.equal(testRow(text, "s1_main"), 3);
+  assert.equal(testRow(text, "s10_arrives_min_open"), 4);
+  assert.equal(testRow(text, "s12_barriers_stuck_down"), null);
+  assert.equal(testRow(text, "live"), null);
+});
+
+test("an expected log has its own grammar; other .txt files have none", () => {
+  assert.equal(language("scenarios/s1_main.expected.txt"), "expected");
+  assert.equal(language("scenarios/s1_main.txt"), "");
+});

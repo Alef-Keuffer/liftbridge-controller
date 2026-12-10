@@ -68,6 +68,7 @@
   const EXTENSIONS = { ads: "ada", adb: "ada", md: "markdown", tla: "tla" };
 
   function language(path) {
+    if (path.endsWith(".expected.txt")) return "expected";  // the site's grammar (player traceability, Q10)
     const dot = path.lastIndexOf(".");
     return dot < 0 ? "" : EXTENSIONS[path.slice(dot + 1).toLowerCase()] || "";
   }
@@ -93,12 +94,42 @@
     }
   }
 
-  // The state a text holds, its malformed tabs dropped; null when no tab is left.
-  function decodeState(text) {
-    const fields = new Map(text.split("&").map((f) => {
+  // The hash's "key=value&…" fields, in order, as a Map; an empty field is dropped.
+  function hashFields(text) {
+    return new Map(text.split("&").filter((f) => f !== "").map((f) => {
       const eq = f.indexOf("=");
       return eq < 0 ? [f, ""] : [f.slice(0, eq), f.slice(eq + 1)];
     }));
+  }
+
+  // The player's step in the hash ("step=<n>", player traceability Q5), or null.
+  function stepOf(text) {
+    const step = hashFields(text).get("step");
+    return /^\d+$/.test(step) ? Number(step) : null;
+  }
+
+  // The hash text with its fields set to `updates`, the others kept in place; a null
+  // value removes its field.
+  function withFields(text, updates) {
+    const fields = hashFields(text);
+    for (const [k, v] of Object.entries(updates)) {
+      if (v === null) fields.delete(k);
+      else fields.set(k, v);
+    }
+    return [...fields].map(([k, v]) => k + "=" + v).join("&");
+  }
+
+  // The hash text with step n in it; step 0, the bridge at rest, needs no field.
+  const withStep = (text, n) => withFields(text, { step: n > 0 ? String(n) : null });
+
+  // The hash text with the drawer's src= and tab= replaced by `state`'s, other fields
+  // (the player's step) kept; a closed drawer removes both.
+  const withState = (text, state) => withFields(text, Object.assign({ src: null, tab: null },
+    Object.fromEntries(hashFields(encodeState(state)))));
+
+  // The state a text holds, its malformed tabs dropped; null when no tab is left.
+  function decodeState(text) {
+    const fields = hashFields(text);
     const src = fields.get("src");
     if (!src) return null;
     const tab = fields.get("tab");
@@ -161,6 +192,14 @@
     return md && (path === "SPEC.md" || path === "TEST.md") ? "r" : "c";
   }
 
+  // The line of TEST.md's scenario table that holds scenario `name` (s1_main is row
+  // "| S1 |"), or null (player traceability, Q10).
+  function testRow(lines, name) {
+    const m = /^s(\d+)_/.exec(name);
+    const i = m ? lines.findIndex((l) => l.startsWith("| S" + m[1] + " |")) : -1;
+    return i < 0 ? null : i + 1;
+  }
+
   // Whether the model capture ships `path` in runs/model/src/: the module and the demo
   // modules, as site/capture_model.py's sources() lists them (issue #223).
   const modelShips = (path) => path === "model/LiftBridge.tla" || /^model\/demos\/[^/]+\.tla$/.test(path);
@@ -174,8 +213,8 @@
   }
 
   const api = {
-    blocks, blockAt, segments, language, encodeState, decodeState, keepTabs, storageKey, modelShips,
-    tokenRanges, tokenAt, tableRow, initialView, missingText,
+    blocks, blockAt, segments, language, encodeState, decodeState, stepOf, withStep, withState, keepTabs, storageKey, modelShips,
+    tokenRanges, tokenAt, tableRow, initialView, missingText, testRow,
   };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.SourceCore = api;

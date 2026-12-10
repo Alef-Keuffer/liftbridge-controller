@@ -75,10 +75,25 @@
     };
   }
 
+  // An expected log (TEST.md, section 3.1): comments, line labels, the "after" and
+  // "within" bounds, and the "..." gaps and "or" between alternatives (player traceability, Q10).
+  function expected(hljs) {
+    return {
+      name: "Expected log",
+      keywords: { keyword: "after within of" },
+      contains: [
+        hljs.COMMENT("#", "$"),
+        { className: "symbol", begin: /^[A-Za-z]\w*:(?=\s)/ },
+        { className: "meta", begin: /^\s*(?:\.\.\.|or)\s*$/ },
+      ],
+    };
+  }
+
   const hljs = root.hljs;
   if (hljs) {
     hljs.registerLanguage("tla", tla);
     hljs.registerLanguage("mermaid", mermaid);
+    hljs.registerLanguage("expected", expected);
   }
 
   // The file's lines as HTML, each segment coloured with its own grammar; the
@@ -306,11 +321,12 @@
       draw();
     }
 
-    // A non-empty hash wins over localStorage, so a shared link reopens its panel (Q14, Q18, Q19).
+    // A hash with tabs wins over localStorage, so a shared link reopens its panel (Q14, Q18, Q19);
+    // one with only the player's step leaves the saved tabs in force.
     let key = null;
     function persist(storageKey, keep) {
       key = storageKey;
-      const saved = core.decodeState(location.hash.slice(1) || load(key));
+      const saved = core.decodeState(location.hash.slice(1)) || core.decodeState(load(key));
       const kept = saved && core.keepTabs(saved, keep);
       if (kept) {
         for (const t of kept.tabs) open(t.path, t.line, t.view);
@@ -345,10 +361,15 @@
     }
   }
 
-  // The state in the hash, without a history entry, and under key in localStorage.
+  // The hash text, without a history entry; no text, no "#".
+  function writeHash(text) {
+    history.replaceState(history.state, "", text ? "#" + text : location.pathname + location.search);
+  }
+
+  // The state in the hash, beside the player's step, and under key in localStorage.
   function save(key, state) {
     const text = core.encodeState(state);
-    history.replaceState(history.state, "", text ? "#" + text : location.pathname + location.search);
+    writeHash(core.withState(location.hash.slice(1), state));
     try {
       localStorage.setItem(key, text);
     } catch (e) {
@@ -365,5 +386,5 @@
     };
   }
 
-  root.SourceDrawer = { create, fetcher, views };
+  root.SourceDrawer = { create, fetcher, views, writeHash };
 })(this);

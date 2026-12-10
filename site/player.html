@@ -149,6 +149,28 @@
   .foot { margin: 10px 0 0; font-size: 12px; color: var(--muted-foreground, var(--muted)); }
   .foot code { font-family: var(--font-mono); }
   .log button .ids { margin-left: 8px; color: var(--primary); }
+  /* The expected line each row matched, under its text column (player traceability, Q2). */
+  .log .exp {
+    display: block;
+    padding: 0 8px 4px calc(16px + 2.2em + 5.5em + 16px);
+    font-size: 11px;
+    color: var(--muted-foreground, var(--muted));
+    text-decoration: none;
+    overflow-wrap: anywhere;
+  }
+  .log .exp:hover { text-decoration: underline; }
+  .log .exp .label { font-weight: 600; color: var(--foreground); }
+  .log .exp .bound { font-family: var(--font-mono, ui-monospace, monospace); color: var(--primary); }
+  .files { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; font-size: 12px; }
+  .files[hidden] { display: none; }
+  .files a {
+    padding: 2px 8px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--secondary);
+    color: var(--secondary-foreground, var(--foreground));
+    text-decoration: none;
+  }
   .idlink { padding: 2px 6px; font-size: 12px; margin: 0 2px; }
   .idpanel h2 { margin: 0 0 6px; font-size: 14px; }
   .idpanel dl { display: grid; grid-template-columns: 6em 1fr; gap: 4px 8px; margin: 0 0 12px; font-size: 12px; }
@@ -174,6 +196,7 @@
     <ul class="problems" id="problems"></ul>
     <p class="meta" id="provenance"></p>
     <p class="meta" id="verifies"></p>
+    <div class="files" id="files" hidden></div>
   </section>
 
   <section class="card" id="scene" data-span="down" data-barriers="up" data-road="green" data-signal="red" data-car="clear" data-approach="clear" data-channel="clear">
@@ -285,7 +308,7 @@ function apply(state, ms, line) {
 
 const $ = (id) => document.getElementById(id);
 const scene = $("scene"), log = $("log"), scrub = $("scrub"), playBtn = $("play");
-let snaps = [REST], index = 0, playing = null, data = null, lineIds = [], idIndex = { base: "", ids: {} };
+let snaps = [REST], index = 0, playing = null, data = null, lineIds = [], lineExpected = [], idIndex = { base: "", ids: {} };
 
 function el(tag, cls, text) {
   const e = document.createElement(tag);
@@ -305,8 +328,9 @@ function render() {
   const barRot = { up: 0, down: -90, "moving-down": -48, "moving-up": -48 }[s.barriers];
   $("barrierArm").setAttribute("transform", "rotate(" + barRot + ")");
 
-  $("sentence").textContent = s.line
-    ? (s.actor ? NAMES[s.actor] + (s.dir === "Out" ? " sends " : " receives ") + s.payload + "." : s.line)
+  const e = lineExpected[index - 1];  // the scene says the expected line's narration, if any (Q2)
+  $("sentence").textContent = e && !e.gap && e.narration ? e.narration
+    : s.line ? (s.actor ? NAMES[s.actor] + (s.dir === "Out" ? " sends " : " receives ") + s.payload + "." : s.line)
     : "The span is down, the road is open, and the boat signal is red.";
   $("meta").textContent = s.line ? s.line : "before any message";
   $("clock").textContent = s.line ? (s.ms / 1000).toFixed(1) + " s" : "";
@@ -352,6 +376,8 @@ function render() {
 function go(n) {
   index = Math.max(0, Math.min(snaps.length - 1, n));
   render();
+  // step=N (Q5): the log line in a run; the shown step number, from 1, in a trace.
+  SourceDrawer.writeHash(SourceCore.withStep(location.hash.slice(1), index + (MODEL_MODE ? 1 : 0)));
 }
 
 function stop() {
@@ -393,6 +419,20 @@ function showIds(ids) {
   panel.hidden = !ids.length;
 }
 
+// The expected line a row matched: its line, label, narration and bounds with the
+// measured time, or a gap marker; a click opens the expected log at that line (Q2, Q10).
+function annotation(e) {
+  const path = "scenarios/" + data.name + ".expected.txt";
+  const a = el("a", "exp");
+  a.href = permalink(path, e.line);
+  drawer.link(a, path, e.line);
+  a.appendChild(document.createTextNode("expected line " + e.line + (e.gap ? ": in the … gap" : "")));
+  if (e.label) a.append(" · ", el("span", "label", e.label + ":"));
+  if (e.narration && !e.gap) a.append(e.label ? " " : " · ", e.narration);
+  for (const b of e.bounds) a.append(" · ", el("span", "bound", b.kind + " " + b.ms + " of " + b.of + ": " + b.measured + " ms"));
+  return a;
+}
+
 function row(i, ms, line) {
   const b = el("button");
   b.type = "button";
@@ -403,7 +443,11 @@ function row(i, ms, line) {
   if (lineIds[i - 1] && lineIds[i - 1].length) text.appendChild(el("span", "ids", lineIds[i - 1].join(" ")));
   b.appendChild(text);
   b.addEventListener("click", () => { stop(); go(i); });
-  return b;
+  const e = lineExpected[i - 1];
+  if (!e) return b;
+  const entry = el("div");
+  entry.append(b, annotation(e));
+  return entry;
 }
 
 function verdict(text, pass) {
@@ -415,6 +459,7 @@ function loadRun(k) {
   const run = data.runs[k];
   snaps = [REST];
   lineIds = run.ids || [];
+  lineExpected = run.expected || [];  // a live run has no expected log
   $("idPanel").hidden = true;
   for (const [ms, line] of run.lines) snaps.push(apply(snaps[snaps.length - 1], ms, line));
   log.replaceChildren(row(0, 0, "at rest: span down, road open, boat signal red"));
@@ -450,7 +495,29 @@ function provenance() {
   }
 }
 
+// The run header's three buttons: the scenario file, its expected log and its TEST.md row (Q10).
+async function files(name) {
+  const box = $("files");
+  const add = (text, path, n) => {
+    const a = el("a", "", text);
+    a.href = permalink(path, n);
+    drawer.link(a, path, n);
+    box.appendChild(a);
+  };
+  add("Scenario file", "scenarios/" + name + ".txt", 1);
+  add("Expected log", "scenarios/" + name + ".expected.txt", 1);
+  box.hidden = false;
+  let n = null;
+  try {
+    n = SourceCore.testRow((await SourceDrawer.fetcher("runs/src/")("TEST.md")).split("\n"), name);
+  } catch (e) {
+    console.warn("Player: cannot read the captured TEST.md", e);
+  }
+  add("TEST.md row", "TEST.md", n || 1);
+}
+
 async function main() {
+  const start = SourceCore.stepOf(location.hash.slice(1));  // read before go(0) rewrites it
   const params = new URLSearchParams(location.search);
   const catalog = await (await fetch("runs/index.json")).json();
   const name = params.get("run") || catalog.scenarios[0].name;
@@ -483,8 +550,15 @@ async function main() {
   runPick.addEventListener("change", () => loadRun(Number(runPick.value)));
   loadRun(0);
   // runs/src/ holds exactly the files ids.json cites, so a tab for any other file is dropped.
+  // runs/src/ also holds TEST.md and each scenario's two files (Q10).
   const captured = new Set(Object.values(idIndex.ids).flatMap((w) => Object.values(w).flat().map(([path]) => path)));
+  if (name !== "live") {
+    for (const suffix of [".txt", ".expected.txt"]) captured.add("scenarios/" + name + suffix);
+    captured.add("TEST.md");
+    await files(name);
+  }
   drawer.persist(SourceCore.storageKey("player", name), (tab) => captured.has(tab.path));
+  go(start || 0);
 }
 
 $("prev").addEventListener("click", () => { stop(); go(index - 1); });
@@ -530,6 +604,7 @@ function showValue(x) {
 }
 
 async function mainModel() {
+  const start = SourceCore.stepOf(location.hash.slice(1));
   const catalog = await (await fetch("runs/model/index.json")).json();
   const name = new URLSearchParams(location.search).get("model") || catalog.demos[0].demo;
   const pick = $("scenarioPick");
@@ -601,7 +676,7 @@ async function mainModel() {
       boxes.appendChild(box);
     }
   };
-  go(0);
+  go((start || 1) - 1);
 }
 
 (MODEL_MODE ? mainModel() : main()).catch((e) => {
