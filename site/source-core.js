@@ -641,6 +641,19 @@
     return { own: MODEL_VARS[who].own.map(row), hardware: MODEL_VARS[who].hardware.map(row) };
   }
 
+  // What a tab says when the model's own state variable (MODEL_VARS' first) is not the state
+  // SPEC.md's diagram lights at step i (Q11: the last Tn's target), as a mutant's broken
+  // action makes it; null while they agree. `views` is modelSteps' result, `states` the
+  // trace's states, a step named as the player shows it, from 1.
+  function offMachine(who, views, states, i) {
+    const name = MODEL_VARS[who].own[0];
+    const off = (k) => views[k] && views[k][who] && states[k][name] !== views[k][who].lit;
+    if (!off(i)) return null;
+    let since = i;
+    while (since > 0 && off(since - 1)) since--;
+    return "model: " + states[i][name] + " — " + (since === i ? "this step leaves SPEC.md's machine" : "off SPEC.md's machine since step " + (since + 1));
+  }
+
   // The panel's tab (Site for grading, Q16): the pinned one while a click pins it, else the
   // acting controller's, else the tab shown, the road controller's at first.
   const panelTab = (pinned, actor, shown) => pinned || actor || shown || "Road";
@@ -653,7 +666,7 @@
 
   const api = {
     languageName,
-    CONTROLLERS, stateMachines, transitionOf, actorOf, machineSteps, modelSteps, panelTab, actionIds, actionActor, MODEL_VARS, modelRows,
+    CONTROLLERS, stateMachines, transitionOf, actorOf, machineSteps, modelSteps, panelTab, actionIds, actionActor, MODEL_VARS, modelRows, offMachine,
     playDelay, runningTimers, narration, rowMarker, seconds, boundText, runVerdict,
     blocks, blockAt, segments, language, encodeState, decodeState, stepOf, withStep, withState, keepTabs, storageKey, startState, modelShips,
     tokenRanges, tokenAt, tableRow, initialView, missingText, testRow, idLocations, sideBySide, runLabel, playerHref, runOf, runIndex, traceIds, traceRows, coverageCounts, kindOf, capturedPaths, traceKeep, verifiesGroups, labelSize,
