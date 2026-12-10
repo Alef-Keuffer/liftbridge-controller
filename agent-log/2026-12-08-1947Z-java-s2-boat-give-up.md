@@ -1,0 +1,15 @@
+# Java boat give-up scenario S2 and T18/T20 unit tests (#174)
+
+- **Who:** Diogo Ferreira (`diogo-febra-ferreira`), role: `controller`
+- **Tools:** Antigravity, Gemini 4 Neon (Medium); skills: none
+- **Goal:** Implement Ticket J-5 (`#174`, Step 5 of `java/implementation-plan.md`): implement boat give-up transitions `T18` and `T20` (feeding into `T25` when `!waiting`) in `RiverController.onInput` (M2) so `S2` (`s2_give_up`) passes `scenariocheck`, plus unit tests for `T18`, `T20`, and the `T35` → `T20` release path in `RiverControllerTest`.
+- **Context given:** `AGENTS.md`, `GLOSSARY.md`, `SPEC.md` (§2.1 `E1`, §2.2 `P4`/`P6`/`P13`, §3.3 M2, §3.5 `D16`), `TEST.md` (§2 `S2`, §3.1–§3.3), `model/LiftBridge.tla` (M2 transitions), `scenarios/s2_give_up.txt`, `scenarios/s2_give_up.expected.txt`, `java/implementation-plan.md` (Step 5), `java/AGENTS.md`, `docs/agents/stacked-prs.md`, `agent-log/README.md`, `java/src/main/java/liftbridge/RiverController.java`, `java/src/test/java/liftbridge/{RiverControllerTest,BridgeTest}.java`, and GitHub issue `#174`.
+- **Prompt (summary):** Execute Step 5 (Ticket J-5 / `#174`: Boat Give-Up) of `java/implementation-plan.md` following all specified rules, without implementing any other steps.
+- **Outcome:** Accepted. Created branch `feat/174-java-s2-give-up` stacked on `feat/173-java-s1-main` (`main` ← `feat/170-java-scaffold` ← `feat/171-java-driver` ← `feat/172-java-ci` ← `feat/173-java-s1-main` ← `feat/174-java-s2-give-up`):
+  - **Test-first verification:** Removed `s2_give_up` from `PENDING` in `java/src/test/java/liftbridge/BridgeTest.java` and ran `mvn -f java/pom.xml test`; confirmed `scenariocheck` failed on `s2_give_up.actual.txt` at line 27 expecting `Out(River, Signal(Red))` after `In(River, Timeout)`.
+  - **M2 (`java/src/main/java/liftbridge/RiverController.java`):** Implemented `T18` (`Entering` + `Timeout` → `Confirming`, `confirmed = false`, `Signal(Red)`, no timer in `Confirming`) and `T20` feeding into `T25` (`Confirming` + `SignalRed` `[!waiting]` → `Idle`, `confirmed = true`, `Release`) in pure `onInput` (leaving `T19` for J-9 and `T22`/`T24` for J-7).
+  - **Unit tests (`java/src/test/java/liftbridge/RiverControllerTest.java`):** Added deterministic unit tests for `T18` (both `waiting = false` and `waiting = true`), `T20` + `T25`, and `T35` followed by `T20` releasing the span after late `SignalRed` (`Verifies: T12, T18, T20, T25, T35, T36, E1, P6, P13, D5, D16, D18`).
+  - **Criterion 4 review:** Reviewed `RiverController.onInput` (M2) line by line against `SPEC.md` §3.3 (Figure 5) and `model/LiftBridge.tla` (initial state, guards, output order, next state, and ignored inputs).
+  - **Spec IDs:** `E1`, `P4`, `P6`, `P13`, `D5`, `D14`, `D16`, `D18`, `S2`, `T18`, `T20`, `T25`, `T35`.
+  - **Verification:** `mvn -f java/pom.xml verify` passed cleanly (21/21 tests passed, `scenariocheck` reported `ok s1_main.actual.txt` and `ok s2_give_up.actual.txt`, 0 compiler warnings under `-Xlint:all -Werror`, 0 SpotBugs `Low` findings).
+  - **Airlock copy log:** No files copied from `reference/airlock/`.
