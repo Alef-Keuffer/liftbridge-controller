@@ -567,8 +567,16 @@ async function main() {
     runPick.appendChild(o);
   });
   $("runLabel").hidden = data.runs.length < 2;
-  runPick.addEventListener("change", () => loadRun(Number(runPick.value)));
-  loadRun(0);
+  // log= names the run (player traceability, Q3), kept in the URL as the picker changes.
+  const k = SourceCore.runIndex(data.runs.map((r) => r.file), name, params.get("log"));
+  runPick.value = String(k);
+  runPick.addEventListener("change", () => {
+    const q = new URLSearchParams(location.search), log = SourceCore.runLabel(name, data.runs[Number(runPick.value)].file);
+    if (log) q.set("log", log); else q.delete("log");
+    history.replaceState(history.state, "", "?" + q + location.hash);
+    loadRun(Number(runPick.value));
+  });
+  loadRun(k);
   // runs/src/ holds exactly the files ids.json cites, so a tab for any other file is dropped.
   // runs/src/ also holds TEST.md and each scenario's two files (Q10).
   const captured = new Set(Object.values(idIndex.ids).flatMap((w) => Object.values(w).flat().map(([path]) => path)));

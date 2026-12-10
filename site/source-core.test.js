@@ -298,3 +298,47 @@ test("an id with only unit-level locations opens the first of them; one with non
   assert.deepEqual(idLocations(unitOnly), { first: ["ada/src/a.ads", 6], groups: [], also: [["ada/src/a.ads", 6]] });
   assert.deepEqual(idLocations(undefined), { first: null, groups: [], also: [] });
 });
+
+// The trace page (player traceability, Q3): its links to the player and its rows.
+const { playerHref } = require("./source-core.js");
+
+test("a scenario line links to the player at its run and step", () => {
+  assert.equal(playerHref("s1_main", "s1_main.actual.txt", 3), "player.html?run=s1_main#step=3");
+  assert.equal(playerHref("s3_give_up_race", "s3_give_up_race.run10.actual.txt", 17),
+    "player.html?run=s3_give_up_race&log=run10#step=17");
+});
+
+const { runIndex } = require("./source-core.js");
+
+test("the player opens the run log= names, else the first", () => {
+  const files = ["s3_give_up_race.run1.actual.txt", "s3_give_up_race.run10.actual.txt", "s3_give_up_race.run2.actual.txt"];
+  assert.equal(runIndex(files, "s3_give_up_race", "run2"), 2);
+  assert.equal(runIndex(files, "s3_give_up_race", "run10"), 1);
+  assert.equal(runIndex(files, "s3_give_up_race", "run7"), 0);
+  assert.equal(runIndex(files, "s3_give_up_race", null), 0);
+});
+
+const { traceRows } = require("./source-core.js");
+
+test("every id gets a row with all five location cells and its scenario lines, an empty cell empty", () => {
+  const index = {
+    ids: {
+      J1: { spec: [["SPEC.md", 39]], tla: [], ada: [["ada/src/r.ads", 6, "unit"]], proof: [], aunit: [] },
+      T1: { spec: [["SPEC.md", 300]], tla: [["model/LiftBridge.tla", 80, "precise"]], ada: [], proof: [], aunit: [] },
+    },
+    lines: { T1: [["s1_main", "s1_main.actual.txt", 1], ["s5_car_stays", "s5_car_stays.actual.txt", 1]] },
+  };
+  assert.deepEqual(traceRows(index), [
+    { id: "J1", cells: [
+      ["SPEC.md", [["SPEC.md", 39]]], ["TLA+", []], ["Ada", [["ada/src/r.ads", 6, "unit"]]], ["SPARK proof", []], ["AUnit", []],
+    ], lines: [] },
+    { id: "T1", cells: [
+      ["SPEC.md", [["SPEC.md", 300]]], ["TLA+", [["model/LiftBridge.tla", 80, "precise"]]], ["Ada", []], ["SPARK proof", []], ["AUnit", []],
+    ], lines: [["s1_main", "s1_main.actual.txt", 1], ["s5_car_stays", "s5_car_stays.actual.txt", 1]] },
+  ]);
+});
+
+test("an id exercised by a scenario line but given no location still gets a row", () => {
+  const rows = traceRows({ ids: {}, lines: { S4: [["s4_x", "s4_x.actual.txt", 2]] } });
+  assert.deepEqual(rows.map((r) => [r.id, r.cells.map(([, l]) => l.length), r.lines.length]), [["S4", [0, 0, 0, 0, 0], 1]]);
+});

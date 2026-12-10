@@ -227,9 +227,36 @@
     return { first: groups.length ? groups[0][1][0] : also[0] || null, groups, also };
   }
 
+  // The run label of a captured log file: "run3" for "<name>.run3.actual.txt", "" for
+  // "<name>.actual.txt", the label the player's run picker shows.
+  const runLabel = (name, file) => file.slice(name.length + 1).replace(/\.?actual\.txt$/, "");
+
+  // The player at scenario `name`, the run logged in `file`, and step n, the log's
+  // line n (player traceability, Q3, Q5); log= names a run only when there are several.
+  function playerHref(name, file, n) {
+    const log = runLabel(name, file);
+    return "player.html?run=" + encodeURIComponent(name) + (log ? "&log=" + encodeURIComponent(log) : "") + "#step=" + n;
+  }
+
+  // The index of the run labelled `log` among a scenario's run files; the first run when
+  // none is (a missing or stale log=).
+  const runIndex = (files, name, log) => Math.max(0, files.findIndex((f) => runLabel(name, f) === log));
+
+  // The trace page's rows (player traceability, Q3): every id of ids.json, in its order,
+  // then any id only a scenario line exercises; each with its five location cells, every
+  // location kept with its level, and its scenario lines. The page judges no gap.
+  function traceRows(index) {
+    const ids = [...new Set(Object.keys(index.ids).concat(Object.keys(index.lines)))];
+    return ids.map((id) => ({
+      id,
+      cells: KINDS.map(([kind, label]) => [label, ((index.ids[id] || {})[kind]) || []]),
+      lines: index.lines[id] || [],
+    }));
+  }
+
   const api = {
     blocks, blockAt, segments, language, encodeState, decodeState, stepOf, withStep, withState, keepTabs, storageKey, modelShips,
-    tokenRanges, tokenAt, tableRow, initialView, missingText, testRow, idLocations,
+    tokenRanges, tokenAt, tableRow, initialView, missingText, testRow, idLocations, runLabel, playerHref, runIndex, traceRows,
   };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.SourceCore = api;
