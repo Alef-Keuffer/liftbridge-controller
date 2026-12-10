@@ -15,9 +15,9 @@ matched (narration, label, bounds with the measured time, or its `...` gap) and
 that line's ids, each scenario its `Verifies:` list and its ids with ranges
 expanded, and `ids.json` says where each id lives, as GitHub permalinks pinned
 to that SHA, each tag marked unit-level or precise, and lists the scenario lines
-that exercise each id. Every file it cites, and each scenario file, its expected log and
-TEST.md, is copied into site/runs/src/<path> for the source panel. Only the
-Python standard library is used.
+that exercise each id. Every file it cites, and each scenario file, its expected
+log and TEST.md, is copied into site/runs/src/<path> for the source panel. Only
+the Python standard library is used.
 """
 
 import datetime

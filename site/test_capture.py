@@ -156,6 +156,14 @@ class Capture(unittest.TestCase):
 
 
 class IdIndex(unittest.TestCase):
+    def index_of(self, files):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name, text in {'SPEC.md': '', 'TEST.md': '', 'model/LiftBridge.tla': '', **files}.items():
+                (root / name).parent.mkdir(parents=True, exist_ok=True)
+                (root / name).write_text(text, encoding='utf-8')
+            return capture.id_index(root)
+
     def test_tags_and_spec_rows_give_each_id_its_locations(self):
         files = {
             'SPEC.md': '# Spec\nT1 is mentioned in prose.\n| P1 | safety | never |\n'
@@ -166,12 +174,7 @@ class IdIndex(unittest.TestCase):
                                                   '   --  Implements: TEST.md section 3.1, P1\n',
             'ada/tests/src/road_tests.adb': '   --  Verifies: T1\n',
         }
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            for name, text in files.items():
-                (root / name).parent.mkdir(parents=True, exist_ok=True)
-                (root / name).write_text(text, encoding='utf-8')
-            index = capture.id_index(root)
+        index = self.index_of(files)
         road = 'ada/src/system/road_controller.adb'
         self.assertEqual(index['T1'], {'spec': [['SPEC.md', 4]], 'tla': [['model/LiftBridge.tla', 1, 'precise']],
                                        'ada': [[road, 1, 'precise']], 'proof': [],
@@ -182,20 +185,11 @@ class IdIndex(unittest.TestCase):
         self.assertEqual(index['S1']['spec'], [['TEST.md', 1]])
         self.assertNotIn('P9', index)  # an id inside a tag's parentheses is a note, not a tag
 
-
-    def index_of(self, files):
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            for name, text in {'SPEC.md': '', 'TEST.md': '', 'model/LiftBridge.tla': '', **files}.items():
-                (root / name).parent.mkdir(parents=True, exist_ok=True)
-                (root / name).write_text(text, encoding='utf-8')
-            return capture.id_index(root)
-
     def test_a_tag_on_a_package_or_subprogram_is_unit_level_and_any_other_is_precise(self):
         # Q12: classified by what the tag annotates, the next line of code after it.
-        spec = 'ada/src/system/road_controller.ads'
+        ads = 'ada/src/system/road_controller.ads'
         index = self.index_of({
-            spec: '--  Implements: P1, P2, P3, P4\npackage Road_Controller is\n'  # 1: package
+            ads: '--  Implements: P1, P2, P3, P4\npackage Road_Controller is\n'  # 1: package
                   '   --  Implements: T1\n\n   --  more comment\n   function Step\n'  # 3: function
                   '   --  Implements: T2,\n   --  T3\n   procedure Run;\n'  # 7: procedure, tag continued
                   '   --  Implements: T4\n   generic\n   package Fifos is\n'  # 10: generic package
@@ -213,15 +207,15 @@ class IdIndex(unittest.TestCase):
 
     def test_a_verifies_tag_in_ada_src_is_a_spark_proof_not_an_aunit_test(self):
         # Q11: a proved contract case verifies its ids; AUnit stays for ada/tests/src/.
-        spec, test = 'ada/src/system/span_controller.ads', 'ada/tests/src/span_tests.adb'
+        ads, test = 'ada/src/system/span_controller.ads', 'ada/tests/src/span_tests.adb'
         index = self.index_of({
-            spec: '   --  Implements: T10\n   function Step\n     with Contract_Cases =>\n'
+            ads: '   --  Implements: T10\n   function Step\n     with Contract_Cases =>\n'
                   '       (--  Verifies: T10, P1\n        Event = Request =>\n',
             test: '   --  Verifies: T10\n   procedure Test_Request;\n',
         })
-        self.assertEqual(index['T10'], {'spec': [], 'tla': [], 'ada': [[spec, 1, 'unit']],
-                                        'proof': [[spec, 4, 'precise']], 'aunit': [[test, 1, 'unit']]})
-        self.assertEqual(index['P1']['proof'], [[spec, 4, 'precise']])
+        self.assertEqual(index['T10'], {'spec': [], 'tla': [], 'ada': [[ads, 1, 'unit']],
+                                        'proof': [[ads, 4, 'precise']], 'aunit': [[test, 1, 'unit']]})
+        self.assertEqual(index['P1']['proof'], [[ads, 4, 'precise']])
 
     def test_the_repository_lists_its_step_cases_as_precise_spark_proofs(self):
         # #234 tagged 38 `Step` cases (35 transition cases and 3 `others`), not the 29 Q11 counted.
