@@ -35,7 +35,6 @@
   .summary .bad { color: var(--destructive); font-weight: 600; }
   .coverage { list-style: none; padding: 0; margin: 1rem 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: 0.25rem 1.5rem; font-size: 0.95rem; }
   .coverage li { padding: 0.35rem 0; border-top: 1px solid var(--border); font-variant-numeric: tabular-nums; }
-  .coverage .full { color: var(--success); }
   .landing .entries { margin-top: 1rem; }
   /* A phone: each language's row becomes a block, each cell labelled. */
   @media (max-width: 640px) {
@@ -48,15 +47,15 @@
 </style>
 </head>
 <body>
-<main class="landing">
+<main class="landing" data-repo-url="https://github.com/Alef-Keuffer/liftbridge-controller">
   <h1>Lift bridge</h1>
   <p class="lede">A lift bridge carries a road over a canal. Its span is shared between cars, which need it down, and boats, which need it raised. These pages replay what the Ada/SPARK, Java and Rust implementations did in each scenario, one logged message at a time. They follow the captured logs. They do not decide.</p>
 
-  <!-- The S1 opener (Q24): S1 plays by itself at 16x and loops; still under prefers-reduced-motion. -->
+  <!-- The S1 opener (Q24): S1 plays by itself at SPEED times real time and loops; still under prefers-reduced-motion. -->
   <figure class="opener">
     <div class="bridge-scene" id="opener" data-span="down" data-barriers="up" data-road="green" data-signal="red" data-car="clear" data-approach="clear" data-channel="clear" data-alarm="off"></div>
     <figcaption>
-      <span id="openerSays">S1, the main opening, as the Ada/SPARK implementation ran it, at 16×.</span>
+      <span id="openerSays">S1, the main opening.</span>
       <span class="now" id="openerLine"></span>
       <a href="player.html?run=s1_main">Open S1 in the player</a>
     </figcaption>
@@ -70,7 +69,7 @@
         <h3>The problem</h3>
         <p>A lift bridge's one span is shared: cars need it down, and boats need it raised. Three controllers, for the road, the river and the span, share it through simulated sensors and actuators.</p>
         <p class="fact" data-fact="problem">Loading the capture.</p>
-        <p class="evidence"><a data-repo="SPEC.md#1-context" href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/SPEC.md#1-context">SPEC.md, context</a> <a href="player.html?run=s1_main">S1 in the player</a></p>
+        <p class="evidence"><a data-repo="SPEC.md#1-context">SPEC.md, context</a> <a href="player.html?run=s1_main">S1 in the player</a></p>
       </div>
     </li>
     <li>
@@ -78,15 +77,15 @@
         <h3>Requirements</h3>
         <p>Every journey, flow and temporal property has an id, and each property is one sentence that can be checked on a log. The code, the tests and the model cite those ids.</p>
         <p class="fact" data-fact="requirements">Loading the capture.</p>
-        <p class="evidence"><a data-repo="SPEC.md#2-requirements" href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/SPEC.md#2-requirements">SPEC.md, requirements</a> <a data-repo="GLOSSARY.md" href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/GLOSSARY.md">Glossary</a> <a href="trace.html">Trace</a></p>
+        <p class="evidence"><a data-repo="SPEC.md#2-requirements">SPEC.md, requirements</a> <a data-repo="GLOSSARY.md">Glossary</a> <a href="trace.html">Trace</a></p>
       </div>
     </li>
     <li>
       <div>
         <h3>Design</h3>
-        <p>Each controller is its own thread with one bounded inbox, and a state machine whose transitions are numbered. The span controller owns the span and lends it with <code>Request</code>, <code>Granted</code>, <code>Release</code> and <code>Revoke</code>.</p>
+        <p>Each controller is its own thread with one bounded inbox, and a state machine whose transitions are numbered. The span controller owns the span and decides whether the road or the river holds it: the road holds it at rest, and the span controller takes it back with <code>Revoke</code>. The lock messages are <code>Request</code>, <code>Granted</code>, <code>Release</code> and <code>Revoke</code>.</p>
         <p class="fact" data-fact="design">Loading the capture.</p>
-        <p class="evidence"><a data-repo="SPEC.md#3-design" href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/SPEC.md#3-design">SPEC.md, design</a> <a data-repo="SPEC.md#33-state-machines" href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/SPEC.md#33-state-machines">State machines</a> <a data-repo="docs/adr" href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/docs/adr">Decision records</a></p>
+        <p class="evidence"><a data-repo="SPEC.md#3-design">SPEC.md, design</a> <a data-repo="SPEC.md#33-state-machines">State machines</a> <a data-repo="docs/adr">Decision records</a></p>
       </div>
     </li>
     <li>
@@ -94,7 +93,7 @@
         <h3>Tests</h3>
         <p>A scenario is a timed script of what the cars and boats do and what goes wrong, with an expected log written from the specification. <code>tracecheck</code> matches each actual log against it, time bounds included, and <code>safetycheck</code> reads every whole log for the safety properties.</p>
         <p class="fact" data-fact="tests">Loading the capture.</p>
-        <p class="evidence"><a data-repo="TEST.md" href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/TEST.md">TEST.md</a> <a data-repo="scenarios" href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/scenarios">Scenarios and expected logs</a> <a href="#coverage">Coverage</a></p>
+        <p class="evidence"><a data-repo="TEST.md">TEST.md</a> <a data-repo="scenarios">Scenarios and expected logs</a> <a href="#coverage">Coverage</a></p>
       </div>
     </li>
     <li>
@@ -102,7 +101,7 @@
         <h3>Working solution</h3>
         <p>Ada/SPARK, Java and Rust implement the same specification, each run by one command that runs every check. The table below gives each one's results at one commit.</p>
         <p class="fact" data-fact="solution">Loading the capture.</p>
-        <p class="evidence"><a href="#summary">Summary table</a> <a href="compare.html?run=s1_main">Compare languages</a> <a data-repo="README.md" href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/README.md">README.md</a></p>
+        <p class="evidence"><a href="#summary">Summary table</a> <a href="compare.html?run=s1_main">Compare languages</a> <a data-repo="README.md">README.md</a></p>
       </div>
     </li>
     <li>
@@ -110,7 +109,7 @@
         <h3>Verification</h3>
         <p>The TLA+ model has the same state machines, and TLC checks every interleaving of it, not only those the threads happened to take. In Ada, GNATprove proves every SPARK unit as part of its one command.</p>
         <p class="fact" data-fact="verification">Loading the capture.</p>
-        <p class="evidence"><a href="model.html">About the model</a> <a data-repo="model/LiftBridge.tla" href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/model/LiftBridge.tla">LiftBridge.tla</a> <a data-repo="ada/src/system" href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/ada/src/system">SPARK contracts</a></p>
+        <p class="evidence"><a href="model.html">About the model</a> <a data-repo="model/LiftBridge.tla">LiftBridge.tla</a> <a data-repo="ada/src/system">SPARK contracts</a></p>
       </div>
     </li>
     <li>
@@ -118,7 +117,7 @@
         <h3>Process</h3>
         <p>Every agent session has an entry in the agent log, and the work went in through reviewed pull requests. The retrospective says what worked, what did not, and how the agents' mistakes were caught.</p>
         <p class="fact" data-fact="process">Loading the capture.</p>
-        <p class="evidence"><a data-repo="AGENT_LOG.md" href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/AGENT_LOG.md">Agent log</a> <a data-repo="agent-log" href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/agent-log">Its entries</a> <a data-repo="RETROSPECTIVE.md" href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/RETROSPECTIVE.md">Retrospective</a> <a href="https://github.com/Alef-Keuffer/liftbridge-controller/pulls?q=is%3Apr">Pull requests</a></p>
+        <p class="evidence"><a data-repo="AGENT_LOG.md">Agent log</a> <a data-repo="agent-log">Its entries</a> <a data-repo="RETROSPECTIVE.md">Retrospective</a> <a data-repo-page="pulls?q=is%3Apr">Pull requests</a></p>
       </div>
     </li>
   </ol>
@@ -133,9 +132,9 @@
     </table>
   </div>
 
-  <!-- Coverage counts per id kind (Q10), counted as the trace page counts them (SourceCore.coverageCounts). -->
+  <!-- Coverage counts per id kind (Q10), by SourceCore.coverageCounts; the trace page counts with the same function (#262). -->
   <h2 id="coverage">Coverage</h2>
-  <p>How many ids of each kind a line of a captured Ada run exercises, out of all of them. An id that no line exercises still counts: the <a href="trace.html">trace page</a> lists each one.</p>
+  <p>For each kind of id a scenario line carries, how many a line of a captured Ada/SPARK run exercises, out of all of them. An id that no line exercises still counts: the <a href="trace.html">trace page</a> lists each one.</p>
   <ul class="coverage" id="coverageList"><li>Loading the capture.</li></ul>
 
   <h2>Pages</h2>
@@ -193,9 +192,10 @@ async function load(path) {
   }
 }
 
-// The S1 opener (Q24): plays at 16x and loops; still, on the first step with the span raised, under reduced motion.
+// The S1 opener (Q24): plays at SPEED times real time and loops; still, on the first step
+// with the span raised, under reduced motion.
 const SPEED = 16;
-function opener(s1) {
+function opener(s1, summary) {
   const scene = $("opener");
   scene.innerHTML = Bridge.markup();
   const svg = scene.querySelector("svg");
@@ -215,14 +215,16 @@ function opener(s1) {
     timer = setTimeout(() => { showStep(next.to); tick(); }, next.wait);
   };
   const still = matchMedia("(prefers-reduced-motion: reduce)");
+  const language = LandingCore.scenarioLanguage(summary, s1);
+  const says = (how) => "S1, the main opening, as the " + SourceCore.languageName(language) + " implementation ran it, " + how + ".";
   const start = () => {
     clearTimeout(timer);
-    if (!lines.length) { showStep(0); $("openerSays").textContent = "S1 is not captured yet."; return; }
+    if (!lines.length || !language) { showStep(0); $("openerSays").textContent = "S1 is not captured yet."; return; }
     if (still.matches) {
       showStep(Bridge.stillStep(snaps));
-      $("openerSays").textContent = "S1, the main opening, as the Ada/SPARK implementation ran it, held still: motion is reduced.";
+      $("openerSays").textContent = says("held still: motion is reduced");
     } else {
-      $("openerSays").textContent = "S1, the main opening, as the Ada/SPARK implementation ran it, at 16×.";
+      $("openerSays").textContent = says("at " + SPEED + "×");
       showStep(0);
       tick();
     }
@@ -269,16 +271,24 @@ function summaryTable(summary) {
 function coverageList(ids) {
   const list = $("coverageList");
   const counts = ids ? SourceCore.coverageCounts(ids) : [];
-  list.replaceChildren(...(counts.length ? counts.map((c) => el("li", c.label + ": " + c.exercised + " of " + c.total + " exercised by a scenario line", c.exercised === c.total ? "full" : undefined))
+  list.replaceChildren(...(counts.length ? counts.map((c) => el("li", LandingCore.coverageLine(c)))
     : [el("li", "Not captured yet.")]));
 }
 
+// The evidence links, built from data attributes alone: the repository's URL is on <main>,
+// and each link names a file (data-repo) at `commit`, or a page of the repository (data-repo-page).
+function evidenceLinks(commit) {
+  const repo = document.querySelector("main").dataset.repoUrl;
+  for (const a of document.querySelectorAll("a[data-repo]")) a.href = repo + "/blob/" + commit + "/" + a.dataset.repo;
+  for (const a of document.querySelectorAll("a[data-repo-page]")) a.href = repo + "/" + a.dataset.repoPage;
+}
+
+evidenceLinks("main");  // until the capture loads
 (async () => {
   const [summary, ids, index, model, s1] = await Promise.all(["summary", "ids", "index", "model", "s1_main"].map((n) => load("runs/" + n + ".json")));
-  opener(s1);
-  // The evidence links point at the captured commit, when there is one.
+  opener(s1, summary);
   const sha = (summary && summary.sha) || (index && index.sha);
-  if (sha) for (const a of document.querySelectorAll("a[data-repo]")) a.href = "https://github.com/Alef-Keuffer/liftbridge-controller/blob/" + sha + "/" + a.dataset.repo;
+  if (sha) evidenceLinks(sha);  // the files as they were at the captured commit
   const facts = LandingCore.headlineFacts({ summary, ids, index, model, s1 });
   for (const p of document.querySelectorAll("[data-fact]")) p.textContent = facts[p.dataset.fact];
   summaryTable(summary);

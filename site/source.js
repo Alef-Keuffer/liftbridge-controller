@@ -8,12 +8,13 @@
 //     fetchText: (path) => Promise<string>,   // the captured file, rejects when it cannot load
 //     permalink: (path, line) => url,         // the pinned GitHub permalink
 //     onChange: (state) => {},                // optional, after every open, switch and close
-//     panes: (id) => [{ language, label, location }],  // optional, SourceCore.sideBySide's panes
+//     panes: (id) => [{ language, name, label, path, line }],  // optional, SourceCore.sideBySide's panes
 //   });
 //   drawer.open(path, line, view);  // opens or switches to path's tab and moves the highlight;
 //                                   // view (optional) only sets a new tab's view
 //   drawer.link(a, path, line);  // a plain click on a opens path at line; a modified one follows a.href
-//   drawer.sideBySide(id);   // opens or switches to id's tab: its panes' files one above the other
+//   drawer.sideBySide(id);   // opens or switches to id's tab: its panes' files, in columns when
+//                            // the drawer is wide enough, else one above the other
 //   drawer.close(index);      // closes a tab; closing the last closes the drawer
 //   drawer.state();           // { tabs: [{ path, line, view }], active }, active -1 when closed
 //   drawer.persist(key, keep);  // restores the state from the hash, else localStorage[key],
@@ -26,9 +27,11 @@
 // Each tab has a view: code, "c", or, for Markdown, rendered, "r" (Q5); the header's
 // toggle switches them. A side-by-side tab, "s", shows an id's code in Ada, Java and
 // Rust (Site for grading, Q6, Q15): one pane per language, each at its location, with
-// its own scroll, band and GitHub link. SourceDrawer.views maps a view's letter to (tab, body) => void,
-// which draws the tab into the body. marked, and mermaid when a rendered tab holds a
-// diagram, load from cdnjs on first use (Q5, Q12, Q20).
+// its own scroll, band and GitHub link. SourceDrawer.views maps a view's letter to
+// { name(tab), title(tab), draw(tab, ui) }: the tab's label and tooltip in the strip, and
+// what draws its head and body (ui: { body, where, github, viewSlot, permalink, redraw }).
+// marked, and mermaid when a rendered tab holds a diagram, load from cdnjs on first use
+// (Q5, Q12, Q20).
 (function (root) {
   "use strict";
   const core = root.SourceCore;
@@ -192,7 +195,7 @@
     if (!root.marked) {
       const wait = el("p", "src-error", "Loading the rendered view…");
       body.replaceChildren(wait);
-      const again = () => { if (body.firstChild === wait) views[tab.view](tab, body); };
+      const again = () => { if (body.firstChild === wait) renderedView(tab, body); };
       script(MARKED).then(again, (e) => {
         console.warn("Source panel:", e);
         if (body.firstChild === wait) codeView(tab, body);
@@ -236,39 +239,86 @@
     }
   }
 
-  const views = { c: codeView, r: renderedView };
-
-  // The side-by-side view: the panes stacked, each its file's code view at its line, so
-  // that a line keeps its length (three columns in half a 1366 px screen would cut it
-  // to 30 characters); a language that cites the id nowhere says so.
-  function sideView(tab, body, permalink) {
-    const grid = el("div", "src-side");
-    const fill = [];
-    for (const p of tab.panes) {
-      const pane = el("section", "src-pane");
-      const head = el("div", "src-pane-head");
-      head.appendChild(el("strong", "", p.language));
-      const scroll = el("div", "src-body src-pane-body");
-      if (!p.location) {
-        scroll.appendChild(el("p", "src-error", "No " + p.language + " location cites " + tab.path + "."));
-      } else {
-        if (p.label !== p.language) head.appendChild(el("span", "src-pane-kind", p.label));  // "SPARK proof", "Rust, unit-level"
-        const a = el("a", "src-where", p.path + ":" + p.line + " ↗");
-        a.href = permalink(p.path, p.line);
-        a.target = "_blank";
-        a.rel = "noopener";
-        a.title = "Open on GitHub";
-        head.appendChild(a);
-        if (p.error) scroll.appendChild(el("p", "src-error", core.missingText(p.path, p.error, location.protocol)));
-        else if (p.text === undefined) scroll.appendChild(el("p", "src-error", "Loading " + p.path + "…"));
-        else fill.push([p, scroll]);
-      }
-      pane.append(head, scroll);
-      grid.appendChild(pane);
-    }
-    body.replaceChildren(grid);
-    for (const [p, scroll] of fill) codeView(p, scroll);  // laid out first, so the line centres
+  // A file tab's head and body: its path and line, its permalink, the Rendered/Code toggle
+  // of a Markdown file, then the file in `show` (codeView or renderedView), or why not.
+  function fileView(show) {
+    return {
+      name: (tab) => tab.path.split("/").pop(),
+      title: (tab) => tab.path,
+      draw(tab, ui) {
+        const { body, where, github, viewSlot } = ui;
+        body.classList.remove("src-side-body");
+        github.hidden = false;
+        where.textContent = tab.path + ":" + tab.line;
+        github.href = ui.permalink(tab.path, tab.line);
+        if (core.language(tab.path) === "markdown") {
+          for (const [v, label] of [["r", "Rendered"], ["c", "Code"]]) {
+            const b = el("button", "src-view", label);
+            b.type = "button";
+            b.setAttribute("aria-pressed", String(tab.view === v));
+            b.addEventListener("click", () => { tab.view = v; ui.redraw(); });  // redraw saves the r|c field
+            viewSlot.appendChild(b);
+          }
+        }
+        if (tab.error) {
+          const p = el("p", "src-error", core.missingText(tab.path, tab.error, location.protocol) + " ");
+          const a = el("a", "", "Open it on GitHub ↗");
+          a.href = github.href;
+          a.target = "_blank";
+          a.rel = "noopener";
+          p.appendChild(a);
+          body.replaceChildren(p);
+        } else if (tab.text === undefined) {
+          body.replaceChildren(el("p", "src-error", "Loading " + tab.path + "…"));
+        } else {
+          show(tab, body);
+        }
+      },
+    };
   }
+
+  // The side-by-side view: one pane per language, each its file's code view at its line,
+  // each with its own GitHub link (so the head has none); a language that cites the id
+  // nowhere says so. site.css lays the panes in three columns when the drawer is wide
+  // enough for a readable line, else one above the other.
+  const sideView = {
+    name: (tab) => tab.path + " · Ada, Java, Rust",
+    title: (tab) => tab.path + " in Ada, Java and Rust, side by side",
+    draw(tab, ui) {
+      const { body } = ui;
+      body.classList.add("src-side-body");
+      ui.github.hidden = true;
+      ui.where.textContent = tab.path + " in Ada, Java and Rust";
+      const panes = el("div", "src-side");
+      const loaded = [];  // [pane, its scroll box]: drawn once the panes are laid out
+      for (const p of tab.panes) {
+        const pane = el("section", "src-pane");
+        const head = el("div", "src-pane-head");
+        head.appendChild(el("strong", "", p.name));
+        const scroll = el("div", "src-body src-pane-body");
+        if (!p.path) {
+          scroll.appendChild(el("p", "src-error", "No " + p.name + " location cites " + tab.path + "."));
+        } else {
+          if (p.label !== p.language) head.appendChild(el("span", "src-pane-kind", p.label));  // "SPARK proof", "Rust, unit-level"
+          const a = el("a", "src-where", p.path + ":" + p.line + " ↗");
+          a.href = ui.permalink(p.path, p.line);
+          a.target = "_blank";
+          a.rel = "noopener";
+          a.title = "Open on GitHub";
+          head.appendChild(a);
+          if (p.error) scroll.appendChild(el("p", "src-error", core.missingText(p.path, p.error, location.protocol)));
+          else if (p.text === undefined) scroll.appendChild(el("p", "src-error", "Loading " + p.path + "…"));
+          else loaded.push([p, scroll]);
+        }
+        pane.append(head, scroll);
+        panes.appendChild(pane);
+      }
+      body.replaceChildren(panes);
+      for (const [p, scroll] of loaded) codeView(p, scroll);  // laid out first, so the line centres
+    },
+  };
+
+  const views = { c: fileView(codeView), r: fileView(renderedView), s: sideView };
 
   function create(options) {
     const tabs = [];
@@ -298,10 +348,9 @@
       strip.replaceChildren();
       tabs.forEach((tab, i) => {
         const t = el("span", "src-tab" + (i === active ? " on" : ""));
-        const side = tab.view === "s";
-        const pick = el("button", "src-pick", side ? tab.path + " · Ada, Java, Rust" : tab.path.split("/").pop());
+        const pick = el("button", "src-pick", views[tab.view].name(tab));
         pick.type = "button";
-        pick.title = side ? tab.path + " in Ada, Java and Rust, side by side" : tab.path;
+        pick.title = views[tab.view].title(tab);
         pick.setAttribute("role", "tab");
         pick.setAttribute("aria-selected", String(i === active));
         pick.addEventListener("click", () => { active = i; draw(); });
@@ -315,44 +364,14 @@
       if (persistCalled) save(key, state());
       if (options.onChange) options.onChange(state());
       if (active < 0) return;
-      const tab = tabs[active];
-      body.classList.toggle("src-side-body", tab.view === "s");
-      github.hidden = tab.view === "s";  // each pane has its own link
       {  // scroll the tab strip only, never the window (Step scroll, Q9)
         const r = strip.children[active].getBoundingClientRect(), b = strip.getBoundingClientRect();
         if (r.left < b.left) strip.scrollLeft += r.left - b.left;
         else if (r.right > b.right) strip.scrollLeft += r.right - b.right;
       }
       viewSlot.replaceChildren();
-      if (tab.view === "s") {
-        where.textContent = tab.path + " in Ada, Java and Rust";
-        sideView(tab, body, options.permalink);
-        return;
-      }
-      where.textContent = tab.path + ":" + tab.line;
-      github.href = options.permalink(tab.path, tab.line);
-      if (core.language(tab.path) === "markdown") {
-        for (const [v, label] of [["r", "Rendered"], ["c", "Code"]]) {
-          const b = el("button", "src-view", label);
-          b.type = "button";
-          b.setAttribute("aria-pressed", String(tab.view === v));
-          b.addEventListener("click", () => { tab.view = v; draw(); });  // draw() saves the r|c field
-          viewSlot.appendChild(b);
-        }
-      }
-      if (tab.error) {
-        const p = el("p", "src-error", core.missingText(tab.path, tab.error, location.protocol) + " ");
-        const a = el("a", "", "Open it on GitHub ↗");
-        a.href = github.href;
-        a.target = "_blank";
-        a.rel = "noopener";
-        p.appendChild(a);
-        body.replaceChildren(p);
-      } else if (tab.text === undefined) {
-        body.replaceChildren(el("p", "src-error", "Loading " + tab.path + "…"));
-      } else {
-        views[tab.view](tab, body);
-      }
+      const tab = tabs[active];
+      views[tab.view].draw(tab, { body, where, github, viewSlot, permalink: options.permalink, redraw: draw });
     }
 
     // Fetches path into `into` ({ text } or { error }), then redraws if `tab` shows.
@@ -365,7 +384,7 @@
 
     function open(path, line, view) {
       const side = view === "s";  // an id's tab never stands for a file of the same name
-      let i = tabs.findIndex((t) => t.path === path && (t.view === "s") === side);
+      let i = tabs.findIndex((t) => t.path === path && Boolean(t.panes) === side);
       if (i < 0) {
         const tab = { path, line, view: core.initialView(path, view) };
         tabs.push(tab);
@@ -373,11 +392,7 @@
         if (!side) fetchInto(path, tab, tab);
         else {
           tab.panes = (options.panes ? options.panes(path) : []).map((p) => Object.assign({}, p));
-          for (const p of tab.panes) {
-            if (!p.location) continue;
-            [p.path, p.line] = p.location;
-            fetchInto(p.path, p, tab);
-          }
+          for (const p of tab.panes) if (p.path) fetchInto(p.path, p, tab);
         }
       }
       tabs[i].line = line;

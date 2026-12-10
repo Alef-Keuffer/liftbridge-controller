@@ -84,3 +84,8 @@ test("columns that matched one alternative, or none, need no note", () => {
   assert.equal(alternativesNote([{ title: "Ada/SPARK", run: verdicts(2, []) }, { title: "Java", run: verdicts(2, []) }, { title: "Rust", run: null }]), null);
   assert.equal(alternativesNote([{ title: "Ada/SPARK", run: verdicts(2, []) }, { title: "Java", run: verdicts(0, []) }, { title: "Rust", run: { safetycheck: [] } }]), null);
 });
+
+// Verifies: Site for grading, Q6, Q23: the columns' titles are the names every page uses.
+test("the columns are titled with the shared implementation names", () => {
+  assert.deepEqual(implementations(null).map((i) => i.title), ["Ada/SPARK", "Java", "Rust"]);
+});
