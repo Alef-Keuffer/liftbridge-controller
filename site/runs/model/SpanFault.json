@@ -3,7 +3,7 @@
  "module": "Traps",
  "kind": "witness",
  "title": "The span gets stuck rising: the movement timer runs out and the span controller latches Fault.",
- "sha": "64db24d7e6c418daa95d279779d9a3ff6f5ca5e9",
+ "sha": "e18d1c71281afc5f7adac697b17571c3f954748d",
  "invariant": "Trap_NoSpanFault",
  "steps": [
   {
@@ -46,7 +46,8 @@
     "logSignalRedState": "Init",
     "requested": false,
     "spanCtrl": "RoadHolds"
-   }
+   },
+   "line": 116
   },
   {
    "action": "BoatArrive",
@@ -90,7 +91,8 @@
     "logSignalRedState": "Init",
     "requested": false,
     "spanCtrl": "RoadHolds"
-   }
+   },
+   "line": 958
   },
   {
    "action": "T9_RiverApproachIdle",
@@ -134,7 +136,8 @@
     "logSignalRedState": "Init",
     "requested": false,
     "spanCtrl": "RoadHolds"
-   }
+   },
+   "line": 453
   },
   {
    "action": "T13_SpanRequestRoadHolds",
@@ -178,7 +181,8 @@
     "logSignalRedState": "Init",
     "requested": false,
     "spanCtrl": "Revoking"
-   }
+   },
+   "line": 681
   },
   {
    "action": "T3_RoadRevokeOpen",
@@ -223,7 +227,8 @@
     "logSignalRedState": "Init",
     "requested": false,
     "spanCtrl": "Revoking"
-   }
+   },
+   "line": 198
   },
   {
    "action": "HwRoadProcess",
@@ -267,7 +272,8 @@
     "logSignalRedState": "Init",
     "requested": false,
     "spanCtrl": "Revoking"
-   }
+   },
+   "line": 876
   },
   {
    "action": "HwRoadProcess",
@@ -309,7 +315,8 @@
     "logSignalRedState": "Init",
     "requested": false,
     "spanCtrl": "Revoking"
-   }
+   },
+   "line": 876
   },
   {
    "action": "HwBarriersFinish",
@@ -353,7 +360,8 @@
     "logSignalRedState": "Init",
     "requested": false,
     "spanCtrl": "Revoking"
-   }
+   },
+   "line": 890
   },
   {
    "action": "T4_RoadBarriersDownClear",
@@ -397,7 +405,8 @@
     "logSignalRedState": "Init",
     "requested": false,
     "spanCtrl": "Revoking"
-   }
+   },
+   "line": 217
   },
   {
    "action": "T14_SpanReleaseRoad",
@@ -441,7 +450,8 @@
     "logSignalRedState": "Init",
     "requested": false,
     "spanCtrl": "Raising"
-   }
+   },
+   "line": 697
   },
   {
    "action": "T28_SpanTimeoutRaising",
@@ -486,7 +496,8 @@
     "logSignalRedState": "Init",
     "requested": false,
     "spanCtrl": "Fault"
-   }
+   },
+   "line": 789
   }
  ]
 }
