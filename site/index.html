@@ -11,7 +11,7 @@
   /* The landing page (Site for grading, Q9, Q10, Q23, Q24): wider than the other pages' column, for the table. */
   .landing { max-width: 56rem; margin: 0 auto; }
   .landing .lede { max-width: 40rem; }
-  .opener { margin: 1.75rem 0 0; }
+  .opener { margin: 1.75rem 0 0; max-width: 46rem; }  /* the path starts above the fold on a 1366x768 projector */
   .opener .bridge-scene { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 8px; }
   .opener figcaption { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; align-items: baseline; margin-top: 0.5rem; font-size: 0.9rem; color: var(--muted-foreground); }
   .opener .now { font-family: var(--font-mono); font-size: 0.8rem; flex: 1 1 14rem; overflow-wrap: anywhere; }
@@ -29,7 +29,7 @@
   .summary caption { text-align: left; color: var(--muted-foreground); padding-bottom: 0.5rem; }
   .summary th, .summary td { border-top: 1px solid var(--border); padding: 0.5rem 0.75rem 0.5rem 0; text-align: left; vertical-align: top; }
   .summary thead th { font-weight: 600; font-size: 0.85rem; }
-  .summary td.n { font-variant-numeric: tabular-nums; }
+  .summary .n { font-variant-numeric: tabular-nums; }
   .summary code { font-family: var(--font-mono); font-size: 0.8rem; }
   .summary .checks, .summary .parts { display: block; color: var(--muted-foreground); font-size: 0.8rem; }
   .summary .bad { color: var(--destructive); font-weight: 600; }
@@ -245,11 +245,12 @@ function summaryTable(summary) {
     head.scope = "row";
     tr.appendChild(head);
     const cell = (label, ...children) => {
-      const td = el("td");
+      const td = el("td"), value = el("div");  // one value box, beside the label on a phone
       td.dataset.label = label;
-      td.append(...children);
+      value.append(...children);
+      td.appendChild(value);
       tr.appendChild(td);
-      return td;
+      return value;
     };
     const exit = el("span", r.exit === 0 ? " exit 0" : " exit " + r.exit, r.exit === 0 ? undefined : "bad");
     cell("One command", el("code", r.command), exit, el("span", r.checks.join(", "), "checks"));
