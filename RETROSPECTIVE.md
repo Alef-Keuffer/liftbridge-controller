@@ -1,6 +1,6 @@
 # Retrospective
 
-We decided to do 3 different implmeentations in 3 different languages to compare the process and design created by AI from the same specs and documentation.
+We decided to do 3 different implementations in 3 different languages to compare the process and design created by AI from the same specs and documentation.
 
 # What worked well
 
