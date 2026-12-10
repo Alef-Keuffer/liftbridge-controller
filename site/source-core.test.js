@@ -941,3 +941,110 @@ test("the controllers, in the panel's order, are said once", () => {
   assert.equal(actorOf("Out(Span, Revoke)"), "Span");
   assert.equal(actorOf("garbled"), null);
 });
+
+// ---- The TLA+ trace's controller panel (Site for grading, Q22): an action's T<n>_ names
+// the Tn of SPEC.md's M1 to M3 it is, so the run's rules light the same diagrams. Driven by
+// the model traces captured in runs/model/ (site/tlctrace.py).
+const { actionIds, actionActor } = require("./source-core.js");
+
+// Verifies: an action's T<n>_ prefixes are its transitions (Site for grading, Q22).
+test("an action's T<n>_ prefixes are its Tn, a letter suffix dropped; other actions have none", () => {
+  assert.deepEqual(actionIds("T9_RiverApproachIdle"), ["T9"]);
+  assert.deepEqual(actionIds("T12_T24_RiverChannelClearWaiting"), ["T12", "T24"]);
+  assert.deepEqual(actionIds("T31a_RoadRevokeClosed"), ["T31"]);
+  assert.deepEqual(actionIds("T3_BrokenRevokeOpen"), ["T3"]);  // a mutant's action keeps its Tn
+  for (const a of ["Init", "BoatArrive", "HwRoadProcess", "RoadFaultIgnore", "T_x", "XT3_y"]) assert.deepEqual(actionIds(a), [], a);
+});
+
+// Verifies: the tab follows the controller whose machine has the action's Tn (Site for grading, Q16, Q22).
+test("an action acts for the controller whose diagram has its Tn, else the controller its name starts with", () => {
+  assert.equal(actionActor(M, "T9_RiverApproachIdle"), "River");
+  assert.equal(actionActor(M, "T13_SpanRequestRoadHolds"), "Span");
+  assert.equal(actionActor(M, "T3_BrokenRevokeOpen"), "Road");
+  assert.equal(actionActor(M, "T31b_RoadRevokeReopening"), "Road");
+  assert.equal(actionActor(M, "RoadFaultIgnore"), "Road");
+  assert.equal(actionActor(M, "SpanUnexpectedIgnore"), "Span");
+  assert.equal(actionActor(M, "RiverIgnore"), "River");
+  for (const a of ["Init", "BoatArrive", "HwRoadProcess", "HwSpanFinish", "FaultStutter"]) assert.equal(actionActor(M, a), null, a);
+});
+
+const { modelSteps } = require("./source-core.js");
+const MODEL_TRACES = Object.fromEntries(["BoatPasses", "SpanFault", "BrokenBarriers"].map((name) =>
+  [name, JSON.parse(fs.readFileSync(path.join(__dirname, "runs", "model", name + ".json"), "utf8"))]));
+// The step of a trace whose action is `action` (the first such), found by its name so that
+// a recapture that moves the steps keeps these tests.
+const actionStep = (trace, action) => {
+  const i = trace.steps.findIndex((s) => s.action === action);
+  assert.ok(i > 0, "the trace has the action " + action);
+  return i;
+};
+
+// Verifies: a trace's T<n>_ action lights its edge in its controller's tab, by the run's rules (Site for grading, Q11, Q22).
+test("stepping BoatPasses, an action's Tn lights its edge, its target lit, the tab its controller's", () => {
+  const trace = MODEL_TRACES.BoatPasses, steps = modelSteps(M, trace.steps);
+  assert.equal(steps.length, trace.steps.length);  // step 0 is Init, the rest one per action
+  assert.deepEqual(steps[0], { actor: null, Road: diagram("Open"), River: diagram("Idle"), Span: diagram("RoadHolds") });
+  const t3 = actionStep(trace, "T3_RoadRevokeOpen");
+  assert.equal(steps[t3].actor, "Road");
+  assert.deepEqual(steps[t3].Road, diagram("Closing", { edges: [1], labels: ["T3: Open → Closing"], said: t3 }));
+  // T4 out of the choice released lights the BarriersDown arrow into it too.
+  const t4 = actionStep(trace, "T4_RoadBarriersDownClear");
+  assert.deepEqual(steps[t4].Road, diagram("Closed", { edges: [2, 3], labels: ["T4: Closing → released → Closed"], said: t4 }));
+  // The hardware's action acts for no controller and lights nothing; the targets stay lit.
+  const hw = actionStep(trace, "HwBarriersFinish");
+  assert.equal(steps[hw].actor, null);
+  assert.deepEqual(steps[hw].Road, diagram("Closing", { said: t3 }));
+  assert.equal(steps[hw].Span.lit, "Revoking");
+});
+
+// Verifies: the lit state the panel derives from the actions' Tn is the model's own state (Site for grading, Q22).
+test("in every captured trace of the unchanged model, each lit state is the controller's state variable", () => {
+  const vars = { Road: "roadCtrl", Span: "spanCtrl", River: "riverCtrl" };
+  for (const [name, trace] of Object.entries(MODEL_TRACES)) {
+    if (trace.kind !== "witness") continue;  // a mutant's broken action may go elsewhere
+    modelSteps(M, trace.steps).forEach((s, i) => {
+      for (const who of CONTROLLERS) assert.equal(s[who].lit, trace.steps[i].state[vars[who]], name + " step " + i + " " + who);
+    });
+  }
+});
+
+const { MODEL_VARS, modelRows } = require("./source-core.js");
+const TLA = fs.readFileSync(path.join(__dirname, "..", "model", "LiftBridge.tla"), "utf8");
+// A tuple the model defines, as `name == <<a, b, …>>`, its names in order.
+const tuple = (name) => new RegExp("^" + name + "\\s*==\\s*<<([^>]*)>>", "m").exec(TLA)[1].split(",").map((s) => s.trim());
+
+// Verifies: each tab shows the model's own variables of that controller, and the hardware it commands (Site for grading, Q22).
+test("each controller's variables are the model's roadVars, spanVars or riverVars; the hardware's split by who commands it", () => {
+  assert.deepEqual(MODEL_VARS.Road.own, tuple("roadVars"));
+  assert.deepEqual(MODEL_VARS.Span.own, tuple("spanVars"));
+  assert.deepEqual(MODEL_VARS.River.own, tuple("riverVars"));
+  assert.deepEqual(MODEL_VARS.Road.hardware, ["hwRoadLight", "hwBarriers", "hwRoadInbox"]);
+  assert.deepEqual(MODEL_VARS.Span.hardware, ["hwSpanPos", "hwSpanInbox"]);
+  assert.deepEqual(MODEL_VARS.River.hardware, ["hwBoatSignal", "hwRiverInbox"]);
+  assert.deepEqual(CONTROLLERS.flatMap((who) => MODEL_VARS[who].hardware).sort(), tuple("hwVars").sort());
+});
+
+// Verifies: a tab lists its controller's variables as TLC printed them, the changed ones marked (Site for grading, Q22).
+test("a tab's rows are its variables' values at the step, those the step changed marked", () => {
+  const trace = MODEL_TRACES.BoatPasses, t13 = actionStep(trace, "T13_SpanRequestRoadHolds");
+  const rows = modelRows("Span", trace.steps[t13].state, trace.steps[t13 - 1].state);
+  assert.deepEqual(rows.own.map((r) => r.name), ["spanCtrl", "requested", "spanTimer", "spanInbox"]);
+  assert.deepEqual(rows.own[0], { name: "spanCtrl", value: "\"Revoking\"", changed: true });
+  assert.deepEqual(rows.own[1], { name: "requested", value: "FALSE", changed: false });
+  assert.deepEqual(rows.hardware.map((r) => r.name), ["hwSpanPos", "hwSpanInbox"]);
+  // Values print as TLA+ writes them, sequences as tuples; at Init nothing has changed.
+  const init = modelRows("Road", trace.steps[0].state, null);
+  assert.deepEqual(init.own.find((r) => r.name === "roadInbox"), { name: "roadInbox", value: "<<>>", changed: false });
+  assert.ok(init.own.concat(init.hardware).every((r) => !r.changed));
+  const t3 = actionStep(trace, "T3_RoadRevokeOpen");
+  const road = modelRows("Road", trace.steps[t3].state, trace.steps[t3 - 1].state);
+  assert.deepEqual(road.hardware.find((r) => r.name === "hwRoadInbox").value, "<<\"LightRed\", \"BarriersDownCmd\">>");
+});
+
+// Verifies: a mutant's broken action still names its Tn, and its controller's tab follows it (Site for grading, Q22).
+test("BrokenBarriers' broken T3 lights T3 in the road controller's tab", () => {
+  const trace = MODEL_TRACES.BrokenBarriers, steps = modelSteps(M, trace.steps);
+  const t3 = actionStep(trace, "T3_BrokenRevokeOpen");
+  assert.equal(steps[t3].actor, "Road");
+  assert.deepEqual(steps[t3].Road.edges, [1]);
+});

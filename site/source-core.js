@@ -534,6 +534,17 @@
   // controller's last line, 0 before its first. `machines` is stateMachines' result, `ids`
   // each line's ids (capture.py's). The player still decides nothing.
   function machineSteps(machines, lines, ids) {
+    return litSteps(machines, lines.map(([, line], i) => ({ actor: actorOf(line), ids: ids[i] || [] })));
+  }
+
+  // The same views for a TLA+ trace (Site for grading, Q22): step 0 its Init, then one per
+  // action, its Tn and its controller read from the action's name (actionIds, actionActor).
+  function modelSteps(machines, steps) {
+    return litSteps(machines, steps.slice(1).map(({ action }) => ({ actor: actionActor(machines, action), ids: actionIds(action) })));
+  }
+
+  // machineSteps' views for `moves`, one { actor, ids } per step after the rest.
+  function litSteps(machines, moves) {
     const names = Object.keys(machines);
     const drawn = {}, lit = {}, said = {};
     for (const who of names) {
@@ -557,9 +568,9 @@
       return s;
     };
     const steps = [step(null, {})];
-    lines.forEach(([, line], i) => {
+    moves.forEach(({ actor, ids }, i) => {
       const shown = {};
-      for (const id of ids[i] || []) {
+      for (const id of ids) {
         for (const who of names) {
           const t = transitionOf(machines[who], id);
           if (!t) continue;
@@ -577,11 +588,57 @@
           }
         }
       }
-      const actor = actorOf(line);
       if (actor in said) said[actor] = i + 1;
       steps.push(step(actor, shown));
     });
     return steps;
+  }
+
+  // ---- A TLA+ trace in the same panel (Site for grading, Q22). model/LiftBridge.tla names
+  // each controller action after its transitions, "T<n>[a-z]_…" ("T12_T24_…" for both;
+  // T31a to T31c are SPEC.md's one T31): those prefixes are its Tn.
+  function actionIds(action) {
+    const ids = [];
+    let rest = String(action), m;
+    while ((m = /^T(\d+)[a-z]?_/.exec(rest))) {
+      ids.push("T" + m[1]);
+      rest = rest.slice(m[0].length);
+    }
+    return ids;
+  }
+
+  // The controller an action acts for: the one whose diagram has its first Tn, else the one
+  // its name starts with (RoadFaultIgnore, a message ignored); null for the hardware's,
+  // the environment's (cars, boats) and Init.
+  function actionActor(machines, action) {
+    const [tn] = actionIds(action);
+    if (tn) return Object.keys(machines).find((who) => transitionOf(machines[who], tn)) || null;
+    return CONTROLLERS.find((who) => String(action).startsWith(who)) || null;
+  }
+
+  // Each tab's model variables (Q22): `own`, the controller's as model/LiftBridge.tla's
+  // roadVars, spanVars and riverVars list them, its state first; `hardware`, the fake
+  // hardware it alone commands, split out of hwVars. The environment's (envVars, the cars
+  // and boats) show in the drawing and the scene's line, as the hardware's positions do too;
+  // the ghost log variables (logVars), the invariants' bookkeeping, show nowhere.
+  const MODEL_VARS = {
+    Road: { own: ["roadCtrl", "clear", "revoked", "roadTimer", "roadInbox"], hardware: ["hwRoadLight", "hwBarriers", "hwRoadInbox"] },
+    Span: { own: ["spanCtrl", "requested", "spanTimer", "spanInbox"], hardware: ["hwSpanPos", "hwSpanInbox"] },
+    River: { own: ["riverCtrl", "waiting", "confirmed", "riverTimer", "riverInbox"], hardware: ["hwBoatSignal", "hwRiverInbox"] },
+  };
+
+  // A value of tlctrace.py's JSON as TLA+ writes it: "Open" quoted, TRUE, <<"Request">>.
+  const tlaValue = (x) => (Array.isArray(x) ? "<<" + x.map(tlaValue).join(", ") + ">>"
+    : typeof x === "boolean" ? (x ? "TRUE" : "FALSE") : typeof x === "string" ? JSON.stringify(x) : String(x));
+
+  // A tab's rows at a step, { own, hardware }, each [{ name, value, changed }], changed
+  // when the step's action changed it (never at Init, `before` null).
+  function modelRows(who, state, before) {
+    const row = (name) => {
+      const value = tlaValue(state[name]);
+      return { name, value, changed: before !== null && value !== tlaValue(before[name]) };
+    };
+    return { own: MODEL_VARS[who].own.map(row), hardware: MODEL_VARS[who].hardware.map(row) };
   }
 
   // The panel's tab (Site for grading, Q16): the pinned one while a click pins it, else the
@@ -596,7 +653,7 @@
 
   const api = {
     languageName,
-    CONTROLLERS, stateMachines, transitionOf, actorOf, machineSteps, panelTab,
+    CONTROLLERS, stateMachines, transitionOf, actorOf, machineSteps, modelSteps, panelTab, actionIds, actionActor, MODEL_VARS, modelRows,
     playDelay, runningTimers, narration, rowMarker, seconds, boundText, runVerdict,
     blocks, blockAt, segments, language, encodeState, decodeState, stepOf, withStep, withState, keepTabs, storageKey, startState, modelShips,
     tokenRanges, tokenAt, tableRow, initialView, missingText, testRow, idLocations, sideBySide, runLabel, playerHref, runOf, runIndex, traceIds, traceRows, coverageCounts, kindOf, capturedPaths, traceKeep, verifiesGroups, labelSize,
