@@ -71,6 +71,12 @@ package body Log_Writer with SPARK_Mode is
                = Messages.Parse_Natural (Old_Buf (Pos + 1 .. 11)));
             pragma Assert (Messages.Digit_Value (Buf (Pos)) = Digit);
             pragma Assert
+              (for all I in Pos .. 11 => Buf (I) in Messages.Digit_Char);
+            pragma Assert
+              (Messages.Parse_Natural (Buf (Pos .. 11))
+               = Messages.Digit_Value (Buf (Pos)) * Messages.Pow10 (11 - Pos)
+                 + Messages.Parse_Natural (Buf (Pos + 1 .. 11)));
+            pragma Assert
               (Messages.Parse_Natural (Buf (Pos .. 11))
                = Digit * Messages.Pow10 (11 - Pos)
                  + Messages.Parse_Natural (Buf (Pos + 1 .. 11)));
@@ -85,6 +91,19 @@ package body Log_Writer with SPARK_Mode is
 
       return Buf (Pos .. 11);
    end Format_Bridge_Ms;
+
+   --  A formatted message, then its bridge time (TEST.md section 3.4). One
+   --  expression function, shared by Format_Line's contract and body, keeps
+   --  that proof a match of two identical calls.
+   --  Implements: D9
+   function Line_Of (Msg : String; Bridge_Ms : Long_Long_Integer) return String
+   is (Msg & " # " & Format_Bridge_Ms (Bridge_Ms) & " ms")
+   with
+     Global => null,
+     Pre    =>
+       Msg'First = 1
+       and then Msg'Length <= 34
+       and then Bridge_Ms in 0 .. Max_Bridge_Ms;
 
    --  One line of the actual log: a received copy gives no line (SPEC.md
    --  section 3.1); otherwise the message, with a StartTimer duration
@@ -105,37 +124,34 @@ package body Log_Writer with SPARK_Mode is
         not Messages.Is_Received_Copy (E)
         and then E.Kind = Messages.Msg_Start_Timer =>
           Format_Line'Result =
-            Messages.Format_Message
-              ((E with delta
-                  Timer_Ms => Timing.Unscale_Timer_Ms (E.Timer_Ms, Speed)))
-            & " # "
-            & Format_Bridge_Ms (Timing.To_Bridge_Ms (E.Elapsed_Us, Speed))
-            & " ms",
+            Line_Of
+              (Messages.Format_Message
+                 ((E with delta
+                     Timer_Ms =>
+                       Timing.Unscale_Timer_Ms (E.Timer_Ms, Speed))),
+               Timing.To_Bridge_Ms (E.Elapsed_Us, Speed)),
         not Messages.Is_Received_Copy (E)
         and then E.Kind /= Messages.Msg_Start_Timer =>
           Format_Line'Result =
-            Messages.Format_Message (E)
-            & " # "
-            & Format_Bridge_Ms (Timing.To_Bridge_Ms (E.Elapsed_Us, Speed))
-            & " ms")
+            Line_Of
+              (Messages.Format_Message (E),
+               Timing.To_Bridge_Ms (E.Elapsed_Us, Speed)))
    is
    begin
       if Messages.Is_Received_Copy (E) then
          return "";
       elsif E.Kind = Messages.Msg_Start_Timer then
          return
-           Messages.Format_Message
-             ((E with delta
-                 Timer_Ms => Timing.Unscale_Timer_Ms (E.Timer_Ms, Speed)))
-           & " # "
-           & Format_Bridge_Ms (Timing.To_Bridge_Ms (E.Elapsed_Us, Speed))
-           & " ms";
+           Line_Of
+             (Messages.Format_Message
+                ((E with delta
+                    Timer_Ms => Timing.Unscale_Timer_Ms (E.Timer_Ms, Speed))),
+              Timing.To_Bridge_Ms (E.Elapsed_Us, Speed));
       else
          return
-           Messages.Format_Message (E)
-           & " # "
-           & Format_Bridge_Ms (Timing.To_Bridge_Ms (E.Elapsed_Us, Speed))
-           & " ms";
+           Line_Of
+             (Messages.Format_Message (E),
+              Timing.To_Bridge_Ms (E.Elapsed_Us, Speed));
       end if;
    end Format_Line;
 
