@@ -1,0 +1,328 @@
+// The source panel's pure part: block ranges, line to block, the language of a
+// file and of each Markdown fence (ADR-0015, source panel amendment; grilling
+// record, Source panel Q6, Q7, Q21, Q22). No DOM: source.js draws, and
+// `node --test 'site/*.test.js'` tests this file (source-core.test.js).
+// Lines are numbered from 1, as in the citations of ids.json; a range is [first, last].
+(function (root) {
+  "use strict";
+
+  const OPEN = /^ {0,3}(`{3,}|~{3,})\s*([^\s`]*)/;
+  const CLOSE = /^ {0,3}(`{3,}|~{3,})\s*$/;
+
+  // The fence opened on line i (0-based) as { end, closed, lang }, end being the closing
+  // line (0-based, or the last line when it is never closed); null if none opens there.
+  function fenceAt(lines, i) {
+    const open = OPEN.exec(lines[i]);
+    if (!open) return null;
+    const mark = open[1];
+    for (let j = i + 1; j < lines.length; j++) {
+      const close = CLOSE.exec(lines[j]);
+      if (close && close[1][0] === mark[0] && close[1].length >= mark.length) return { end: j, closed: true, lang: open[2].toLowerCase() };
+    }
+    return { end: lines.length - 1, closed: false, lang: open[2].toLowerCase() };
+  }
+
+  // Blank-line-bounded blocks; a fence is always one block, blank lines inside it included.
+  function blocks(lines) {
+    const out = [];
+    let start = -1;
+    for (let i = 0; i < lines.length; i++) {
+      const fence = fenceAt(lines, i);
+      if (fence || lines[i].trim() !== "") {
+        if (start < 0) start = i;
+        if (fence) i = fence.end;
+        continue;
+      }
+      if (start >= 0) out.push([start + 1, i]);
+      start = -1;
+    }
+    if (start >= 0) out.push([start + 1, lines.length]);
+    return out;
+  }
+
+  // The block that holds line n; a blank line between blocks is its own block.
+  function blockAt(lines, n) {
+    n = Math.max(1, Math.min(lines.length, n));
+    return blocks(lines).find(([a, b]) => a <= n && n <= b) || [n, n];
+  }
+
+  // Runs of lines to colour with one grammar each. In Markdown, each fence body
+  // gets its fence's language ("" when it names none); its delimiters stay Markdown.
+  function segments(lines, lang) {
+    if (lang !== "markdown") return [{ lang, start: 1, end: lines.length }];
+    const out = [];
+    let start = 1;
+    for (let i = 0; i < lines.length; i++) {
+      const fence = fenceAt(lines, i);
+      if (!fence) continue;
+      const bodyEnd = fence.closed ? fence.end : fence.end + 1;  // 1-based last body line
+      out.push({ lang: "markdown", start, end: i + 1 });
+      if (bodyEnd > i + 1) out.push({ lang: fence.lang, start: i + 2, end: bodyEnd });
+      start = bodyEnd + 1;
+      i = fence.end;
+    }
+    if (start <= lines.length) out.push({ lang: "markdown", start, end: lines.length });
+    return out;
+  }
+
+  const EXTENSIONS = { ads: "ada", adb: "ada", md: "markdown", tla: "tla" };
+
+  function language(path) {
+    if (path.endsWith(".expected.txt")) return "expected";  // the site's grammar (player traceability, Q10)
+    const dot = path.lastIndexOf(".");
+    return dot < 0 ? "" : EXTENSIONS[path.slice(dot + 1).toLowerCase()] || "";
+  }
+
+  // The drawer's state, { tabs: [{ path, line, view }], active }, as kept in the hash
+  // and in localStorage: "src=<path>:<line>:<r|c>;…&tab=<i>" (Source panel Q14, Q19).
+  // A path is percent-encoded but for "/", so ":", ";" and "&" in it cannot split it.
+  function encodeState(state) {
+    if (!state.tabs.length) return "";
+    const tab = (t) => encodeURIComponent(t.path).replace(/%2F/g, "/") + ":" + t.line + ":" + t.view;
+    return "src=" + state.tabs.map(tab).join(";") + "&tab=" + state.active;
+  }
+
+  // One "<path>:<line>:<r|c>" entry as a tab, or null when it is malformed.
+  function decodeTab(text) {
+    const m = /^([^:]+):([1-9]\d*):([rc])$/.exec(text);
+    if (!m) return null;
+    try {
+      return { path: decodeURIComponent(m[1]), line: Number(m[2]), view: m[3] };
+    } catch (e) {
+      if (e instanceof URIError) return null;  // a bad %-escape is a malformed entry
+      throw e;
+    }
+  }
+
+  // The hash's "key=value&…" fields, in order, as a Map; an empty field is dropped.
+  function hashFields(text) {
+    return new Map(text.split("&").filter((f) => f !== "").map((f) => {
+      const eq = f.indexOf("=");
+      return eq < 0 ? [f, ""] : [f.slice(0, eq), f.slice(eq + 1)];
+    }));
+  }
+
+  // The player's step in the hash ("step=<n>", player traceability Q5), or null.
+  function stepOf(text) {
+    const step = hashFields(text).get("step");
+    return /^\d+$/.test(step) ? Number(step) : null;
+  }
+
+  // The hash text with its fields set to `updates`, the others kept in place; a null
+  // value removes its field.
+  function withFields(text, updates) {
+    const fields = hashFields(text);
+    for (const [k, v] of Object.entries(updates)) {
+      if (v === null) fields.delete(k);
+      else fields.set(k, v);
+    }
+    return [...fields].map(([k, v]) => k + "=" + v).join("&");
+  }
+
+  // The hash text with step n in it; step 0, the bridge at rest, needs no field.
+  const withStep = (text, n) => withFields(text, { step: n > 0 ? String(n) : null });
+
+  // The hash text with the drawer's src= and tab= replaced by `state`'s, other fields
+  // (the player's step) kept; a closed drawer removes both.
+  const withState = (text, state) => withFields(text, Object.assign({ src: null, tab: null },
+    Object.fromEntries(hashFields(encodeState(state)))));
+
+  // The state a text holds, its malformed tabs dropped; null when no tab is left.
+  function decodeState(text) {
+    const fields = hashFields(text);
+    const src = fields.get("src");
+    if (!src) return null;
+    const tab = fields.get("tab");
+    const active = /^\d+$/.test(tab) ? Number(tab) : -1;
+    return keepTabs({ tabs: src.split(";").map(decodeTab), active }, (t) => t !== null);
+  }
+
+  // The state with only the tabs `keep` accepts; the active tab stays active if kept,
+  // otherwise the first tab is. Null when no tab is left (Source panel Q18).
+  function keepTabs(state, keep) {
+    const tabs = [];
+    let active = 0;
+    state.tabs.forEach((t, i) => {
+      if (!keep(t)) return;
+      if (i === state.active) active = tabs.length;
+      tabs.push(t);
+    });
+    return tabs.length ? { tabs, active } : null;
+  }
+
+  // The localStorage key of a page and scenario (Source panel Q18): ("player", run),
+  // ("player:model", trace) or ("model").
+  const storageKey = (page, scenario) => "src:" + page + (scenario === undefined ? "" : ":" + scenario);
+
+  // The rendered view (Source panel Q5, Q11, Q20). marked's lexer splits a file into
+  // top-level tokens whose raw texts, joined, are the file; each token's source range
+  // is the lines its raw text covers, trailing blank lines left out. A token of blank
+  // lines only (a "space") gets null.
+  function tokenRanges(raws) {
+    let line = 1;
+    return raws.map((raw) => {
+      const start = line;
+      line += raw.split("\n").length - 1;
+      const body = raw.trimEnd();
+      return body ? [start, start + body.split("\n").length - 1] : null;
+    });
+  }
+
+  // The index of the token whose range holds line n; on a blank line, the next block;
+  // past the last block, the last one; -1 when there is no block at all.
+  function tokenAt(ranges, n) {
+    let last = -1;
+    for (let i = 0; i < ranges.length; i++) {
+      if (!ranges[i]) continue;
+      if (n <= ranges[i][1]) return i;
+      last = i;
+    }
+    return last;
+  }
+
+  // The row (0 the header) that line n of a table at [a, b] draws: the header and
+  // delimiter lines draw the header row, each later line one body row.
+  const tableRow = ([a], n) => Math.max(0, n - a - 1);
+
+  // A new tab's view: the one asked for if the file has it ("r" exists for Markdown
+  // only), else rendered for SPEC.md and TEST.md and code for the rest (Q5).
+  function initialView(path, view) {
+    const md = language(path) === "markdown";
+    if (view === "c" || (view === "r" && md)) return view;
+    return md && (path === "SPEC.md" || path === "TEST.md") ? "r" : "c";
+  }
+
+  // The line of TEST.md's scenario table that holds scenario `name` (s1_main is row
+  // "| S1 |"), or null (player traceability, Q10).
+  function testRow(lines, name) {
+    const m = /^s(\d+)_/.exec(name);
+    const i = m ? lines.findIndex((l) => l.startsWith("| S" + m[1] + " |")) : -1;
+    return i < 0 ? null : i + 1;
+  }
+
+  // Whether the model capture ships `path` in runs/model/src/: the module and the demo
+  // modules, as site/capture_model.py's sources() lists them (issue #223).
+  const modelShips = (path) => path === "model/LiftBridge.tla" || /^model\/demos\/[^/]+\.tla$/.test(path);
+
+  // Why a tab's file did not load, given the page's location.protocol: from file://
+  // the page can fetch nothing; served, the capture lacks this file.
+  function missingText(path, error, protocol) {
+    return "Could not load " + path + " (" + error + "). " + (protocol === "file:"
+      ? "A page opened from file:// cannot read the captured sources; serve the site with python3 site/serve.py."
+      : "The capture does not include this file.");
+  }
+
+  // An id's locations in ids.json (`where`), ranked for its chip (player traceability,
+  // Q8, Q11, Q12): its precise locations grouped by kind, a SPEC.md row being precise;
+  // its unit-level ones folded into `also`; `first` the location the chip opens, the
+  // first precise one, else the first unit-level one, else null. Nothing is dropped.
+  const KINDS = [["spec", "SPEC.md"], ["tla", "TLA+"], ["ada", "Ada"], ["proof", "SPARK proof"], ["aunit", "AUnit"]];
+  function idLocations(where) {
+    const groups = [], also = [];
+    for (const [kind, label] of KINDS) {
+      const precise = [];
+      for (const [path, n, level] of (where && where[kind]) || []) (level === "unit" ? also : precise).push([path, n]);
+      if (precise.length) groups.push([label, precise]);
+    }
+    return { first: groups.length ? groups[0][1][0] : also[0] || null, groups, also };
+  }
+
+  // The paths ids.json's `ids` cite: exactly the files runs/src/ holds, so a drawer tab
+  // for any other file is dropped.
+  const capturedPaths = (ids) => new Set(Object.values(ids).flatMap((w) => Object.values(w).flat().map(([path]) => path)));
+
+  // The run label of a captured log file: "run3" for "<name>.run3.actual.txt", "" for
+  // "<name>.actual.txt", the label the player's run picker shows. `file` must be one of
+  // scenario `name`'s run files, as capture.py names them.
+  const runLabel = (name, file) => file.slice(name.length + 1).replace(/\.?actual\.txt$/, "");
+
+  // The player at scenario `name`, the run logged in `file`, and step n, the log's
+  // line n (player traceability, Q3, Q5); log= names a run only when there are several.
+  function playerHref(name, file, n) {
+    const log = runLabel(name, file);
+    return "player.html?run=" + encodeURIComponent(name) + (log ? "&log=" + encodeURIComponent(log) : "") + "#step=" + n;
+  }
+
+  // The index of the run labelled `log` among a scenario's run files; the first run when
+  // none is (a missing or stale log=).
+  const runIndex = (files, name, log) => Math.max(0, files.findIndex((f) => runLabel(name, f) === log));
+
+  // The trace page's rows (player traceability, Q3): every id of ids.json, in its order,
+  // then any id only a scenario line exercises; each with its five location cells, every
+  // location kept with its level, and its scenario lines. The page judges no gap.
+  function traceRows(index) {
+    const ids = [...new Set(Object.keys(index.ids).concat(Object.keys(index.lines)))];
+    return ids.map((id) => ({
+      id,
+      cells: KINDS.map(([kind, label]) => [label, ((index.ids[id] || {})[kind]) || []]),
+      lines: index.lines[id] || [],
+    }));
+  }
+
+  // A scenario's `Verifies:` ids, as capture.py expanded them (`verifies_ids`), grouped
+  // by kind in SPEC.md's order for the run header's chips (player traceability, Q4, Q15);
+  // `range` is the text of the range ("P1 to P5") in the list as written that an id came
+  // from, else null. The page expands nothing: it only finds each range's text.
+  const ID_KINDS = [["J", "Journeys"], ["A", "Alternative flows"], ["E", "Exception flows"], ["P", "Properties"],
+    ["C", "Constraints"], ["AS", "Assumptions"], ["X", "Exclusions"], ["T", "Transitions"], ["D", "Decisions"],
+    ["S", "Scenarios"], ["M", "State machines"]];
+  function verifiesGroups(text, ids) {
+    const ranges = new Map();
+    for (const m of text.matchAll(/\b(AS|[A-Z])(\d+) to \1(\d+)\b/g)) {
+      for (let n = Number(m[2]); n <= Number(m[3]); n++) if (!ranges.has(m[1] + n)) ranges.set(m[1] + n, m[0]);
+    }
+    const kindOf = (id) => /^(AS|[A-Z])/.exec(id)[1];
+    return ID_KINDS.map(([kind, label]) => [label, ids.filter((id) => kindOf(id) === kind).map((id) => ({ id, range: ranges.get(id) || null }))])
+      .filter(([, list]) => list.length);
+  }
+
+  // The size, in the drawing's units, of a label that renders at px pixels when the
+  // drawing's viewBox (view) is drawn in its rendered box, scaled to fit as SVG does
+  // (player traceability, Q14); px itself while the drawing is not laid out.
+  function labelSize(box, view, px = 11) {
+    const scale = Math.min(box.width / view.width, box.height / view.height);
+    return scale > 0 ? px / scale : px;
+  }
+
+  // How long Play waits for a gap of gapMs between two captured lines at speed (1, 4 or
+  // 16): the gap at that speed, but at most 3 s, labelled "+N s" with the run time the
+  // shortening skips, rounded, but at least 1 so that a shortened gap never says "+0 s", else ""
+  // (player traceability, Q6).
+  const MAX_WAIT_MS = 3000;
+  function playDelay(gapMs, speed) {
+    const wait = gapMs / speed;
+    if (wait <= MAX_WAIT_MS) return { wait, label: "" };
+    return { wait: MAX_WAIT_MS, label: "+" + Math.max(1, Math.round((gapMs - MAX_WAIT_MS * speed) / 1000)) + " s" };
+  }
+
+  // Each controller's running timer at every step of a run (step 0 is the rest, then one
+  // step per captured [ms, line]), derived from the log lines only (player traceability,
+  // Q7; SPEC.md D15): from Out(X, StartTimer(n)), which replaces any running one, to
+  // Out(X, StopTimer) or the expiry line In(X, Timeout). A step maps each controller with
+  // a timer to { length, left }, left being the time to its deadline from the captured ms
+  // (never below 0); the step that ends it adds ended: "stopped" or "expired".
+  function runningTimers(lines) {
+    const started = {}, out = [{}];
+    for (const [ms, line] of lines) {
+      const m = /^(?:In|Out)\((?<who>Road|River|Span), (?<what>StartTimer\((?<length>\d+)\)|StopTimer|Timeout)\)$/.exec(line);
+      const timer = m && m.groups;
+      if (timer && timer.length) started[timer.who] = { ms, length: Number(timer.length) };
+      const step = {};
+      for (const [who, t] of Object.entries(started)) step[who] = { length: t.length, left: Math.max(0, t.ms + t.length - ms) };
+      if (timer && !timer.length && started[timer.who]) {
+        step[timer.who].ended = timer.what === "StopTimer" ? "stopped" : "expired";
+        delete started[timer.who];
+      }
+      out.push(step);
+    }
+    return out;
+  }
+
+  const api = {
+    playDelay, runningTimers,
+    blocks, blockAt, segments, language, encodeState, decodeState, stepOf, withStep, withState, keepTabs, storageKey, modelShips,
+    tokenRanges, tokenAt, tableRow, initialView, missingText, testRow, idLocations, runLabel, playerHref, runIndex, traceRows, capturedPaths, verifiesGroups, labelSize,
+  };
+  if (typeof module === "object" && module.exports) module.exports = api;
+  else root.SourceCore = api;
+})(this);

@@ -1,0 +1,5 @@
+# S2, the give-up: a boat gets an opening but turns back while the span
+# rises, before the boat signal turns green (boat give-up, Q7). No boat
+# enters the channel, so the give-up time ends and the opening ends with no
+# boat passing (E1).
+boat 1 at 0 turns back at 10000

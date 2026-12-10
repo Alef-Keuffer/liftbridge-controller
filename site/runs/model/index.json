@@ -1,0 +1,26 @@
+{
+ "sha": "f14f095a34ebf0f51e14b40524c9d3471e6edd79",
+ "demos": [
+  {
+   "demo": "BoatPasses",
+   "kind": "witness",
+   "title": "A boat asks for the span, the road closes, the span rises and the boat passes.",
+   "invariant": "Trap_NoBoatPasses",
+   "steps": 16
+  },
+  {
+   "demo": "SpanFault",
+   "kind": "witness",
+   "title": "The span gets stuck rising: the movement timer runs out and the span controller latches Fault.",
+   "invariant": "Trap_NoSpanFault",
+   "steps": 11
+  },
+  {
+   "demo": "BrokenBarriers",
+   "kind": "mutant",
+   "title": "A broken road controller releases the span before the barriers are down; TLC finds the span rising while the barriers are still up.",
+   "invariant": "Inv_Phys_P1",
+   "steps": 7
+  }
+ ]
+}

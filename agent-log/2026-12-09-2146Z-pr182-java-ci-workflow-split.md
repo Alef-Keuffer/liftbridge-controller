@@ -1,0 +1,16 @@
+# PR #182 Java CI workflow migration to path-filtered java.yml (#172)
+
+- **Who:** Diogo Ferreira (`diogo-febra-ferreira`), role: `test driver`
+- **Tools:** Antigravity (Gemini 4 Neon), no skill
+- **Goal:** Update PR `#182` (`feat/172-java-ci`, issue `#172`) after rebasing Stack 180 onto `origin/main` (which includes PR `#196` / issue `#195` splitting CI into one path-filtered workflow per job group) and updated `feat/171-java-driver`, moving the `java` CI job out of `.github/workflows/ci.yml` into `.github/workflows/java.yml`.
+- **Context given:** `AGENTS.md`, `java/AGENTS.md`, `GLOSSARY.md`, `TEST.md` (§3.2), `docs/agents/stacked-prs.md`, `agent-log/README.md`, `pr-fix-plan.md` (PR `#182` section, local-only), `docs/grilling/2026-12-09-ci-path-filters.md`, `.github/workflows/rust.yml`, `.github/workflows/ada.yml`, `.github/workflows/ci.yml` on `origin/main`, issue `#172`, and PR `#182` review comments from `Alef-Keuffer` and `artmear`.
+- **Prompt (summary):** Rebase Stack 180 onto `origin/main` and updated `feat/171-java-driver`, move the `java` CI job out of `.github/workflows/ci.yml` into `.github/workflows/java.yml` matching `rust.yml`'s path filters (`java/**`, `scenarios/**`, `scenariocheck/**`, `safetycheck/**`, `tracecheck/**`, `.github/workflows/java.yml`), run `mvn verify` from `java/`, commit on `feat/172-java-ci`, log the session in `agent-log/`, update via `gh stack`, verify with `python3 finishsession/finishsession.py`, and post a comment on PR `#182`.
+- **Outcome:** accepted. Rebased `docs/java-implementation-plan`, `feat/170-java-scaffold`, `feat/171-java-driver`, and `feat/172-java-ci` onto `origin/main` (`79f34a2`) via `gh stack rebase --downstack` (serving `TEST.md` §3.2, `ADR-0007`, `ADR-0008`):
+  - Resolved the `.github/workflows/ci.yml` rebase conflict on `31fa7e3` (`ci(java): add Java 21 mvn verify job to GitHub Actions workflow`) by leaving `.github/workflows/ci.yml` untouched from `origin/main` and creating `.github/workflows/java.yml` (`name: java`) triggered on `pull_request` and `push` to `main` with `paths`: `java/**`, `scenarios/**`, `scenariocheck/**`, `safetycheck/**`, `tracecheck/**`, and `.github/workflows/java.yml` (matching `.github/workflows/rust.yml` and `.github/workflows/ada.yml`).
+  - Kept the exact `java` job body from issue `#172`: `ubuntu-latest`, `timeout-minutes: 30`, `actions/checkout@v4`, `actions/setup-java@v4` (Temurin 21, Maven cache on `java/pom.xml`), Python 3.8+ verification, `mvn --batch-mode verify` in `java/`, and `actions/upload-artifact@v4` on `if: failure()` (`if-no-files-found: ignore`) for `java/target/scenarios/` and `java/target/scenarios-pending/`.
+  - Nothing was copied from `reference/airlock/`.
+  - Verification:
+    - Confirmed `.github/workflows/ci.yml` matches `origin/main` with zero diff.
+    - Validated `.github/workflows/java.yml` with PyYAML (`yaml.safe_load`) and verified both trigger `paths` lists.
+    - Ran `mvn -f java/pom.xml --batch-mode verify`: BUILD SUCCESS (27/27 tests passed, 0 compiler warnings under `-Xlint:all -Werror`, 0 SpotBugs `Low` findings).
+    - Synced and pushed Stack 180 up through `feat/178-java-s3-s20-cutover` via `gh stack` and verified with `python3 finishsession/finishsession.py`.

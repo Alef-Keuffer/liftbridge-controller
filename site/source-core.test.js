@@ -1,0 +1,463 @@
+// Tests of the source panel's pure part (ADR-0015, source panel amendment;
+// grilling record, Source panel Q6, Q21, Q22). Run with `node --test 'site/*.test.js'`.
+"use strict";
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { blocks, blockAt, segments, language } = require("./source-core.js");
+
+const lines = (text) => text.split("\n");
+
+test("blank lines bound the blocks", () => {
+  const text = lines("a\nb\n\nc\n\n\nd\ne\nf");
+  assert.deepEqual(blocks(text), [[1, 2], [4, 4], [7, 9]]);
+});
+
+test("a fence is one block, blank lines inside it included", () => {
+  const text = lines("Intro\n\n```mermaid\nA --> B\n\nB --> C\n```\nafter\n\nend");
+  assert.deepEqual(blocks(text), [[1, 1], [3, 8], [10, 10]]);
+});
+
+test("a fence opened with tildes closes only with tildes", () => {
+  const text = lines("~~~\n```\n\nx\n~~~\n\ny");
+  assert.deepEqual(blocks(text), [[1, 5], [7, 7]]);
+});
+
+test("an unclosed fence runs to the end of the file", () => {
+  assert.deepEqual(blocks(lines("a\n\n```\nb\n\nc")), [[1, 1], [3, 6]]);
+});
+
+test("a line maps to the block that holds it", () => {
+  const text = lines("a\nb\n\nc\n```\n\n```");
+  assert.deepEqual(blockAt(text, 2), [1, 2]);
+  assert.deepEqual(blockAt(text, 6), [4, 7]);
+});
+
+test("a blank line outside any block is its own block", () => {
+  assert.deepEqual(blockAt(lines("a\n\nb"), 2), [2, 2]);
+});
+
+test("a line beyond the file is clamped to its last line", () => {
+  assert.deepEqual(blockAt(lines("a\n\nb\nc"), 9), [3, 4]);
+});
+
+test("a Markdown file splits into Markdown and each fence body in its own language", () => {
+  const text = lines("# T\n\n```mermaid\nA-->B\n```\nx\n```\nplain\n```");
+  assert.deepEqual(segments(text, "markdown"), [
+    { lang: "markdown", start: 1, end: 3 },
+    { lang: "mermaid", start: 4, end: 4 },
+    { lang: "markdown", start: 5, end: 7 },
+    { lang: "", start: 8, end: 8 },
+    { lang: "markdown", start: 9, end: 9 },
+  ]);
+});
+
+test("a file in another language is one segment", () => {
+  assert.deepEqual(segments(lines("x\n```\ny"), "ada"), [{ lang: "ada", start: 1, end: 3 }]);
+});
+
+test("the language follows the file extension", () => {
+  assert.equal(language("ada/src/road_controller.adb"), "ada");
+  assert.equal(language("ada/tests/src/road_tests.ads"), "ada");
+  assert.equal(language("SPEC.md"), "markdown");
+  assert.equal(language("model/LiftBridge.tla"), "tla");
+  assert.equal(language("README"), "");
+});
+
+// The drawer's state in the hash and in localStorage (Source panel Q10, Q14, Q18, Q19).
+const { encodeState, decodeState } = require("./source-core.js");
+
+test("the state encodes as src=<path>:<line>:<view>;…&tab=<i> and decodes back", () => {
+  const state = {
+    tabs: [{ path: "SPEC.md", line: 100, view: "c" }, { path: "ada/src/road_controller.ads", line: 7, view: "c" }],
+    active: 1,
+  };
+  const text = "src=SPEC.md:100:c;ada/src/road_controller.ads:7:c&tab=1";
+  assert.equal(encodeState(state), text);
+  assert.deepEqual(decodeState(text), state);
+});
+
+test("a path with :, ;, &, %, # or a space survives the round trip", () => {
+  const state = { tabs: [{ path: "docs/a b:c;d&e%f#g.md", line: 3, view: "r" }], active: 0 };
+  const text = encodeState(state);
+  assert.equal(text, "src=docs/a%20b%3Ac%3Bd%26e%25f%23g.md:3:r&tab=0");
+  assert.deepEqual(decodeState(text), state);
+});
+
+test("a closed drawer encodes as nothing, and nothing decodes as no state", () => {
+  assert.equal(encodeState({ tabs: [], active: -1 }), "");
+  assert.equal(decodeState(""), null);
+});
+
+test("text with no well-formed tab decodes as no state", () => {
+  for (const text of ["foo", "tab=1", "src=", "src=&tab=0", "src=SPEC.md", "src=SPEC.md:0:c", "src=SPEC.md:x:c",
+    "src=SPEC.md:5:z", "src=SPEC.md:5:c:extra", "src=%E0%A4%A:5:c", "src=:5:c", "=&&="]) {
+    assert.equal(decodeState(text), null, text);
+  }
+});
+
+test("malformed tabs are dropped and the active tab follows its own entry", () => {
+  const spec = { path: "SPEC.md", line: 100, view: "c" };
+  const test = { path: "TEST.md", line: 4, view: "r" };
+  assert.deepEqual(decodeState("src=SPEC.md:100:c;bad;TEST.md:4:r&tab=2"), { tabs: [spec, test], active: 1 });
+  assert.deepEqual(decodeState("src=bad;SPEC.md:100:c;TEST.md:4:r&tab=0"), { tabs: [spec, test], active: 0 });
+});
+
+test("a missing or out-of-range tab index selects the first tab", () => {
+  const tabs = [{ path: "SPEC.md", line: 1, view: "c" }, { path: "TEST.md", line: 2, view: "c" }];
+  for (const tab of ["", "&tab=", "&tab=9", "&tab=-1", "&tab=1.5", "&tab=x"]) {
+    assert.deepEqual(decodeState("src=SPEC.md:1:c;TEST.md:2:c" + tab), { tabs, active: 0 }, tab);
+  }
+});
+
+const { keepTabs, storageKey } = require("./source-core.js");
+
+test("tabs whose file the capture lacks are dropped on restore", () => {
+  const captured = new Set(["SPEC.md", "model/LiftBridge.tla"]);
+  const inCapture = (t) => captured.has(t.path);
+  const state = decodeState("src=SPEC.md:9:c;gone.adb:3:c;model/LiftBridge.tla:40:c&tab=2");
+  assert.deepEqual(keepTabs(state, inCapture), {
+    tabs: [{ path: "SPEC.md", line: 9, view: "c" }, { path: "model/LiftBridge.tla", line: 40, view: "c" }],
+    active: 1,
+  });
+  assert.deepEqual(keepTabs(decodeState("src=SPEC.md:9:c;gone.adb:3:c&tab=1"), inCapture),
+    { tabs: [{ path: "SPEC.md", line: 9, view: "c" }], active: 0 });
+  assert.equal(keepTabs(decodeState("src=gone.adb:3:c&tab=0"), inCapture), null);
+});
+
+test("each page and scenario has its own storage key", () => {
+  assert.equal(storageKey("player", "J1_open_for_boat"), "src:player:J1_open_for_boat");
+  assert.equal(storageKey("player:model", "demo_trace"), "src:player:model:demo_trace");
+  assert.equal(storageKey("model"), "src:model");
+});
+
+// The rendered Markdown view (Source panel Q5, Q11, Q20): the source lines of each
+// top-level block, given the raw text of each top-level token as marked's lexer splits it.
+const { tokenRanges } = require("./source-core.js");
+
+test("each top-level token spans its own source lines; a blank run spans none", () => {
+  // How marked 15 splits "# T\n\npara\ngraph\n\n|a|\n|-|\n|1|\n\n- x\n\n- y":
+  const raws = ["# T\n", "\n", "para\ngraph\n", "\n", "|a|\n|-|\n|1|\n\n", "- x\n\n- y"];
+  assert.deepEqual(tokenRanges(raws), [[1, 1], null, [3, 4], null, [6, 8], [10, 12]]);
+});
+
+const { tokenAt } = require("./source-core.js");
+
+test("a cited line maps to the token that holds it, a mermaid diagram as a whole", () => {
+  const ranges = tokenRanges(["# T\n", "\n", "```mermaid\nA-->B\n\nB-->C\n```\n", "\n", "text"]);
+  assert.equal(tokenAt(ranges, 1), 0);
+  for (const n of [3, 4, 5, 7]) assert.equal(tokenAt(ranges, n), 2, n);
+  assert.equal(tokenAt(ranges, 9), 4);
+});
+
+test("a blank line maps to the next block, and a line past the last block to the last", () => {
+  const ranges = tokenRanges(["\n", "a\n", "\n\n", "b\n", "\n"]);
+  assert.equal(tokenAt(ranges, 1), 1);
+  assert.equal(tokenAt(ranges, 3), 3);
+  assert.equal(tokenAt(ranges, 6), 3);
+  assert.equal(tokenAt(ranges, 99), 3);
+});
+
+const { initialView } = require("./source-core.js");
+
+test("SPEC.md and TEST.md open rendered, other files in code, unless a view is asked", () => {
+  assert.equal(initialView("SPEC.md"), "r");
+  assert.equal(initialView("TEST.md"), "r");
+  assert.equal(initialView("docs/adr/0015-showcase-replays-captured-runs.md"), "c");
+  assert.equal(initialView("ada/src/road_controller.adb"), "c");
+  assert.equal(initialView("SPEC.md", "c"), "c");
+  assert.equal(initialView("GLOSSARY.md", "r"), "r");
+});
+
+test("only a Markdown file can be asked for rendered", () => {
+  assert.equal(initialView("model/LiftBridge.tla", "r"), "c");
+  assert.equal(initialView("SPEC.md", "x"), "r");
+});
+
+const { tableRow } = require("./source-core.js");
+
+test("a table line maps to its row: header and delimiter to the header row", () => {
+  // Lines 6-9: "| Id | Text |", "| :- | :- |", "| P1 | one |", "| P2 | two |"
+  assert.equal(tableRow([6, 9], 6), 0);
+  assert.equal(tableRow([6, 9], 7), 0);
+  assert.equal(tableRow([6, 9], 8), 1);
+  assert.equal(tableRow([6, 9], 9), 2);
+});
+
+test("a file with no block maps to no token", () => {
+  assert.equal(tokenAt(tokenRanges(["\n\n"]), 1), -1);
+});
+
+// Issue #223: a restored tab on model.html or in the player's model mode is kept only
+// when the model capture ships its file (capture_model.sources: the module and model/demos/*.tla).
+const { modelShips } = require("./source-core.js");
+
+test("the model capture ships the module and the demo modules, nothing else", () => {
+  assert.equal(modelShips("model/LiftBridge.tla"), true);
+  assert.equal(modelShips("model/demos/BrokenBarriers.tla"), true);
+  assert.equal(modelShips("model/demos/BoatPasses.cfg"), false);
+  assert.equal(modelShips("model/demos/x/Deep.tla"), false);
+  assert.equal(modelShips("SPEC.md"), false);
+});
+
+// Why a tab's file could not load: a page opened from file:// cannot fetch at all;
+// a served page lacks only that file. The drawer follows it with the GitHub link.
+const { missingText } = require("./source-core.js");
+
+test("a missing file gives the file:// advice only on a page opened from file://", () => {
+  const local = missingText("SPEC.md", "Failed to fetch", "file:");
+  assert.match(local, /^Could not load SPEC\.md \(Failed to fetch\)\. /);
+  assert.match(local, /python3 site\/serve\.py/);
+  const served = missingText("SPEC.md", "HTTP 404", "https:");
+  assert.match(served, /^Could not load SPEC\.md \(HTTP 404\)\. /);
+  assert.match(served, /capture does not include this file/);
+  assert.doesNotMatch(served, /file:\/\/|serve\.py/);
+});
+
+// The player's step in the hash, beside the drawer's src= and tab= (player traceability, Q5).
+const { stepOf, withStep, withState } = require("./source-core.js");
+
+test("step=N in the hash is step N, whatever the drawer fields around it", () => {
+  assert.equal(stepOf("step=17"), 17);
+  assert.equal(stepOf("src=SPEC.md:1:c&tab=0&step=3"), 3);
+  assert.equal(stepOf("step=0"), 0);
+});
+
+test("a missing or malformed step is no step", () => {
+  for (const text of ["", "src=SPEC.md:1:c&tab=0", "step=", "step=x", "step=-1", "step=1.5", "step"]) {
+    assert.equal(stepOf(text), null, text);
+  }
+});
+
+test("writing a step keeps the drawer's fields, and step 0 (at rest) leaves none", () => {
+  assert.equal(withStep("", 17), "step=17");
+  assert.equal(withStep("src=SPEC.md:1:c&tab=0", 4), "src=SPEC.md:1:c&tab=0&step=4");
+  assert.equal(withStep("src=SPEC.md:1:c&tab=0&step=4", 9), "src=SPEC.md:1:c&tab=0&step=9");
+  assert.equal(withStep("src=SPEC.md:1:c&tab=0&step=4", 0), "src=SPEC.md:1:c&tab=0");
+  assert.equal(withStep("step=4", 0), "");
+});
+
+test("writing the drawer's state keeps the step, and a closed drawer leaves the step alone", () => {
+  const state = { tabs: [{ path: "SPEC.md", line: 100, view: "c" }], active: 0 };
+  assert.equal(withState("step=17", state), "step=17&src=SPEC.md:100:c&tab=0");
+  assert.equal(withState("src=TEST.md:2:r&tab=0&step=17", state), "src=SPEC.md:100:c&tab=0&step=17");
+  assert.equal(withState("src=TEST.md:2:r&tab=0&step=17", { tabs: [], active: -1 }), "step=17");
+  assert.equal(withState("", { tabs: [], active: -1 }), "");
+  assert.deepEqual(decodeState(withState("step=17", state)), state);
+});
+
+// The run header's buttons and the drawer's expected-log grammar (player traceability, Q10).
+const { testRow } = require("./source-core.js");
+
+test("a scenario's TEST.md row is the table line that starts with its S number", () => {
+  const text = lines("# TEST\n\n| S1 | s1_main.txt | x |\n| S10 | s10_arrives_min_open.txt | y |\n| S11 | z |");
+  assert.equal(testRow(text, "s1_main"), 3);
+  assert.equal(testRow(text, "s10_arrives_min_open"), 4);
+  assert.equal(testRow(text, "s12_barriers_stuck_down"), null);
+  assert.equal(testRow(text, "live"), null);
+});
+
+test("an expected log has its own grammar; other .txt files have none", () => {
+  assert.equal(language("scenarios/s1_main.expected.txt"), "expected");
+  assert.equal(language("scenarios/s1_main.txt"), "");
+});
+
+// An id chip's locations, ranked (player traceability, Q8, Q11, Q12).
+const { idLocations } = require("./source-core.js");
+
+test("an id's precise locations come first, grouped by kind, SPARK proof apart from AUnit", () => {
+  const where = {
+    spec: [["SPEC.md", 46]],
+    tla: [["model/LiftBridge.tla", 80, "precise"]],
+    ada: [["ada/src/a.ads", 6, "unit"], ["ada/src/a.adb", 40, "precise"]],
+    proof: [["ada/src/a.ads", 120, "precise"]],
+    aunit: [["ada/tests/src/t.adb", 251, "unit"], ["ada/tests/src/t.adb", 300, "precise"]],
+  };
+  assert.deepEqual(idLocations(where), {
+    first: ["SPEC.md", 46],
+    groups: [
+      ["SPEC.md", [["SPEC.md", 46]]],
+      ["TLA+", [["model/LiftBridge.tla", 80]]],
+      ["Ada", [["ada/src/a.adb", 40]]],
+      ["SPARK proof", [["ada/src/a.ads", 120]]],
+      ["AUnit", [["ada/tests/src/t.adb", 300]]],
+    ],
+    also: [["ada/src/a.ads", 6], ["ada/tests/src/t.adb", 251]],
+  });
+});
+
+test("unit-level locations fold into one line, and nothing is dropped", () => {
+  const where = { spec: [], tla: [], ada: [["ada/src/a.ads", 6, "unit"], ["ada/src/b.adb", 3, "precise"]], proof: [], aunit: [["ada/tests/src/t.adb", 9, "unit"]] };
+  const got = idLocations(where);
+  assert.deepEqual(got.first, ["ada/src/b.adb", 3]);
+  assert.deepEqual(got.groups, [["Ada", [["ada/src/b.adb", 3]]]]);
+  assert.deepEqual(got.also, [["ada/src/a.ads", 6], ["ada/tests/src/t.adb", 9]]);
+});
+
+test("an id with only unit-level locations opens the first of them; one with none opens nothing", () => {
+  const unitOnly = { spec: [], tla: [], ada: [["ada/src/a.ads", 6, "unit"]], proof: [], aunit: [] };
+  assert.deepEqual(idLocations(unitOnly), { first: ["ada/src/a.ads", 6], groups: [], also: [["ada/src/a.ads", 6]] });
+  assert.deepEqual(idLocations(undefined), { first: null, groups: [], also: [] });
+});
+
+// The trace page (player traceability, Q3): its links to the player and its rows.
+const { playerHref } = require("./source-core.js");
+
+test("a scenario line links to the player at its run and step", () => {
+  assert.equal(playerHref("s1_main", "s1_main.actual.txt", 3), "player.html?run=s1_main#step=3");
+  assert.equal(playerHref("s3_give_up_race", "s3_give_up_race.run10.actual.txt", 17),
+    "player.html?run=s3_give_up_race&log=run10#step=17");
+});
+
+const { runIndex } = require("./source-core.js");
+
+test("the player opens the run log= names, else the first", () => {
+  const files = ["s3_give_up_race.run1.actual.txt", "s3_give_up_race.run10.actual.txt", "s3_give_up_race.run2.actual.txt"];
+  assert.equal(runIndex(files, "s3_give_up_race", "run2"), 2);
+  assert.equal(runIndex(files, "s3_give_up_race", "run10"), 1);
+  assert.equal(runIndex(files, "s3_give_up_race", "run7"), 0);
+  assert.equal(runIndex(files, "s3_give_up_race", null), 0);
+});
+
+const { traceRows } = require("./source-core.js");
+
+test("every id gets a row with all five location cells and its scenario lines, an empty cell empty", () => {
+  const index = {
+    ids: {
+      J1: { spec: [["SPEC.md", 39]], tla: [], ada: [["ada/src/r.ads", 6, "unit"]], proof: [], aunit: [] },
+      T1: { spec: [["SPEC.md", 300]], tla: [["model/LiftBridge.tla", 80, "precise"]], ada: [], proof: [], aunit: [] },
+    },
+    lines: { T1: [["s1_main", "s1_main.actual.txt", 1], ["s5_car_stays", "s5_car_stays.actual.txt", 1]] },
+  };
+  assert.deepEqual(traceRows(index), [
+    { id: "J1", cells: [
+      ["SPEC.md", [["SPEC.md", 39]]], ["TLA+", []], ["Ada", [["ada/src/r.ads", 6, "unit"]]], ["SPARK proof", []], ["AUnit", []],
+    ], lines: [] },
+    { id: "T1", cells: [
+      ["SPEC.md", [["SPEC.md", 300]]], ["TLA+", [["model/LiftBridge.tla", 80, "precise"]]], ["Ada", []], ["SPARK proof", []], ["AUnit", []],
+    ], lines: [["s1_main", "s1_main.actual.txt", 1], ["s5_car_stays", "s5_car_stays.actual.txt", 1]] },
+  ]);
+});
+
+test("an id exercised by a scenario line but given no location still gets a row", () => {
+  const rows = traceRows({ ids: {}, lines: { S4: [["s4_x", "s4_x.actual.txt", 2]] } });
+  assert.deepEqual(rows.map((r) => [r.id, r.cells.map(([, l]) => l.length), r.lines.length]), [["S4", [0, 0, 0, 0, 0], 1]]);
+});
+
+const { capturedPaths } = require("./source-core.js");
+
+test("the captured files are every path ids.json cites", () => {
+  const ids = { J1: { spec: [["SPEC.md", 39]], ada: [["ada/src/r.ads", 6, "unit"]] }, T1: { spec: [["SPEC.md", 300]], tla: [] } };
+  assert.deepEqual([...capturedPaths(ids)], ["SPEC.md", "ada/src/r.ads"]);
+});
+
+const { verifiesGroups } = require("./source-core.js");
+
+// Verifies: a scenario's `Verifies:` list in the run header (player traceability, Q4, Q15).
+test("a scenario's ids are grouped by kind in SPEC.md's order, each from a range keeping its text", () => {
+  const text = "J1, D13, P1 to P3, P9; T1 (in Open), T7 to T8.";
+  const ids = ["J1", "D13", "P1", "P2", "P3", "P9", "T1", "T7", "T8"];  // as capture.py expands them
+  assert.deepEqual(verifiesGroups(text, ids), [
+    ["Journeys", [{ id: "J1", range: null }]],
+    ["Properties", [{ id: "P1", range: "P1 to P3" }, { id: "P2", range: "P1 to P3" }, { id: "P3", range: "P1 to P3" }, { id: "P9", range: null }]],
+    ["Transitions", [{ id: "T1", range: null }, { id: "T7", range: "T7 to T8" }, { id: "T8", range: "T7 to T8" }]],
+    ["Decisions", [{ id: "D13", range: null }]],
+  ]);
+});
+
+test("AS ids are assumptions, not alternative flows, and M ids state machines", () => {
+  const groups = verifiesGroups("A1, AS1 to AS2, M1.", ["A1", "AS1", "AS2", "M1"]);
+  assert.deepEqual(groups, [
+    ["Alternative flows", [{ id: "A1", range: null }]],
+    ["Assumptions", [{ id: "AS1", range: "AS1 to AS2" }, { id: "AS2", range: "AS1 to AS2" }]],
+    ["State machines", [{ id: "M1", range: null }]],
+  ]);
+});
+
+// Verifies: the drawing's labels keep about 11 px rendered at any width (player traceability, Q14).
+const { labelSize } = require("./source-core.js");
+const view = { width: 640, height: 340 };  // the player's drawing
+
+test("a label's size in the drawing's units renders at 11 px whatever the drawing's size", () => {
+  assert.equal(labelSize({ width: 640, height: 340 }, view), 11);   // drawn at its own size
+  assert.equal(labelSize({ width: 320, height: 170 }, view), 22);   // half size on a phone: twice the units
+  assert.equal(labelSize({ width: 1280, height: 170 }, view), 22);  // a box wider than the drawing: its height sets the scale
+});
+
+test("an unmeasured drawing keeps the default size", () => {
+  assert.equal(labelSize({ width: 0, height: 0 }, view), 11);  // hidden, or not laid out yet
+});
+
+// Verifies: Play follows the captured gaps at the chosen speed, a gap longer than 3 s
+// at that speed shortened to 3 s and labelled with the run time it skips (player traceability, Q6).
+const { playDelay } = require("./source-core.js");
+
+test("a gap plays at the chosen speed", () => {
+  assert.deepEqual(playDelay(1000, 1), { wait: 1000, label: "" });
+  assert.deepEqual(playDelay(1000, 4), { wait: 250, label: "" });
+  assert.deepEqual(playDelay(32000, 16), { wait: 2000, label: "" });
+});
+
+test("a gap longer than 3 s at the speed is shortened to 3 s and labelled", () => {
+  assert.deepEqual(playDelay(30000, 1), { wait: 3000, label: "+27 s" });
+  assert.deepEqual(playDelay(20000, 4), { wait: 3000, label: "+8 s" });  // 20 s of run, 12 s of it played
+  assert.deepEqual(playDelay(3000, 1), { wait: 3000, label: "" });       // exactly 3 s is not shortened
+});
+
+test("a gap shortened by less than a second still says so", () => {
+  assert.deepEqual(playDelay(3052, 1), { wait: 3000, label: "+1 s" });   // s18_late_barriers_confirm's gap
+  assert.deepEqual(playDelay(12400, 4), { wait: 3000, label: "+1 s" });  // s3_give_up_race's at 4×
+  assert.deepEqual(playDelay(5038, 1), { wait: 3000, label: "+2 s" });   // s12_barriers_stuck_down's: 2.04 s, not 3
+});
+
+test("lines logged together play without a wait", () => {
+  assert.deepEqual(playDelay(0, 1), { wait: 0, label: "" });
+});
+
+// Verifies: each controller box shows its running timer from Out(X, StartTimer(n)) to
+// Out(X, StopTimer) or its expiry line In(X, Timeout), the time left from the captured ms,
+// derived from the log lines only (player traceability, Q7; SPEC.md D15).
+const { runningTimers } = require("./source-core.js");
+
+test("a timer runs from its StartTimer to its StopTimer, its time left from the captured ms", () => {
+  const steps = runningTimers([
+    [1000, "Out(Road, StartTimer(5000))"],
+    [2500, "In(Road, BarriersDown)"],
+    [4000, "Out(Road, StopTimer)"],
+    [4100, "Out(Road, Release)"],
+  ]);
+  assert.equal(steps.length, 5);  // the rest step, then one per line
+  assert.deepEqual(steps[0], {});
+  assert.deepEqual(steps[1], { Road: { length: 5000, left: 5000 } });
+  assert.deepEqual(steps[2], { Road: { length: 5000, left: 3500 } });
+  assert.deepEqual(steps[3], { Road: { length: 5000, left: 2000, ended: "stopped" } });
+  assert.deepEqual(steps[4], {});
+});
+
+test("a timer ends at its expiry line, its time left never below zero", () => {
+  const steps = runningTimers([
+    [1118, "Out(Road, StartTimer(5000))"],
+    [6156, "In(Road, Timeout)"],
+    [6156, "Out(Road, Alarm)"],
+  ]);  // s12_barriers_stuck_down's run: the Timeout is received 38 ms after the deadline
+  assert.deepEqual(steps[2], { Road: { length: 5000, left: 0, ended: "expired" } });
+  assert.deepEqual(steps[3], {});
+});
+
+test("a StartTimer replaces the running timer, and each controller keeps its own", () => {
+  const steps = runningTimers([
+    [0, "Out(Road, StartTimer(5000))"],
+    [1000, "Out(Span, StartTimer(20000))"],
+    [3000, "Out(Road, StopTimer)"],
+    [3000, "Out(Road, Light(Green))"],
+    [3000, "Out(Road, StartTimer(30000))"],
+    [4000, "In(Span, Timeout)"],
+  ]);
+  assert.deepEqual(steps[2], { Road: { length: 5000, left: 4000 }, Span: { length: 20000, left: 20000 } });
+  assert.deepEqual(steps[4], { Span: { length: 20000, left: 18000 } });
+  assert.deepEqual(steps[5], { Road: { length: 30000, left: 30000 }, Span: { length: 20000, left: 18000 } });
+  assert.deepEqual(steps[6], { Road: { length: 30000, left: 29000 }, Span: { length: 20000, left: 17000, ended: "expired" } });
+});
+
+test("a StopTimer or Timeout with no running timer shows nothing", () => {
+  assert.deepEqual(runningTimers([[0, "Out(River, StopTimer)"], [10, "In(Road, Timeout)"]]), [{}, {}, {}]);
+});

@@ -1,0 +1,7 @@
+# S5, a car stays on the span: it is on the span when a boat arrives, and
+# stays 40 s, longer than CROSSING_TIME. The road gives the span back only
+# once it has left, and the boat waits longer than BOAT_WAIT_LIMIT, which P4
+# allows when a car stays (A1, AS4; grilling record, Q14).
+car_cross = 40000
+car 1 at 0
+boat 1 at 5000

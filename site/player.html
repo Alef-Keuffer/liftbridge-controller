@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scenario player</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+<link rel="stylesheet" href="site.css">
+<script src="fresh.js"></script>
+<style>
+  body { padding-bottom: 48px; }
+  /* One column; from about 1100 px, two: the run, scene and controls on the left, and on
+     the right, sticky at the viewport's height, the log filling it above the controller
+     boxes (player traceability, Q13). A container query, so that the open drawer, which
+     narrows the page, also brings back one column. */
+  .player { max-width: 880px; container-type: inline-size; }
+  /* 1060 px of .player is 1100 px of window less the body's 2 * 20px padding: change both together. */
+  @media (min-width: 1100px) { .player { max-width: 1320px; } }
+  .stage, .side { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  @container (min-width: 1060px) {
+    .player .sheet { display: grid; grid-template-columns: minmax(0, 1fr) 30rem; align-items: start; }
+    .player .side { position: sticky; top: 16px; height: calc(100vh - 32px); }
+    .side .logcard { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+    .side .log { flex: 1 1 auto; max-height: none; min-height: 8rem; }  /* still a log on a short window */
+  }
+  button, input, select { font: inherit; color: inherit; }
+  button, select {
+    background: var(--secondary);
+    color: var(--secondary-foreground, var(--foreground));
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 6px 12px;
+    cursor: pointer;
+  }
+  button:focus-visible, input:focus-visible, select:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  button[aria-pressed="true"] {
+    background: var(--primary);
+    color: var(--primary-foreground, var(--background));
+    border-color: transparent;
+  }
+  .sheet { display: flex; flex-direction: column; gap: 12px; }
+  .card {
+    background: var(--card);
+    color: var(--card-foreground, var(--foreground));
+    border-radius: var(--radius);
+    padding: 16px;
+  }
+  .pickers { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 14px; }
+  .pickers label { display: flex; gap: 6px; align-items: center; }
+  .pickers label[hidden] { display: none; }
+  .verdicts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .verdict { font-size: 12px; padding: 4px 8px; border-radius: var(--radius); color: var(--card); }
+  .verdict.pass { background: var(--success); }
+  .verdict.fail { background: var(--destructive); }
+  .problems { margin: 6px 0 0; padding-left: 1.2em; font-family: var(--font-mono); font-size: 12px; color: var(--destructive); }
+  .kicker {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    align-items: baseline;
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--muted-foreground, var(--muted));
+  }
+  /* Fixed heights, so that the controls below stay put between steps (Step scroll, Q2). */
+  .sentence { margin: 8px 0 0; font-size: 16px; line-height: 1.4; min-height: 2.8em; }
+  .meta {
+    margin: 4px 0 0;
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 12px;
+    color: var(--muted-foreground, var(--muted));
+  }
+  svg.bridge { width: 100%; height: auto; display: block; }
+  /* --label, set from the drawing's rendered size, keeps labels at about 11 px (Q14). */
+  svg.bridge .label { font-size: var(--label, 11px); fill: var(--muted-foreground, var(--muted)); font-family: var(--font-sans, system-ui, sans-serif); }
+  .bank { fill: color-mix(in srgb, var(--muted) 70%, var(--card)); }
+  .road { fill: color-mix(in srgb, var(--foreground) 16%, var(--card)); }
+  .canal { fill: color-mix(in srgb, var(--info) 32%, var(--card)); }
+  .tower { fill: color-mix(in srgb, var(--foreground) 55%, var(--card)); }
+  .span-body { fill: color-mix(in srgb, var(--foreground) 72%, var(--card)); }
+  .cable { stroke: color-mix(in srgb, var(--foreground) 45%, var(--card)); stroke-width: 1.5; }
+  .lane { stroke: color-mix(in srgb, var(--foreground) 35%, var(--card)); stroke-width: 1.25; stroke-dasharray: 6 7; }
+  .arm { fill: var(--warning, var(--chart-4, var(--foreground))); }
+  .car-body { fill: var(--chart-1); }
+  .boat-hull { fill: var(--chart-3); }
+  .on-span { fill: var(--card); font-size: var(--label, 11px); font-family: var(--font-sans, system-ui, sans-serif); }
+  #spanBody, #approachBoat, #channelBoat, #car, #roadLamp, #signalLamp { transition: transform 0.35s ease, opacity 0.25s ease, fill 0.2s ease; }
+  #scene[data-span="rising"] #spanBody,
+  #scene[data-span="lowering"] #spanBody { transform: translateY(-36px); }
+  #scene[data-span="raised"] #spanBody { transform: translateY(-74px); }
+  #scene[data-road="green"] #roadLamp { fill: var(--success); }
+  #scene[data-road="red"] #roadLamp { fill: var(--destructive); }
+  #scene[data-signal="green"] #signalLamp { fill: var(--success); }
+  #scene[data-signal="red"] #signalLamp { fill: var(--destructive); }
+  #scene[data-car="clear"] #car,
+  #scene[data-approach="clear"] #approachBoat,
+  #scene[data-channel="clear"] #channelBoat { opacity: 0; }
+  /* One chip row is 24px (16px line-height + 2 * 4px padding), rows 6px apart. */
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; align-content: flex-start; min-height: calc(3 * 24px + 2 * 6px); }
+  .chip {
+    font-size: 12px;
+    line-height: 16px;
+    white-space: nowrap;
+    padding: 4px 8px;
+    border-radius: var(--radius);
+    background: var(--secondary);
+    color: var(--secondary-foreground, var(--foreground));
+  }
+  .chip.alarm { background: var(--destructive); color: var(--card); }
+  .chip.off { visibility: hidden; }
+  #scene { container-type: inline-size; }
+  @container (max-width: 500px) {
+    svg.bridge .wide-only { display: none; }  /* no longer fits; the chips carry the same facts */
+    .sentence { min-height: 4.2em; }
+    .chips { min-height: calc(5 * 24px + 4 * 6px); }
+  }
+  .chip strong { font-weight: 600; }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .controls input[type="range"] { flex: 1 1 140px; min-width: 120px; accent-color: var(--primary); }
+  .skip { font-variant-numeric: tabular-nums; font-size: 13px; color: var(--muted-foreground); min-width: 3.5em; }
+  .box .timer { font-size: 12px; font-variant-numeric: tabular-nums; margin-top: 4px; }
+  .stepcount { font-variant-numeric: tabular-nums; font-size: 13px; min-width: 7.5em; }
+  .boxes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .box {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px;
+    min-height: 72px;
+    background: var(--background);
+  }
+  .box.on { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary); }
+  .box h2 { margin: 0; font-size: 13px; font-weight: 600; }
+  .box .msg {
+    margin-top: 8px;
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 11px;
+    line-height: 1.35;
+    color: var(--foreground);
+  }
+  .log {
+    max-height: 220px;
+    overflow: auto;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--code-background, var(--muted));
+  }
+  .log button {
+    display: grid;
+    grid-template-columns: 2.2em 5.5em 1fr;
+    gap: 8px;
+    width: 100%;
+    text-align: left;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    padding: 4px 8px;
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 11.5px;
+  }
+  .log button.current { background: color-mix(in srgb, var(--primary) 18%, transparent); }
+  .log button .n, .log button .t { color: var(--muted-foreground, var(--muted)); }
+  .log button .t { text-align: right; font-variant-numeric: tabular-nums; }
+  .foot { margin: 10px 0 0; font-size: 12px; color: var(--muted-foreground, var(--muted)); }
+  .foot code { font-family: var(--font-mono); }
+  .log button .ids { margin-left: 8px; color: var(--primary); }
+  /* The expected line each row matched, under its text column (player traceability, Q2). */
+  .log .exp {
+    display: block;
+    padding: 0 8px 4px calc(16px + 2.2em + 5.5em + 16px);
+    font-size: 11px;
+    color: var(--muted-foreground, var(--muted));
+    text-decoration: none;
+    overflow-wrap: anywhere;
+  }
+  .log .exp:hover { text-decoration: underline; }
+  .log .exp .label { font-weight: 600; color: var(--foreground); }
+  .log .exp .bound { font-family: var(--font-mono, ui-monospace, monospace); color: var(--primary); }
+  .files { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; font-size: 12px; }
+  .files[hidden] { display: none; }
+  .files a {
+    padding: 2px 8px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--secondary);
+    color: var(--secondary-foreground, var(--foreground));
+    text-decoration: none;
+  }
+  /* A line's ids as chips under the sentence; a chip opens the id's first precise
+     location, its toggle a popover of every location (player traceability, Q8, Q12). */
+  .idchips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; min-height: 24px; }
+  .idchip { display: inline-flex; font-size: 12px; line-height: 16px; border: 1px solid var(--border); border-radius: var(--radius); }
+  .idchip a, .idchip button { padding: 3px 6px; font: inherit; border: 0; background: none; color: var(--primary); }
+  .idchip a { text-decoration: none; font-weight: 600; }
+  .idchip a:hover { text-decoration: underline; }
+  .idchip button { border-left: 1px solid var(--border); border-radius: 0; cursor: pointer; }
+  .idchip span { padding: 3px 6px; color: var(--muted-foreground, var(--muted)); }
+  .idpop {
+    max-width: min(560px, calc(100vw - 32px));
+    padding: 12px 14px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--card);
+    color: var(--foreground);
+    font-size: 12px;
+  }
+  .idpop h2 { margin: 0 0 8px; font-size: 14px; }
+  .idpop p { margin: 0 0 6px; overflow-wrap: anywhere; }
+  .idpop .kind { color: var(--muted-foreground, var(--muted)); margin-right: 6px; }
+  .idpop a { font-family: var(--font-mono, ui-monospace, monospace); margin-right: 10px; }
+  .idpop .also { font-size: 11px; color: var(--muted-foreground, var(--muted)); }
+  /* The run header's Verifies: list, its ids as chips grouped by kind (player traceability, Q15). */
+  .verifies { margin: 4px 0 0; font-size: 12px; color: var(--muted-foreground, var(--muted)); }
+  .verifies summary { cursor: pointer; }
+  .verifies .kindrow { display: grid; grid-template-columns: 8.5em 1fr; gap: 6px; margin-top: 6px; }
+  .verifies .kindrow > span { padding-top: 4px; }
+  .verifies .kindrow > div { display: flex; flex-wrap: wrap; gap: 6px; }
+  .verifies .written { margin: 6px 0 0; }
+  @media (max-width: 560px) {
+    .boxes { grid-template-columns: 1fr; }
+    .verifies .kindrow { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<main class="wrap player">
+<a class="home" href="index.html">Lift bridge</a>
+<div class="sheet">
+<div class="stage">
+  <section class="card" aria-label="Run">
+    <div class="pickers">
+      <label>Scenario <select id="scenarioPick"></select></label>
+      <label id="runLabel" hidden>Run <select id="runPick"></select></label>
+      <a id="modeLink" href="player.html?model">TLA+ traces</a>
+    </div>
+    <div class="verdicts" id="verdicts"></div>
+    <ul class="problems" id="problems"></ul>
+    <p class="meta" id="provenance"></p>
+    <details class="verifies" id="verifies" hidden></details>
+    <div class="files" id="files" hidden></div>
+  </section>
+
+  <section class="card" id="scene" data-span="down" data-barriers="up" data-road="green" data-signal="red" data-car="clear" data-approach="clear" data-channel="clear">
+    <div class="kicker">
+      <span id="title">Loading</span>
+      <span id="clock"></span>
+    </div>
+    <p class="sentence" id="sentence">The span is down, the road is open, and the boat signal is red.</p>
+    <div class="idchips" id="idChips" aria-label="Ids of this line"></div>
+    <p class="meta" id="meta">before any message</p>
+    <svg class="bridge" viewBox="0 0 640 340" role="img" aria-labelledby="bridgeTitle">
+      <title id="bridgeTitle">Lift bridge, top view, cars from the left, boats from below</title>
+      <rect class="canal" x="248" y="0" width="144" height="340"/>
+      <rect class="bank" x="0" y="0" width="248" height="340"/>
+      <rect class="bank" x="392" y="0" width="248" height="340"/>
+      <rect class="road" x="0" y="148" width="248" height="52"/>
+      <rect class="road" x="392" y="148" width="248" height="52"/>
+      <line class="lane" x1="16" y1="174" x2="236" y2="174"/>
+      <line class="lane" x1="404" y1="174" x2="624" y2="174"/>
+      <rect class="tower" x="236" y="28" width="14" height="120" rx="2"/>
+      <rect class="tower" x="390" y="28" width="14" height="120" rx="2"/>
+      <line class="cable" id="cableL" x1="243" y1="28" x2="250" y2="148"/>
+      <line class="cable" id="cableR" x1="397" y1="28" x2="390" y2="148"/>
+      <g id="approachBoat" transform="translate(292 278)">
+        <path class="boat-hull" d="M28 4 L48 16 L44 28 L12 28 L8 16 Z"/>
+      </g>
+      <g id="channelBoat" transform="translate(292 156)">
+        <path class="boat-hull" d="M28 4 L48 16 L44 28 L12 28 L8 16 Z"/>
+      </g>
+      <g id="spanBody">
+        <rect class="span-body" x="242" y="148" width="156" height="52" rx="3"/>
+        <line class="lane" x1="250" y1="174" x2="390" y2="174"/>
+        <text class="on-span" x="320" y="170" text-anchor="middle">span</text>
+      </g>
+      <g id="car" transform="translate(300 158)">
+        <rect class="car-body" x="0" y="0" width="36" height="16" rx="3"/>
+        <circle cx="8" cy="16" r="3" fill="var(--foreground)"/>
+        <circle cx="28" cy="16" r="3" fill="var(--foreground)"/>
+      </g>
+      <g id="barrier" transform="translate(230 148)">
+        <g id="barrierArm" transform="rotate(0)">
+          <rect class="arm" x="-46" y="-4" width="46" height="8" rx="2"/>
+        </g>
+        <circle cx="0" cy="0" r="3.5" fill="var(--foreground)"/>
+      </g>
+      <circle id="roadLamp" cx="168" cy="174" r="8" fill="var(--success)"/>
+      <circle id="signalLamp" cx="320" cy="242" r="8" fill="var(--destructive)"/>
+      <text class="label" x="56" y="140" text-anchor="middle">cars →</text>
+      <text class="label wide-only" x="150" y="140" text-anchor="middle">road light</text>
+      <text class="label wide-only" x="205" y="124" text-anchor="middle">barrier</text>
+      <text class="label" x="520" y="140" text-anchor="middle">exit only</text>
+      <text class="label" x="378" y="246">boat signal</text>
+      <text class="label" x="320" y="328" text-anchor="middle">approach ↑</text>
+      <text class="label" x="320" y="18" text-anchor="middle">channel</text>
+    </svg>
+    <div class="chips" id="chips"></div>
+  </section>
+
+  <section class="card">
+    <div class="controls">
+      <button type="button" id="prev">Previous</button>
+      <button type="button" id="play" aria-pressed="false">Play</button>
+      <button type="button" id="next">Step</button>
+      <label id="speedLabel">Speed <select id="speed"><option value="1">1×</option><option value="4">4×</option><option value="16">16×</option></select></label>
+      <span class="skip" id="skip" aria-live="polite"></span>
+      <input id="scrub" type="range" min="0" max="0" value="0" aria-label="Step through the run">
+      <span class="stepcount" id="stepcount">Rest</span>
+    </div>
+  </section>
+
+</div>
+<div class="side">
+  <section class="card logcard">
+    <div class="log" id="log" role="list"></div>
+    <p class="foot">Plays the actual log that the Ada/SPARK implementation wrote for this scenario, captured by <code>site/capture.py</code>. The drawing follows only the commands and sensor reports in those lines. It does not decide, and it rechecks nothing: the verdicts above were computed at capture time. A line's ids show as chips under the sentence: a chip opens the id's first precise location, pinned to the captured commit, and its ▾ lists every location.</p>
+  </section>
+
+  <section class="boxes" id="boxes"></section>
+</div>
+</div>
+</main>
+<!-- Source panel (ADR-0015): highlight.js 11.11.1 with its Ada grammar, then the drawer. -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/languages/ada.min.js"></script>
+<script src="source-core.js"></script>
+<script src="source.js"></script>
+<script>
+"use strict";
+const REPO = "https://github.com/Alef-Keuffer/liftbridge-controller";
+const NAMES = { Road: "Road controller", River: "River controller", Span: "Span controller" };
+const BAR = { up: "up", down: "down", "moving-down": "moving down", "moving-up": "moving up" };
+// What each command or sensor report says about the bridge. Any other line is a message only.
+const SAYS = {
+  "Light(Red)": { roadLight: "red" }, "Light(Green)": { roadLight: "green" },
+  "Barriers(Down)": { barriers: "moving-down" }, "BarriersDown": { barriers: "down" },
+  "Barriers(Up)": { barriers: "moving-up" }, "BarriersUp": { barriers: "up" },
+  "Motor(Raise)": { span: "rising" }, "Raised": { span: "raised" },
+  "Motor(Lower)": { span: "lowering" }, "Down": { span: "down" },
+  "Signal(Green)": { boatSignal: "green" }, "Signal(Red)": { boatSignal: "red" },
+  "SpanOccupied": { car: "occupied" }, "SpanClear": { car: "clear" },
+  "ApproachOccupied": { approach: "occupied" }, "ApproachClear": { approach: "clear" },
+  "ChannelOccupied": { channel: "occupied" }, "ChannelClear": { channel: "clear" },
+  "Alarm": { alarm: true }
+};
+const REST = { span: "down", barriers: "up", roadLight: "green", boatSignal: "red",
+  car: "clear", approach: "clear", channel: "clear", alarm: false, line: null };
+
+function apply(state, ms, line) {
+  const m = /^(In|Out)\((Road|River|Span), (.+)\)$/.exec(line);
+  const s = Object.assign({}, state, { line, ms, dir: m && m[1], actor: m && m[2], payload: m && m[3] });
+  return m && SAYS[m[3]] ? Object.assign(s, SAYS[m[3]]) : s;
+}
+
+const $ = (id) => document.getElementById(id);
+// Sized from the drawing's rendered box, as the window or the drawer changes it (Q14).
+new ResizeObserver(([entry]) => {
+  entry.target.style.setProperty("--label", SourceCore.labelSize(entry.contentRect, entry.target.viewBox.baseVal) + "px");
+}).observe(document.querySelector("svg.bridge"));
+const scene = $("scene"), log = $("log"), scrub = $("scrub"), playBtn = $("play");
+let snaps = [REST], index = 0, playing = null, timers = [{}], data = null, lineIds = [], lineExpected = [], idIndex = { base: "", ids: {} };
+
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+
+function render() {
+  const s = snaps[index];
+  for (const k of ["span", "barriers", "car", "approach", "channel"]) scene.dataset[k] = s[k];
+  scene.dataset.road = s.roadLight;
+  scene.dataset.signal = s.boatSignal;
+  const lift = s.span === "raised" ? 74 : (s.span === "down" ? 0 : 36);
+  $("cableL").setAttribute("y2", String(148 - lift));
+  $("cableR").setAttribute("y2", String(148 - lift));
+  const barRot = { up: 0, down: -90, "moving-down": -48, "moving-up": -48 }[s.barriers];
+  $("barrierArm").setAttribute("transform", "rotate(" + barRot + ")");
+
+  const e = lineExpected[index - 1];  // the scene says the expected line's narration, if any (Q2)
+  $("sentence").textContent = e && !e.gap && e.narration ? e.narration
+    : s.line ? (s.actor ? NAMES[s.actor] + (s.dir === "Out" ? " sends " : " receives ") + s.payload + "." : s.line)
+    : "The span is down, the road is open, and the boat signal is red.";
+  $("meta").textContent = s.line ? s.line : "before any message";
+  $("clock").textContent = s.line ? (s.ms / 1000).toFixed(1) + " s" : "";
+
+  const chips = $("chips");
+  chips.replaceChildren();
+  const chip = (label, text, cls) => {
+    const c = el("span", "chip" + (cls ? " " + cls : ""));
+    c.appendChild(el("strong", "", label + ". "));
+    c.appendChild(document.createTextNode(text));
+    chips.appendChild(c);
+  };
+  chip("Span", s.span);
+  chip("Road", "light " + s.roadLight + ", barriers " + BAR[s.barriers]);
+  chip("Boat signal", s.boatSignal);
+  chip("Span sensor", s.car);
+  chip("Approach", s.approach);
+  chip("Channel", s.channel);
+  chip("Alarm", "raised", s.alarm ? "alarm" : "off");  // always takes its space (Step scroll, Q2)
+
+  const boxes = $("boxes");
+  boxes.replaceChildren();
+  for (const who of ["Road", "Span", "River"]) {
+    const box = el("article", "box" + (s.actor === who ? " on" : ""));
+    box.appendChild(el("h2", "", NAMES[who]));
+    if (s.actor === who) box.appendChild(el("div", "msg", (s.dir === "Out" ? "sends " : "receives ") + s.payload));
+    const timer = (timers[index] || {})[who];  // its running timer, from the log lines only (Q7)
+    if (timer) box.appendChild(el("div", "timer", "timer " + timer.length + " ms: " + (timer.ended || (timer.left + " ms left"))));
+    boxes.appendChild(box);
+  }
+
+  $("idChips").replaceChildren(...(lineIds[index - 1] || []).map(idChip));
+  for (const btn of log.querySelectorAll("button")) btn.classList.toggle("current", Number(btn.dataset.i) === index);
+  const current = log.querySelector("button.current");
+  if (current) {  // scroll the log box only, never the window (Step scroll, Q1)
+    const r = current.getBoundingClientRect(), b = log.getBoundingClientRect();
+    if (r.top < b.top) log.scrollTop += r.top - b.top;
+    else if (r.bottom > b.bottom) log.scrollTop += r.bottom - b.bottom;
+  }
+  scrub.value = String(index);
+  $("stepcount").textContent = index === 0 ? "Rest" : (index + " / " + (snaps.length - 1));
+  if (modelView) modelView(s);
+}
+
+function go(n) {
+  index = Math.max(0, Math.min(snaps.length - 1, n));
+  render();
+  // step=N (Q5): the log line in a run; the shown step number, from 1, in a trace.
+  SourceDrawer.writeHash(SourceCore.withStep(location.hash.slice(1), index + (MODEL_MODE ? 1 : 0)));
+}
+
+function stop() {
+  if (playing) clearTimeout(playing);
+  playing = null;
+  $("skip").textContent = "";
+  playBtn.setAttribute("aria-pressed", "false");
+  playBtn.textContent = "Play";
+}
+
+// Where each id lives, as permalinks pinned to the captured commit (ids.json, from capture.py).
+// A plain click opens the captured copy (runs/src/) in the source drawer; a modified
+// click still follows the permalink. Model mode reads the model capture's copy
+// (runs/model/src/) instead, pinned to the trace's commit (traceSha).
+const MODEL_MODE = new URLSearchParams(location.search).has("model");
+let traceSha = null;
+const permalink = (path, n) => (MODEL_MODE ? REPO + "/blob/" + traceSha + "/" : idIndex.base) + path + "#L" + n;
+const drawer = SourceDrawer.create({ fetchText: SourceDrawer.fetcher(MODEL_MODE ? "runs/model/src/" : "runs/src/"), permalink });
+// A link to path at line n: the permalink, which a plain click opens in the drawer instead.
+function fileLink(text, path, n, cls) {
+  const a = el("a", cls, text);
+  a.href = permalink(path, n);
+  drawer.link(a, path, n);
+  return a;
+}
+// A scenario's file and its expected log, as copied into runs/src/ (Q10).
+const scenarioFile = (name) => "scenarios/" + name + ".txt";
+const expectedLog = (name) => "scenarios/" + name + ".expected.txt";
+// An id as a chip: the id opens its first precise location in the drawer, and ▾ opens a
+// popover of every location, precise ones grouped by kind, then one smaller "also listed
+// by" line of the unit-level ones (Q8, Q11, Q12).
+let popovers = 0;
+function idChip(id) {
+  const { first, groups, also } = SourceCore.idLocations(idIndex.ids[id]);
+  const chip = el("span", "idchip");
+  if (!first) {
+    chip.appendChild(el("span", "", id + " (no location)"));
+    return chip;
+  }
+  chip.appendChild(fileLink(id, first[0], first[1]));
+  const pop = el("div", "idpop");
+  pop.id = "idpop" + ++popovers;
+  pop.popover = "auto";
+  pop.appendChild(el("h2", "", id));
+  const appendLinks = (p, list) => { for (const [path, n] of list) p.appendChild(fileLink(path + ":" + n, path, n)); return p; };
+  for (const [label, list] of groups) {
+    const p = el("p");
+    p.appendChild(el("span", "kind", label));
+    pop.appendChild(appendLinks(p, list));
+  }
+  if (also.length) pop.appendChild(appendLinks(el("p", "also", "also listed by "), also));
+  pop.addEventListener("click", (e) => { if (e.target.closest("a")) pop.hidePopover(); });
+  const toggle = el("button", "", "▾");
+  toggle.type = "button";
+  toggle.setAttribute("popovertarget", pop.id);
+  toggle.setAttribute("aria-label", "Every location of " + id);
+  chip.append(toggle, pop);
+  return chip;
+}
+
+// The expected line a row matched: its line, label, narration and bounds with the
+// measured time, or a gap marker; a click opens the expected log at that line (Q2, Q10).
+function annotation(e) {
+  const a = fileLink(undefined, expectedLog(data.name), e.line, "exp");
+  a.appendChild(document.createTextNode("expected line " + e.line + (e.gap ? ": in the … gap" : "")));
+  if (e.label) a.append(" · ", el("span", "label", e.label + ":"));
+  if (e.narration && !e.gap) a.append(e.label ? " " : " · ", e.narration);
+  for (const b of e.bounds) a.append(" · ", el("span", "bound", b.kind + " " + b.ms + " of " + b.of + ": " + b.measured + " ms"));
+  return a;
+}
+
+function row(i, ms, line) {
+  const b = el("button");
+  b.type = "button";
+  b.dataset.i = String(i);
+  b.appendChild(el("span", "n", i === 0 ? "—" : String(i)));
+  b.appendChild(el("span", "t", i === 0 ? "" : ms + " ms"));
+  const text = el("span", "", line);
+  if (lineIds[i - 1] && lineIds[i - 1].length) text.appendChild(el("span", "ids", lineIds[i - 1].join(" ")));
+  b.appendChild(text);
+  b.addEventListener("click", () => { stop(); go(i); });
+  const e = lineExpected[i - 1];
+  if (!e) return b;
+  const entry = el("div");
+  entry.append(b, annotation(e));
+  return entry;
+}
+
+function verdict(text, pass) {
+  $("verdicts").appendChild(el("span", "verdict " + (pass ? "pass" : "fail"), text));
+}
+
+function loadRun(k) {
+  stop();
+  const run = data.runs[k];
+  snaps = [REST];
+  timers = SourceCore.runningTimers(run.lines);
+  lineIds = run.ids || [];
+  lineExpected = run.expected || [];  // a live run has no expected log
+  for (const [ms, line] of run.lines) snaps.push(apply(snaps[snaps.length - 1], ms, line));
+  log.replaceChildren(row(0, 0, "at rest: span down, road open, boat signal red"));
+  run.lines.forEach(([ms, line], i) => log.appendChild(row(i + 1, ms, line)));
+  scrub.max = String(run.lines.length);
+
+  $("verdicts").replaceChildren();
+  const t = run.tracecheck || { problems: [] };  // a live run (site/serve.py) has no expected log
+  if (run.tracecheck) verdict(t.matched ? "tracecheck: matches" + (data.alternatives > 1 ? " alternative " + t.matched + " of " + data.alternatives : "") : "tracecheck: fails", Boolean(t.matched));
+  verdict(run.safetycheck.length ? "safetycheck: " + run.safetycheck.length + " violation(s)" : "safetycheck: safe", !run.safetycheck.length);
+  $("problems").replaceChildren(...t.problems.concat(run.safetycheck).map((p) => el("li", "", p)));
+  go(0);
+}
+
+function provenance() {
+  const p = $("provenance");
+  p.replaceChildren(document.createTextNode("Captured " + data.date + " from commit "));
+  const a = el("a", "", data.sha.slice(0, 7));
+  a.href = REPO + "/commit/" + data.sha;
+  p.appendChild(a);
+  p.appendChild(document.createTextNode(" · " + data.runs.length + (data.runs.length > 1 ? " runs" : " run")));
+  // The scenario's Verifies: list in a details, open by default but on a phone; its ids
+  // as chips grouped by kind, a chip from a range keeping the range in a tooltip (Q4, Q15).
+  // The list as written follows, since its notes ("in MinOpen") are not ids.
+  const v = $("verifies");
+  v.replaceChildren();
+  v.hidden = !data.verifies;
+  if (!data.verifies) return;
+  const count = data.verifies_ids.length;
+  v.appendChild(el("summary", "", "Verifies " + count + (count === 1 ? " id" : " ids")));
+  for (const [label, ids] of SourceCore.verifiesGroups(data.verifies, data.verifies_ids)) {
+    const chips = el("div");
+    for (const { id, range } of ids) {
+      const c = idChip(id);
+      if (range) c.firstChild.title = "From " + range;  // the id's link, not the popover inside the chip
+      chips.appendChild(c);
+    }
+    const p = el("div", "kindrow");
+    p.append(el("span", "", label), chips);
+    v.appendChild(p);
+  }
+  v.appendChild(el("p", "written", "As written: " + data.verifies));
+  v.open = !matchMedia("(max-width: 560px)").matches;
+}
+
+// The run header's three buttons: the scenario file, its expected log and its TEST.md row (Q10).
+async function files(name) {
+  const box = $("files");
+  box.append(fileLink("Scenario file", scenarioFile(name), 1), fileLink("Expected log", expectedLog(name), 1));
+  box.hidden = false;
+  let n = null;
+  try {
+    n = SourceCore.testRow((await SourceDrawer.fetcher("runs/src/")("TEST.md")).split("\n"), name);
+  } catch (e) {
+    console.warn("Player: cannot read the captured TEST.md", e);
+  }
+  box.appendChild(fileLink("TEST.md row", "TEST.md", n || 1));
+}
+
+async function main() {
+  const start = SourceCore.stepOf(location.hash.slice(1));  // read before go(0) rewrites it
+  const params = new URLSearchParams(location.search);
+  const catalog = await (await fetch("runs/index.json", { cache: "no-cache" })).json();
+  const name = params.get("run") || catalog.scenarios[0].name;
+  const pick = $("scenarioPick");
+  if (name === "live") catalog.scenarios.unshift({ name, passed: true });
+  for (const s of catalog.scenarios) {
+    const o = el("option", "", s.name + (s.passed ? "" : " (fails)"));
+    o.value = s.name;
+    o.selected = s.name === name;
+    pick.appendChild(o);
+  }
+  // href, not search: the hash holds this scenario's drawer and must not follow to the next.
+  pick.addEventListener("change", () => { location.href = "?run=" + encodeURIComponent(pick.value); });
+
+  const res = await fetch("runs/" + encodeURIComponent(name) + ".json", { cache: "no-cache" });
+  if (!res.ok) throw new Error("no captured run for " + name);
+  data = await res.json();
+  const ids = await fetch("runs/ids.json", { cache: "no-cache" });
+  if (ids.ok) idIndex = await ids.json();
+  document.title = name + " · Scenario player";
+  $("title").textContent = name;
+  provenance();
+  const runPick = $("runPick");
+  data.runs.forEach((r, k) => {
+    const o = el("option", "", r.file.replace(name + ".", "").replace(".actual.txt", ""));
+    o.value = String(k);
+    runPick.appendChild(o);
+  });
+  $("runLabel").hidden = data.runs.length < 2;
+  // log= names the run (player traceability, Q3), kept in the URL as the picker changes.
+  const k = SourceCore.runIndex(data.runs.map((r) => r.file), name, params.get("log"));
+  runPick.value = String(k);
+  runPick.addEventListener("change", () => {
+    const q = new URLSearchParams(location.search), log = SourceCore.runLabel(name, data.runs[Number(runPick.value)].file);
+    if (log) q.set("log", log); else q.delete("log");
+    history.replaceState(history.state, "", "?" + q + location.hash);
+    loadRun(Number(runPick.value));
+  });
+  loadRun(k);
+  // runs/src/ also holds TEST.md and each scenario's two files (Q10).
+  const captured = SourceCore.capturedPaths(idIndex.ids);
+  if (name !== "live") {
+    for (const path of [scenarioFile(name), expectedLog(name), "TEST.md"]) captured.add(path);
+    await files(name);
+  }
+  drawer.persist(SourceCore.storageKey("player", name), (tab) => captured.has(tab.path));
+  go(start || 0);
+}
+
+$("prev").addEventListener("click", () => { stop(); go(index - 1); });
+$("next").addEventListener("click", () => { stop(); go(index + 1); });
+// Play waits each captured gap at the chosen speed, a long one shortened and labelled (Q6);
+// the first gap is the first line's time from the start of the run.
+function playNext() {
+  if (index >= snaps.length - 1) { stop(); return; }
+  const delay = SourceCore.playDelay(snaps[index + 1].ms - (snaps[index].ms || 0), Number($("speed").value));
+  $("skip").textContent = delay.label;
+  playing = setTimeout(() => { go(index + 1); playNext(); }, delay.wait);
+}
+// A new speed applies to the gap being waited, from its start.
+$("speed").addEventListener("change", () => { if (playing) { clearTimeout(playing); playNext(); } });
+function togglePlay() {
+  if (playing) { stop(); return; }
+  if (index >= snaps.length - 1) go(0);
+  playBtn.setAttribute("aria-pressed", "true");
+  playBtn.textContent = "Pause";
+  playNext();
+}
+playBtn.addEventListener("click", togglePlay);
+// Keys (Q8): ← → step, space plays or pauses, Home and End. A focused field keeps its own keys.
+document.addEventListener("keydown", (e) => {
+  if (e.altKey || e.ctrlKey || e.metaKey || e.target.closest("input, select, textarea, [contenteditable]")) return;
+  const to = { ArrowLeft: index - 1, ArrowRight: index + 1, Home: 0, End: snaps.length - 1 }[e.key];
+  if (to !== undefined) { stop(); go(to); }
+  else if (e.key === " " && !e.repeat && !playBtn.hidden && !e.target.closest("button, a, summary")) togglePlay();
+  else return;
+  e.preventDefault();
+});
+scrub.addEventListener("input", () => { stop(); go(Number(scrub.value)); });
+
+// ---- Model mode (?model=<demo>): steps through a TLC trace captured by site/tlctrace.py.
+// The model has no time, so it steps and never plays. The drawing reads the physical
+// variables only; the controllers' own variables show in the side panel.
+let modelView = null;
+const PHYSICAL = {
+  hwSpanPos: { Down: "down", Raising: "rising", Raised: "raised", Lowering: "lowering" },
+  hwBarriers: { Up: "up", Down: "down", Lowering: "moving-down", Raising: "moving-up" }
+};
+const CONTROLLER_VARS = {
+  Road: ["roadCtrl", "clear", "revoked", "roadTimer", "roadInbox"],
+  Span: ["spanCtrl", "requested", "spanTimer", "spanInbox"],
+  River: ["riverCtrl", "waiting", "confirmed", "riverTimer", "riverInbox"]
+};
+
+function modelSnap(step, i) {
+  const v = step.state, occupied = (n) => (n > 0 ? "occupied" : "clear");
+  return Object.assign({}, REST, {
+    span: PHYSICAL.hwSpanPos[v.hwSpanPos], barriers: PHYSICAL.hwBarriers[v.hwBarriers],
+    roadLight: v.hwRoadLight.toLowerCase(), boatSignal: v.hwBoatSignal.toLowerCase(),
+    car: occupied(v.spanCars), approach: occupied(v.approachBoats), channel: occupied(v.channelBoats),
+    line: i === 0 ? null : step.action, step
+  });
+}
+
+function showValue(x) {
+  return Array.isArray(x) ? "<<" + x.join(", ") + ">>" : String(x);
+}
+
+async function mainModel() {
+  const start = SourceCore.stepOf(location.hash.slice(1));
+  const catalog = await (await fetch("runs/model/index.json", { cache: "no-cache" })).json();
+  const name = new URLSearchParams(location.search).get("model") || catalog.demos[0].demo;
+  const pick = $("scenarioPick");
+  pick.parentNode.firstChild.textContent = "TLA+ trace ";
+  for (const d of catalog.demos) {
+    const o = el("option", "", d.demo + " (" + d.kind + ")");
+    o.value = d.demo;
+    o.selected = d.demo === name;
+    pick.appendChild(o);
+  }
+  pick.addEventListener("change", () => { location.href = "?model=" + encodeURIComponent(pick.value); });
+  $("modeLink").textContent = "Scenario runs";
+  $("modeLink").href = "player.html";
+
+  const res = await fetch("runs/model/" + encodeURIComponent(name) + ".json", { cache: "no-cache" });
+  if (!res.ok) throw new Error("no captured trace for " + name);
+  const trace = await res.json();
+  traceSha = trace.sha;
+  drawer.persist(SourceCore.storageKey("player:model", name), (tab) => SourceCore.modelShips(tab.path));
+  document.title = name + " · TLA+ trace";
+  $("title").textContent = name + " · " + trace.module + ".tla";
+  playBtn.hidden = true;
+  $("speedLabel").hidden = true;
+  verdict(trace.kind + ": TLC finds " + trace.invariant + " violated", trace.kind === "witness");
+  const p = $("provenance");
+  p.replaceChildren(document.createTextNode(trace.title + " Traced by TLC from commit "));
+  const a = el("a", "", trace.sha.slice(0, 7));
+  a.href = REPO + "/commit/" + trace.sha;
+  p.appendChild(a);
+  document.querySelector(".foot").textContent = "Steps through the trace that TLC printed for model/demos/" + name +
+    ".cfg, captured by site/tlctrace.py. Each step is one action of the model, which has no time. The drawing reads only the hardware and environment variables; the controllers' variables are in the panels above.";
+
+  snaps = trace.steps.map(modelSnap);
+  log.replaceChildren();
+  trace.steps.forEach((step, i) => {
+    const b = el("button");
+    b.type = "button";
+    b.dataset.i = String(i);
+    b.appendChild(el("span", "n", String(i + 1)));
+    b.appendChild(el("span", "t", ""));
+    b.appendChild(el("span", "", step.action));
+    b.addEventListener("click", () => go(i));
+    log.appendChild(b);
+  });
+  scrub.max = String(snaps.length - 1);
+
+  modelView = (s) => {
+    const v = s.step.state, before = index > 0 ? snaps[index - 1].step.state : v;
+    // The action's name opens its definition in the drawer: in the model, or in
+    // the demo's own module for a mutant's action.
+    const step = s.step, file = step.file || "model/LiftBridge.tla", action = el("a", "", step.action);
+    action.href = permalink(file, step.line);
+    drawer.link(action, file, step.line);
+    $("sentence").replaceChildren(...(index === 0 ? ["Initial state (", action, "): the bridge at rest."]
+      : ["Step " + (index + 1) + ": action ", action, "."]));
+    $("meta").textContent = "cars on span " + v.spanCars + " · boats at approach " + v.approachBoats +
+      " · boats in channel " + v.channelBoats;
+    $("clock").textContent = "";
+    $("stepcount").textContent = "Step " + (index + 1) + " / " + snaps.length;
+    const boxes = $("boxes");
+    boxes.replaceChildren();
+    for (const who of ["Road", "Span", "River"]) {
+      const vars = CONTROLLER_VARS[who];
+      const changed = vars.filter((k) => showValue(v[k]) !== showValue(before[k]));
+      const box = el("article", "box" + (changed.length ? " on" : ""));
+      box.appendChild(el("h2", "", NAMES[who] + ": " + v[vars[0]]));
+      for (const k of vars.slice(1)) {
+        box.appendChild(el("div", "msg", (changed.includes(k) ? "▸ " : "") + k + " = " + showValue(v[k])));
+      }
+      boxes.appendChild(box);
+    }
+  };
+  go((start || 1) - 1);
+}
+
+(MODEL_MODE ? mainModel() : main()).catch((e) => {
+  $("title").textContent = "Could not load the run";
+  $("sentence").textContent = String(e.message || e);
+});
+</script>
+</body>
+</html>

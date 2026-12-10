@@ -1,0 +1,11 @@
+# S16, road traffic: two overlapping cars cross at rest, testing the road
+# hardware's car occupancy count. A boat arrives while the second car is on
+# the span; the second car drives off the far end during Closing (T2, then
+# T4; C8, D21). A third car arrives while the road light is red (AS1), waits
+# until the road reopens, and crosses during the minimum open time (T1 and
+# T2 in MinOpen).
+car_cross = 10000
+car 1 at 0
+car 2 at 4000
+boat 1 at 12000
+car 3 at 40000

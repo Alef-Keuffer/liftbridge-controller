@@ -5,21 +5,36 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lift bridge</title>
 <link rel="stylesheet" href="site.css">
+<script src="fresh.js"></script>
 </head>
 <body>
 <main class="wrap">
   <h1>Lift bridge</h1>
-  <p class="lede">A lift bridge carries a road over a canal. Its span is shared between cars, which need it down, and boats, which need it raised. These pages step through that, one scenario at a time. They follow the expected logs. They do not decide.</p>
+  <p class="lede">A lift bridge carries a road over a canal. Its span is shared between cars, which need it down, and boats, which need it raised. These pages replay what the Ada/SPARK implementation did in each scenario, one logged message at a time. They follow the captured logs. They do not decide.</p>
   <ul class="entries">
     <li>
-      <a href="s1.html">
-        <time datetime="2026-12-06">6 Dec 2026</time>
-        <span class="title">S1, the main opening</span>
-        <span class="blurb">A car crosses at rest, then one boat gets an opening.</span>
+      <a href="player.html?run=s1_main">
+        <time datetime="2026-12-09">9 Dec 2026</time>
+        <span class="title">Scenario player</span>
+        <span class="blurb">Pick any scenario and watch the captured run of the Ada/SPARK implementation play on the bridge. It opens on S1, the main opening.</span>
+      </a>
+    </li>
+    <li>
+      <a href="trace.html">
+        <time datetime="2026-12-10">10 Dec 2026</time>
+        <span class="title">Trace</span>
+        <span class="blurb">Every SPEC.md and TEST.md id with where it lives (SPEC.md, TLA+, Ada, SPARK proof, AUnit) and every captured scenario line that exercises it, each opening its source or the player at that step.</span>
+      </a>
+    </li>
+    <li>
+      <a href="model.html">
+        <time datetime="2026-12-09">9 Dec 2026</time>
+        <span class="title">About the model</span>
+        <span class="blurb">What the TLC model checker checked: every invariant and property of the TLA+ model, linked to its definition, with the number of distinct states of the captured run.</span>
       </a>
     </li>
   </ul>
-  <p class="note">A new page is an HTML file beside this one, and a line in the list above.</p>
+  <p class="note">The runs are captured by <code>site/capture.py</code> after <code>alr test</code> in <code>ada/</code>.</p>
 </main>
 </body>
 </html>

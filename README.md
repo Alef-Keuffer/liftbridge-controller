@@ -14,13 +14,32 @@ alr test                         # builds with warnings as errors, runs AUnit te
 
 Use `alr -n -v test` for verbose non-interactive output (as run in CI). See [`TEST.md`](TEST.md) section 3.2 for details.
 
+### Java (`java/`)
+
+Requires Java 21 or later, Maven 3.9 or later, and Python 3.8+ as `python3` (or set `PYTHON`). Standard library and JUnit 5 only.
+
+From the repository root:
+```bash
+# compiles with -Xlint:all -Werror, runs JUnit 5 + scenariocheck, then SpotBugs (Low)
+mvn -f java/pom.xml verify 
+
+# re-check existing actual logs
+python3 scenariocheck/scenariocheck.py scenarios java/target/scenarios 
+
+# Or from inside java/:
+cd java
+mvn verify
+```
+
+The actual logs go to `java/target/scenarios/`. See  [`java/README.md`](java/README.md) for the Java file map, and [`TEST.md`](TEST.md) section 3.2 for details.
+
 ### Rust (`rust/`)
 
 Requires Rust stable 1.87 or later (CI pins 1.87.0), and Python 3.8+ as `python3` (or set `PYTHON`). Standard library only.
 
 ```
 cd rust
-cargo test && cargo clippy --all-targets -- -D warnings   # unit tests, every scenario, scenariocheck, then Clippy with warnings as errors: a few minutes
+cargo test && cargo clippy --all-targets -- -D warnings   # unit tests, every scenario, scenariocheck, then Clippy with warnings as errors: about a minute
 ```
 
 The actual logs go to `rust/target/scenarios/`. See [`rust/README.md`](rust/README.md) for where things are, and [`TEST.md`](TEST.md) section 3.2 for details.

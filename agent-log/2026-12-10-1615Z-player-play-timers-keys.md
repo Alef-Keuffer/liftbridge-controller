@@ -1,0 +1,25 @@
+# Showcase player: time-proportional Play, running timers, keys
+
+- **Who:** Alef Keuffer; test driver role (Ada)
+- **Tools:** T3 Code (Claude Code harness, Claude Opus 5.5); `mattpocock-skills:tdd`, `mattpocock-skills:code-review`
+- **Goal:** #242, the player's playback: Play at the captured gaps with speeds and shortened gaps (grilling Q6), each controller's running timer (Q7), and keys (Q8), `docs/grilling/2026-12-10-player-traceability.md`
+- **Context given:** issue #242; AGENTS.md; the grilling record; SPEC.md D15; `site/player.html`, `site/source-core.js` and its test; the captured runs in `site/runs/`
+- **Prompt (summary):** implement #242 as test driver, test first, run every test and the linter, review the diff since `t3-alef/implement-issue-241` and fix the findings, then open the stacked PR.
+- **Outcome:** accepted.
+  - **Gap shortening (Q6).** New pure function `SourceCore.playDelay(gapMs, speed)`. It gives the wait for one captured gap at 1×, 4× or 16×. A wait over 3 s becomes 3 s, labelled "+N s" with the run time skipped (rounded, and at least 1). Play now chains `setTimeout`s on these waits instead of a fixed 700 ms, and a speed selector sits beside Play. A new speed applies to the gap being waited.
+  - **Running timers (Q7, D15).** New pure function `SourceCore.runningTimers(lines)`. It derives each controller's timer at every step from the log lines only: `Out(X, StartTimer(n))` starts or replaces it, and `Out(X, StopTimer)` or `In(X, Timeout)` ends it as "stopped" or "expired". The time left comes from the captured `ms`, never below 0. Each controller box shows it.
+  - **Keys (Q8).** ← → step, space plays or pauses, Home and End go to the rest and the last line. A focused field keeps its own keys, a focused button keeps space, and a held space does not repeat.
+  - **Checked by hand in the preview browser,** on `s12_barriers_stuck_down` and the TLA+ trace mode:
+    - The keys step, jump and toggle Play. The speed selector is hidden in the trace mode.
+    - Play at 1× waited 3 s with "+2 s" over the 5038 ms gap, and ended on the last line. At 16× the run played in under a second.
+    - The Road timer shows "5000 ms left" at its `StartTimer` and "expired" at its `Timeout`.
+  - **Timers on the captured runs.** The capture is unchanged since #236, so no recapture was needed. Over every captured run, all 255 `StartTimer` lines show a running timer, and all 186 `StopTimer` and 69 `Timeout` lines end one. No line was left without its timer.
+  - **Tests.** TEST.md 3.2 names the two new functions. 54 node tests pass, as do the site, safetycheck, scenariocheck and finishsession unittest suites. Ruff is clean.
+  - No Ada change. Nothing was copied from the airlock.
+- **Where it was wrong:**
+  - `Math.round` labelled a gap just over 3 s "+0 s", as in `s18_late_barriers_confirm`. The first fix, `Math.ceil`, then said "+3 s" for 2.04 s skipped.
+  - Holding space toggled Play on every repeat.
+  - A new speed waited for the next gap.
+  - The timer regex read its groups by number.
+  - The expiry and replacement tests passed on their first run, because the first implementation already handled them. They were not red first.
+- **Caught by:** the `mattpocock-skills:code-review` sub-agents ("+0 s", held space, speed, group names); the browser check ("+3 s").

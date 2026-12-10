@@ -1,0 +1,270 @@
+#!/usr/bin/env python3
+"""capture: copies Ada's actual logs into the showcase, with their verdicts.
+
+    python site/capture.py
+
+Run after `alr test` in ada/. Reads every `<name>.expected.txt` in scenarios/
+and its actual logs in ada/target/scenarios/ (`<name>.actual.txt`, or
+`<name>.run<k>.actual.txt` for a scenario with alternatives), and writes into
+site/runs/ a copy of each actual log, one `<name>.json` per scenario and
+`index.json` (ADR-0015). Each run gets its tracecheck and safetycheck verdicts,
+computed here by importing both packages unchanged; the player rechecks
+nothing. The snapshot carries the commit SHA and the date of the run (the
+newest actual log's modification time). Each line carries the expected line it
+matched (narration, label, bounds with the measured time, or its `...` gap) and
+that line's ids, each scenario its `Verifies:` list and its ids with ranges
+expanded, and `ids.json` says where each id lives, as GitHub permalinks pinned
+to that SHA, each tag marked unit-level or precise, and lists the scenario lines
+that exercise each id. Every file it cites, and each scenario file, its expected
+log and TEST.md, is copied into site/runs/src/<path> for the source panel. Only
+the Python standard library is used.
+"""
+
+import datetime
+import json
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path[:0] = [str(ROOT / 'tracecheck'), str(ROOT / 'safetycheck')]
+import safetycheck  # noqa: E402
+import tracecheck  # noqa: E402
+
+EXPECTED = '.expected.txt'
+ACTUAL = '.actual.txt'
+REPO = 'https://github.com/Alef-Keuffer/liftbridge-controller'  # where the permalinks point
+ID = re.compile(r'\b(?:AS|[JAEPCXTDSM])\d+\b')  # the id kinds of SPEC.md and TEST.md
+SPEC_ROW = re.compile(r'^\|\s*((?:AS|[A-Z])\d+)\s*\||:\s(T\d+)\b')  # a table row, or a transition in a figure
+RANGE = re.compile(r'\b(AS|[JAEPCXTDSM])(\d+) to \1(\d+)\b')  # "P1 to P5" in a `Verifies:` list
+COMMENT = re.compile(r'^\s*(--|\\\*)')  # an Ada or TLA+ comment's start
+UNIT = re.compile(r'^\s*(?:(?:not\s+)?overriding\s+)?(?:generic|package|procedure|function)\b')  # a unit's declaration
+
+
+def number_order(name):
+    """`s10_x` after `s2_y`: by the digits in the name, then by the name."""
+    return [int(d) for d in re.findall(r'\d+', name)], name
+
+
+def scenario_names(scenarios):
+    """The scenarios with an expected log in `scenarios`, in number order."""
+    return sorted((p.name[:-len(EXPECTED)] for p in scenarios.glob('*' + EXPECTED)), key=number_order)
+
+
+def run_files(actuals, name):
+    """The actual logs of a scenario: its one log, or its runs in run order."""
+    runs = sorted(actuals.glob(f'{name}.run*{ACTUAL}'), key=lambda p: number_order(p.name))
+    return runs or [actuals / (name + ACTUAL)]
+
+
+def verdicts(expected, actual):
+    matched, problems = tracecheck.check(expected, actual, tracecheck.DEFAULT_SLACK)
+    return {'matched': matched, 'problems': problems or []}, [str(v) for v in safetycheck.check(actual)]
+
+
+def ids_in(text):
+    """The ids in a text, in order, each once."""
+    return list(dict.fromkeys(ID.findall(text)))
+
+
+def matched_lines(expected, log, matched):
+    """For each log line, the expected line `tracecheck.align` matched it to: its line
+    number, narration (its comment), label, and bounds with the time measured from the
+    two lines' `ms`, or the `...` whose gap it fell in (`gap`). All None if no
+    alternative matched. Display data only: nothing is rechecked
+    (player traceability, Q2)."""
+    entries = [None] * len(log)
+    if not matched:
+        return entries
+    comments = [raw.partition('#')[2].strip() for raw in expected.read_text(encoding='utf-8').splitlines()]
+    alternative = tracecheck.read_expected(expected)[matched - 1]
+    times, gap, unfilled = {}, None, 0  # unfilled: the first log line with no entry yet
+    for line, at in zip(alternative, tracecheck.align(log, alternative)):
+        entry = {'line': line.number, 'narration': comments[line.number - 1], 'label': line.label,
+                 'bounds': [], 'gap': at is None}
+        if at is None:
+            gap = entry
+            continue
+        entries[unfilled:at] = [gap] * (at - unfilled)
+        ms_at = log[at][0]
+        if line.label:
+            times[line.label] = ms_at
+        entry['bounds'] = [{'kind': 'after' if is_after else 'within', 'ms': ms, 'of': of, 'measured': ms_at - times[of]}
+                           for is_after, ms, of in line.bounds]
+        entries[at], unfilled = entry, at + 1
+    entries[unfilled:] = [gap] * (len(log) - unfilled)
+    return entries
+
+
+def line_ids(entries):
+    """For each log line, the ids in the narration of the expected line it matched:
+    none in a `...` gap, or if no alternative matched."""
+    return [ids_in(e['narration']) if e and not e['gap'] else [] for e in entries]
+
+
+def verifies(expected):
+    """The expected log's header `# Verifies:` list, joined over its comment lines."""
+    parts = []
+    for raw in expected.read_text(encoding='utf-8').splitlines():
+        text = raw[1:].strip() if raw.startswith('#') else ''
+        if not parts and text.startswith('Verifies:'):
+            parts.append(text[len('Verifies:'):].strip())
+        elif parts and text:
+            parts.append(text)
+        elif parts:
+            break
+    return ' '.join(parts)
+
+
+def expand(text):
+    """The ids of a `Verifies:` list, each range ("P1 to P5") given as all its ids."""
+    def every(m):
+        return ' '.join(f'{m[1]}{n}' for n in range(int(m[2]), int(m[3]) + 1))
+    return ids_in(RANGE.sub(every, text))
+
+
+def tags(path, marker):
+    """(line number, ids, level) of each `marker` tag in a file: a tag goes on over the
+    next comment lines while it ends with a comma, and ids in parentheses are notes.
+    The level is 'unit' when the next line of code declares a package, package body
+    or subprogram, and 'precise' otherwise: a branch, a statement, a contract case
+    (player traceability, Q12)."""
+    lines = path.read_text(encoding='utf-8').splitlines()
+    for number, raw in enumerate(lines, 1):
+        if marker not in raw:
+            continue
+        text = raw.split(marker, 1)[1].strip()
+        follow = number
+        while text.endswith(',') and follow < len(lines):
+            text += ' ' + COMMENT.sub('', lines[follow]).strip()
+            follow += 1
+        code = next((line for line in lines[follow:] if line.strip() and not COMMENT.match(line)), '')
+        yield number, ids_in(re.sub(r'\([^)]*\)', '', text)), 'unit' if UNIT.match(code) else 'precise'
+
+
+def id_index(root):
+    """Where each id lives: its SPEC.md (or TEST.md) row, its TLA+ actions
+    (`\\* Implements:`), its Ada code (`Implements:`), its SPARK proofs (`Verifies:` in
+    ada/src/, Q11) and its AUnit tests (`Verifies:` in ada/tests/src/), as [path, line]
+    pairs relative to `root`, each tag's pair followed by its level (`tags`)."""
+    index = {}
+
+    def add(kind, path, number, found, *level):
+        for i in found:
+            entry = index.setdefault(i, {'spec': [], 'tla': [], 'ada': [], 'proof': [], 'aunit': []})
+            entry[kind].append([path.relative_to(root).as_posix(), number, *level])
+
+    for doc in (root / 'SPEC.md', root / 'TEST.md'):
+        for number, raw in enumerate(doc.read_text(encoding='utf-8').splitlines(), 1):
+            add('spec', doc, number, [i for m in SPEC_ROW.findall(raw) for i in m if i])
+    ada = sorted((root / 'ada' / 'src').rglob('*.ad[sb]'))
+    sources = [('tla', [root / 'model' / 'LiftBridge.tla'], 'Implements:'),
+               ('ada', ada, 'Implements:'), ('proof', ada, 'Verifies:'),
+               ('aunit', sorted((root / 'ada' / 'tests' / 'src').rglob('*.ad[sb]')), 'Verifies:')]
+    for kind, paths, marker in sources:
+        for path in paths:
+            for number, found, level in tags(path, marker):
+                add(kind, path, number, found, level)
+    return index
+
+
+def cited_paths(index):
+    """Every path an id index cites, each once, in order of first citation."""
+    return list(dict.fromkeys(spot[0] for entry in index.values() for spots in entry.values() for spot in spots))
+
+
+def scenario_paths(root):
+    """TEST.md, then each scenario file and its expected log, in number order, relative
+    to `root`: the files the drawer opens from a run's header (player traceability, Q10)."""
+    return ['TEST.md'] + [f'scenarios/{name}{suffix}' for name in scenario_names(root / 'scenarios') for suffix in ('.txt', EXPECTED)]
+
+
+def copy_sources(root, paths, out):
+    """Copy each path, relative to `root`, into `out` at the same path, so the source
+    panel shows the captured text offline (Source panel, Q1, Q8). `out` is cleared
+    first, so a file no longer cited does not linger."""
+    if out.exists():
+        shutil.rmtree(out)
+    for path in paths:
+        (out / path).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(root / path, out / path)
+
+
+def capture(scenarios, actuals, out, sha, date):
+    """Write the snapshot of `actuals` into `out`, and return the reverse index: for
+    each id, every captured line that exercises it, as [scenario, run file, step], step
+    1 being the log's first line (player traceability, Q3). An expected log with no
+    actual log raises FileNotFoundError, so a capture is never partial."""
+    out.mkdir(parents=True, exist_ok=True)
+    index, exercised = [], {}
+    for name in scenario_names(scenarios):
+        expected = scenarios / (name + EXPECTED)
+        runs = []
+        for path in run_files(actuals, name):
+            trace, safety = verdicts(expected, path)
+            log = tracecheck.read_actual(path)
+            shutil.copyfile(path, out / path.name)
+            expected_lines = matched_lines(expected, log, trace['matched'])
+            ids = line_ids(expected_lines)
+            for step, found in enumerate(ids, 1):
+                for i in found:
+                    exercised.setdefault(i, []).append([name, path.name, step])
+            runs.append({'file': path.name, 'lines': [list(line) for line in log],
+                         'ids': ids, 'expected': expected_lines,
+                         'tracecheck': trace, 'safetycheck': safety})
+        listed = verifies(expected)
+        scenario = {'name': name, 'sha': sha, 'date': date, 'verifies': listed, 'verifies_ids': expand(listed),
+                    'alternatives': len(tracecheck.read_expected(expected)), 'runs': runs}
+        (out / f'{name}.json').write_text(json.dumps(scenario, indent=1) + '\n', encoding='utf-8')
+        passed = all(r['tracecheck']['matched'] and not r['safetycheck'] for r in runs)
+        index.append({'name': name, 'runs': len(runs), 'passed': passed})
+    text = json.dumps({'sha': sha, 'date': date, 'scenarios': index}, indent=1) + '\n'
+    (out / 'index.json').write_text(text, encoding='utf-8')
+    return exercised
+
+
+def head_sha():
+    return git('rev-parse', 'HEAD')
+
+
+def git(*args, root=ROOT):
+    return subprocess.run(['git', '-C', str(root), *args], check=True,
+                          capture_output=True, text=True).stdout.strip()
+
+
+def uncommitted(paths, root=ROOT):
+    """`git status --porcelain` of `paths`, empty when they are committed. No paths
+    gives nothing: git given no path would report the whole tree."""
+    return git('status', '--porcelain', '--', *paths, root=root) if paths else ''
+
+
+def main():
+    actuals = ROOT / 'ada' / 'target' / 'scenarios'
+    logs = list(actuals.glob('*' + ACTUAL))
+    if not logs:
+        print(f'ERROR {actuals}: no *{ACTUAL} files; run `alr test` in ada/ first', file=sys.stderr)
+        return 2
+    index = id_index(ROOT)
+    sources = list(dict.fromkeys(cited_paths(index) + scenario_paths(ROOT)))
+    if uncommitted(sources):  # the copies must be the files at the captured SHA
+        print('ERROR cited sources or scenario files have uncommitted changes; commit them first', file=sys.stderr)
+        return 2
+    sha = head_sha()
+    newest = max(p.stat().st_mtime for p in logs)
+    date = datetime.datetime.fromtimestamp(newest, datetime.timezone.utc).strftime('%Y-%m-%d')
+    out = Path(__file__).resolve().parent / 'runs'
+    for old in out.glob('*'):  # a stale run of a renamed scenario must not survive
+        if old.is_file() and old.name != 'model.json':  # model.json, model/: capture_model.py, tlctrace.py
+            old.unlink()
+    exercised = capture(ROOT / 'scenarios', actuals, out, sha, date)
+    ids = {'base': f'{REPO}/blob/{sha}/', 'ids': index, 'lines': exercised}
+    (out / 'ids.json').write_text(json.dumps(ids, indent=1) + '\n', encoding='utf-8')
+    copy_sources(ROOT, sources, out / 'src')
+    print(f'captured {len(logs)} actual logs at {sha[:7]} ({date}) into {out}')
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

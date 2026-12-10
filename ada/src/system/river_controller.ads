@@ -101,6 +101,7 @@ package River_Controller with SPARK_Mode is
      Contract_Cases =>
        (--  T9 (model/LiftBridge.tla lines 453-463):
         --  Idle -> Waiting: ApproachOccupied / waiting = true, Request
+        --  Verifies: T9
         Event = Approach_Occupied and then S.Phase = Idle =>
           Step'Result.Next =
             (S with delta
@@ -112,6 +113,7 @@ package River_Controller with SPARK_Mode is
         --  T22 (model/LiftBridge.tla lines 641-647):
         --  Internal in Waiting | Entering | Passing | Confirming:
         --  ApproachOccupied / waiting = true
+        --  Verifies: T22
         Event = Approach_Occupied
         and then (S.Phase in Waiting | Entering | Passing | Confirming) =>
           Step'Result.Next = (S with delta Waiting => True)
@@ -119,6 +121,7 @@ package River_Controller with SPARK_Mode is
 
         --  T10 (model/LiftBridge.tla lines 466-481):
         --  Waiting -> Entering: Granted / Signal(Green), StartTimer(BOAT_GIVE_UP)
+        --  Verifies: T10
         Event = Granted and then S.Phase = Waiting =>
           Step'Result.Next =
             (S with delta
@@ -130,6 +133,7 @@ package River_Controller with SPARK_Mode is
 
         --  T11 (model/LiftBridge.tla lines 484-501):
         --  Entering -> Passing: ChannelOccupied / Signal(Red), StopTimer, confirmed = false
+        --  Verifies: T11
         Event = Channel_Occupied and then S.Phase = Entering =>
           Step'Result.Next =
             (S with delta
@@ -142,6 +146,7 @@ package River_Controller with SPARK_Mode is
 
         --  T12_T24 (model/LiftBridge.tla lines 504-521; D20, AS12):
         --  Passing -> Waiting: ChannelClear [S.Confirmed and S.Waiting] / Request, Release
+        --  Verifies: T12, T24, D20, AS12
         Event = Channel_Clear
         and then S.Phase = Passing
         and then S.Confirmed
@@ -153,6 +158,7 @@ package River_Controller with SPARK_Mode is
 
         --  T12_T25 (model/LiftBridge.tla lines 524-541):
         --  Passing -> Idle: ChannelClear [S.Confirmed and not S.Waiting] / Release
+        --  Verifies: T12, T25
         Event = Channel_Clear
         and then S.Phase = Passing
         and then S.Confirmed
@@ -164,6 +170,7 @@ package River_Controller with SPARK_Mode is
         --  T18 (model/LiftBridge.tla lines 571-585):
         --  Entering -> Confirming: Timeout / Signal(Red), confirmed = false
         --  (no StopTimer because the timer has just expired, D15)
+        --  Verifies: T18
         Event = Timeout and then S.Phase = Entering =>
           Step'Result.Next =
             (S with delta
@@ -177,12 +184,14 @@ package River_Controller with SPARK_Mode is
         --  Confirming -> Passing: ChannelOccupied (0 actions; no StopTimer
         --  since no timer runs in Confirming, no Signal(Red) since T18 already
         --  sent it, no Release; Confirmed, Waiting, and Timer_Running unchanged)
+        --  Verifies: T19, E1, P2, P13, D15, D16, AS11
         Event = Channel_Occupied and then S.Phase = Confirming =>
           Step'Result.Next = (S with delta Phase => Passing)
           and then Step'Result.Actions.Count = 0,
 
         --  T20_T24 (model/LiftBridge.tla lines 601-618; D20, AS12):
         --  Confirming -> Waiting: SignalRed [S.Waiting] / confirmed = true, Request, Release
+        --  Verifies: T20, T24, D20, AS12
         Event = Signal_Red
         and then S.Phase = Confirming
         and then S.Waiting =>
@@ -196,6 +205,7 @@ package River_Controller with SPARK_Mode is
 
         --  T20_T25 (model/LiftBridge.tla lines 621-638):
         --  Confirming -> Idle: SignalRed [not S.Waiting] / confirmed = true, Release
+        --  Verifies: T20, T25
         Event = Signal_Red
         and then S.Phase = Confirming
         and then not S.Waiting =>
@@ -208,12 +218,14 @@ package River_Controller with SPARK_Mode is
 
         --  T23 (model/LiftBridge.tla lines 650-655):
         --  ApproachClear / waiting = false in all five M2 phases
+        --  Verifies: T23
         Event = Approach_Clear =>
           Step'Result.Next = (S with delta Waiting => False)
           and then Step'Result.Actions.Count = 0,
 
         --  T35 (model/LiftBridge.tla lines 544-555):
         --  Passing -> Confirming: ChannelClear [not S.Confirmed]
+        --  Verifies: T35
         Event = Channel_Clear
         and then S.Phase = Passing
         and then not S.Confirmed =>
@@ -222,11 +234,13 @@ package River_Controller with SPARK_Mode is
 
         --  T36 (model/LiftBridge.tla lines 558-568):
         --  Passing internal: SignalRed / confirmed = true
+        --  Verifies: T36
         Event = Signal_Red and then S.Phase = Passing =>
           Step'Result.Next = (S with delta Confirmed => True)
           and then Step'Result.Actions.Count = 0,
 
         --  D14 (model/LiftBridge.tla lines 658-674): ignore unexpected messages
+        --  Verifies: D14
         others =>
           Step'Result.Next = S
           and then Step'Result.Actions.Count = 0);

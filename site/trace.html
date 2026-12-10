@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trace</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+<link rel="stylesheet" href="site.css">
+<script src="fresh.js"></script>
+<style>
+  .trace-wrap { max-width: 90rem; margin: 0 auto; }
+  .trace-box { overflow-x: auto; margin: 1.75rem 0 0; }
+  .trace { border-collapse: collapse; font-size: 0.85rem; min-width: 60rem; }
+  .trace th, .trace td { border-top: 1px solid var(--border); padding: 0.4rem 0.6rem 0.4rem 0; text-align: left; vertical-align: top; }
+  .trace thead th { position: sticky; top: 0; background: var(--background); font-weight: 600; }
+  .trace tbody th { font-family: var(--font-mono); white-space: nowrap; }
+  .trace a { display: inline-block; margin: 0 0.5rem 0.1rem 0; font-family: var(--font-mono); white-space: nowrap; }
+  .trace a.unit { color: var(--muted-foreground); }
+  .trace .none { color: var(--muted-foreground); }
+</style>
+</head>
+<body>
+<main class="trace-wrap">
+  <a class="home" href="index.html">Lift bridge</a>
+  <h1>Trace</h1>
+  <p class="lede">Every id of SPEC.md and TEST.md, where it lives, and every line of a captured run that exercises it. A location opens its source; a greyed one is unit-level, a tag on a whole package or subprogram. A scenario line opens the player at that run and step. An empty cell says none: this page lists, it does not judge.</p>
+  <div class="trace-box">
+    <table class="trace">
+      <thead><tr id="head"></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+  <p class="note" id="note">The index is captured by <code>site/capture.py</code> after <code>alr test</code> in <code>ada/</code>.</p>
+</main>
+<!-- Source panel (ADR-0015): highlight.js 11.11.1, then the drawer. -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/highlight.min.js"></script>
+<script src="source-core.js"></script>
+<script src="source.js"></script>
+<script>
+  "use strict";
+  // Built from runs/ids.json (player traceability, Q3). A plain click on a location opens
+  // the captured copy (runs/src/) in the drawer; a modified click follows the permalink.
+  let base = "";
+  const permalink = (path, n) => base + path + "#L" + n;
+  const drawer = SourceDrawer.create({ fetchText: SourceDrawer.fetcher("runs/src/"), permalink });
+  function el(tag, text, cls) {
+    const e = document.createElement(tag);
+    if (text !== undefined) e.textContent = text;
+    if (cls) e.className = cls;
+    return e;
+  }
+  function cell(links) {
+    const td = el("td");
+    if (!links.length) td.appendChild(el("span", "none", "none"));
+    else td.append(...links);
+    return td;
+  }
+  function place([path, n, level]) {
+    const a = el("a", path + ":" + n, level === "unit" ? "unit" : undefined);
+    if (level === "unit") a.title = "unit-level";
+    a.href = permalink(path, n);
+    drawer.link(a, path, n);
+    return a;
+  }
+  function scenarioLine([name, file, n]) {
+    const log = SourceCore.runLabel(name, file);
+    const a = el("a", name + (log ? " " + log : "") + ":" + n);
+    a.href = SourceCore.playerHref(name, file, n);
+    return a;
+  }
+  (async () => {
+    const head = document.getElementById("head"), body = document.getElementById("rows");
+    try {
+      const res = await fetch("runs/ids.json", { cache: "no-cache" });
+      if (!res.ok) throw new Error(res.status + " " + res.statusText);
+      const index = await res.json();
+      base = index.base;
+      const captured = SourceCore.capturedPaths(index.ids);
+      drawer.persist(SourceCore.storageKey("trace"), (tab) => captured.has(tab.path));
+      const rows = SourceCore.traceRows(index);
+      for (const label of ["Id"].concat(rows.length ? rows[0].cells.map(([l]) => l) : [], ["Scenario lines"])) head.appendChild(el("th", label));
+      for (const r of rows) {
+        const tr = el("tr");
+        tr.appendChild(el("th", r.id));
+        for (const [, list] of r.cells) tr.appendChild(cell(list.map(place)));
+        tr.appendChild(cell(r.lines.map(scenarioLine)));
+        body.appendChild(tr);
+      }
+    } catch (err) {
+      body.appendChild(el("tr")).appendChild(el("td", "The captured index was not found (" + err.message + ")."));
+    }
+  })();
+</script>
+</body>
+</html>

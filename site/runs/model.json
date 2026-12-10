@@ -1,0 +1,105 @@
+{
+ "version": "2.19",
+ "date": "2026-12-10",
+ "passed": true,
+ "generated": 14500,
+ "distinct": 3442,
+ "depth": 41,
+ "sha": "7f9ac7fba8045cb3cf02417a1dc7c85ddd926f7e",
+ "repo": "Alef-Keuffer/liftbridge-controller",
+ "invariants": [
+  {
+   "name": "TypeOK",
+   "line": 1095,
+   "url": "https://github.com/Alef-Keuffer/liftbridge-controller/blob/7f9ac7fba8045cb3cf02417a1dc7c85ddd926f7e/model/LiftBridge.tla#L1095"
+  },
+  {
+   "name": "Inv_P1",
+   "line": 1124,
+   "url": "https://github.com/Alef-Keuffer/liftbridge-controller/blob/7f9ac7fba8045cb3cf02417a1dc7c85ddd926f7e/model/LiftBridge.tla#L1124"
+  },
+  {
+   "name": "Inv_P2",
+   "line": 1130,
+   "url": "https://github.com/Alef-Keuffer/liftbridge-controller/blob/7f9ac7fba8045cb3cf02417a1dc7c85ddd926f7e/model/LiftBridge.tla#L1130"
+  },
+  {
+   "name": "Inv_P3",
+   "line": 1135,
+   "url": "https://github.com/Alef-Keuffer/liftbridge-controller/blob/7f9ac7fba8045cb3cf02417a1dc7c85ddd926f7e/model/LiftBridge.tla#L1135"
+  },
+  {
+   "name": "Inv_P9_Structure",
+   "line": 1141,
+   "url": "https://github.com/Alef-Keuffer/liftbridge-controller/blob/7f9ac7fba8045cb3cf02417a1dc7c85ddd926f7e/model/LiftBridge.tla#L1141"
+  },
+  {
+   "name": "Inv_P12",
+   "line": 1147,
+   "url": "https://github.com/Alef-Keuffer/liftbridge-controller/blob/7f9ac7fba8045cb3cf02417a1dc7c85ddd926f7e/model/LiftBridge.tla#L1147"
+  },
+  {
+   "name": "Inv_P13",
+   "line": 1155,
+   "url": "https://github.com/Alef-Keuffer/liftbridge-controller/blob/7f9ac7fba8045cb3cf02417a1dc7c85ddd926f7e/model/LiftBridge.tla#L1155"
+  },
+  {
+   "name": "Inv_P14",
+   "line": 1160,
+   "url": "https://github.com/Alef-Keuffer/liftbridge-controller/blob/7f9ac7fba8045cb3cf02417a1dc7c85ddd926f7e/model/LiftBridge.tla#L1160"
+  },
+  {
+   "name": "Inv_Phys_P1",
+   "line": 1164,
+   "url": "https://github.com/Alef-Keuffer/liftbridge-controller/blob/7f9ac7fba8045cb3cf02417a1dc7c85ddd926f7e/model/LiftBridge.tla#L1164"
+  },
+  {
+   "name": "Inv_Phys_P2",
+   "line": 1168,
+   "url": "https://github.com/Alef-Keuffer/liftbridge-controller/blob/7f9ac7fba8045cb3cf02417a1dc7c85ddd926f7e/model/LiftBridge.tla#L1168"
+  },
+  {
+   "name": "Inv_Phys_P3",
+   "line": 1171,
+   "url": "https://github.com/Alef-Keuffer/liftbridge-controller/blob/7f9ac7fba8045cb3cf02417a1dc7c85ddd926f7e/model/LiftBridge.tla#L1171"
+  },
+  {
+   "name": "Inv_Phys_P14",
+   "line": 1174,
+   "url": "https://github.com/Alef-Keuffer/liftbridge-controller/blob/7f9ac7fba8045cb3cf02417a1dc7c85ddd926f7e/model/LiftBridge.tla#L1174"
+  },
+  {
+   "name": "Inv_Timers",
+   "line": 1178,
+   "url": "https://github.com/Alef-Keuffer/liftbridge-controller/blob/7f9ac7fba8045cb3cf02417a1dc7c85ddd926f7e/model/LiftBridge.tla#L1178"
+  },
+  {
+   "name": "Inv_QueueBounds",
+   "line": 1187,
+   "url": "https://github.com/Alef-Keuffer/liftbridge-controller/blob/7f9ac7fba8045cb3cf02417a1dc7c85ddd926f7e/model/LiftBridge.tla#L1187"
+  }
+ ],
+ "properties": [
+  {
+   "name": "Prop_FaultLatches",
+   "line": 1200,
+   "url": "https://github.com/Alef-Keuffer/liftbridge-controller/blob/7f9ac7fba8045cb3cf02417a1dc7c85ddd926f7e/model/LiftBridge.tla#L1200"
+  },
+  {
+   "name": "Prop_WaitingBoatGetsGreen",
+   "line": 1207,
+   "url": "https://github.com/Alef-Keuffer/liftbridge-controller/blob/7f9ac7fba8045cb3cf02417a1dc7c85ddd926f7e/model/LiftBridge.tla#L1207"
+  },
+  {
+   "name": "Prop_RiverRequestServed",
+   "line": 1215,
+   "url": "https://github.com/Alef-Keuffer/liftbridge-controller/blob/7f9ac7fba8045cb3cf02417a1dc7c85ddd926f7e/model/LiftBridge.tla#L1215"
+  },
+  {
+   "name": "Prop_RoadReopens",
+   "line": 1222,
+   "url": "https://github.com/Alef-Keuffer/liftbridge-controller/blob/7f9ac7fba8045cb3cf02417a1dc7c85ddd926f7e/model/LiftBridge.tla#L1222"
+  }
+ ],
+ "tla2tools": "v1.7.4"
+}
