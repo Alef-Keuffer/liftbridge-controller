@@ -8,9 +8,13 @@
 `mvn verify`, `cargo test && cargo clippy ...`) in its folder, all three if none
 is named, and stamps each run with the commit SHA it ran at (capture_run.py). The
 capture, with or without `--run`, refuses a language with no stamped run, a mix of
-commit SHAs, a SHA other than HEAD, and an actual log written outside its stamped
-run (Q7). It reads every `<name>.expected.txt` in scenarios/
-and each language's actual logs in `<language>/target/scenarios/`
+commit SHAs, and an actual log written outside its stamped run (Q7). It also refuses
+a SHA that is neither HEAD nor an ancestor of it, and a SHA before which the runs'
+inputs (ada/, java/, rust/, scenarios/, tracecheck/, safetycheck/, scenariocheck/)
+or the files it copies and cites changed, committed or not; a later commit elsewhere,
+such as a change to site/, keeps the runs, so they need not run again. The snapshot
+and every permalink are pinned to the runs' SHA. It reads every `<name>.expected.txt`
+in scenarios/ and each language's actual logs in `<language>/target/scenarios/`
 (`<name>.actual.txt`, or `<name>.run<k>.actual.txt` for a scenario with
 alternatives), and writes a copy of each actual log, one `<name>.json` per
 scenario and `index.json` (ADR-0015) into site/runs/ for Ada, where the player
@@ -36,8 +40,9 @@ import sys
 from pathlib import Path
 from typing import NamedTuple, Tuple
 
-from capture_run import (ACTUAL, RERUN, ROOT, CaptureError, actuals_of, command_text, head_sha, read_stamps,
-                         run_language, uncommitted, write_json)
+from capture_run import (ACTUAL, ROOT, CaptureError, actuals_of, command_text, read_stamps, run_inputs,
+                         run_language, unchanged_since, write_json)
+from capture_run import head_sha, uncommitted  # noqa: F401  (capture_model.py, serve.py and tlctrace.py use them)
 
 sys.path[:0] = [str(ROOT / 'tracecheck'), str(ROOT / 'safetycheck')]
 import safetycheck  # noqa: E402
@@ -305,19 +310,24 @@ def utc_date(seconds):
     return datetime.datetime.fromtimestamp(seconds, datetime.timezone.utc).strftime('%Y-%m-%d')
 
 
-def capture_all(root, languages, out, head=None):
+def capture_all(root, languages, out, cited=None):
     """Capture the stamped run of each of `languages` at their one commit SHA
     (`read_stamps`) into its folder of `out` (`Language.out`), and write
     `out/summary.json`, the summary table's numbers (Q23): per language, in order, its
     folder, the date of its run, its one command with what it checks and its exit
     status, how many scenarios passed tracecheck, safetycheck and both, how many runs,
     and its decision-function lines, per controller file. Nothing is written if the
-    stamps are refused, if their SHA is not `head` when given, or if a language has
-    no actual log for an expected log. Returns the SHA, each language's reverse index
-    (`capture`), of which `ids.json` keeps Ada's, and the summary it wrote."""
+    stamps are refused, or if a language has no actual log for an expected log. Given
+    `cited` (paths relative to `root` that the snapshot copies or links to), nothing
+    is written either unless the runs' SHA is HEAD or an ancestor with no change since
+    to the runs' inputs (`run_inputs`) or to `cited`, committed or not
+    (`unchanged_since`); None skips that check, for a folder with no repository.
+    Returns the SHA, each language's reverse index (`capture`), of which `ids.json`
+    keeps Ada's, and the summary it wrote."""
     sha, stamps = read_stamps(root, languages)
-    if head is not None and sha != head:
-        raise CaptureError(f'the runs are at {sha}, but HEAD is {head}; run them again at HEAD (`{RERUN}`)')
+    if cited is not None:
+        inputs = [path for language in languages for path in run_inputs(language)]
+        unchanged_since(sha, list(dict.fromkeys(inputs + list(cited))), root)
     for language in languages:
         missing = [name for name in scenario_names(root / 'scenarios')
                    if not all(p.exists() for p in run_files(actuals_of(language, root), name))]
@@ -367,9 +377,8 @@ def main(argv=None):
         index = id_index(ROOT)
         sources = list(dict.fromkeys(cited_paths(index) + scenario_paths(ROOT)))
         counted = [path for language in LANGUAGES for path in language.controllers]
-        if uncommitted(sources + counted):  # the copies and the counts must be the files at the captured SHA
-            raise CaptureError('cited sources, scenario files or controllers have uncommitted changes; commit them first')
-        sha, exercised, summary = capture_all(ROOT, LANGUAGES, out, head=head_sha())
+        # The copies, the counts and the permalinks must be the files at the runs' SHA.
+        sha, exercised, summary = capture_all(ROOT, LANGUAGES, out, cited=sources + counted)
     except CaptureError as error:
         print(f'ERROR {error}', file=sys.stderr)
         return 2

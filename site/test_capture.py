@@ -6,12 +6,15 @@ Run: python3 -m unittest discover site
 import datetime
 import json
 import os
+import shutil
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
 
 import capture
 import capture_run
+from test_capture_run import git_repo
 
 CROSSING = 'In(Road, SpanOccupied)\nIn(Road, SpanClear)\n'
 CROSSED = 'In(Road, SpanOccupied)  # 0 ms\nIn(Road, SpanClear)  # 5000 ms\n'
@@ -440,12 +443,64 @@ class CaptureAll(unittest.TestCase):
             capture.capture_all(self.root, self.languages, self.out)
         self.assertFalse(self.out.exists())
 
-    def test_runs_at_a_sha_other_than_head_write_nothing(self):
-        # The id index and the copied sources are read at HEAD: the runs must be too.
-        with self.assertRaisesRegex(capture.CaptureError, r'abc123.*HEAD.*def456'):
-            capture.capture_all(self.root, self.languages, self.out, head='def456')
+    def commit(self, message, files=()):
+        """Commit `files` ({path: text}) in the repository at self.root; its new HEAD."""
+        for name, text in dict(files).items():
+            (self.root / name).parent.mkdir(parents=True, exist_ok=True)
+            (self.root / name).write_text(text, encoding='utf-8')
+        subprocess.run(['git', '-C', str(self.root), 'add', '.'], check=True)
+        subprocess.run(['git', '-C', str(self.root), 'commit', '-qm', message], check=True)
+        return capture_run.head_sha(self.root)
+
+    def stamp_all(self, sha):
+        """Stamp every language's run with `sha`, keeping its times."""
+        for lang in self.languages:
+            path = self.root / lang.name / 'target' / capture_run.STAMP
+            path.write_text(json.dumps({**json.loads(path.read_text(encoding='utf-8')), 'sha': sha}), encoding='utf-8')
+
+    def ran_at_an_older_commit(self, change):
+        """Runs stamped at a first commit, then `change` committed on top: the runs' SHA."""
+        ran = git_repo(self.root, {'SPEC.md': '| P1 | safety |\n', 'site/capture.py': 'v1\n'})
+        self.stamp_all(ran)
+        self.commit('later', change)
+        return ran
+
+    def test_runs_at_an_older_commit_with_unchanged_inputs_are_captured_at_the_runs_sha(self):
+        # Q7: a later commit outside the runs' inputs (a capture change in site/) cannot change their logs.
+        ran = self.ran_at_an_older_commit({'site/capture.py': 'v2\n', 'README.md': 'x\n'})
+        sha, _, summary = capture.capture_all(self.root, self.languages, self.out, cited=['SPEC.md'])
+        self.assertEqual((sha, summary['sha'], self.read('index.json')['sha'], self.read('rust/s1.json')['sha']),
+                         (ran, ran, ran, ran))
+
+    def test_runs_at_an_older_commit_with_a_changed_input_write_nothing(self):
+        # A run input (an implementation's folder or a shared one) or a cited source changed since the runs.
+        for path in ('rust/road.rs', 'scenarios/s1.expected.txt', 'tracecheck/tracecheck.py', 'SPEC.md'):
+            with self.subTest(path=path):
+                shutil.rmtree(self.root / '.git', ignore_errors=True)
+                ran = self.ran_at_an_older_commit({path: 'changed\n'})
+                with self.assertRaisesRegex(capture.CaptureError, rf'{ran}.*changed since.*: {path.split("/")[0]}\b'):
+                    capture.capture_all(self.root, self.languages, self.out, cited=['SPEC.md'])
+                self.assertFalse(self.out.exists())
+
+    def test_an_uncommitted_change_to_a_run_input_writes_nothing(self):
+        ran = git_repo(self.root, {})
+        self.stamp_all(ran)
+        (self.root / 'java' / 'Road.java').write_text('changed\n', encoding='utf-8')
+        with self.assertRaisesRegex(capture.CaptureError, r'(?s)uncommitted.*java/Road\.java'):
+            capture.capture_all(self.root, self.languages, self.out, cited=[])
         self.assertFalse(self.out.exists())
 
+    def test_runs_at_a_commit_that_is_not_an_ancestor_of_head_write_nothing(self):
+        base = git_repo(self.root, {})
+        subprocess.run(['git', '-C', str(self.root), 'checkout', '-qb', 'aside'], check=True)
+        aside = self.commit('aside', {'site/capture.py': 'aside\n'})
+        subprocess.run(['git', '-C', str(self.root), 'checkout', '-q', base], check=True)
+        for sha in (aside, 'abc123'):  # a commit off HEAD's history, and no commit at all
+            with self.subTest(sha=sha):
+                self.stamp_all(sha)
+                with self.assertRaisesRegex(capture.CaptureError, rf'{sha}.*not HEAD or an ancestor of it'):
+                    capture.capture_all(self.root, self.languages, self.out, cited=[])
+                self.assertFalse(self.out.exists())
 
 if __name__ == '__main__':
     unittest.main()
