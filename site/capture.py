@@ -72,6 +72,16 @@ RUST_UNIT = re.compile(r'^\s*(?:pub(?:\([^)]*\))?\s+)?(?:(?:const|async|unsafe|d
                        r'(?:fn|mod|impl|struct|enum|trait|type|union|macro_rules!)\b')
 
 
+IMPLEMENTS, VERIFIES = 'Implements:', 'Verifies:'  # the two tag markers (AGENTS.md, Traceability)
+
+
+class Tag(NamedTuple):
+    """One kind of traceability tag a language carries (Q8)."""
+    kind: str  # its kind in ids.json
+    marker: str  # IMPLEMENTS or VERIFIES
+    globs: Tuple[str, ...]  # the files that carry it
+
+
 class Language(NamedTuple):
     """One implementation, as the capture sees it (Q7, Q8, Q23)."""
     name: str  # its folder, and the language the snapshot names: 'ada', 'java' or 'rust'
@@ -82,8 +92,7 @@ class Language(NamedTuple):
     line_comment: str  # what starts a comment that runs to the end of the line
     block_comment: Tuple[str, ...]  # what opens and closes a block comment, or () if it has none
     tests_start: str  # a line that starts with it starts the file's inline tests ('' if none)
-    # Its traceability tags (Q8): (kind in ids.json, marker, globs of the files that carry it)
-    tags: Tuple[Tuple[str, str, Tuple[str, ...]], ...] = ()
+    tags: Tuple[Tag, ...] = ()  # its traceability tags (Q8)
     comment: 're.Pattern[str]' = COMMENT  # a comment line, which a tag goes on over
     annotation: Optional['re.Pattern[str]'] = None  # a line between a tag and its code: an annotation, an attribute
     unit: 're.Pattern[str]' = UNIT  # a unit's declaration, the code a unit-level tag annotates
@@ -99,23 +108,23 @@ LANGUAGES = (
                    for ext in ('ads', 'adb')),
              '--', (), '',
              # A `Verifies:` tag in ada/src/ is a SPARK proof (Q11), in ada/tests/src/ an AUnit test.
-             (('ada', 'Implements:', ADA_SOURCES), ('proof', 'Verifies:', ADA_SOURCES),
-              ('aunit', 'Verifies:', ('ada/tests/src/**/*.ad[sb]',)))),
+             (Tag('ada', IMPLEMENTS, ADA_SOURCES), Tag('proof', VERIFIES, ADA_SOURCES),
+              Tag('aunit', VERIFIES, ('ada/tests/src/**/*.ad[sb]',)))),
     Language('java', 'java', (('mvn', 'verify'),),
              ('JUnit 5', 'compiler warnings as errors', 'SpotBugs', 'scenariocheck'),
              tuple(f'java/src/main/java/liftbridge/{unit}Controller.java' for unit in ('Road', 'River', 'Span')),
              '//', ('/*', '*/'), '',
-             (('java', 'Implements:', JAVA_SOURCES), ('junit', 'Verifies:', JAVA_SOURCES)),
+             (Tag('java', IMPLEMENTS, JAVA_SOURCES), Tag('junit', VERIFIES, JAVA_SOURCES)),
              C_COMMENT, re.compile(r'^\s*@(?!interface\b)\w'), JAVA_UNIT),
     Language('rust', 'rust', (('cargo', 'test'), ('cargo', 'clippy', '--all-targets', '--', '-D', 'warnings')),
              ('every test', 'Clippy --all-targets -- -D warnings', 'scenariocheck'),
              tuple(f'rust/src/{unit}_controller.rs' for unit in ('road', 'river', 'span')),
              '//', ('/*', '*/'), '#[cfg(test)]',
-             (('rust', 'Implements:', RUST_SOURCES), ('rust_test', 'Verifies:', RUST_SOURCES)),
+             (Tag('rust', IMPLEMENTS, RUST_SOURCES), Tag('rust_test', VERIFIES, RUST_SOURCES)),
              C_COMMENT, re.compile(r'^\s*#!?\['), RUST_UNIT),
 )
 # The kinds of ids.json, in the popover's order: SPEC.md, the model, then each language's tags.
-KINDS = ('spec', 'tla') + tuple(kind for language in LANGUAGES for kind, _, _ in language.tags)
+KINDS = ('spec', 'tla') + tuple(tag.kind for language in LANGUAGES for tag in language.tags)
 
 
 def number_order(name):
@@ -225,21 +234,22 @@ def tags(path, marker, comment=COMMENT, unit=UNIT, annotation=None):
 def language_tags(root, language):
     """(kind, path, line number, ids, level) of each tag of `language` (a `Language`)
     under `root`, kind by kind, each kind's files in path order (Q8)."""
-    for kind, marker, globs in language.tags:
-        for path in sorted({path for glob in globs for path in root.glob(glob)}):
-            for number, found, level in tags(path, marker, language.comment, language.unit, language.annotation):
-                yield kind, path, number, found, level
+    for tag in language.tags:
+        for path in sorted({path for glob in tag.globs for path in root.glob(glob)}):
+            for number, found, level in tags(path, tag.marker, language.comment, language.unit, language.annotation):
+                yield tag.kind, path, number, found, level
 
 
 def tag_counts(root, language):
     """How many `Implements:` and `Verifies:` tags `language` carries, and how many of
     each kind (Q23): a tag continued over several lines counts once."""
-    markers = {kind: marker for kind, marker, _ in language.tags}
-    kinds = dict.fromkeys(markers, 0)
+    kinds = dict.fromkeys((tag.kind for tag in language.tags), 0)
     for kind, *_ in language_tags(root, language):
         kinds[kind] += 1
-    return {'implements': sum(n for kind, n in kinds.items() if markers[kind] == 'Implements:'),
-            'verifies': sum(n for kind, n in kinds.items() if markers[kind] == 'Verifies:'), 'kinds': kinds}
+
+    def total(marker):
+        return sum(kinds[tag.kind] for tag in language.tags if tag.marker == marker)
+    return {'implements': total(IMPLEMENTS), 'verifies': total(VERIFIES), 'kinds': kinds}
 
 
 def id_index(root):
@@ -260,7 +270,7 @@ def id_index(root):
         for number, raw in enumerate(doc.read_text(encoding='utf-8').splitlines(), 1):
             add('spec', doc, number, [i for m in SPEC_ROW.findall(raw) for i in m if i])
     tla = root / 'model' / 'LiftBridge.tla'
-    for number, found, level in tags(tla, 'Implements:'):
+    for number, found, level in tags(tla, IMPLEMENTS):
         add('tla', tla, number, found, level)
     for language in LANGUAGES:
         for kind, path, number, found, level in language_tags(root, language):
