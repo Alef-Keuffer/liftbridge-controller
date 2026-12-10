@@ -129,3 +129,15 @@ test("each page and scenario has its own storage key", () => {
   assert.equal(storageKey("player:model", "demo_trace"), "src:player:model:demo_trace");
   assert.equal(storageKey("model"), "src:model");
 });
+
+// Issue #223: a restored tab on model.html or in the player's model mode is kept only
+// when the model capture ships its file (capture_model.sources: the module and model/demos/*.tla).
+const { modelShips } = require("./source-core.js");
+
+test("the model capture ships the module and the demo modules, nothing else", () => {
+  assert.equal(modelShips("model/LiftBridge.tla"), true);
+  assert.equal(modelShips("model/demos/BrokenBarriers.tla"), true);
+  assert.equal(modelShips("model/demos/BoatPasses.cfg"), false);
+  assert.equal(modelShips("model/demos/x/Deep.tla"), false);
+  assert.equal(modelShips("SPEC.md"), false);
+});

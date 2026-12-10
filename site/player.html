@@ -530,7 +530,7 @@ async function mainModel() {
     o.selected = d.demo === name;
     pick.appendChild(o);
   }
-  pick.addEventListener("change", () => { location.search = "?model=" + encodeURIComponent(pick.value); });
+  pick.addEventListener("change", () => { location.href = "?model=" + encodeURIComponent(pick.value); });
   $("modeLink").textContent = "Scenario runs";
   $("modeLink").href = "player.html";
 
@@ -538,6 +538,7 @@ async function mainModel() {
   if (!res.ok) throw new Error("no captured trace for " + name);
   const trace = await res.json();
   traceSha = trace.sha;
+  drawer.persist(SourceCore.storageKey("player:model", name), (tab) => SourceCore.modelShips(tab.path));
   document.title = name + " · TLA+ trace";
   $("title").textContent = name + " · " + trace.module + ".tla";
   playBtn.hidden = true;

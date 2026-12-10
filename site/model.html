@@ -73,6 +73,7 @@
       const res = await fetch("runs/model.json");
       if (!res.ok) throw new Error(res.status + " " + res.statusText);
       const m = model = await res.json();
+      drawer.persist(SourceCore.storageKey("model"), (tab) => SourceCore.modelShips(tab.path));
       const date = new Date(m.date + "T00:00:00Z").toLocaleDateString("en-GB",
         { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
       const stats = document.getElementById("stats");

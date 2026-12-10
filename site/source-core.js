@@ -123,7 +123,11 @@
   // ("player:model", trace) or ("model").
   const storageKey = (page, scenario) => "src:" + page + (scenario === undefined ? "" : ":" + scenario);
 
-  const api = { blocks, blockAt, segments, language, encodeState, decodeState, keepTabs, storageKey };
+  // Whether the model capture ships `path` in runs/model/src/: the module and the demo
+  // modules, as site/capture_model.py's sources() lists them (issue #223).
+  const modelShips = (path) => path === "model/LiftBridge.tla" || /^model\/demos\/[^/]+\.tla$/.test(path);
+
+  const api = { blocks, blockAt, segments, language, encodeState, decodeState, keepTabs, storageKey, modelShips };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.SourceCore = api;
 })(this);
