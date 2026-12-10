@@ -43,20 +43,13 @@ class BridgeTest {
      */
     private static final Set<String> PENDING = Set.of(
             "s3_give_up_race",
-            "s7_two_boats",
-            "s8_stays_after_give_up",
-            "s9_arrives_lowering",
-            "s10_arrives_min_open",
-            "s11_arrives_reopening",
             "s12_barriers_stuck_down",
             "s13_barriers_stuck_up",
             "s14_span_stuck_raising",
             "s15_span_stuck_lowering",
-            "s17_two_boats_approach",
             "s18_late_barriers_confirm",
             "s19_late_span_confirm",
-            "s20_combined_stress",
-            "s21_arrives_at_green");
+            "s20_combined_stress");
 
     @Test
     void everyScenarioFile() throws IOException, InterruptedException {

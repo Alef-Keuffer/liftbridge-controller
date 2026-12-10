@@ -71,8 +71,8 @@ public final class RoadController {
     /**
      * Pure decision function for M1 (SPEC.md, Figure 4, D5).
      *
-     * <p>Implements: J1, J2, A1, P1, P4, P5, P9, P14, D5, D11, D13, D14,
-     * D15, D18, D19, T1, T2, T3, T4, T5, T6, T7, T8, T33
+     * <p>Implements: J1, J2, A1, A2, P1, P4, P5, P8, P9, P14, D5, D11,
+     * D13, D14, D15, D18, D19, T1, T2, T3, T4, T5, T6, T7, T8, T31, T32, T33
      */
     public static Decision onInput(State state, RoadIn input, Timing timing) {
         Objects.requireNonNull(state, "state");
@@ -106,8 +106,11 @@ public final class RoadController {
                                 new RoadOut.Light(Light.Red),
                                 new RoadOut.Barriers(Barriers.Down),
                                 new RoadOut.StartTimer(timing.barrierTime())));
-                // Implements: D14 (T31 in Closed, Reopening, MinOpen deferred to J-7)
-                case Closing, WaitingClear, Closed, Reopening, MinOpen, Fault -> ignore(state);
+                // Implements: T31, A2, P8, P9, D18
+                case Closed, Reopening, MinOpen ->
+                        new Decision(state.withRevoked(true), List.of());
+                // Implements: D14
+                case Closing, WaitingClear, Fault -> ignore(state);
             };
             case BarriersDown -> switch (state.mode()) {
                 case Closing -> state.clear()
@@ -144,10 +147,16 @@ public final class RoadController {
                 case Open, Closing, WaitingClear, Closed, MinOpen, Fault -> ignore(state);
             };
             case Timeout -> switch (state.mode()) {
-                // Implements: T33, J2, P9, D18 (T32 when revoked deferred to J-7)
-                case MinOpen -> !state.revoked()
-                        ? new Decision(state.withMode(Mode.Open), List.of())
-                        : ignore(state);
+                case MinOpen -> state.revoked()
+                        // Implements: T32, A2, P8, P9, P14, D11, D18, D19
+                        ? new Decision(
+                                state.withMode(Mode.Closing).withRevoked(false),
+                                List.of(
+                                        new RoadOut.Light(Light.Red),
+                                        new RoadOut.Barriers(Barriers.Down),
+                                        new RoadOut.StartTimer(timing.barrierTime())))
+                        // Implements: T33, J2, P9, D18
+                        : new Decision(state.withMode(Mode.Open), List.of());
                 // Implements: D14 (T26 in Closing and T27 in Reopening deferred to J-8)
                 case Open, Closing, WaitingClear, Closed, Reopening, Fault -> ignore(state);
             };

@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Test;
 /**
  * Deterministic unit tests for {@link RiverController#onInput} (M2; TEST.md, Criterion 1).
  *
- * <p>Verifies: T12, T18, T20, T25, T35, T36, E1, P13, D5, D16
+ * <p>Verifies: T12, T18, T20, T22, T24, T25, T35, T36, A2, E1, P8, P13, D5, D16, D17, D18, D20
  */
 class RiverControllerTest {
     // Verifies: T35, P13
@@ -86,5 +86,57 @@ class RiverControllerTest {
     private static void assertReleasesToIdle(Decision decision) {
         assertEquals(State.INITIAL, decision.next());
         assertEquals(List.of(new RiverOut.Release()), decision.outputs());
+    }
+
+    // Verifies: T22, A2, D17, D18
+    @Test
+    void t22ApproachOccupiedSetsWaitingWithoutRequestInNonIdleStates() {
+        List<Mode> nonIdleModes = List.of(Mode.Waiting, Mode.Entering, Mode.Passing, Mode.Confirming);
+        for (Mode mode : nonIdleModes) {
+            for (boolean confirmed : List.of(false, true)) {
+                State before = State.INITIAL.withMode(mode).withWaiting(false).withConfirmed(confirmed);
+                Decision decision = RiverController.onInput(
+                        before, RiverIn.ApproachOccupied, Timing.SPEC);
+                assertEquals(
+                        before.withWaiting(true),
+                        decision.next(),
+                        "T22 should set waiting=true in " + mode);
+                assertTrue(
+                        decision.outputs().isEmpty(),
+                        "T22 must send no Request in " + mode);
+            }
+        }
+    }
+
+    // Verifies: T12, T24, A2, P8, P13, D18, D20
+    @Test
+    void t12AndT24ChannelClearWhileWaitingEmitsRequestBeforeRelease() {
+        State passingWaiting = State.INITIAL
+                .withMode(Mode.Passing)
+                .withWaiting(true)
+                .withConfirmed(true);
+        Decision decision = RiverController.onInput(
+                passingWaiting, RiverIn.ChannelClear, Timing.SPEC);
+        assertEquals(passingWaiting.withMode(Mode.Waiting), decision.next());
+        assertEquals(
+                List.of(new RiverOut.Request(), new RiverOut.Release()),
+                decision.outputs());
+    }
+
+    // Verifies: T20, T24, A2, E1, P8, P13, D16, D18, D20
+    @Test
+    void t20AndT24SignalRedWhileWaitingEmitsRequestBeforeRelease() {
+        State confirmingWaiting = State.INITIAL
+                .withMode(Mode.Confirming)
+                .withWaiting(true)
+                .withConfirmed(false);
+        Decision decision = RiverController.onInput(
+                confirmingWaiting, RiverIn.SignalRed, Timing.SPEC);
+        assertEquals(
+                confirmingWaiting.withMode(Mode.Waiting).withConfirmed(true),
+                decision.next());
+        assertEquals(
+                List.of(new RiverOut.Request(), new RiverOut.Release()),
+                decision.outputs());
     }
 }
