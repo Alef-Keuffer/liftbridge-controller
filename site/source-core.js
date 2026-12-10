@@ -250,16 +250,21 @@
   }
 
   // An id's code in the three implementations, side by side in the drawer (Site for
-  // grading, Q6, Q15): one pane per language, Ada, Java then Rust, at the location its
-  // chip would open (idLocations' `first` among that language's kinds: its code before
-  // its proof and tests, precise before unit-level), `label` the row it comes from;
-  // location null when the language cites the id nowhere. No pane is dropped.
+  // grading, Q6 "their code per transition", Q15): one pane per language, Ada, Java then
+  // Rust, at its code (ids.json's kind keyed by the language, ada, java or rust), precise
+  // before unit-level; only a language with no code location opens its proof or tests,
+  // idLocations' `first` among its other kinds. `name` is the language's name on the
+  // pages (languageName), `label` the row the location comes from ("Java, unit-level",
+  // "JUnit"); path and line null when the language cites the id nowhere. No pane is dropped.
   const IMPLEMENTATIONS = ["Ada", "Java", "Rust"];
   function sideBySide(where, kinds) {
     return IMPLEMENTATIONS.map((language) => {
-      const { first, groups } = idLocations(where, kinds.filter((k) => k.language === language));
+      const own = kinds.filter((k) => k.language === language);
+      const code = idLocations(where, own.filter((k) => k.key === language.toLowerCase()));
+      const { first, groups } = code.first ? code : idLocations(where, own);
       const group = groups.find(([, list]) => list.includes(first));
-      return { language, label: group ? group[0] : null, location: first };
+      const [path, line] = first || [null, null];
+      return { language, name: languageName(language.toLowerCase()), label: group ? group[0] : null, path, line };
     });
   }
 
@@ -319,12 +324,14 @@
   const ID_KINDS = [["J", "Journeys"], ["A", "Alternative flows"], ["E", "Exception flows"], ["P", "Properties"],
     ["C", "Constraints"], ["AS", "Assumptions"], ["X", "Exclusions"], ["T", "Transitions"], ["D", "Decisions"],
     ["S", "Scenarios"], ["M", "State machines"]];
+  // An id's kind, its letters before the number: "AS" for AS2, "T" for T12, so the run
+  // header's groups, the coverage counts and the landing page's totals sort ids alike (Q10).
+  const kindOf = (id) => /^(AS|[A-Z])/.exec(id)[1];
   function verifiesGroups(text, ids) {
     const ranges = new Map();
     for (const m of text.matchAll(/\b(AS|[A-Z])(\d+) to \1(\d+)\b/g)) {
       for (let n = Number(m[2]); n <= Number(m[3]); n++) if (!ranges.has(m[1] + n)) ranges.set(m[1] + n, m[0]);
     }
-    const kindOf = (id) => /^(AS|[A-Z])/.exec(id)[1];
     return ID_KINDS.map(([kind, label]) => [label, ids.filter((id) => kindOf(id) === kind).map((id) => ({ id, range: ranges.get(id) || null }))])
       .filter(([, list]) => list.length);
   }
@@ -339,7 +346,6 @@
   const COUNTED_KINDS = ["T", "P", "D"];
   function coverageCounts(index) {
     const ids = traceIds(index);
-    const kindOf = (id) => /^(AS|[A-Z])/.exec(id)[1];
     const labels = new Map(ID_KINDS);
     return COUNTED_KINDS.map((kind) => {
       const label = labels.get(kind);
@@ -552,7 +558,7 @@
     stateMachines, transitionOf, actorOf, machineSteps, panelTab,
     playDelay, runningTimers, narration, rowMarker, seconds, boundText, runVerdict,
     blocks, blockAt, segments, language, encodeState, decodeState, stepOf, withStep, withState, keepTabs, storageKey, startState, modelShips,
-    tokenRanges, tokenAt, tableRow, initialView, missingText, testRow, idLocations, sideBySide, runLabel, playerHref, runOf, runIndex, traceIds, traceRows, coverageCounts, capturedPaths, traceKeep, verifiesGroups, labelSize,
+    tokenRanges, tokenAt, tableRow, initialView, missingText, testRow, idLocations, sideBySide, runLabel, playerHref, runOf, runIndex, traceIds, traceRows, coverageCounts, kindOf, capturedPaths, traceKeep, verifiesGroups, labelSize,
   };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.SourceCore = api;

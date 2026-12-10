@@ -138,6 +138,7 @@ test("tabs whose file the capture lacks are dropped on restore", () => {
 
 const { traceKeep } = require("./source-core.js");
 
+// Verifies: Site for grading, Q13, Q15: a restored drawer keeps only the tabs the trace page can show.
 test("the trace page keeps a file tab whose file it captured and a side-by-side tab whose id it lists", () => {
   const index = { ids: { T1: { spec: [["SPEC.md", 300]] } }, lines: { S4: [["s4_x", "s4_x.actual.txt", 2]] } };
   const state = decodeState("src=SPEC.md:300:c;T1:1:s;S4:1:s;T9:1:s;gone.adb:3:c;T1:1:c&tab=1");
@@ -716,26 +717,47 @@ test("each implementation has one name on every page", () => {
 
 const { sideBySide } = require("./source-core.js");
 
-// Verifies: a trace row opens the id's Ada, Java and Rust locations side by side
-// (Site for grading, Q6, Q15): each language's first precise location, its code before
-// its proof and tests, else its first unit-level one, else none.
-test("an id's side-by-side panes are Ada, Java and Rust, each at its first precise location", () => {
+// Verifies: a trace row opens the id's Ada, Java and Rust code side by side (Site for
+// grading, Q6, Q15): each language's code, precise before unit-level, and only when it has
+// no code location its proof or tests, precise before unit-level; else none.
+test("an id's side-by-side panes are Ada, Java and Rust, each at its code, precise before unit-level", () => {
   const where = {
     spec: [["SPEC.md", 300]],
     ada: [["ada/src/r.adb", 3, "unit"], ["ada/src/r.adb", 92, "precise"]],
     proof: [["ada/src/r.ads", 186, "precise"]],
+    java: [["java/src/main/java/R.java", 5, "unit"]],
     junit: [["java/src/test/java/T.java", 9, "precise"]],
     rust: [["rust/src/road.rs", 12, "unit"]],
     rust_test: [["rust/tests/t.rs", 40, "unit"]],
   };
   assert.deepEqual(sideBySide(where, KINDS), [
-    { language: "Ada", label: "Ada", location: ["ada/src/r.adb", 92] },
-    { language: "Java", label: "JUnit", location: ["java/src/test/java/T.java", 9] },
-    { language: "Rust", label: "Rust, unit-level", location: ["rust/src/road.rs", 12] },
+    { language: "Ada", name: "Ada/SPARK", label: "Ada", path: "ada/src/r.adb", line: 92 },
+    { language: "Java", name: "Java", label: "Java, unit-level", path: "java/src/main/java/R.java", line: 5 },
+    { language: "Rust", name: "Rust", label: "Rust, unit-level", path: "rust/src/road.rs", line: 12 },
+  ]);
+});
+
+test("a language with no code location for the id opens its proof or tests, precise first", () => {
+  const where = {
+    proof: [["ada/src/r.ads", 186, "precise"]],
+    aunit: [["ada/tests/src/t.adb", 7, "precise"]],
+    junit: [["java/src/test/java/T.java", 3, "unit"], ["java/src/test/java/T.java", 9, "precise"]],
+  };
+  assert.deepEqual(sideBySide(where, KINDS).map((p) => [p.label, p.path, p.line]), [
+    ["SPARK proof", "ada/src/r.ads", 186],
+    ["JUnit", "java/src/test/java/T.java", 9],
+    [null, null, null],
   ]);
 });
 
 test("a language with no location for the id keeps its pane, saying none", () => {
-  assert.deepEqual(sideBySide({ spec: [["SPEC.md", 1]] }, KINDS).map((p) => [p.language, p.location]),
+  assert.deepEqual(sideBySide({ spec: [["SPEC.md", 1]] }, KINDS).map((p) => [p.language, p.path]),
     [["Ada", null], ["Java", null], ["Rust", null]]);
+});
+
+// Verifies: Site for grading, Q10: an id's kind is its letters before the number, AS
+// apart from A, so every count and group sorts ids the same way.
+test("an id's kind is its leading letters, AS apart from A", () => {
+  const { kindOf } = require("./source-core.js");
+  assert.deepEqual(["T12", "AS2", "A3", "S1", "J10"].map(kindOf), ["T", "AS", "A", "S", "J"]);
 });

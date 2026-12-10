@@ -66,7 +66,7 @@ test("no capture, no rows", () => {
 
 const IDS = {
   base: "https://github.com/o/r/blob/f9806fa/",
-  ids: { J1: {}, J2: {}, A1: {}, E1: {}, E2: {}, P1: {}, P2: {}, P3: {}, T1: {}, T2: {}, T3: {}, S1: {} },
+  ids: { J1: {}, J2: {}, A1: {}, AS1: {}, E1: {}, E2: {}, P1: {}, P2: {}, P3: {}, T1: {}, T2: {}, T3: {}, S1: {} },
   lines: { T1: [["s1_main", "s1_main.actual.txt", 1]], T2: [["s1_main", "s1_main.actual.txt", 2]], P1: [["s1_main", "s1_main.actual.txt", 2]] },
 };
 const INDEX = { sha: SUMMARY.sha, scenarios: [{ name: "s1_main", runs: 1, passed: true }, { name: "s2_give_up", runs: 1, passed: true }] };

@@ -67,7 +67,7 @@
     const coverage = ids ? SourceCore.coverageCounts(ids) : [];
     // How many ids of a kind the trace page lists, counted or not by coverageCounts (Q10).
     const listed = ids ? SourceCore.traceIds(ids) : [];
-    const total = (kind) => listed.filter((id) => new RegExp("^" + kind + "\\d").test(id)).length;
+    const total = (kind) => listed.filter((id) => SourceCore.kindOf(id) === kind).length;
     const rows = summary ? summary.implementations : null;
     const facts = {};
 
