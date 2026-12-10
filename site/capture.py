@@ -27,6 +27,7 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+from typing import NamedTuple, Tuple
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT / 'tracecheck'), str(ROOT / 'safetycheck')]
@@ -40,7 +41,36 @@ ID = re.compile(r'\b(?:AS|[JAEPCXTDSM])\d+\b')  # the id kinds of SPEC.md and TE
 SPEC_ROW = re.compile(r'^\|\s*((?:AS|[A-Z])\d+)\s*\||:\s(T\d+)\b')  # a table row, or a transition in a figure
 RANGE = re.compile(r'\b(AS|[JAEPCXTDSM])(\d+) to \1(\d+)\b')  # "P1 to P5" in a `Verifies:` list
 COMMENT = re.compile(r'^\s*(--|\\\*)')  # an Ada or TLA+ comment's start
+TEST_MODULE = re.compile(r'^#\[cfg\(test\)\]')  # where a Rust file's inline unit tests start
 UNIT = re.compile(r'^\s*(?:(?:not\s+)?overriding\s+)?(?:generic|package|procedure|function)\b')  # a unit's declaration
+
+
+class Language(NamedTuple):
+    """One implementation, as the capture sees it (Q7, Q23)."""
+    name: str  # its folder, and the language the snapshot names: 'ada', 'java' or 'rust'
+    out: str  # its folder under site/runs/: Ada's runs stay at the top, where the player reads them
+    commands: Tuple[Tuple[str, ...], ...]  # its one command (TEST.md, section 3.2), run in its folder
+    checks: Tuple[str, ...]  # what the one command checks, for the summary table
+    controllers: Tuple[str, ...]  # the files of its road, river and span controllers
+
+
+LANGUAGES = (
+    Language('ada', '', (('alr', 'test'),),
+             ('GNAT warnings as errors', 'AUnit tests', 'every scenario', 'SPARK proof', 'scenariocheck'),
+             tuple(f'ada/src/system/{unit}_controller.{ext}' for unit in ('road', 'river', 'span')
+                   for ext in ('ads', 'adb'))),
+    Language('java', 'java', (('mvn', 'verify'),),
+             ('compiler warnings as errors', 'JUnit 5 tests', 'every scenario', 'scenariocheck', 'SpotBugs'),
+             tuple(f'java/src/main/java/liftbridge/{unit}Controller.java' for unit in ('Road', 'River', 'Span'))),
+    Language('rust', 'rust', (('cargo', 'test'), ('cargo', 'clippy', '--all-targets', '--', '-D', 'warnings')),
+             ('unit tests', 'every scenario', 'scenariocheck', 'Clippy -D warnings'),
+             tuple(f'rust/src/{unit}_controller.rs' for unit in ('road', 'river', 'span'))),
+)
+
+
+def command_text(language):
+    """The one command as TEST.md writes it."""
+    return ' && '.join(' '.join(argv) for argv in language.commands)
 
 
 def number_order(name):
@@ -170,6 +200,35 @@ def id_index(root):
     return index
 
 
+def code_lines(path, language):
+    """The non-blank, non-comment lines of a controller's file in `language` (Q23):
+    Ada's `--` comments; Java's and Rust's `//` and `/* */` comments, doc comments
+    included. A Rust file ends at its inline test module (`#[cfg(test)]`), which
+    tests the controller and is not part of it. A line with code before or after a
+    comment counts."""
+    count, in_block = 0, False
+    for raw in path.read_text(encoding='utf-8').splitlines():
+        rest = raw.strip()
+        if language == 'ada':
+            count += bool(rest) and not rest.startswith('--')
+            continue
+        if language == 'rust' and TEST_MODULE.match(raw):
+            break
+        code = False
+        while rest and not code:
+            if in_block:
+                end = rest.find('*/')
+                rest, in_block = ('', True) if end < 0 else (rest[end + 2:].strip(), False)
+            elif rest.startswith('//'):
+                rest = ''
+            elif rest.startswith('/*'):
+                rest, in_block = rest[2:], True
+            else:
+                code = True
+        count += code
+    return count
+
+
 def cited_paths(index):
     """Every path an id index cites, each once, in order of first citation."""
     return list(dict.fromkeys(spot[0] for entry in index.values() for spots in entry.values() for spot in spots))
@@ -192,8 +251,9 @@ def copy_sources(root, paths, out):
         shutil.copyfile(root / path, out / path)
 
 
-def capture(scenarios, actuals, out, sha, date):
-    """Write the snapshot of `actuals` into `out`, and return the reverse index: for
+def capture(scenarios, actuals, out, sha, date, implementation):
+    """Write the snapshot of `actuals`, the actual logs of `implementation` ('ada',
+    'java' or 'rust'), into `out`, and return the reverse index: for
     each id, every captured line that exercises it, as [scenario, run file, step], step
     1 being the log's first line (player traceability, Q3). An expected log with no
     actual log raises FileNotFoundError, so a capture is never partial."""
@@ -215,12 +275,15 @@ def capture(scenarios, actuals, out, sha, date):
                          'ids': ids, 'expected': expected_lines,
                          'tracecheck': trace, 'safetycheck': safety})
         listed = verifies(expected)
-        scenario = {'name': name, 'sha': sha, 'date': date, 'verifies': listed, 'verifies_ids': expand(listed),
+        scenario = {'name': name, 'sha': sha, 'date': date, 'implementation': implementation,
+                    'verifies': listed, 'verifies_ids': expand(listed),
                     'alternatives': len(tracecheck.read_expected(expected)), 'runs': runs}
         (out / f'{name}.json').write_text(json.dumps(scenario, indent=1) + '\n', encoding='utf-8')
-        passed = all(r['tracecheck']['matched'] and not r['safetycheck'] for r in runs)
-        index.append({'name': name, 'runs': len(runs), 'passed': passed})
-    text = json.dumps({'sha': sha, 'date': date, 'scenarios': index}, indent=1) + '\n'
+        traced = all(r['tracecheck']['matched'] for r in runs)
+        safe = not any(r['safetycheck'] for r in runs)
+        index.append({'name': name, 'runs': len(runs), 'passed': traced and safe,
+                      'tracecheck': traced, 'safetycheck': safe})
+    text = json.dumps({'sha': sha, 'date': date, 'implementation': implementation, 'scenarios': index}, indent=1) + '\n'
     (out / 'index.json').write_text(text, encoding='utf-8')
     return exercised
 

@@ -32,8 +32,8 @@ class Capture(unittest.TestCase):
     def write(self, folder, name, text):
         (folder / name).write_text(text, encoding='utf-8')
 
-    def run_capture(self):
-        capture.capture(self.scenarios, self.actuals, self.out, 'abc123', '2026-12-09')
+    def run_capture(self, implementation='ada'):
+        capture.capture(self.scenarios, self.actuals, self.out, 'abc123', '2026-12-09', implementation)
         return json.loads((self.out / 'index.json').read_text(encoding='utf-8'))
 
     def read(self, name):
@@ -43,10 +43,12 @@ class Capture(unittest.TestCase):
         self.write(self.scenarios, 's1.expected.txt', CROSSING)
         self.write(self.actuals, 's1.actual.txt', CROSSED)
         index = self.run_capture()
-        self.assertEqual(index, {'sha': 'abc123', 'date': '2026-12-09',
-                                 'scenarios': [{'name': 's1', 'runs': 1, 'passed': True}]})
+        self.assertEqual(index, {'sha': 'abc123', 'date': '2026-12-09', 'implementation': 'ada',
+                                 'scenarios': [{'name': 's1', 'runs': 1, 'passed': True,
+                                                'tracecheck': True, 'safetycheck': True}]})
         s1 = self.read('s1')
-        self.assertEqual((s1['name'], s1['sha'], s1['date'], s1['alternatives']), ('s1', 'abc123', '2026-12-09', 1))
+        self.assertEqual((s1['name'], s1['sha'], s1['date'], s1['implementation'], s1['alternatives']),
+                         ('s1', 'abc123', '2026-12-09', 'ada', 1))
         (run,) = s1['runs']
         self.assertEqual(run['file'], 's1.actual.txt')
         self.assertEqual(run['lines'], [[0, 'In(Road, SpanOccupied)'], [5000, 'In(Road, SpanClear)']])
@@ -70,11 +72,29 @@ class Capture(unittest.TestCase):
         self.write(self.scenarios, 's2.expected.txt', CROSSING)
         self.write(self.actuals, 's2.actual.txt', GREEN_EARLY)
         index = self.run_capture()
-        self.assertEqual(index['scenarios'], [{'name': 's2', 'runs': 1, 'passed': False}])
+        self.assertEqual(index['scenarios'], [{'name': 's2', 'runs': 1, 'passed': False,
+                                               'tracecheck': False, 'safetycheck': False}])
         (run,) = self.read('s2')['runs']
         self.assertIsNone(run['tracecheck']['matched'])
         self.assertTrue(run['tracecheck']['problems'])
         self.assertTrue(any(v.startswith('P14') for v in run['safetycheck']), run['safetycheck'])
+
+    def test_a_java_or_rust_capture_names_its_implementation(self):
+        # Q7: Java and Rust write the same actual-log format, captured the same way.
+        self.write(self.scenarios, 's1.expected.txt', CROSSING)
+        self.write(self.actuals, 's1.actual.txt', CROSSED)
+        for implementation in ('java', 'rust'):
+            index = self.run_capture(implementation)
+            self.assertEqual((index['implementation'], self.read('s1')['implementation']),
+                             (implementation, implementation))
+            self.assertEqual(index['scenarios'][0]['passed'], True)
+
+    def test_a_log_can_pass_tracecheck_and_fail_safetycheck(self):
+        # Q23: the summary table counts the two verdicts apart.
+        self.write(self.scenarios, 's3.expected.txt', '...\n')
+        self.write(self.actuals, 's3.actual.txt', GREEN_EARLY)
+        (entry,) = self.run_capture('rust')['scenarios']
+        self.assertEqual((entry['tracecheck'], entry['safetycheck'], entry['passed']), (True, False, False))
 
     def test_scenarios_come_in_their_number_order(self):
         for name in ('s10_b', 's2_a', 's1_c'):
@@ -117,7 +137,7 @@ class Capture(unittest.TestCase):
         self.write(self.scenarios, 's10_b.expected.txt', EITHER.replace('SpanClear)', 'SpanClear)  # T1'))
         self.write(self.actuals, 's10_b.run1.actual.txt', CROSSED)
         self.write(self.actuals, 's10_b.run2.actual.txt', GREEN_EARLY)  # matches nothing: no line is listed
-        lines = capture.capture(self.scenarios, self.actuals, self.out, 'abc123', '2026-12-09')
+        lines = capture.capture(self.scenarios, self.actuals, self.out, 'abc123', '2026-12-09', 'ada')
         self.assertEqual(lines, {'T1': [['s2_a', 's2_a.actual.txt', 1], ['s2_a', 's2_a.actual.txt', 3],
                                         ['s10_b', 's10_b.run1.actual.txt', 2]],
                                  'P13': [['s2_a', 's2_a.actual.txt', 1]],
@@ -153,6 +173,52 @@ class Capture(unittest.TestCase):
             {'line': 8, 'narration': '', 'label': None, 'bounds': [], 'gap': True},  # a gap at the end
         ])
         self.assertEqual(unmatched['expected'], [None])  # no alternative matched: nothing to show
+
+
+class CodeLines(unittest.TestCase):
+    """Q23: decision-function lines, the non-blank, non-comment lines of a controller."""
+
+    def lines_of(self, language, text):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'controller'
+            path.write_text(text, encoding='utf-8')
+            return capture.code_lines(path, language)
+
+    def test_ada_comments_and_blank_lines_are_not_counted(self):
+        text = ('--  Implements: T1\npackage body Road_Controller is\n\n'
+                '   --  a comment\n   X : Integer := 1;  --  trailing\nend Road_Controller;\n   \n')
+        self.assertEqual(self.lines_of('ada', text), 3)
+
+    def test_java_line_block_and_doc_comments_are_not_counted(self):
+        text = ('// Implements: T1\npackage liftbridge;\n\n/**\n * The road controller.\n */\n'
+                'public final class RoadController {\n    /* one line */\n    int x = 1; // trailing\n'
+                '    /* opens\n       closes */ int y = 2;\n    /* a */ /* b */\n}\n')
+        self.assertEqual(self.lines_of('java', text), 5)
+
+    def test_rust_doc_comments_and_the_inline_test_module_are_not_counted(self):
+        text = ('//! The road controller.\n/// A state.\npub enum State {\n    Open, // trailing\n}\n\n'
+                '#[cfg(test)]\nmod tests {\n    fn t() {}\n}\n')
+        self.assertEqual(self.lines_of('rust', text), 3)
+
+
+class Languages(unittest.TestCase):
+    """Q7, Q23: the three implementations, their one command and their controllers."""
+
+    def test_each_one_command_is_the_one_test_md_names(self):
+        section = capture.ROOT.joinpath('TEST.md').read_text(encoding='utf-8').split('### 3.2', 1)[1].split('### 3.3')[0]
+        self.assertEqual([lang.name for lang in capture.LANGUAGES], ['ada', 'java', 'rust'])
+        self.assertEqual([capture.command_text(lang) for lang in capture.LANGUAGES],
+                         ['alr test', 'mvn verify', 'cargo test && cargo clippy --all-targets -- -D warnings'])
+        for lang in capture.LANGUAGES:
+            self.assertIn(f'| `{lang.name}/` | `{capture.command_text(lang)}`', section)
+
+    def test_the_controllers_are_the_road_river_and_span_files_of_each_repository_folder(self):
+        for lang in capture.LANGUAGES:
+            self.assertEqual(len(lang.controllers), 6 if lang.name == 'ada' else 3, lang.name)
+            for path in lang.controllers:
+                self.assertTrue(path.startswith(lang.name + '/'), path)
+                self.assertRegex(path.lower(), r'(road|river|span)_?controller\.(ads|adb|java|rs)$')
+                self.assertGreater(capture.code_lines(capture.ROOT / path, lang.name), 50, path)
 
 
 class IdIndex(unittest.TestCase):
