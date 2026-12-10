@@ -1,6 +1,6 @@
 {
  "name": "s12_barriers_stuck_down",
- "sha": "68df9e6de08fb8ee1eb2372b0261b2df046bb43c",
+ "sha": "f9806faefd845bb3e186c3c0498b7cd0cdf1e3c9",
  "date": "2026-12-10",
  "verifies": "E2, D6, D14, D19, P4, P11, P12; T1, T3, T9, T13, T26. P4 has no bound here, as it allows: the alarm comes before the green.",
  "verifies_ids": [
@@ -23,43 +23,43 @@
    "file": "s12_barriers_stuck_down.actual.txt",
    "lines": [
     [
-     47,
+     50,
      "In(Road, SpanOccupied)"
     ],
     [
-     1042,
+     1072,
      "In(River, ApproachOccupied)"
     ],
     [
-     1042,
+     1072,
      "Out(River, Request)"
     ],
     [
-     1087,
+     1118,
      "Out(Span, Revoke)"
     ],
     [
-     1133,
+     1118,
      "Out(Road, Light(Red))"
     ],
     [
-     1133,
+     1118,
      "Out(Road, Barriers(Down))"
     ],
     [
-     1133,
+     1118,
      "Out(Road, StartTimer(5000))"
     ],
     [
-     6265,
+     6156,
      "In(Road, Timeout)"
     ],
     [
-     6266,
+     6156,
      "Out(Road, Alarm)"
     ],
     [
-     10146,
+     10101,
      "In(Road, SpanClear)"
     ]
    ],
@@ -147,13 +147,13 @@
        "kind": "after",
        "ms": 5000,
        "of": "t2",
-       "measured": 5132
+       "measured": 5038
       },
       {
        "kind": "within",
        "ms": 5000,
        "of": "t2",
-       "measured": 5132
+       "measured": 5038
       }
      ],
      "gap": false
