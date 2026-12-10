@@ -52,7 +52,8 @@
     text-transform: uppercase;
     color: var(--muted-foreground, var(--muted));
   }
-  .sentence { margin: 8px 0 0; font-size: 16px; line-height: 1.4; }
+  /* Fixed heights, so that the controls below stay put between steps (Step scroll, Q2). */
+  .sentence { margin: 8px 0 0; font-size: 16px; line-height: 1.4; min-height: 2.8em; }
   .meta {
     margin: 4px 0 0;
     font-family: var(--font-mono, ui-monospace, monospace);
@@ -83,15 +84,24 @@
   #scene[data-car="clear"] #car,
   #scene[data-approach="clear"] #approachBoat,
   #scene[data-channel="clear"] #channelBoat { opacity: 0; }
-  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  /* One chip row is 24px (16px line-height + 2 * 4px padding), rows 6px apart. */
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; align-content: flex-start; min-height: calc(3 * 24px + 2 * 6px); }
   .chip {
     font-size: 12px;
+    line-height: 16px;
+    white-space: nowrap;
     padding: 4px 8px;
     border-radius: var(--radius);
     background: var(--secondary);
     color: var(--secondary-foreground, var(--foreground));
   }
   .chip.alarm { background: var(--destructive); color: var(--card); }
+  .chip.off { visibility: hidden; }
+  #scene { container-type: inline-size; }
+  @container (max-width: 500px) {
+    .sentence { min-height: 4.2em; }
+    .chips { min-height: calc(5 * 24px + 4 * 6px); }
+  }
   .chip strong { font-weight: 600; }
   .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   .controls input[type="range"] { flex: 1 1 140px; min-width: 120px; accent-color: var(--primary); }
@@ -315,7 +325,7 @@ function render() {
   chip("Span sensor", s.car);
   chip("Approach", s.approach);
   chip("Channel", s.channel);
-  if (s.alarm) chip("Alarm", "raised", "alarm");
+  chip("Alarm", "raised", s.alarm ? "alarm" : "off");  // always takes its space (Step scroll, Q2)
 
   const boxes = $("boxes");
   boxes.replaceChildren();
@@ -329,7 +339,11 @@ function render() {
   if (lineIds[index - 1] && lineIds[index - 1].length) showIds(lineIds[index - 1]);
   for (const btn of log.querySelectorAll("button")) btn.classList.toggle("current", Number(btn.dataset.i) === index);
   const current = log.querySelector("button.current");
-  if (current) current.scrollIntoView({ block: "nearest" });
+  if (current) {  // scroll the log box only, never the window (Step scroll, Q1)
+    const r = current.getBoundingClientRect(), b = log.getBoundingClientRect();
+    if (r.top < b.top) log.scrollTop += r.top - b.top;
+    else if (r.bottom > b.bottom) log.scrollTop += r.bottom - b.bottom;
+  }
   scrub.value = String(index);
   $("stepcount").textContent = index === 0 ? "Rest" : (index + " / " + (snaps.length - 1));
   if (modelView) modelView(s);
