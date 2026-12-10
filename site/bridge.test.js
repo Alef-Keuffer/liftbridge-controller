@@ -57,3 +57,10 @@ test("the drawing's markup carries every part the state shows", () => {
   }
   assert.match(svg, /^<svg class="bridge"[^>]* role="img"/);
 });
+
+// Verifies: hovering the drawing says what it shows, on the player and the landing page
+// alike, and that sentence is also its accessible name (Site for grading, Q24).
+test("the drawing's title is its tooltip and names it", () => {
+  const svg = markup();
+  assert.match(svg, /^<svg[^>]* aria-labelledby="bridgeTitle"[^>]*><title id="bridgeTitle">Lift bridge, top view, cars from the left, boats from below<\/title>/);
+});
