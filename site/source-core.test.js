@@ -502,3 +502,18 @@ test("a narration that says something is kept whole, its ids included", () => {
     assert.equal(narration(text), text);
   }
 });
+
+// Site for grading, Q14: an unknown run= names no scenario, so the player picks none.
+const { runOf } = require("./source-core.js");
+
+test("run= names its scenario, and no run= the first", () => {
+  const names = ["s1_main", "s2_give_up"];
+  assert.equal(runOf(names, "s2_give_up"), "s2_give_up");
+  assert.equal(runOf(names, null), "s1_main");
+  assert.equal(runOf(names, ""), "s1_main");
+});
+
+test("an unknown run= names no scenario", () => {
+  assert.equal(runOf(["s1_main", "s2_give_up"], "S1"), null);
+  assert.equal(runOf([], "s1_main"), null);
+});

@@ -596,9 +596,17 @@ async function main() {
   const start = SourceCore.stepOf(location.hash.slice(1));  // read before go(0) rewrites it
   const params = new URLSearchParams(location.search);
   const catalog = await (await fetch("runs/index.json", { cache: "no-cache" })).json();
-  const name = params.get("run") || catalog.scenarios[0].name;
+  const asked = params.get("run");
   const pick = $("scenarioPick");
-  if (name === "live") catalog.scenarios.unshift({ name, passed: true });
+  if (asked === "live") catalog.scenarios.unshift({ name: asked, passed: true });
+  const name = SourceCore.runOf(catalog.scenarios.map((s) => s.name), asked);
+  if (name === null) {  // an unknown run= selects no scenario (Site for grading, Q14)
+    const none = el("option", "", "Pick a scenario");
+    none.value = "";
+    none.disabled = true;
+    none.selected = true;
+    pick.appendChild(none);
+  }
   for (const s of catalog.scenarios) {
     const o = el("option", "", s.name + (s.passed ? "" : " (fails)"));
     o.value = s.name;
@@ -607,6 +615,13 @@ async function main() {
   }
   // href, not search: the hash holds this scenario's drawer and must not follow to the next.
   pick.addEventListener("change", () => { location.href = "?run=" + encodeURIComponent(pick.value); });
+  if (name === null) {
+    document.title = "No such run · Scenario player";
+    $("title").textContent = "No such run";
+    $("sentence").textContent = asked ? "No run named “" + asked + "” was captured. Pick a scenario above." : "No run was captured.";
+    $("meta").textContent = "";
+    return;
+  }
 
   const res = await fetch("runs/" + encodeURIComponent(name) + ".json", { cache: "no-cache" });
   if (!res.ok) throw new Error("no captured run for " + name);

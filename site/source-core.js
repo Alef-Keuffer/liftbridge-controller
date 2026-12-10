@@ -252,6 +252,10 @@
     return "player.html?run=" + encodeURIComponent(name) + (log ? "&log=" + encodeURIComponent(log) : "") + "#step=" + n;
   }
 
+  // The scenario the player shows for run=`asked` among the captured `names`: the first
+  // when run= is missing or empty, null when it names none of them (Site for grading, Q14).
+  const runOf = (names, asked) => (asked ? (names.includes(asked) ? asked : null) : names[0] || null);
+
   // The index of the run labelled `log` among a scenario's run files; the first run when
   // none is (a missing or stale log=).
   const runIndex = (files, name, log) => Math.max(0, files.findIndex((f) => runLabel(name, f) === log));
@@ -337,7 +341,7 @@
   const api = {
     playDelay, runningTimers, narration,
     blocks, blockAt, segments, language, encodeState, decodeState, stepOf, withStep, withState, keepTabs, storageKey, startState, modelShips,
-    tokenRanges, tokenAt, tableRow, initialView, missingText, testRow, idLocations, runLabel, playerHref, runIndex, traceRows, capturedPaths, verifiesGroups, labelSize,
+    tokenRanges, tokenAt, tableRow, initialView, missingText, testRow, idLocations, runLabel, playerHref, runOf, runIndex, traceRows, capturedPaths, verifiesGroups, labelSize,
   };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.SourceCore = api;
