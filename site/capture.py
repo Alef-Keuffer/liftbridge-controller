@@ -14,7 +14,8 @@ newest actual log's modification time). Each line carries the expected line it
 matched (narration, label, bounds with the measured time, or its `...` gap) and
 that line's ids, each scenario its `Verifies:` list and its ids with ranges
 expanded, and `ids.json` says where each id lives, as GitHub permalinks pinned
-to that SHA. Every file it cites, and each scenario file, its expected log and
+to that SHA, each tag marked unit-level or precise, and lists the scenario lines
+that exercise each id. Every file it cites, and each scenario file, its expected log and
 TEST.md, is copied into site/runs/src/<path> for the source panel. Only the
 Python standard library is used.
 """
@@ -39,6 +40,7 @@ ID = re.compile(r'\b(?:AS|[JAEPCXTDSM])\d+\b')  # the id kinds of SPEC.md and TE
 SPEC_ROW = re.compile(r'^\|\s*((?:AS|[A-Z])\d+)\s*\||:\s(T\d+)\b')  # a table row, or a transition in a figure
 RANGE = re.compile(r'\b(AS|[JAEPCXTDSM])(\d+) to \1(\d+)\b')  # "P1 to P5" in a `Verifies:` list
 COMMENT = re.compile(r'^\s*(--|\\\*)')  # an Ada or TLA+ comment's start
+UNIT = re.compile(r'^\s*(?:(?:not\s+)?overriding\s+)?(?:generic|package|procedure|function)\b')  # a unit's declaration
 
 
 def number_order(name):
@@ -124,8 +126,11 @@ def expand(text):
 
 
 def tags(path, marker):
-    """(line number, ids) of each `marker` tag in a file: a tag goes on over the next
-    comment lines while it ends with a comma, and ids in parentheses are notes."""
+    """(line number, ids, level) of each `marker` tag in a file: a tag goes on over the
+    next comment lines while it ends with a comma, and ids in parentheses are notes.
+    The level is 'unit' when the next line of code declares a package, package body
+    or subprogram, and 'precise' otherwise: a branch, a statement, a contract case
+    (player traceability, Q12)."""
     lines = path.read_text(encoding='utf-8').splitlines()
     for number, raw in enumerate(lines, 1):
         if marker not in raw:
@@ -135,36 +140,39 @@ def tags(path, marker):
         while text.endswith(',') and follow < len(lines):
             text += ' ' + COMMENT.sub('', lines[follow]).strip()
             follow += 1
-        yield number, ids_in(re.sub(r'\([^)]*\)', '', text))
+        code = next((line for line in lines[follow:] if line.strip() and not COMMENT.match(line)), '')
+        yield number, ids_in(re.sub(r'\([^)]*\)', '', text)), 'unit' if UNIT.match(code) else 'precise'
 
 
 def id_index(root):
     """Where each id lives: its SPEC.md (or TEST.md) row, its TLA+ actions
-    (`\\* Implements:`), its Ada code (`Implements:`) and its AUnit tests (`Verifies:`),
-    as [path, line] pairs relative to `root`."""
+    (`\\* Implements:`), its Ada code (`Implements:`), its SPARK proofs (`Verifies:` in
+    ada/src/, Q11) and its AUnit tests (`Verifies:` in ada/tests/src/), as [path, line]
+    pairs relative to `root`, each tag's pair followed by its level (`tags`)."""
     index = {}
 
-    def add(kind, path, number, found):
+    def add(kind, path, number, found, *level):
         for i in found:
-            entry = index.setdefault(i, {'spec': [], 'tla': [], 'ada': [], 'aunit': []})
-            entry[kind].append([path.relative_to(root).as_posix(), number])
+            entry = index.setdefault(i, {'spec': [], 'tla': [], 'ada': [], 'proof': [], 'aunit': []})
+            entry[kind].append([path.relative_to(root).as_posix(), number, *level])
 
     for doc in (root / 'SPEC.md', root / 'TEST.md'):
         for number, raw in enumerate(doc.read_text(encoding='utf-8').splitlines(), 1):
             add('spec', doc, number, [i for m in SPEC_ROW.findall(raw) for i in m if i])
+    ada = sorted((root / 'ada' / 'src').rglob('*.ad[sb]'))
     sources = [('tla', [root / 'model' / 'LiftBridge.tla'], 'Implements:'),
-               ('ada', sorted((root / 'ada' / 'src').rglob('*.ad[sb]')), 'Implements:'),
+               ('ada', ada, 'Implements:'), ('proof', ada, 'Verifies:'),
                ('aunit', sorted((root / 'ada' / 'tests' / 'src').rglob('*.ad[sb]')), 'Verifies:')]
     for kind, paths, marker in sources:
         for path in paths:
-            for number, found in tags(path, marker):
-                add(kind, path, number, found)
+            for number, found, level in tags(path, marker):
+                add(kind, path, number, found, level)
     return index
 
 
 def cited_paths(index):
     """Every path an id index cites, each once, in order of first citation."""
-    return list(dict.fromkeys(path for entry in index.values() for spots in entry.values() for path, _ in spots))
+    return list(dict.fromkeys(spot[0] for entry in index.values() for spots in entry.values() for spot in spots))
 
 
 def scenario_paths(root):
@@ -185,10 +193,12 @@ def copy_sources(root, paths, out):
 
 
 def capture(scenarios, actuals, out, sha, date):
-    """Write the snapshot of `actuals` into `out`. An expected log with no actual
-    log raises FileNotFoundError, so a capture is never partial."""
+    """Write the snapshot of `actuals` into `out`, and return the reverse index: for
+    each id, every captured line that exercises it, as [scenario, run file, step], step
+    1 being the log's first line (player traceability, Q3). An expected log with no
+    actual log raises FileNotFoundError, so a capture is never partial."""
     out.mkdir(parents=True, exist_ok=True)
-    index = []
+    index, exercised = [], {}
     for name in scenario_names(scenarios):
         expected = scenarios / (name + EXPECTED)
         runs = []
@@ -197,8 +207,12 @@ def capture(scenarios, actuals, out, sha, date):
             log = tracecheck.read_actual(path)
             shutil.copyfile(path, out / path.name)
             expected_lines = matched_lines(expected, log, trace['matched'])
+            ids = line_ids(expected_lines)
+            for step, found in enumerate(ids, 1):
+                for i in found:
+                    exercised.setdefault(i, []).append([name, path.name, step])
             runs.append({'file': path.name, 'lines': [list(line) for line in log],
-                         'ids': line_ids(expected_lines), 'expected': expected_lines,
+                         'ids': ids, 'expected': expected_lines,
                          'tracecheck': trace, 'safetycheck': safety})
         listed = verifies(expected)
         scenario = {'name': name, 'sha': sha, 'date': date, 'verifies': listed, 'verifies_ids': expand(listed),
@@ -208,6 +222,7 @@ def capture(scenarios, actuals, out, sha, date):
         index.append({'name': name, 'runs': len(runs), 'passed': passed})
     text = json.dumps({'sha': sha, 'date': date, 'scenarios': index}, indent=1) + '\n'
     (out / 'index.json').write_text(text, encoding='utf-8')
+    return exercised
 
 
 def head_sha():
@@ -243,8 +258,8 @@ def main():
     for old in out.glob('*'):  # a stale run of a renamed scenario must not survive
         if old.is_file() and old.name != 'model.json':  # model.json, model/: capture_model.py, tlctrace.py
             old.unlink()
-    capture(ROOT / 'scenarios', actuals, out, sha, date)
-    ids = {'base': f'{REPO}/blob/{sha}/', 'ids': index}
+    exercised = capture(ROOT / 'scenarios', actuals, out, sha, date)
+    ids = {'base': f'{REPO}/blob/{sha}/', 'ids': index, 'lines': exercised}
     (out / 'ids.json').write_text(json.dumps(ids, indent=1) + '\n', encoding='utf-8')
     copy_sources(ROOT, sources, out / 'src')
     print(f'captured {len(logs)} actual logs at {sha[:7]} ({date}) into {out}')

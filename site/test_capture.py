@@ -108,6 +108,21 @@ class Capture(unittest.TestCase):
         self.assertEqual([r['ids'] for r in s4['runs']],
                          [[[], ['T1', 'P13'], [], []], [['T5']], [[], []]])
 
+    def test_each_id_lists_every_scenario_line_that_exercises_it(self):
+        # Q3: the reverse index, [scenario, run file, step], step 1 being the log's first line.
+        self.write(self.scenarios, 's2_a.expected.txt', 'In(Road, SpanOccupied)  # T1; P13\n...\n'
+                                                        'In(Road, SpanClear)  # T2, T1\n')
+        self.write(self.actuals, 's2_a.actual.txt', 'In(Road, SpanOccupied)  # 0 ms\n'
+                                                    'Out(Road, Light(Red))  # 5 ms\nIn(Road, SpanClear)  # 10 ms\n')
+        self.write(self.scenarios, 's10_b.expected.txt', EITHER.replace('SpanClear)', 'SpanClear)  # T1'))
+        self.write(self.actuals, 's10_b.run1.actual.txt', CROSSED)
+        self.write(self.actuals, 's10_b.run2.actual.txt', GREEN_EARLY)  # matches nothing: no line is listed
+        lines = capture.capture(self.scenarios, self.actuals, self.out, 'abc123', '2026-12-09')
+        self.assertEqual(lines, {'T1': [['s2_a', 's2_a.actual.txt', 1], ['s2_a', 's2_a.actual.txt', 3],
+                                        ['s10_b', 's10_b.run1.actual.txt', 2]],
+                                 'P13': [['s2_a', 's2_a.actual.txt', 1]],
+                                 'T2': [['s2_a', 's2_a.actual.txt', 3]]})
+
     def test_each_line_carries_the_expected_line_it_matched_with_its_bounds_measured(self):
         self.write(self.scenarios, 's6.expected.txt',
                    '# Expected log of S6.\n# Verifies: P4\n'
@@ -158,13 +173,62 @@ class IdIndex(unittest.TestCase):
                 (root / name).write_text(text, encoding='utf-8')
             index = capture.id_index(root)
         road = 'ada/src/system/road_controller.adb'
-        self.assertEqual(index['T1'], {'spec': [['SPEC.md', 4]], 'tla': [['model/LiftBridge.tla', 1]],
-                                       'ada': [[road, 1]], 'aunit': [['ada/tests/src/road_tests.adb', 1]]})
-        self.assertEqual(index['P1'], {'spec': [['SPEC.md', 3]], 'tla': [], 'ada': [[road, 1], [road, 4]],
-                                       'aunit': []})
-        self.assertEqual(index['D3']['ada'], [[road, 1]])
+        self.assertEqual(index['T1'], {'spec': [['SPEC.md', 4]], 'tla': [['model/LiftBridge.tla', 1, 'precise']],
+                                       'ada': [[road, 1, 'precise']], 'proof': [],
+                                       'aunit': [['ada/tests/src/road_tests.adb', 1, 'precise']]})
+        self.assertEqual(index['P1'], {'spec': [['SPEC.md', 3]], 'tla': [],
+                                       'ada': [[road, 1, 'precise'], [road, 4, 'precise']], 'proof': [], 'aunit': []})
+        self.assertEqual(index['D3']['ada'], [[road, 1, 'precise']])
         self.assertEqual(index['S1']['spec'], [['TEST.md', 1]])
         self.assertNotIn('P9', index)  # an id inside a tag's parentheses is a note, not a tag
+
+
+    def index_of(self, files):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name, text in {'SPEC.md': '', 'TEST.md': '', 'model/LiftBridge.tla': '', **files}.items():
+                (root / name).parent.mkdir(parents=True, exist_ok=True)
+                (root / name).write_text(text, encoding='utf-8')
+            return capture.id_index(root)
+
+    def test_a_tag_on_a_package_or_subprogram_is_unit_level_and_any_other_is_precise(self):
+        # Q12: classified by what the tag annotates, the next line of code after it.
+        spec = 'ada/src/system/road_controller.ads'
+        index = self.index_of({
+            spec: '--  Implements: P1, P2, P3, P4\npackage Road_Controller is\n'  # 1: package
+                  '   --  Implements: T1\n\n   --  more comment\n   function Step\n'  # 3: function
+                  '   --  Implements: T2,\n   --  T3\n   procedure Run;\n'  # 7: procedure, tag continued
+                  '   --  Implements: T4\n   generic\n   package Fifos is\n'  # 10: generic package
+                  '   --  Implements: T5\n   not overriding procedure Tear_Down;\n'  # 13
+                  '      --  Implements: T6\n      Event = Revoke =>\n',  # 15: a contract case
+            'ada/src/system/road_controller.adb': '--  Implements: T7\npackage body Road_Controller is\n'
+                                                  '   --  Implements: T8\n   if Ok then\n',
+            'model/LiftBridge.tla': '\\* Implements: T9\nT9_Road ==\n',
+        })
+        level = {i: [spot[2] for kind in ('ada', 'tla') for spot in index[i][kind]]
+                 for i in ('P1', 'T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'T8', 'T9')}
+        self.assertEqual(level, {'P1': ['unit'], 'T1': ['unit'], 'T2': ['unit'], 'T3': ['unit'], 'T4': ['unit'],
+                                 'T5': ['unit'], 'T6': ['precise'], 'T7': ['unit'], 'T8': ['precise'],
+                                 'T9': ['precise']})
+
+    def test_a_verifies_tag_in_ada_src_is_a_spark_proof_not_an_aunit_test(self):
+        # Q11: a proved contract case verifies its ids; AUnit stays for ada/tests/src/.
+        spec, test = 'ada/src/system/span_controller.ads', 'ada/tests/src/span_tests.adb'
+        index = self.index_of({
+            spec: '   --  Implements: T10\n   function Step\n     with Contract_Cases =>\n'
+                  '       (--  Verifies: T10, P1\n        Event = Request =>\n',
+            test: '   --  Verifies: T10\n   procedure Test_Request;\n',
+        })
+        self.assertEqual(index['T10'], {'spec': [], 'tla': [], 'ada': [[spec, 1, 'unit']],
+                                        'proof': [[spec, 4, 'precise']], 'aunit': [[test, 1, 'unit']]})
+        self.assertEqual(index['P1']['proof'], [[spec, 4, 'precise']])
+
+    def test_the_repository_lists_its_step_cases_as_precise_spark_proofs(self):
+        # #234 tagged 38 `Step` cases (35 transition cases and 3 `others`), not the 29 Q11 counted.
+        proofs = [spot for entry in capture.id_index(capture.ROOT).values() for spot in entry['proof']]
+        specs = {f'ada/src/system/{unit}_controller.ads' for unit in ('road', 'river', 'span')}
+        self.assertEqual(len({(path, n) for path, n, _ in proofs}), 38)
+        self.assertEqual({(path in specs, level) for path, _, level in proofs}, {(True, 'precise')})
 
 
 class CopySources(unittest.TestCase):
