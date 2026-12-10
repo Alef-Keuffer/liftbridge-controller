@@ -1,0 +1,50 @@
+name: java
+
+on:
+  pull_request:
+    paths:
+      - 'java/**'
+      - 'scenarios/**'
+      - 'scenariocheck/**'
+      - 'safetycheck/**'
+      - 'tracecheck/**'
+      - '.github/workflows/java.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'java/**'
+      - 'scenarios/**'
+      - 'scenariocheck/**'
+      - 'safetycheck/**'
+      - 'tracecheck/**'
+      - '.github/workflows/java.yml'
+
+jobs:
+  java:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Java 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+          cache-dependency-path: java/pom.xml
+      - name: Verify Python 3.8+ availability
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 --version
+          python3 -c 'import sys; assert sys.version_info >= (3, 8), f"Python 3.8+ required, got {sys.version}"'
+      - name: The one command (compile -Xlint:all -Werror, JUnit 5, scenariocheck, SpotBugs)
+        working-directory: java
+        run: mvn --batch-mode verify
+      - name: Keep the actual logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: java-actual-logs
+          path: java/target/scenarios/
+          if-no-files-found: ignore

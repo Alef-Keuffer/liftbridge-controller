@@ -6,6 +6,7 @@ import java.util.Optional;
 import java.util.concurrent.BlockingQueue;
 
 import liftbridge.Messages.Entry;
+import liftbridge.Messages.Motion;
 import liftbridge.Messages.RiverIn;
 import liftbridge.Messages.RoadIn;
 import liftbridge.Messages.Side;
@@ -37,6 +38,14 @@ public final class SpanController {
         public State {
             Objects.requireNonNull(mode, "mode");
         }
+
+        public State withMode(Mode nextMode) {
+            return new State(nextMode, requested);
+        }
+
+        public State withRequested(boolean nextRequested) {
+            return new State(mode, nextRequested);
+        }
     }
 
     /** Result of one pure decision step: next state and ordered outputs. */
@@ -51,16 +60,91 @@ public final class SpanController {
 
     private SpanController() {}
 
+    // Implements: D14
+    private static Decision ignore(State state) {
+        return new Decision(state, List.of());
+    }
+
     /**
-     * Pure decision function for M3 (SPEC.md, D5).
+     * Pure decision function for M3 (SPEC.md, Figure 6, D5).
      *
-     * <p>Skeleton stub: transitions are implemented in controller tickets (J-4 through J-8).
+     * <p>Implements: J2, A2, E3, P1, P2, P3, P4, P5, P8, P11, P12, X9, D3, D5, D6, D14, D15, D18,
+     * D19, D20, T13, T14, T15, T16, T17, T28, T29, T30, T34
      */
     public static Decision onInput(State state, SpanIn input, Timing timing) {
         Objects.requireNonNull(state, "state");
         Objects.requireNonNull(input, "input");
         Objects.requireNonNull(timing, "timing");
-        return new Decision(state, List.of());
+
+        return switch (input) {
+            case SpanIn.Request() -> switch (state.mode()) {
+                // Implements: T13, J2, P4, D3
+                case RoadHolds -> new Decision(
+                        state.withMode(Mode.Revoking),
+                        List.of(new SpanOut.Revoke()));
+                // Implements: T30, A2, P8, D18
+                case RiverHolds, Lowering ->
+                        new Decision(state.withRequested(true), List.of());
+                // Implements: D14
+                case Revoking, Raising, Fault -> ignore(state);
+            };
+            case SpanIn.Release(Side side) -> switch (state.mode()) {
+                // Implements: T14, J2, P1, P4, D3, D19
+                case Revoking -> side == Side.Road
+                        ? new Decision(
+                                state.withMode(Mode.Raising),
+                                List.of(
+                                        new SpanOut.Motor(Motion.Raise),
+                                        new SpanOut.StartTimer(timing.spanTime())))
+                        : ignore(state);
+                // Implements: T16, J2, P2, P5, D3, D19
+                case RiverHolds -> side == Side.River
+                        ? new Decision(
+                                state.withMode(Mode.Lowering),
+                                List.of(
+                                        new SpanOut.Motor(Motion.Lower),
+                                        new SpanOut.StartTimer(timing.spanTime())))
+                        : ignore(state);
+                // Implements: D14
+                case RoadHolds, Raising, Lowering, Fault -> ignore(state);
+            };
+            case SpanIn.Raised() -> switch (state.mode()) {
+                // Implements: T15, J2, P2, P4, D3, D19
+                case Raising -> new Decision(
+                        state.withMode(Mode.RiverHolds),
+                        List.of(
+                                new SpanOut.StopTimer(),
+                                new SpanOut.Granted(Side.River)));
+                // Implements: D14
+                case RoadHolds, Revoking, RiverHolds, Lowering, Fault -> ignore(state);
+            };
+            case SpanIn.Down() -> switch (state.mode()) {
+                case Lowering -> state.requested()
+                        // Implements: T34, A2, P8, D3, D18, D19, D20
+                        ? new Decision(
+                                state.withMode(Mode.Revoking).withRequested(false),
+                                List.of(
+                                        new SpanOut.StopTimer(),
+                                        new SpanOut.Revoke(),
+                                        new SpanOut.Granted(Side.Road)))
+                        // Implements: T17, J2, P3, P5, D3, D19
+                        : new Decision(
+                                state.withMode(Mode.RoadHolds),
+                                List.of(
+                                        new SpanOut.StopTimer(),
+                                        new SpanOut.Granted(Side.Road)));
+                // Implements: D14
+                case RoadHolds, Revoking, Raising, RiverHolds, Fault -> ignore(state);
+            };
+            case SpanIn.Timeout() -> switch (state.mode()) {
+                // Implements: T28, T29, E3, P4, P5, P8, P11, P12, D6, D19
+                case Raising, Lowering -> new Decision(
+                        state.withMode(Mode.Fault),
+                        List.of(new SpanOut.Alarm()));
+                // Implements: D6, D14, P12, X9
+                case RoadHolds, Revoking, RiverHolds, Fault -> ignore(state);
+            };
+        };
     }
 
     /** Runs the span controller thread loop until {@code context.stopped()}. */
