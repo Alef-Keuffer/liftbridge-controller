@@ -85,6 +85,16 @@ test("a path with :, ;, &, %, # or a space survives the round trip", () => {
   assert.deepEqual(decodeState(text), state);
 });
 
+// Verifies: the trace page's side-by-side tab of an id (Site for grading, Q6, Q15) is
+// kept in the hash and localStorage like a file's tab, with view "s".
+test("an id's side-by-side tab encodes as <id>:1:s and decodes back, keeping its view", () => {
+  const state = { tabs: [{ path: "SPEC.md", line: 300, view: "c" }, { path: "T1", line: 1, view: "s" }], active: 1 };
+  const text = "src=SPEC.md:300:c;T1:1:s&tab=1";
+  assert.equal(encodeState(state), text);
+  assert.deepEqual(decodeState(text), state);
+  assert.equal(initialView("T1", "s"), "s");
+});
+
 test("a closed drawer encodes as nothing, and nothing decodes as no state", () => {
   assert.equal(encodeState({ tabs: [], active: -1 }), "");
   assert.equal(decodeState(""), null);
@@ -124,6 +134,17 @@ test("tabs whose file the capture lacks are dropped on restore", () => {
   assert.deepEqual(keepTabs(decodeState("src=SPEC.md:9:c;gone.adb:3:c&tab=1"), inCapture),
     { tabs: [{ path: "SPEC.md", line: 9, view: "c" }], active: 0 });
   assert.equal(keepTabs(decodeState("src=gone.adb:3:c&tab=0"), inCapture), null);
+});
+
+const { traceKeep } = require("./source-core.js");
+
+test("the trace page keeps a file tab whose file it captured and a side-by-side tab whose id it lists", () => {
+  const index = { ids: { T1: { spec: [["SPEC.md", 300]] } }, lines: { S4: [["s4_x", "s4_x.actual.txt", 2]] } };
+  const state = decodeState("src=SPEC.md:300:c;T1:1:s;S4:1:s;T9:1:s;gone.adb:3:c;T1:1:c&tab=1");
+  assert.deepEqual(keepTabs(state, traceKeep(index)), {
+    tabs: [{ path: "SPEC.md", line: 300, view: "c" }, { path: "T1", line: 1, view: "s" }, { path: "S4", line: 1, view: "s" }],
+    active: 1,
+  });
 });
 
 test("each page has its own storage key", () => {

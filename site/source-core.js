@@ -74,7 +74,8 @@
   }
 
   // The drawer's state, { tabs: [{ path, line, view }], active }, as kept in the hash
-  // and in localStorage: "src=<path>:<line>:<r|c>;…&tab=<i>" (Source panel Q14, Q19).
+  // (view "s" being the trace page's side-by-side tab of the id in `path`, line 1)
+  // and in localStorage: "src=<path>:<line>:<r|c|s>;…&tab=<i>" (Source panel Q14, Q19).
   // A path is percent-encoded but for "/", so ":", ";" and "&" in it cannot split it.
   function encodeState(state) {
     if (!state.tabs.length) return "";
@@ -82,9 +83,9 @@
     return "src=" + state.tabs.map(tab).join(";") + "&tab=" + state.active;
   }
 
-  // One "<path>:<line>:<r|c>" entry as a tab, or null when it is malformed.
+  // One "<path>:<line>:<r|c|s>" entry as a tab, or null when it is malformed.
   function decodeTab(text) {
-    const m = /^([^:]+):([1-9]\d*):([rc])$/.exec(text);
+    const m = /^([^:]+):([1-9]\d*):([rcs])$/.exec(text);
     if (!m) return null;
     try {
       return { path: decodeURIComponent(m[1]), line: Number(m[2]), view: m[3] };
@@ -194,10 +195,11 @@
   const tableRow = ([a], n) => Math.max(0, n - a - 1);
 
   // A new tab's view: the one asked for if the file has it ("r" exists for Markdown
-  // only), else rendered for SPEC.md and TEST.md and code for the rest (Q5).
+  // only; "s", an id side by side, is asked for only by the trace page), else rendered
+  // for SPEC.md and TEST.md and code for the rest (Q5).
   function initialView(path, view) {
     const md = language(path) === "markdown";
-    if (view === "c" || (view === "r" && md)) return view;
+    if (view === "c" || view === "s" || (view === "r" && md)) return view;
     return md && (path === "SPEC.md" || path === "TEST.md") ? "r" : "c";
   }
 
@@ -264,6 +266,13 @@
   // The paths ids.json's `ids` cite: exactly the files runs/src/ holds, so a drawer tab
   // for any other file is dropped.
   const capturedPaths = (ids) => new Set(Object.values(ids).flatMap((w) => Object.values(w).flat().map(([path]) => path)));
+
+  // Which restored drawer tabs the trace page keeps: a file tab whose file runs/src/
+  // holds (capturedPaths), a side-by-side tab ("s") whose id the page lists (traceRows).
+  function traceKeep(index) {
+    const captured = capturedPaths(index.ids);
+    return (tab) => (tab.view === "s" ? Object.hasOwn(index.ids, tab.path) || Object.hasOwn(index.lines, tab.path) : captured.has(tab.path));
+  }
 
   // The run label of a captured log file: "run3" for "<name>.run3.actual.txt", "" for
   // "<name>.actual.txt", the label the player's run picker shows. `file` must be one of
@@ -432,7 +441,7 @@
   const api = {
     playDelay, runningTimers, narration, rowMarker, seconds, boundText, runVerdict,
     blocks, blockAt, segments, language, encodeState, decodeState, stepOf, withStep, withState, keepTabs, storageKey, startState, modelShips,
-    tokenRanges, tokenAt, tableRow, initialView, missingText, testRow, idLocations, sideBySide, runLabel, playerHref, runOf, runIndex, traceRows, coverageCounts, capturedPaths, verifiesGroups, labelSize,
+    tokenRanges, tokenAt, tableRow, initialView, missingText, testRow, idLocations, sideBySide, runLabel, playerHref, runOf, runIndex, traceRows, coverageCounts, capturedPaths, traceKeep, verifiesGroups, labelSize,
   };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.SourceCore = api;
