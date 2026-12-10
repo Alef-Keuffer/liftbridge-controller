@@ -19,11 +19,15 @@
      fills the rest. A container query, so that the open drawer, which narrows the page,
      also brings back one column. */
   .player { max-width: 880px; container-type: inline-size; }
-  /* 1060 px of .player is 1100 px of window less the body's 2 * 20px padding: change both together. */
+  /* The two-column breakpoint, in three places that change together (a custom property
+     cannot stand in a media or container query): this @media's 1100px of window, and
+     the 1060px of .player, which is 1100px less the body's 2 * 20px side padding, in the
+     @container just below and in the one that keeps the Verifies list in the page. */
   @media (min-width: 1100px) { .player { max-width: 1640px; } }
   .frame { display: flex; flex-direction: column; gap: 12px; }
   .stage, .side { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
   @container (min-width: 1060px) {
+    /* 24px: the body's 12px top padding and the 12px it keeps above the bar. */
     .frame { height: calc(100dvh - 24px - var(--bar-h, 56px)); }
     .frame .sheet { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 34rem; }
     .stage #scene { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
@@ -68,12 +72,13 @@
   .pickers label { display: flex; gap: 6px; align-items: center; }
   .pickers label[hidden] { display: none; }
   /* Named for a screen reader only; the picked name says what it is. */
-  .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .verdicts { display: flex; gap: 6px; white-space: nowrap; }
   .verdict { font-size: 12px; padding: 3px 8px; border-radius: var(--radius); color: var(--card); }
   .verdict.pass { background: var(--success); }
   .verdict.fail { background: var(--destructive); }
   .problems { margin: 0; padding-left: 1.2em; font-family: var(--font-mono); font-size: 12px; color: var(--destructive); }
+  .problems:empty { display: none; }
   .kicker {
     display: flex;
     justify-content: space-between;
@@ -107,7 +112,7 @@
   .boat-hull { fill: var(--chart-3); }
   .on-span { fill: var(--card); font-size: var(--label, 11px); font-family: var(--font-sans, system-ui, sans-serif); }
   #spanBody, #spanShadow, .road-cut, #approachBoat, #channelBoat, #car, #roadLamp, #signalLamp { transition: transform 0.35s ease, opacity 0.25s ease, fill 0.2s ease; }
-  /* A span off the road lifts in place (Site for grading, Q20): slightly larger, over its
+  /* A span off the road rises in place (Site for grading, Q20): slightly larger, over its
      shadow, the road cut at its ends; half as much while it moves. */
   #spanBody, #spanShadow { transform-box: view-box; transform-origin: 320px 174px; }
   .span-shadow { fill: color-mix(in srgb, var(--foreground) 45%, transparent); }
@@ -166,6 +171,13 @@
   }
   .bar[hidden] { display: none; }
   body.src-open .bar { right: var(--src-width); }
+  /* On a phone the open drawer takes the window's whole width (site.css's max-width:
+     700px rule, the same 700px): the bar keeps that width at the bottom, and the drawer
+     stops above it, so the controls still step the run while a file is open (Q17). */
+  @media (max-width: 700px) {
+    body.src-open .bar { right: 0; }
+    body.src-open .src-drawer { bottom: var(--bar-h, 56px); }
+  }
   .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; max-width: 1640px; margin: 0 auto; }
   .controls input[type="range"] { flex: 1 1 140px; min-width: 120px; accent-color: var(--primary); }
   .skip { font-variant-numeric: tabular-nums; font-size: 13px; color: var(--muted-foreground); min-width: 3.5em; }
@@ -289,8 +301,7 @@
     border-radius: var(--radius);
     box-shadow: 0 4px 16px color-mix(in srgb, var(--foreground) 12%, transparent);
   }
-  .problems:empty { display: none; }
-  @container (width < 1060px) {
+  @container (width < 1060px) {  /* the two-column breakpoint: see .player */
     .verifies[open] { flex-basis: 100%; }
     .verifies .list { position: static; width: auto; max-height: none; margin-top: 6px; padding: 0; border: 0; box-shadow: none; }
   }
@@ -310,8 +321,8 @@
 <header class="card head" aria-label="Run">
   <a class="home" href="index.html">Lift bridge</a>
   <div class="pickers">
-    <label><span class="vh">Scenario </span><select id="scenarioPick"></select></label>
-    <label id="runLabel" hidden><span class="vh">Run </span><select id="runPick"></select></label>
+    <label><span class="visually-hidden">Scenario </span><select id="scenarioPick"></select></label>
+    <label id="runLabel" hidden><span class="visually-hidden">Run </span><select id="runPick"></select></label>
     <a id="modeLink" href="player.html?model">TLA+ traces</a>
   </div>
   <div class="verdicts" id="verdicts"></div>
@@ -341,8 +352,8 @@
       <line class="lane" x1="404" y1="174" x2="624" y2="174"/>
       <rect class="tower" x="236" y="28" width="14" height="120" rx="2"/>
       <rect class="tower" x="390" y="28" width="14" height="120" rx="2"/>
-      <line class="cable" id="cableL" x1="243" y1="28" x2="250" y2="148"/>
-      <line class="cable" id="cableR" x1="397" y1="28" x2="390" y2="148"/>
+      <line class="cable" x1="243" y1="28" x2="250" y2="148"/>
+      <line class="cable" x1="397" y1="28" x2="390" y2="148"/>
       <g id="approachBoat" transform="translate(292 278)">
         <path class="boat-hull" d="M28 4 L48 16 L44 28 L12 28 L8 16 Z"/>
       </g>
@@ -467,7 +478,7 @@ function render() {
   scene.dataset.road = s.roadLight;
   scene.dataset.signal = s.boatSignal;
   scene.dataset.alarm = s.alarm ? "raised" : "off";
-  $("spanWord").textContent = s.span === "down" ? "" : s.span;  // the span lifts in place (Q20)
+  $("spanWord").textContent = s.span === "down" ? "" : s.span;  // the span rises in place (Q20)
   const barRot = { up: 0, down: -90, "moving-down": -48, "moving-up": -48 }[s.barriers];
   $("barrierArm").setAttribute("transform", "rotate(" + barRot + ")");
 
@@ -479,12 +490,12 @@ function render() {
     : s.line ? (s.actor ? NAMES[s.actor] + (s.dir === "Out" ? " sends " : " receives ") + s.payload + "." : s.line)
     : "The span is down, the road is open, and the boat signal is red.";
   $("meta").textContent = s.line ? s.line : "before any message";
-  $("clock").textContent = s.line ? (s.ms / 1000).toFixed(1) + " s" : "";
+  $("clock").textContent = s.line ? SourceCore.seconds(s.ms) : "";
 
   const chips = $("chips");
   chips.replaceChildren();
-  const chip = (label, text, cls) => {
-    const c = el("span", "chip" + (cls ? " " + cls : ""));
+  const chip = (label, text) => {
+    const c = el("span", "chip");
     c.appendChild(el("strong", "", label + ". "));
     c.appendChild(document.createTextNode(text));
     chips.appendChild(c);
@@ -592,7 +603,7 @@ function annotation(e) {
   a.appendChild(document.createTextNode("expected line " + e.line + (e.gap ? ": in the … gap" : "")));
   if (e.label) a.append(" · ", el("span", "label", e.label + ":"));
   if (e.narration && !e.gap) a.append(e.label ? " " : " · ", e.narration);
-  for (const b of e.bounds) a.append(" · ", el("span", "bound", b.kind + " " + b.ms + " of " + b.of + ": " + b.measured + " ms"));
+  for (const b of e.bounds) a.append(" · ", el("span", "bound", SourceCore.boundText(b) + ": " + SourceCore.seconds(b.measured)));
   return a;
 }
 
@@ -637,16 +648,9 @@ function loadRun(k) {
   scrub.max = String(run.lines.length);
 
   $("verdicts").replaceChildren();
-  const t = run.tracecheck || { problems: [] };  // a live run (site/serve.py) has no expected log
-  const of = data.alternatives > 1 ? " " + t.matched + " of " + data.alternatives : "";
-  if (run.tracecheck) {
-    verdict(t.matched ? "tracecheck ✓" + of : "tracecheck ✗", Boolean(t.matched),
-      t.matched ? "tracecheck: matches" + (of && " alternative" + of) : "tracecheck: fails");
-  }
-  const violations = run.safetycheck.length;
-  verdict(violations ? "safetycheck ✗ " + violations : "safetycheck ✓", !violations,
-    violations ? "safetycheck: " + violations + " violation(s)" : "safetycheck: safe");
-  $("problems").replaceChildren(...t.problems.concat(run.safetycheck).map((p) => el("li", "", p)));
+  for (const c of SourceCore.runVerdict(run, data.alternatives).checks) verdict(c.short, c.pass, c.long);
+  const problems = run.tracecheck ? run.tracecheck.problems : [];  // a live run (site/serve.py) has no expected log
+  $("problems").replaceChildren(...problems.concat(run.safetycheck).map((p) => el("li", "", p)));
   go(0);
 }
 

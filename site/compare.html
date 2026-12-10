@@ -106,7 +106,7 @@
     a.href = SourceCore.playerHref(name, run.file, null, impl.name);
     a.title = "Open the " + impl.title + " run in the player";
     th.appendChild(a);
-    const verdict = CompareCore.columnVerdict(run, data.alternatives);
+    const verdict = SourceCore.runVerdict(run, data.alternatives);
     th.appendChild(el("span", run.file + " · " + verdict.text, verdict.pass ? "run" : "run fails"));
     return th;
   }
