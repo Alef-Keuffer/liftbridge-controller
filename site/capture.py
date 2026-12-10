@@ -38,6 +38,7 @@ import tracecheck  # noqa: E402
 EXPECTED = '.expected.txt'
 ACTUAL = '.actual.txt'
 STAMP = 'showcase-run.json'  # a run's stamp, in <language>/target/
+CLOCK_SLACK = 1.0  # seconds: a file's time may lag the clock the stamp reads
 REPO = 'https://github.com/Alef-Keuffer/liftbridge-controller'  # where the permalinks point
 ID = re.compile(r'\b(?:AS|[JAEPCXTDSM])\d+\b')  # the id kinds of SPEC.md and TEST.md
 SPEC_ROW = re.compile(r'^\|\s*((?:AS|[A-Z])\d+)\s*\||:\s(T\d+)\b')  # a table row, or a transition in a figure
@@ -323,6 +324,38 @@ def run_language(language, root=ROOT):
     (folder / 'target').mkdir(parents=True, exist_ok=True)
     (folder / 'target' / STAMP).write_text(json.dumps(stamp, indent=1) + '\n', encoding='utf-8')
     return stamp
+
+
+def actuals_of(language, root=ROOT):
+    return root / language.name / 'target' / 'scenarios'
+
+
+def read_stamps(root, languages):
+    """The one commit SHA of the stamped runs of `languages`, and each one's stamp
+    (`run_language`). Refused: a language with no stamp, a mix of commit SHAs (Q7), a
+    run with no actual log, and an actual log whose time is outside its run, written
+    by some other run (a second of slack for the file system's clock)."""
+    stamps = {}
+    for language in languages:
+        path = root / language.name / 'target' / STAMP
+        if not path.exists():
+            raise CaptureError(f'{language.name}: no stamped run ({path}); '
+                               f'run `python3 site/capture.py --run {language.name}`')
+        stamp = stamps[language.name] = json.loads(path.read_text(encoding='utf-8'))
+        logs = sorted(actuals_of(language, root).glob('*' + ACTUAL))
+        if not logs:
+            raise CaptureError(f'{language.name}: no *{ACTUAL} files in {actuals_of(language, root)}')
+        stale = [p.name for p in logs
+                 if not stamp['started'] - CLOCK_SLACK <= p.stat().st_mtime <= stamp['finished'] + CLOCK_SLACK]
+        if stale:
+            raise CaptureError(f'{language.name}: not written by the stamped run: {", ".join(stale)}; '
+                               f'run `python3 site/capture.py --run {language.name}`')
+    shas = sorted({stamp['sha'] for stamp in stamps.values()})
+    if len(shas) > 1:
+        each = ', '.join(f'{name} {stamp["sha"]}' for name, stamp in stamps.items())
+        raise CaptureError(f'a mix of commit SHAs ({each}); run them all again at one commit '
+                           '(`python3 site/capture.py --run`)')
+    return shas[0], stamps
 
 
 def head_sha():

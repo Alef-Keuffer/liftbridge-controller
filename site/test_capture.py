@@ -4,6 +4,7 @@ Run: python3 -m unittest discover site
 """
 
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -396,6 +397,57 @@ class RunLanguage(unittest.TestCase):
                     capture.run_language(self.language(WRITE_LOG), self.root)
                 self.assertFalse((self.root / 'java' / 'target').exists())
                 (self.root / path).write_text(original, encoding='utf-8')
+
+
+class ReadStamps(unittest.TestCase):
+    """Q7: one capture at one commit SHA; each folder's logs come from its stamped run."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        for lang in capture.LANGUAGES:
+            self.stamp(lang.name, 'abc123', 1000.0, 2000.0)
+            self.log(lang.name, 's1.actual.txt', 1500.0)
+
+    def stamp(self, name, sha, started, finished):
+        (self.root / name / 'target').mkdir(parents=True, exist_ok=True)
+        stamp = {'sha': sha, 'command': 'x', 'exit': 0, 'started': started, 'finished': finished}
+        (self.root / name / 'target' / capture.STAMP).write_text(json.dumps(stamp), encoding='utf-8')
+
+    def log(self, name, file, mtime):
+        path = self.root / name / 'target' / 'scenarios' / file
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(ONTO, encoding='utf-8')
+        os.utime(path, (mtime, mtime))
+
+    def test_three_runs_at_one_sha_give_that_sha_and_each_stamp(self):
+        sha, stamps = capture.read_stamps(self.root, capture.LANGUAGES)
+        self.assertEqual(sha, 'abc123')
+        self.assertEqual(sorted(stamps), ['ada', 'java', 'rust'])
+        self.assertEqual(stamps['rust']['finished'], 2000.0)
+
+    def test_a_mix_of_commit_shas_is_refused(self):
+        self.stamp('rust', 'def456', 1000.0, 2000.0)
+        with self.assertRaisesRegex(capture.CaptureError, r'mix of commit SHAs.*abc123.*def456'):
+            capture.read_stamps(self.root, capture.LANGUAGES)
+
+    def test_a_language_with_no_stamped_run_is_refused(self):
+        (self.root / 'java' / 'target' / capture.STAMP).unlink()
+        with self.assertRaisesRegex(capture.CaptureError, r'java.*--run java'):
+            capture.read_stamps(self.root, capture.LANGUAGES)
+
+    def test_a_log_written_before_or_after_its_stamped_run_is_refused(self):
+        for mtime in (900.0, 2100.0):
+            with self.subTest(mtime=mtime):
+                self.log('java', 's2.actual.txt', mtime)
+                with self.assertRaisesRegex(capture.CaptureError, r'java.*s2\.actual\.txt'):
+                    capture.read_stamps(self.root, capture.LANGUAGES)
+
+    def test_a_stamped_run_with_no_actual_log_is_refused(self):
+        (self.root / 'ada' / 'target' / 'scenarios' / 's1.actual.txt').unlink()
+        with self.assertRaisesRegex(capture.CaptureError, r'ada.*no \*\.actual\.txt'):
+            capture.read_stamps(self.root, capture.LANGUAGES)
 
 
 class Uncommitted(unittest.TestCase):
