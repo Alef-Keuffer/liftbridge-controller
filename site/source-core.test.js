@@ -675,3 +675,29 @@ test("each id kind counts the ids a scenario line exercises among all its ids, i
     { kind: "S", label: "Scenarios", exercised: 1, total: 1 },
   ]);
 });
+
+const { sideBySide } = require("./source-core.js");
+
+// Verifies: a trace row opens the id's Ada, Java and Rust locations side by side
+// (Site for grading, Q6, Q15): each language's first precise location, its code before
+// its proof and tests, else its first unit-level one, else none.
+test("an id's side-by-side panes are Ada, Java and Rust, each at its first precise location", () => {
+  const where = {
+    spec: [["SPEC.md", 300]],
+    ada: [["ada/src/r.adb", 3, "unit"], ["ada/src/r.adb", 92, "precise"]],
+    proof: [["ada/src/r.ads", 186, "precise"]],
+    junit: [["java/src/test/java/T.java", 9, "precise"]],
+    rust: [["rust/src/road.rs", 12, "unit"]],
+    rust_test: [["rust/tests/t.rs", 40, "unit"]],
+  };
+  assert.deepEqual(sideBySide(where, KINDS), [
+    { language: "Ada", label: "Ada", location: ["ada/src/r.adb", 92] },
+    { language: "Java", label: "JUnit", location: ["java/src/test/java/T.java", 9] },
+    { language: "Rust", label: "Rust, unit-level", location: ["rust/src/road.rs", 12] },
+  ]);
+});
+
+test("a language with no location for the id keeps its pane, saying none", () => {
+  assert.deepEqual(sideBySide({ spec: [["SPEC.md", 1]] }, KINDS).map((p) => [p.language, p.location]),
+    [["Ada", null], ["Java", null], ["Rust", null]]);
+});

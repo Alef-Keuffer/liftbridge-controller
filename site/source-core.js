@@ -247,6 +247,20 @@
     return { first: precise ? precise[1][0] : firstUnit, groups };
   }
 
+  // An id's code in the three implementations, side by side in the drawer (Site for
+  // grading, Q6, Q15): one pane per language, Ada, Java then Rust, at the location its
+  // chip would open (idLocations' `first` among that language's kinds: its code before
+  // its proof and tests, precise before unit-level), `label` the row it comes from;
+  // location null when the language cites the id nowhere. No pane is dropped.
+  const IMPLEMENTATIONS = ["Ada", "Java", "Rust"];
+  function sideBySide(where, kinds) {
+    return IMPLEMENTATIONS.map((language) => {
+      const { first, groups } = idLocations(where, kinds.filter((k) => k.language === language));
+      const group = groups.find(([, list]) => list.includes(first));
+      return { language, label: group ? group[0] : null, location: first };
+    });
+  }
+
   // The paths ids.json's `ids` cite: exactly the files runs/src/ holds, so a drawer tab
   // for any other file is dropped.
   const capturedPaths = (ids) => new Set(Object.values(ids).flatMap((w) => Object.values(w).flat().map(([path]) => path)));
@@ -418,7 +432,7 @@
   const api = {
     playDelay, runningTimers, narration, rowMarker, seconds, boundText, runVerdict,
     blocks, blockAt, segments, language, encodeState, decodeState, stepOf, withStep, withState, keepTabs, storageKey, startState, modelShips,
-    tokenRanges, tokenAt, tableRow, initialView, missingText, testRow, idLocations, runLabel, playerHref, runOf, runIndex, traceRows, coverageCounts, capturedPaths, verifiesGroups, labelSize,
+    tokenRanges, tokenAt, tableRow, initialView, missingText, testRow, idLocations, sideBySide, runLabel, playerHref, runOf, runIndex, traceRows, coverageCounts, capturedPaths, verifiesGroups, labelSize,
   };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.SourceCore = api;
