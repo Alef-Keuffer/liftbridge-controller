@@ -305,6 +305,19 @@
       .filter(([, list]) => list.length);
   }
 
+  // The coverage counts per id kind, in SPEC.md's order (Site for grading, Q10): of the
+  // ids the trace page lists (ids.json's, then those only a scenario line exercises),
+  // `total` of each kind, `exercised` those with at least one scenario line. A count is
+  // a fact, not a verdict; a kind with no id is left out.
+  function coverageCounts(index) {
+    const ids = [...new Set(Object.keys(index.ids).concat(Object.keys(index.lines)))];
+    const kindOf = (id) => /^(AS|[A-Z])/.exec(id)[1];
+    return ID_KINDS.map(([kind, label]) => {
+      const mine = ids.filter((id) => kindOf(id) === kind);
+      return { kind, label, exercised: mine.filter((id) => (index.lines[id] || []).length).length, total: mine.length };
+    }).filter((c) => c.total);
+  }
+
   // The size, in the drawing's units, of a label that renders at px pixels when the
   // drawing's viewBox (view) is drawn in its rendered box, scaled to fit as SVG does
   // (player traceability, Q14); px itself while the drawing is not laid out.
@@ -405,7 +418,7 @@
   const api = {
     playDelay, runningTimers, narration, rowMarker, seconds, boundText, runVerdict,
     blocks, blockAt, segments, language, encodeState, decodeState, stepOf, withStep, withState, keepTabs, storageKey, startState, modelShips,
-    tokenRanges, tokenAt, tableRow, initialView, missingText, testRow, idLocations, runLabel, playerHref, runOf, runIndex, traceRows, capturedPaths, verifiesGroups, labelSize,
+    tokenRanges, tokenAt, tableRow, initialView, missingText, testRow, idLocations, runLabel, playerHref, runOf, runIndex, traceRows, coverageCounts, capturedPaths, verifiesGroups, labelSize,
   };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.SourceCore = api;

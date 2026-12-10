@@ -655,3 +655,23 @@ test("each check gets a short pill and its whole verdict for the tooltip", () =>
 test("a run with no tracecheck verdict gets a safetycheck pill only", () => {
   assert.deepEqual(runVerdict({ safetycheck: [] }, 1).checks, [{ pass: true, short: "safetycheck ✓", long: "safetycheck: safe" }]);
 });
+
+const { coverageCounts } = require("./source-core.js");
+
+// Verifies: the trace page's coverage counts per id kind, from the captured reverse index
+// (Site for grading, Q10): a count is a fact, and an id with no scenario line still counts
+// in the total.
+test("each id kind counts the ids a scenario line exercises among all its ids, in SPEC.md's order", () => {
+  const index = {
+    kinds: KINDS,
+    ids: { T2: { spec: [["SPEC.md", 301]] }, T1: { spec: [["SPEC.md", 300]] }, P1: {}, AS1: {}, A1: {} },
+    lines: { T1: [["s1_main", "s1_main.actual.txt", 1]], P1: [], S4: [["s4_x", "s4_x.actual.txt", 2]] },
+  };
+  assert.deepEqual(coverageCounts(index), [
+    { kind: "A", label: "Alternative flows", exercised: 0, total: 1 },
+    { kind: "P", label: "Properties", exercised: 0, total: 1 },
+    { kind: "AS", label: "Assumptions", exercised: 0, total: 1 },
+    { kind: "T", label: "Transitions", exercised: 1, total: 2 },
+    { kind: "S", label: "Scenarios", exercised: 1, total: 1 },
+  ]);
+});
