@@ -10,13 +10,12 @@ site/runs/ a copy of each actual log, one `<name>.json` per scenario and
 `index.json` (ADR-0015). Each run gets its tracecheck and safetycheck verdicts,
 computed here by importing both packages unchanged; the player rechecks
 nothing. The snapshot carries the commit SHA and the date of the run (the
-newest actual log's modification time). Each line carries the ids of the
-expected line it matched, each scenario its `Verifies:` list, and `ids.json`
-says where each id lives, as GitHub permalinks pinned to that SHA; every file it
-cites, and each scenario file, its expected log and TEST.md, is copied into
-site/runs/src/<path> for the source panel. Each line also carries the expected
-line it matched (narration, label, bounds with the measured time, or its `...`
-gap), and each scenario its `Verifies:` ids with ranges expanded. Only the
+newest actual log's modification time). Each line carries the expected line it
+matched (narration, label, bounds with the measured time, or its `...` gap) and
+that line's ids, each scenario its `Verifies:` list and its ids with ranges
+expanded, and `ids.json` says where each id lives, as GitHub permalinks pinned
+to that SHA. Every file it cites, and each scenario file, its expected log and
+TEST.md, is copied into site/runs/src/<path> for the source panel. Only the
 Python standard library is used.
 """
 
@@ -38,13 +37,18 @@ ACTUAL = '.actual.txt'
 REPO = 'https://github.com/Alef-Keuffer/liftbridge-controller'  # where the permalinks point
 ID = re.compile(r'\b(?:AS|[JAEPCXTDSM])\d+\b')  # the id kinds of SPEC.md and TEST.md
 SPEC_ROW = re.compile(r'^\|\s*((?:AS|[A-Z])\d+)\s*\||:\s(T\d+)\b')  # a table row, or a transition in a figure
-RANGE = re.compile(r'\b(AS|[A-Z])(\d+) to \1(\d+)\b')  # "P1 to P5" in a `Verifies:` list
+RANGE = re.compile(r'\b(AS|[JAEPCXTDSM])(\d+) to \1(\d+)\b')  # "P1 to P5" in a `Verifies:` list
 COMMENT = re.compile(r'^\s*(--|\\\*)')  # an Ada or TLA+ comment's start
 
 
 def number_order(name):
     """`s10_x` after `s2_y`: by the digits in the name, then by the name."""
     return [int(d) for d in re.findall(r'\d+', name)], name
+
+
+def scenario_names(scenarios):
+    """The scenarios with an expected log in `scenarios`, in number order."""
+    return sorted((p.name[:-len(EXPECTED)] for p in scenarios.glob('*' + EXPECTED)), key=number_order)
 
 
 def run_files(actuals, name):
@@ -67,27 +71,28 @@ def matched_lines(expected, log, matched):
     """For each log line, the expected line `tracecheck.align` matched it to: its line
     number, narration (its comment), label, and bounds with the time measured from the
     two lines' `ms`, or the `...` whose gap it fell in (`gap`). All None if no
-    alternative matched. Display data only: nothing is rechecked (Q2)."""
+    alternative matched. Display data only: nothing is rechecked
+    (player traceability, Q2)."""
     entries = [None] * len(log)
     if not matched:
         return entries
     comments = [raw.partition('#')[2].strip() for raw in expected.read_text(encoding='utf-8').splitlines()]
     alternative = tracecheck.read_expected(expected)[matched - 1]
-    times, gap, after = {}, None, 0
+    times, gap, unfilled = {}, None, 0  # unfilled: the first log line with no entry yet
     for line, at in zip(alternative, tracecheck.align(log, alternative)):
         entry = {'line': line.number, 'narration': comments[line.number - 1], 'label': line.label,
                  'bounds': [], 'gap': at is None}
         if at is None:
             gap = entry
             continue
-        entries[after:at] = [gap] * (at - after)
-        t = log[at][0]
+        entries[unfilled:at] = [gap] * (at - unfilled)
+        ms_at = log[at][0]
         if line.label:
-            times[line.label] = t
-        entry['bounds'] = [{'kind': 'after' if is_after else 'within', 'ms': ms, 'of': of, 'measured': t - times[of]}
+            times[line.label] = ms_at
+        entry['bounds'] = [{'kind': 'after' if is_after else 'within', 'ms': ms, 'of': of, 'measured': ms_at - times[of]}
                            for is_after, ms, of in line.bounds]
-        entries[at], after = entry, at + 1
-    entries[after:] = [gap] * (len(log) - after)
+        entries[at], unfilled = entry, at + 1
+    entries[unfilled:] = [gap] * (len(log) - unfilled)
     return entries
 
 
@@ -164,9 +169,8 @@ def cited_paths(index):
 
 def scenario_paths(root):
     """TEST.md, then each scenario file and its expected log, in number order, relative
-    to `root`: the files the drawer opens from a run's header (Q10)."""
-    names = sorted((p.name[:-len(EXPECTED)] for p in (root / 'scenarios').glob('*' + EXPECTED)), key=number_order)
-    return ['TEST.md'] + [f'scenarios/{name}{suffix}' for name in names for suffix in ('.txt', EXPECTED)]
+    to `root`: the files the drawer opens from a run's header (player traceability, Q10)."""
+    return ['TEST.md'] + [f'scenarios/{name}{suffix}' for name in scenario_names(root / 'scenarios') for suffix in ('.txt', EXPECTED)]
 
 
 def copy_sources(root, paths, out):
@@ -184,9 +188,8 @@ def capture(scenarios, actuals, out, sha, date):
     """Write the snapshot of `actuals` into `out`. An expected log with no actual
     log raises FileNotFoundError, so a capture is never partial."""
     out.mkdir(parents=True, exist_ok=True)
-    names = sorted((p.name[:-len(EXPECTED)] for p in scenarios.glob('*' + EXPECTED)), key=number_order)
     index = []
-    for name in names:
+    for name in scenario_names(scenarios):
         expected = scenarios / (name + EXPECTED)
         runs = []
         for path in run_files(actuals, name):
@@ -231,7 +234,7 @@ def main():
     index = id_index(ROOT)
     sources = list(dict.fromkeys(cited_paths(index) + scenario_paths(ROOT)))
     if uncommitted(sources):  # the copies must be the files at the captured SHA
-        print('ERROR cited sources have uncommitted changes; commit them first', file=sys.stderr)
+        print('ERROR cited sources or scenario files have uncommitted changes; commit them first', file=sys.stderr)
         return 2
     sha = head_sha()
     newest = max(p.stat().st_mtime for p in logs)

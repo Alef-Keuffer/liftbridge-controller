@@ -115,11 +115,13 @@ class Capture(unittest.TestCase):
                    't1: In(River, ApproachOccupied)  # T9: boat 1 at the approach\n'
                    'Out(River, Request)\n'
                    'Out(River, Signal(Green))  within 30000 of t1  # P4: BOAT_WAIT_LIMIT\n'
-                   'Out(River, StopTimer)  after 1000 of t1  within 40000 of t1\n')
+                   'Out(River, StopTimer)  after 1000 of t1  within 40000 of t1\n'
+                   '...\n')
         self.write(self.actuals, 's6.run1.actual.txt',
                    'Out(Road, Light(Green))  # 0 ms\nOut(Road, Light(Red))  # 5 ms\n'
                    'In(River, ApproachOccupied)  # 100 ms\nOut(River, Request)  # 110 ms\n'
-                   'Out(River, Signal(Green))  # 25100 ms\nOut(River, StopTimer)  # 26100 ms\n')
+                   'Out(River, Signal(Green))  # 25100 ms\nOut(River, StopTimer)  # 26100 ms\n'
+                   'Out(Road, Light(Green))  # 30000 ms\n')
         self.write(self.actuals, 's6.run2.actual.txt', ONTO)
         self.run_capture()
         matched, unmatched = self.read('s6')['runs']
@@ -133,6 +135,7 @@ class Capture(unittest.TestCase):
             {'line': 7, 'narration': '', 'label': None, 'gap': False,
              'bounds': [{'kind': 'after', 'ms': 1000, 'of': 't1', 'measured': 26000},
                         {'kind': 'within', 'ms': 40000, 'of': 't1', 'measured': 26000}]},
+            {'line': 8, 'narration': '', 'label': None, 'bounds': [], 'gap': True},  # a gap at the end
         ])
         self.assertEqual(unmatched['expected'], [None])  # no alternative matched: nothing to show
 
