@@ -6,13 +6,12 @@ Run: python3 -m unittest discover site
 import datetime
 import json
 import os
-import subprocess
-import sys
 import tempfile
 import unittest
 from pathlib import Path
 
 import capture
+import capture_run
 
 CROSSING = 'In(Road, SpanOccupied)\nIn(Road, SpanClear)\n'
 CROSSED = 'In(Road, SpanOccupied)  # 0 ms\nIn(Road, SpanClear)  # 5000 ms\n'
@@ -21,6 +20,7 @@ EITHER = 'In(Road, SpanOccupied)\nIn(Road, SpanClear)\nor\nIn(Road, SpanOccupied
 ONTO = 'In(Road, SpanOccupied)  # 0 ms\n'
 # Unsafe: the road light turns green while the barriers are not confirmed up (P14).
 GREEN_EARLY = 'Out(Road, Barriers(Down))  # 0 ms\nOut(Road, Light(Green))  # 100 ms\n'
+LANGUAGE = {language.name: language for language in capture.LANGUAGES}
 
 
 class Capture(unittest.TestCase):
@@ -36,7 +36,7 @@ class Capture(unittest.TestCase):
         (folder / name).write_text(text, encoding='utf-8')
 
     def run_capture(self, implementation='ada'):
-        capture.capture(self.scenarios, self.actuals, self.out, 'abc123', '2026-12-09', implementation)
+        capture.capture(self.scenarios, self.actuals, self.out, 'abc123', '2026-12-09', LANGUAGE[implementation])
         return json.loads((self.out / 'index.json').read_text(encoding='utf-8'))
 
     def read(self, name):
@@ -140,7 +140,8 @@ class Capture(unittest.TestCase):
         self.write(self.scenarios, 's10_b.expected.txt', EITHER.replace('SpanClear)', 'SpanClear)  # T1'))
         self.write(self.actuals, 's10_b.run1.actual.txt', CROSSED)
         self.write(self.actuals, 's10_b.run2.actual.txt', GREEN_EARLY)  # matches nothing: no line is listed
-        lines = capture.capture(self.scenarios, self.actuals, self.out, 'abc123', '2026-12-09', 'ada')
+        index, lines = capture.capture(self.scenarios, self.actuals, self.out, 'abc123', '2026-12-09', LANGUAGE['ada'])
+        self.assertEqual(index, json.loads((self.out / 'index.json').read_text(encoding='utf-8'))['scenarios'])
         self.assertEqual(lines, {'T1': [['s2_a', 's2_a.actual.txt', 1], ['s2_a', 's2_a.actual.txt', 3],
                                         ['s10_b', 's10_b.run1.actual.txt', 2]],
                                  'P13': [['s2_a', 's2_a.actual.txt', 1]],
@@ -185,7 +186,7 @@ class CodeLines(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / 'controller'
             path.write_text(text, encoding='utf-8')
-            return capture.code_lines(path, language)
+            return capture.code_lines(path, LANGUAGE[language])
 
     def test_ada_comments_and_blank_lines_are_not_counted(self):
         text = ('--  Implements: T1\npackage body Road_Controller is\n\n'
@@ -210,10 +211,21 @@ class Languages(unittest.TestCase):
     def test_each_one_command_is_the_one_test_md_names(self):
         section = capture.ROOT.joinpath('TEST.md').read_text(encoding='utf-8').split('### 3.2', 1)[1].split('### 3.3')[0]
         self.assertEqual([lang.name for lang in capture.LANGUAGES], ['ada', 'java', 'rust'])
-        self.assertEqual([capture.command_text(lang) for lang in capture.LANGUAGES],
+        self.assertEqual([capture_run.command_text(lang) for lang in capture.LANGUAGES],
                          ['alr test', 'mvn verify', 'cargo test && cargo clippy --all-targets -- -D warnings'])
         for lang in capture.LANGUAGES:
-            self.assertIn(f'| `{lang.name}/` | `{capture.command_text(lang)}`', section)
+            self.assertIn(f'| `{lang.name}/` | `{capture_run.command_text(lang)}`', section)
+
+    def test_each_check_is_named_in_its_test_md_row_or_the_text_every_row_shares(self):
+        # What the summary table says a one command checks is what TEST.md says, not more.
+        section = capture.ROOT.joinpath('TEST.md').read_text(encoding='utf-8').split('### 3.2', 1)[1].split('### 3.3')[0]
+        shared = section.split('| Folder |', 1)[0].rsplit('\n\n', 2)[-2]  # the paragraph the table closes
+        self.assertIn('runs scenariocheck as its last test', shared)
+        for lang in capture.LANGUAGES:
+            row = next(line for line in section.splitlines() if line.startswith(f'| `{lang.name}/` |'))
+            for check in lang.checks:
+                with self.subTest(language=lang.name, check=check):
+                    self.assertTrue(check.lower() in row.lower() or check.lower() in shared.lower(), check)
 
     def test_the_controllers_are_the_road_river_and_span_files_of_each_repository_folder(self):
         for lang in capture.LANGUAGES:
@@ -221,8 +233,7 @@ class Languages(unittest.TestCase):
             for path in lang.controllers:
                 self.assertTrue(path.startswith(lang.name + '/'), path)
                 self.assertRegex(path.lower(), r'(road|river|span)_?controller\.(ads|adb|java|rs)$')
-                self.assertGreater(capture.code_lines(capture.ROOT / path, lang.name), 50, path)
-
+                self.assertGreater(capture.code_lines(capture.ROOT / path, lang), 50, path)
 
     def test_run_names_some_languages_all_three_or_refuses_an_unknown_one(self):
         self.assertEqual([lang.name for lang in capture.chosen(['rust', 'java'])], ['java', 'rust'])
@@ -345,119 +356,6 @@ class CopySources(unittest.TestCase):
                          ['SPEC.md'])
 
 
-def git_repo(root, files):
-    """A git repository at `root` holding `files`, committed; its HEAD's SHA."""
-    for args in (['init', '-q'], ['config', 'user.email', 't@t'], ['config', 'user.name', 't']):
-        subprocess.run(['git', '-C', str(root), *args], check=True)
-    for name, text in files.items():
-        (root / name).parent.mkdir(parents=True, exist_ok=True)
-        (root / name).write_text(text, encoding='utf-8')
-    (root / '.gitignore').write_text('target/\n', encoding='utf-8')
-    subprocess.run(['git', '-C', str(root), 'add', '.'], check=True)
-    subprocess.run(['git', '-C', str(root), 'commit', '-qm', 'base'], check=True)
-    return subprocess.run(['git', '-C', str(root), 'rev-parse', 'HEAD'], check=True,
-                          capture_output=True, text=True).stdout.strip()
-
-
-def python(code):
-    return (sys.executable, '-c', code)
-
-
-WRITE_LOG = python("import pathlib; p = pathlib.Path('target/scenarios'); p.mkdir(parents=True); "
-                   "(p / 's1.actual.txt').write_text('In(Road, SpanOccupied)  # 0 ms\\n')")
-
-
-class RunLanguage(unittest.TestCase):
-    """Q7: one run per implementation, stamped with the commit SHA it ran at, outside
-    every tracked file (the target/ folders are build output)."""
-
-    def setUp(self):
-        tmp = tempfile.TemporaryDirectory()
-        self.addCleanup(tmp.cleanup)
-        self.root = Path(tmp.name)
-        self.sha = git_repo(self.root, {'java/pom.xml': 'x\n', 'scenarios/s1.expected.txt': CROSSING})
-
-    def language(self, *commands):
-        return capture.Language('java', 'java', commands, ('JUnit 5 tests',), ())
-
-    def test_a_run_is_stamped_with_the_sha_the_command_and_its_exit_status(self):
-        stamp = capture.run_language(self.language(WRITE_LOG), self.root)
-        self.assertTrue((self.root / 'java' / 'target' / 'scenarios' / 's1.actual.txt').exists())
-        saved = json.loads((self.root / 'java' / 'target' / capture.STAMP).read_text(encoding='utf-8'))
-        self.assertEqual(saved, stamp)
-        self.assertEqual((stamp['sha'], stamp['exit']), (self.sha, 0))
-        self.assertEqual(stamp['command'], capture.command_text(self.language(WRITE_LOG)))
-        self.assertLessEqual(stamp['started'], stamp['finished'])
-        self.assertEqual(capture.uncommitted(['.'], self.root), '')  # no tracked file changed
-
-    def test_a_failing_command_is_stamped_with_its_exit_status_and_stops_the_rest(self):
-        marker = python("open('ran', 'w').close()")
-        stamp = capture.run_language(self.language(WRITE_LOG, python('raise SystemExit(3)'), marker), self.root)
-        self.assertEqual(stamp['exit'], 3)
-        self.assertFalse((self.root / 'java' / 'ran').exists())
-
-    def test_uncommitted_changes_to_the_folder_or_the_shared_scenarios_refuse_the_run(self):
-        for path in ('java/pom.xml', 'scenarios/s1.expected.txt'):
-            with self.subTest(path=path):
-                original = (self.root / path).read_text(encoding='utf-8')
-                (self.root / path).write_text('changed\n', encoding='utf-8')
-                with self.assertRaisesRegex(capture.CaptureError, 'uncommitted'):
-                    capture.run_language(self.language(WRITE_LOG), self.root)
-                self.assertFalse((self.root / 'java' / 'target').exists())
-                (self.root / path).write_text(original, encoding='utf-8')
-
-
-class ReadStamps(unittest.TestCase):
-    """Q7: one capture at one commit SHA; each folder's logs come from its stamped run."""
-
-    def setUp(self):
-        tmp = tempfile.TemporaryDirectory()
-        self.addCleanup(tmp.cleanup)
-        self.root = Path(tmp.name)
-        for lang in capture.LANGUAGES:
-            self.stamp(lang.name, 'abc123', 1000.0, 2000.0)
-            self.log(lang.name, 's1.actual.txt', 1500.0)
-
-    def stamp(self, name, sha, started, finished):
-        (self.root / name / 'target').mkdir(parents=True, exist_ok=True)
-        stamp = {'sha': sha, 'command': 'x', 'exit': 0, 'started': started, 'finished': finished}
-        (self.root / name / 'target' / capture.STAMP).write_text(json.dumps(stamp), encoding='utf-8')
-
-    def log(self, name, file, mtime):
-        path = self.root / name / 'target' / 'scenarios' / file
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(ONTO, encoding='utf-8')
-        os.utime(path, (mtime, mtime))
-
-    def test_three_runs_at_one_sha_give_that_sha_and_each_stamp(self):
-        sha, stamps = capture.read_stamps(self.root, capture.LANGUAGES)
-        self.assertEqual(sha, 'abc123')
-        self.assertEqual(sorted(stamps), ['ada', 'java', 'rust'])
-        self.assertEqual(stamps['rust']['finished'], 2000.0)
-
-    def test_a_mix_of_commit_shas_is_refused(self):
-        self.stamp('rust', 'def456', 1000.0, 2000.0)
-        with self.assertRaisesRegex(capture.CaptureError, r'mix of commit SHAs.*abc123.*def456'):
-            capture.read_stamps(self.root, capture.LANGUAGES)
-
-    def test_a_language_with_no_stamped_run_is_refused(self):
-        (self.root / 'java' / 'target' / capture.STAMP).unlink()
-        with self.assertRaisesRegex(capture.CaptureError, r'java.*--run java'):
-            capture.read_stamps(self.root, capture.LANGUAGES)
-
-    def test_a_log_written_before_or_after_its_stamped_run_is_refused(self):
-        for mtime in (900.0, 2100.0):
-            with self.subTest(mtime=mtime):
-                self.log('java', 's2.actual.txt', mtime)
-                with self.assertRaisesRegex(capture.CaptureError, r'java.*s2\.actual\.txt'):
-                    capture.read_stamps(self.root, capture.LANGUAGES)
-
-    def test_a_stamped_run_with_no_actual_log_is_refused(self):
-        (self.root / 'ada' / 'target' / 'scenarios' / 's1.actual.txt').unlink()
-        with self.assertRaisesRegex(capture.CaptureError, r'ada.*no \*\.actual\.txt'):
-            capture.read_stamps(self.root, capture.LANGUAGES)
-
-
 ADA_RAN = datetime.datetime(2026, 12, 9, 12, tzinfo=datetime.timezone.utc).timestamp()
 OTHERS_RAN = datetime.datetime(2026, 12, 10, 12, tzinfo=datetime.timezone.utc).timestamp()
 
@@ -489,9 +387,9 @@ class CaptureAll(unittest.TestCase):
             for name, text in logs[lang.name].items():
                 (folder / 'scenarios' / name).write_text(text, encoding='utf-8')
                 os.utime(folder / 'scenarios' / name, (ran, ran))
-            stamp = {'sha': 'abc123', 'command': capture.command_text(lang), 'exit': 1 if lang.name == 'rust' else 0,
+            stamp = {'sha': 'abc123', 'command': capture_run.command_text(lang), 'exit': 1 if lang.name == 'rust' else 0,
                      'started': ran - 10, 'finished': ran + 10}
-            (folder / capture.STAMP).write_text(json.dumps(stamp), encoding='utf-8')
+            (folder / capture_run.STAMP).write_text(json.dumps(stamp), encoding='utf-8')
 
     def read(self, path):
         return json.loads((self.out / path).read_text(encoding='utf-8'))
@@ -501,7 +399,7 @@ class CaptureAll(unittest.TestCase):
         (self.out / 'java' / 's9_gone.json').write_text('{}', encoding='utf-8')
         (self.out / 'model.json').write_text('{}', encoding='utf-8')
         (self.out / 'model').mkdir()
-        sha, exercised = capture.capture_all(self.root, self.languages, self.out)
+        sha, exercised, _ = capture.capture_all(self.root, self.languages, self.out)
         self.assertEqual(sha, 'abc123')
         self.assertEqual(sorted(exercised), ['ada', 'java', 'rust'])
         self.assertEqual([self.read(f'{d}index.json')['implementation'] for d in ('', 'java/', 'rust/')],
@@ -512,15 +410,15 @@ class CaptureAll(unittest.TestCase):
         self.assertTrue((self.out / 'model.json').exists() and (self.out / 'model').is_dir())  # the model's capture
 
     def test_the_summary_gives_each_language_its_command_verdict_counts_and_controller_lines(self):
-        capture.capture_all(self.root, self.languages, self.out)
-        summary = self.read('summary.json')
+        _, _, summary = capture.capture_all(self.root, self.languages, self.out)
+        self.assertEqual(summary, self.read('summary.json'))
         self.assertEqual((summary['sha'], summary['date']), ('abc123', '2026-12-10'))  # the newest run's
         ada, java, rust = summary['implementations']
         self.assertEqual(ada, {
             'name': 'ada', 'dir': '', 'date': '2026-12-09',
             'command': {'text': 'alr test', 'exit': 0,
-                        'checks': ['GNAT warnings as errors', 'AUnit tests', 'every scenario', 'SPARK proof',
-                                   'scenariocheck']},
+                        'checks': ['GNAT warnings as errors', 'AUnit unit tests', 'per-run scenario processes',
+                                   'proves every SPARK unit', 'scenariocheck']},
             'scenarios': {'total': 2, 'tracecheck': 2, 'safetycheck': 2, 'passed': 2}, 'runs': 2,
             'decision_lines': {'total': 2, 'files': [['ada/road.adb', 2]]}})
         self.assertEqual((java['name'], java['dir'], java['command']['text']), ('java', 'java/', 'mvn verify'))
@@ -530,7 +428,7 @@ class CaptureAll(unittest.TestCase):
         self.assertEqual(rust['decision_lines']['total'], 1)  # its inline test module is not counted
 
     def test_a_mix_of_commit_shas_writes_nothing(self):
-        stamp = self.root / 'java' / 'target' / capture.STAMP
+        stamp = self.root / 'java' / 'target' / capture_run.STAMP
         stamp.write_text(stamp.read_text(encoding='utf-8').replace('abc123', 'def456'), encoding='utf-8')
         with self.assertRaises(capture.CaptureError):
             capture.capture_all(self.root, self.languages, self.out)
@@ -547,30 +445,6 @@ class CaptureAll(unittest.TestCase):
         with self.assertRaisesRegex(capture.CaptureError, r'abc123.*HEAD.*def456'):
             capture.capture_all(self.root, self.languages, self.out, head='def456')
         self.assertFalse(self.out.exists())
-
-
-class Uncommitted(unittest.TestCase):
-    """A capture copies files at the captured SHA, so it refuses changes not committed."""
-
-    def setUp(self):
-        tmp = tempfile.TemporaryDirectory()
-        self.addCleanup(tmp.cleanup)
-        self.root = Path(tmp.name)
-        for args in (['init', '-q'], ['config', 'user.email', 't@t'], ['config', 'user.name', 't']):
-            subprocess.run(['git', '-C', str(self.root), *args], check=True)
-        for name in ('cited.md', 'other.md'):
-            (self.root / name).write_text('x\n', encoding='utf-8')
-        subprocess.run(['git', '-C', str(self.root), 'add', '.'], check=True)
-        subprocess.run(['git', '-C', str(self.root), 'commit', '-qm', 'base'], check=True)
-
-    def test_a_changed_path_is_reported_and_a_clean_one_is_not(self):
-        (self.root / 'cited.md').write_text('y\n', encoding='utf-8')
-        self.assertIn('cited.md', capture.uncommitted(['cited.md'], self.root))
-        self.assertEqual(capture.uncommitted(['other.md'], self.root), '')
-
-    def test_no_paths_checks_nothing_not_the_whole_tree(self):
-        (self.root / 'other.md').write_text('y\n', encoding='utf-8')
-        self.assertEqual(capture.uncommitted([], self.root), '')
 
 
 if __name__ == '__main__':
