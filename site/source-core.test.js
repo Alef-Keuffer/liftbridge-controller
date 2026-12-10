@@ -260,3 +260,41 @@ test("an expected log has its own grammar; other .txt files have none", () => {
   assert.equal(language("scenarios/s1_main.expected.txt"), "expected");
   assert.equal(language("scenarios/s1_main.txt"), "");
 });
+
+// An id chip's locations, ranked (player traceability, Q8, Q11, Q12).
+const { idLocations } = require("./source-core.js");
+
+test("an id's precise locations come first, grouped by kind, SPARK proof apart from AUnit", () => {
+  const where = {
+    spec: [["SPEC.md", 46]],
+    tla: [["model/LiftBridge.tla", 80, "precise"]],
+    ada: [["ada/src/a.ads", 6, "unit"], ["ada/src/a.adb", 40, "precise"]],
+    proof: [["ada/src/a.ads", 120, "precise"]],
+    aunit: [["ada/tests/src/t.adb", 251, "unit"], ["ada/tests/src/t.adb", 300, "precise"]],
+  };
+  assert.deepEqual(idLocations(where), {
+    first: ["SPEC.md", 46],
+    groups: [
+      ["SPEC.md", [["SPEC.md", 46]]],
+      ["TLA+", [["model/LiftBridge.tla", 80]]],
+      ["Ada", [["ada/src/a.adb", 40]]],
+      ["SPARK proof", [["ada/src/a.ads", 120]]],
+      ["AUnit", [["ada/tests/src/t.adb", 300]]],
+    ],
+    also: [["ada/src/a.ads", 6], ["ada/tests/src/t.adb", 251]],
+  });
+});
+
+test("unit-level locations fold into one line, and nothing is dropped", () => {
+  const where = { spec: [], tla: [], ada: [["ada/src/a.ads", 6, "unit"], ["ada/src/b.adb", 3, "precise"]], proof: [], aunit: [["ada/tests/src/t.adb", 9, "unit"]] };
+  const got = idLocations(where);
+  assert.deepEqual(got.first, ["ada/src/b.adb", 3]);
+  assert.deepEqual(got.groups, [["Ada", [["ada/src/b.adb", 3]]]]);
+  assert.deepEqual(got.also, [["ada/src/a.ads", 6], ["ada/tests/src/t.adb", 9]]);
+});
+
+test("an id with only unit-level locations opens the first of them; one with none opens nothing", () => {
+  const unitOnly = { spec: [], tla: [], ada: [["ada/src/a.ads", 6, "unit"]], proof: [], aunit: [] };
+  assert.deepEqual(idLocations(unitOnly), { first: ["ada/src/a.ads", 6], groups: [], also: [["ada/src/a.ads", 6]] });
+  assert.deepEqual(idLocations(undefined), { first: null, groups: [], also: [] });
+});

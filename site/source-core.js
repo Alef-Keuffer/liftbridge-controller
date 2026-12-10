@@ -212,9 +212,25 @@
       : "The capture does not include this file.");
   }
 
+  // An id's locations in ids.json (`where`), ranked for its chip (player traceability,
+  // Q8, Q11, Q12): its precise locations grouped by kind, a SPEC.md row being precise;
+  // its unit-level ones folded into `also`; `first` the location the chip opens, the
+  // first precise one, else the first unit-level one, else null. Nothing is dropped.
+  const KINDS = [["spec", "SPEC.md"], ["tla", "TLA+"], ["ada", "Ada"], ["proof", "SPARK proof"], ["aunit", "AUnit"]];
+  function idLocations(where) {
+    const groups = [], also = [];
+    for (const [kind, label] of KINDS) {
+      const spots = (where && where[kind]) || [];
+      const precise = spots.filter((s) => s[2] !== "unit").map(([path, n]) => [path, n]);
+      if (precise.length) groups.push([label, precise]);
+      for (const [path, n, level] of spots) if (level === "unit") also.push([path, n]);
+    }
+    return { first: groups.length ? groups[0][1][0] : also[0] || null, groups, also };
+  }
+
   const api = {
     blocks, blockAt, segments, language, encodeState, decodeState, stepOf, withStep, withState, keepTabs, storageKey, modelShips,
-    tokenRanges, tokenAt, tableRow, initialView, missingText, testRow,
+    tokenRanges, tokenAt, tableRow, initialView, missingText, testRow, idLocations,
   };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.SourceCore = api;
