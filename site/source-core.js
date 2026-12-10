@@ -309,6 +309,20 @@
       .filter(([, list]) => list.length);
   }
 
+  // How many ids of each kind a captured scenario line exercises, out of all its ids, in
+  // SPEC.md's order: [{ kind, label, exercised, total }], a kind with no id left out (Site
+  // for grading, Q10: "Transitions: 35 of 35 exercised by a scenario line"). The ids are
+  // those of the trace page's rows (traceRows), so the landing page and the trace page,
+  // which both count with this function, always agree; an id with no line stays counted.
+  function idCoverage(index) {
+    const ids = traceRows(index);
+    const kindOf = (id) => /^(AS|[A-Z])/.exec(id)[1];
+    return ID_KINDS.map(([kind, label]) => {
+      const own = ids.filter((r) => kindOf(r.id) === kind);
+      return { kind, label, exercised: own.filter((r) => r.lines.length).length, total: own.length };
+    }).filter((c) => c.total);
+  }
+
   // The size, in the drawing's units, of a label that renders at px pixels when the
   // drawing's viewBox (view) is drawn in its rendered box, scaled to fit as SVG does
   // (player traceability, Q14); px itself while the drawing is not laid out.
@@ -380,7 +394,7 @@
   const api = {
     playDelay, runningTimers, narration, rowMarker, seconds,
     blocks, blockAt, segments, language, encodeState, decodeState, stepOf, withStep, withState, keepTabs, storageKey, startState, modelShips,
-    tokenRanges, tokenAt, tableRow, initialView, missingText, testRow, idLocations, runLabel, playerHref, runOf, runIndex, traceRows, capturedPaths, verifiesGroups, labelSize,
+    tokenRanges, tokenAt, tableRow, initialView, missingText, testRow, idLocations, runLabel, playerHref, runOf, runIndex, traceRows, capturedPaths, verifiesGroups, idCoverage, labelSize,
   };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.SourceCore = api;
