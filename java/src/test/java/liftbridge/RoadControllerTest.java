@@ -17,8 +17,8 @@ import org.junit.jupiter.api.Test;
 /**
  * Deterministic unit tests for {@link RoadController#onInput} (M1; TEST.md, Criteria 1 and 4).
  *
- * <p>Verifies: T1, T2, T3, T4, T5, T6, T8, T31, T32, T33, A1, A2, P1, P8, P9, P14,
- * D5, D11, D13, D14, D18, D19
+ * <p>Verifies: T1, T2, T3, T4, T5, T6, T8, T26, T27, T31, T32, T33, A1, A2, E2, X9,
+ * P1, P4, P5, P8, P9, P11, P12, P14, D5, D6, D11, D13, D14, D18, D19
  */
 class RoadControllerTest {
     // Verifies: T5, A1, P1, D11
@@ -157,5 +157,44 @@ class RoadControllerTest {
         Decision decision = RoadController.onInput(minOpenNotRevoked, RoadIn.Timeout, Timing.SPEC);
         assertEquals(minOpenNotRevoked.withMode(Mode.Open), decision.next());
         assertTrue(decision.outputs().isEmpty());
+    }
+
+    // Verifies: T26, E2, P4, P11, P12, D6, D19
+    @Test
+    void t26TimeoutInClosingEntersFaultAndEmitsAlarmWithoutStopTimer() {
+        State closingOccupied = State.INITIAL
+                .withMode(Mode.Closing)
+                .withClear(false)
+                .withRevoked(false);
+        Decision decision = RoadController.onInput(closingOccupied, RoadIn.Timeout, Timing.SPEC);
+        assertEquals(closingOccupied.withMode(Mode.Fault), decision.next());
+        assertEquals(List.of(new RoadOut.Alarm()), decision.outputs());
+    }
+
+    // Verifies: T27, E2, P5, P8, P11, P12, D6, D19
+    @Test
+    void t27TimeoutInReopeningEntersFaultAndEmitsAlarmWithoutStopTimer() {
+        State reopeningRevoked = State.INITIAL
+                .withMode(Mode.Reopening)
+                .withClear(true)
+                .withRevoked(true);
+        Decision decision = RoadController.onInput(reopeningRevoked, RoadIn.Timeout, Timing.SPEC);
+        assertEquals(reopeningRevoked.withMode(Mode.Fault), decision.next());
+        assertEquals(List.of(new RoadOut.Alarm()), decision.outputs());
+    }
+
+    // Verifies: P11, P12, D6, D14, X9
+    @Test
+    void faultIgnoresEveryRoadInput() {
+        List<State> faultStates = List.of(
+                State.INITIAL.withMode(Mode.Fault).withClear(false).withRevoked(false),
+                State.INITIAL.withMode(Mode.Fault).withClear(true).withRevoked(true));
+        for (State fault : faultStates) {
+            for (RoadIn input : RoadIn.values()) {
+                Decision decision = RoadController.onInput(fault, input, Timing.SPEC);
+                assertEquals(fault, decision.next(), "Fault should ignore " + input);
+                assertTrue(decision.outputs().isEmpty(), "Fault should emit nothing on " + input);
+            }
+        }
     }
 }
