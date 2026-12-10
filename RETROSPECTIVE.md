@@ -15,7 +15,7 @@ We decided to build three independent implementations of the lift bridge control
 
 ## What would we improve
 
-- **Standardize agent skills and workflow from the start.** Agreeing upfront on the exact skills, dev pipeline, and `agent-log/` entry format across all tools (Claude Code, Antigravity, Copilot) would have eliminated friction and made cross-member reviews smoother.
+- **Agree on one agent workflow from the start.** We shared `AGENTS.md` and the `agent-log/` entry format from day one, but not the skills: one member ran every session in Antigravity with no skill, outside the grilling, ticket, implement and review loop the others used. Agreeing on that loop upfront would likely have made our sessions and cross-member reviews more uniform.
 - **Keep PR stacks shorter.** Large 8–10 PR stacks were expensive to rebase and re-review. keeping stacks to 2–3 PRs would give faster feedback loops.
 
 ## How collaboration between people and agents worked
