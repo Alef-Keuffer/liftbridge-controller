@@ -299,9 +299,33 @@
       (log ? "&log=" + encodeURIComponent(log) : "") + (n === null || n === undefined ? "" : "#step=" + n);
   }
 
+  // The compare page at scenario `name`, at the run logged in `file` when there are
+  // several, the player's "Compare languages" (Site for grading, Q15).
+  function compareHref(name, file) {
+    const log = runLabel(name, file);
+    return "compare.html?run=" + encodeURIComponent(name) + (log ? "&log=" + encodeURIComponent(log) : "");
+  }
+
   // The scenario the player shows for run=`asked` among the captured `names`: the first
   // when run= is missing or empty, null when it names none of them (Site for grading, Q14).
   const runOf = (names, asked) => (asked ? (names.includes(asked) ? asked : null) : names[0] || null);
+
+  // The implementation the player plays for impl=`asked` among the captured `names`:
+  // Ada's, the player's own, when impl= is missing or empty, null when it names none of
+  // them, as an unknown run= (Site for grading, Q14, Q15).
+  const implOf = (names, asked) => (asked ? (names.includes(asked) ? asked : null) : "ada");
+
+  // The step of run `to` that the implementation picker keeps for step n of run `from`,
+  // two languages' runs of one scenario (Site for grading, Q15): the rest stays the rest;
+  // a line that matched an expected line goes to the line of `to` that matched the same
+  // one, as the compare page lines them up; any other line (in a ... gap, an expected
+  // line `to` never matched, as when the runs matched different alternatives, or a run
+  // with no expected log) keeps its number, at most the last line of `to`.
+  function stepIn(from, to, n) {
+    const e = n > 0 && (from.expected || [])[n - 1];
+    const same = e && !e.gap ? (to.expected || []).findIndex((t) => t && !t.gap && t.line === e.line) : -1;
+    return same >= 0 ? same + 1 : Math.min(n, to.lines.length);
+  }
 
   // The index of the run labelled `log` among a scenario's run files; the first run when
   // none is (a missing or stale log=).
@@ -669,7 +693,7 @@
     CONTROLLERS, stateMachines, transitionOf, actorOf, machineSteps, modelSteps, panelTab, actionIds, actionActor, MODEL_VARS, modelRows, offMachine,
     playDelay, runningTimers, narration, rowMarker, seconds, boundText, runVerdict,
     blocks, blockAt, segments, language, encodeState, decodeState, stepOf, withStep, withState, keepTabs, storageKey, startState, modelShips,
-    tokenRanges, tokenAt, tableRow, initialView, missingText, testRow, idLocations, sideBySide, runLabel, playerHref, runOf, runIndex, traceIds, traceRows, coverageCounts, kindOf, capturedPaths, traceKeep, verifiesGroups, labelSize,
+    tokenRanges, tokenAt, tableRow, initialView, missingText, testRow, idLocations, sideBySide, runLabel, playerHref, compareHref, runOf, implOf, stepIn, runIndex, traceIds, traceRows, coverageCounts, kindOf, capturedPaths, traceKeep, verifiesGroups, labelSize,
   };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.SourceCore = api;

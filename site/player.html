@@ -63,14 +63,16 @@
   }
   /* The header, one line on a wide window (Site for grading, Q17, Q18): the home link,
      the pickers, the verdicts, the commit and the three file buttons, then "Verifies",
-     whose list drops over the page. An implementation picker joins the pickers later. */
+     whose list drops over the page. The pickers: scenario, run, implementation (Q15),
+     then "Compare languages". */
   .head { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; padding: 8px 10px; font-size: 13px; }
   .head .home { margin: 0; font-size: 14px; white-space: nowrap; }
   .head select, .head button { padding: 3px 4px; }
   .head .meta { margin: 0; white-space: nowrap; }
-  .pickers { display: flex; gap: 8px; align-items: center; white-space: nowrap; }
+  /* They wrap on a phone, where five no longer fit one line; never at 1366 px (Q17). */
+  .pickers { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; white-space: nowrap; }
   .pickers label { display: flex; gap: 6px; align-items: center; }
-  .pickers label[hidden] { display: none; }
+  .pickers label[hidden], .pickers a[hidden] { display: none; }
   /* Named for a screen reader only; the picked name says what it is. */
   .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .verdicts { display: flex; gap: 6px; white-space: nowrap; }
@@ -345,6 +347,8 @@
   <div class="pickers">
     <label><span class="visually-hidden">Scenario </span><select id="scenarioPick"></select></label>
     <label id="runLabel" hidden><span class="visually-hidden">Run </span><select id="runPick"></select></label>
+    <label id="implLabel"><span class="visually-hidden">Implementation </span><select id="implPick"></select></label>
+    <a id="compareLink" href="compare.html" hidden>Compare languages</a>
     <a id="modeLink" href="player.html?model">TLA+ traces</a>
   </div>
   <div class="verdicts" id="verdicts"></div>
@@ -426,7 +430,7 @@
 
   <section class="card logcard">
     <div class="log" id="log" role="list"></div>
-    <p class="foot">Plays the actual log that the Ada/SPARK implementation wrote for this scenario, captured by <code>site/capture.py</code>. The drawing follows only the commands and sensor reports in those lines. It does not decide, and it rechecks nothing: the verdicts above were computed at capture time. A line's ids show as chips under the sentence: a chip opens the id's first precise location, pinned to the captured commit, and its ▾ lists every location. The controller panel draws each controller's state machine from the captured SPEC.md: a line's Tn lights its edge, or its state's box for an internal transition, and the target of that controller's last Tn stays lit. That is read from SPEC.md's edges; the panel decides nothing either.</p>
+    <p class="foot">Plays the actual log that the <span id="footLang">Ada/SPARK</span> implementation wrote for this scenario, captured by <code>site/capture.py</code>. The drawing follows only the commands and sensor reports in those lines. It does not decide, and it rechecks nothing: the verdicts above were computed at capture time. A line's ids show as chips under the sentence: a chip opens the id's first precise location, pinned to the captured commit, and its ▾ lists every location. The controller panel draws each controller's state machine from the captured SPEC.md: a line's Tn lights its edge, or its state's box for an internal transition, and the target of that controller's last Tn stays lit. That is read from SPEC.md's edges; the panel decides nothing either.</p>
   </section>
 </div>
 </div>
@@ -447,6 +451,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/highlight.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/languages/ada.min.js"></script>
 <script src="source-core.js"></script>
+<script src="compare-core.js"></script>
 <script src="source.js"></script>
 <script src="controller-panel.js"></script>
 <script>
@@ -718,6 +723,7 @@ function loadRun(k) {
   stop();
   const run = data.runs[k];
   shownRun = k;
+  $("compareLink").href = SourceCore.compareHref(data.name, run.file);  // log= follows the run (Q15)
   snaps = [REST];
   timers = SourceCore.runningTimers(run.lines);
   lineIds = run.ids || [];
@@ -737,14 +743,14 @@ function loadRun(k) {
 
 function provenance() {
   const p = $("provenance");
-  // Short enough to share the verdicts' row (Site for grading, Q18): the commit and the
-  // capture's date (ADR-0015), the run count in its tooltip; the run picker shows when
-  // there are several.
+  // Short enough to share the verdicts' row with the implementation picker and "Compare
+  // languages" (Site for grading, Q15, Q18): the commit, the capture's date (ADR-0015) and
+  // the run count in its tooltip; the run picker shows when there are several.
   const sha = data.sha.slice(0, 7);
   p.replaceChildren(document.createTextNode("commit "));
   const a = el("a", "", sha);
   a.href = REPO + "/commit/" + data.sha;
-  p.append(a, " · " + data.date);
+  p.append(a);
   p.title = "Captured " + data.date + " from commit " + sha + " · " + data.runs.length + (data.runs.length > 1 ? " runs" : " run");
   // The scenario's Verifies: list in a details, closed at every width (Site for grading,
   // Q18); its ids as chips grouped by kind, a chip from a range keeping the range in a
@@ -786,13 +792,75 @@ async function files(name) {
   box.appendChild(fileLink("TEST.md row", "TEST.md", n || 1));
 }
 
+// The implementations captured, each with its runs' folder under runs/ (summary.json's
+// `dir`, CompareCore.implementations), Ada's, the player's own, first.
+async function capturedImplementations() {
+  let summary = null;
+  try {
+    const res = await fetch("runs/summary.json", { cache: "no-cache" });
+    if (res.ok) summary = await res.json();
+  } catch (e) {
+    console.warn("Player: no summary.json, so each language's folder is the capture's own", e);
+  }
+  return CompareCore.implementations(summary).filter((i) => i.dir !== null);
+}
+
+// The implementation picker (Site for grading, Q15): the same scenario and run in another
+// language, at the step SourceCore.stepIn keeps; the drawer's tabs stay in the hash.
+// Without that language's run, its page says so.
+async function switchImplementation(target, name) {
+  stop();
+  const from = data.runs[shownRun], label = SourceCore.runLabel(name, from.file);
+  let href = SourceCore.playerHref(name, from.file, null, target.name), hash = location.hash.slice(1);
+  try {
+    const res = await fetch("runs/" + target.dir + encodeURIComponent(name) + ".json", { cache: "no-cache" });
+    if (!res.ok) throw new Error(res.status + " " + res.statusText);
+    const other = await res.json(), files = other.runs.map((r) => r.file);
+    const to = other.runs[SourceCore.runIndex(files, name, label)];
+    href = SourceCore.playerHref(name, to.file, null, target.name);
+    hash = SourceCore.withStep(hash, SourceCore.stepIn(from, to, index));
+  } catch (e) {
+    console.warn("Player: no " + target.title + " run of " + name, e);
+  }
+  location.href = href + (hash ? "#" + hash : "");
+}
+
+// Nothing to step through (Site for grading, Q14): the page says why, and the keys and
+// buttons do nothing.
+function nothingShown(title, sentence) {
+  document.title = title + " · Scenario player";
+  $("title").textContent = title;
+  $("sentence").textContent = sentence;
+  $("meta").textContent = "";
+  $("controls").hidden = true;
+}
+
 async function main() {
   const start = SourceCore.stepOf(location.hash.slice(1));  // read before go(0) rewrites it
   const params = new URLSearchParams(location.search);
-  const catalog = await (await fetch("runs/index.json", { cache: "no-cache" })).json();
-  const asked = params.get("run");
+  const asked = params.get("run"), askedImpl = params.get("impl");
+  const live = asked === "live";  // a live run (site/serve.py) is Ada's, with no other language
+  const impls = await capturedImplementations();
+  const implName = live ? "ada" : SourceCore.implOf(impls.map((i) => i.name), askedImpl);
+  const impl = impls.find((i) => i.name === implName) || null;
+  const implPick = $("implPick");
+  $("implLabel").hidden = live;
+  if (impl === null) {  // an unknown impl= selects no implementation, as an unknown run= does (Q14)
+    const none = el("option", "", "Pick an implementation");
+    none.value = "";
+    none.disabled = none.selected = true;
+    implPick.appendChild(none);
+  }
+  for (const i of impls) {
+    const o = el("option", "", i.title);
+    o.value = i.name;
+    o.selected = i === impl;
+    implPick.appendChild(o);
+  }
+  // The scenarios of the implementation shown, Ada's when impl= names none.
+  const catalog = await (await fetch("runs/" + (impl ? impl.dir : "") + "index.json", { cache: "no-cache" })).json();
   const pick = $("scenarioPick");
-  if (asked === "live") catalog.scenarios.unshift({ name: asked, passed: true });
+  if (live) catalog.scenarios.unshift({ name: asked, passed: true });
   const name = SourceCore.runOf(catalog.scenarios.map((s) => s.name), asked);
   if (name === null) {  // an unknown run= selects no scenario (Site for grading, Q14)
     const none = el("option", "", "Pick a scenario");
@@ -807,23 +875,29 @@ async function main() {
     o.selected = s.name === name;
     pick.appendChild(o);
   }
+  // Scenario `run` in implementation `lang`, impl= only for Java's and Rust's (playerHref).
+  const there = (run, lang) => "?run=" + encodeURIComponent(run) + (lang && lang !== "ada" ? "&impl=" + encodeURIComponent(lang) : "");
   // href, not search: the hash holds this scenario's drawer and must not follow to the next.
-  pick.addEventListener("change", () => { location.href = "?run=" + encodeURIComponent(pick.value); });
-  if (name === null) {
-    document.title = "No such run · Scenario player";
-    $("title").textContent = "No such run";
-    $("sentence").textContent = asked ? "No run named “" + asked + "” was captured. Pick a scenario above." : "No run was captured.";
-    $("meta").textContent = "";
-    $("controls").hidden = true;  // nothing to step through: the keys and buttons do nothing
+  pick.addEventListener("change", () => { location.href = there(pick.value, impl && impl.name); });
+  if (impl === null) {
+    implPick.addEventListener("change", () => { location.href = there(name || "", implPick.value); });
+    nothingShown("No such implementation", "No implementation named “" + askedImpl + "” was captured. Pick an implementation above.");
     return;
   }
+  implPick.addEventListener("change", () => switchImplementation(impls.find((i) => i.name === implPick.value), name));
+  if (name === null) {
+    nothingShown("No such run", asked ? "No run named “" + asked + "” was captured. Pick a scenario above." : "No run was captured.");
+    return;
+  }
+  $("compareLink").hidden = live;
+  $("footLang").textContent = impl.title;
 
-  const res = await fetch("runs/" + encodeURIComponent(name) + ".json", { cache: "no-cache" });
-  if (!res.ok) throw new Error("no captured run for " + name);
+  const res = await fetch("runs/" + impl.dir + encodeURIComponent(name) + ".json", { cache: "no-cache" });
+  if (!res.ok) throw new Error("no captured " + impl.title + " run for " + name);
   data = await res.json();
   const ids = await fetch("runs/ids.json", { cache: "no-cache" });
   if (ids.ok) idIndex = await ids.json();
-  document.title = name + " · Scenario player";
+  document.title = name + " · " + impl.title + " · Scenario player";
   $("title").textContent = name;
   provenance();
   const runPick = $("runPick");
@@ -946,6 +1020,7 @@ async function mainModel() {
     pick.appendChild(o);
   }
   pick.addEventListener("change", () => { location.href = "?model=" + encodeURIComponent(pick.value); });
+  $("implLabel").hidden = true;  // a trace is the model's, of no implementation
   $("modeLink").textContent = "Scenario runs";
   $("modeLink").href = "player.html";
 

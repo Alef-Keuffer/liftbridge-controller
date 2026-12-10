@@ -1073,3 +1073,66 @@ test("in every witness trace, no tab says the model left SPEC.md's machine", () 
     });
   }
 });
+
+// Verifies: the player's impl= names the implementation whose run it plays, Ada's when
+// it is missing; an unknown one names none, as an unknown run= does (Site for grading, Q14, Q15).
+const { implOf } = require("./source-core.js");
+
+test("impl= names its implementation, and no impl= Ada's", () => {
+  const names = ["ada", "java", "rust"];
+  assert.equal(implOf(names, "rust"), "rust");
+  assert.equal(implOf(names, null), "ada");
+  assert.equal(implOf(names, ""), "ada");
+});
+
+test("an unknown impl= names no implementation", () => {
+  assert.equal(implOf(["ada", "java", "rust"], "Java"), null);
+  assert.equal(implOf(["ada", "java", "rust"], "spark"), null);
+});
+
+// Verifies: the implementation picker keeps the step where it can: the line that matched
+// the same expected line in the other language's run, else the same line number, at
+// most that run's last line (Site for grading, Q15).
+const { stepIn } = require("./source-core.js");
+
+const matched = (...lines) => lines.map((line) => (line === "gap" ? entry({ line: 4, gap: true }) : entry({ line })));
+const runOfLines = (expected) => ({ lines: expected.map((_, i) => [i * 100, "Out(Road, L" + i + ")"]), expected });
+
+// Verifies: the player's "Compare languages" opens the compare page at its scenario, and
+// at its run when there are several (Site for grading, Q15).
+const { compareHref } = require("./source-core.js");
+
+test("Compare languages links to the compare page of the scenario, log= kept for one of several runs", () => {
+  assert.equal(compareHref("s1_main", "s1_main.actual.txt"), "compare.html?run=s1_main");
+  assert.equal(compareHref("s3_give_up_race", "s3_give_up_race.run7.actual.txt"), "compare.html?run=s3_give_up_race&log=run7");
+});
+
+test("the rest stays the rest in the other language", () => {
+  assert.equal(stepIn(runOfLines(matched(2, 3)), runOfLines(matched(2, 3)), 0), 0);
+});
+
+test("a line goes to the line that matched the same expected line in the other run", () => {
+  const ada = runOfLines(matched(2, "gap", "gap", 6, 7)), java = runOfLines(matched(2, "gap", 6, 7));
+  assert.equal(stepIn(ada, java, 4), 3);  // expected line 6
+  assert.equal(stepIn(java, ada, 4), 5);  // expected line 7
+  assert.equal(stepIn(ada, java, 1), 1);
+});
+
+test("a line in a gap keeps its number, at most the other run's last line", () => {
+  const ada = runOfLines(matched(2, "gap", "gap", "gap", 6)), java = runOfLines(matched(2, "gap", 6));
+  assert.equal(stepIn(ada, java, 2), 2);
+  assert.equal(stepIn(ada, java, 4), 3);
+});
+
+test("a line whose expected line the other run never matched keeps its number, at most its last line", () => {
+  // Runs that matched different alternatives share no expected line.
+  const ada = runOfLines(matched(2, 3, 4, 5)), rust = runOfLines(matched(12, 13));
+  assert.equal(stepIn(ada, rust, 1), 1);
+  assert.equal(stepIn(ada, rust, 4), 2);
+});
+
+test("a run with no expected log keeps the line number, at most the other run's last line", () => {
+  const live = { lines: [[0, "a"], [5, "b"], [9, "c"]] }, ada = runOfLines(matched(2, 3));
+  assert.equal(stepIn(live, ada, 3), 2);
+  assert.equal(stepIn(ada, live, 2), 2);
+});
