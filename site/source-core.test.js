@@ -516,3 +516,35 @@ test("an unknown run= names no scenario", () => {
   assert.equal(runOf(["s1_main", "s2_give_up"], "S1"), null);
   assert.equal(runOf([], "s1_main"), null);
 });
+
+// Verifies: a log row other than the current one shows its expected line as a short
+// marker in line: the label, each bound with its ✓, or "gap" (Site for grading, Q21).
+const { rowMarker } = require("./source-core.js");
+
+const entry = (fields) => Object.assign({ line: 9, narration: "", label: null, bounds: [], gap: false }, fields);
+
+test("a labelled line is marked with its label", () => {
+  assert.deepEqual(rowMarker(entry({ label: "t1", narration: "T9: boat 1 at the approach" })), [{ kind: "label", text: "t1" }]);
+});
+
+test("a bound is marked with its kind, time and label, and a ✓", () => {
+  assert.deepEqual(rowMarker(entry({ bounds: [{ kind: "within", ms: 30000, of: "t1", measured: 19267 }] })),
+    [{ kind: "bound", text: "within 30 s of t1 ✓" }]);
+  assert.deepEqual(rowMarker(entry({ bounds: [{ kind: "after", ms: 1500, of: "t3", measured: 1509 }] })),
+    [{ kind: "bound", text: "after 1.5 s of t3 ✓" }]);
+});
+
+test("a label comes before the bounds, each bound marked", () => {
+  const e = entry({ label: "t6", bounds: [{ kind: "after", ms: 5000, of: "t1", measured: 5032 }, { kind: "within", ms: 5000, of: "t1", measured: 5032 }] });
+  assert.deepEqual(rowMarker(e), [{ kind: "label", text: "t6" }, { kind: "bound", text: "after 5 s of t1 ✓" }, { kind: "bound", text: "within 5 s of t1 ✓" }]);
+});
+
+test("a line in a … gap is marked gap, whatever the gap line carries", () => {
+  assert.deepEqual(rowMarker(entry({ gap: true, label: "t2", narration: "a car may pass" })), [{ kind: "gap", text: "gap" }]);
+});
+
+test("a line with no label, bound or gap, or no expected line, has no marker", () => {
+  assert.deepEqual(rowMarker(entry({ narration: "T13" })), []);
+  assert.deepEqual(rowMarker(undefined), []);
+  assert.deepEqual(rowMarker(null), []);
+});

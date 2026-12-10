@@ -339,8 +339,21 @@
   const SILENT = /\b(?:(?:AS|[JAEPCXTDSM])\d+|[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+|\d+(?:\.\d+)?\s*m?s)\b|[\s;:,.()]/g;
   const narration = (text) => (text && text.replace(SILENT, "") ? text : null);
 
+  // The short marker of a log row's expected line (capture.py's matched_lines entry),
+  // shown in line on every row but the current one (Site for grading, Q21): "gap" for a
+  // line in a `...` gap, else its label, then each bound in seconds with a ✓. An entry
+  // exists only when tracecheck matched the run, so every bound held: the ✓ is the
+  // capture's verdict, not a recheck. Each part is { kind: "label" | "bound" | "gap", text }.
+  function rowMarker(e) {
+    if (!e) return [];
+    if (e.gap) return [{ kind: "gap", text: "gap" }];
+    const parts = e.label ? [{ kind: "label", text: e.label }] : [];
+    for (const b of e.bounds) parts.push({ kind: "bound", text: b.kind + " " + b.ms / 1000 + " s of " + b.of + " ✓" });
+    return parts;
+  }
+
   const api = {
-    playDelay, runningTimers, narration,
+    playDelay, runningTimers, narration, rowMarker,
     blocks, blockAt, segments, language, encodeState, decodeState, stepOf, withStep, withState, keepTabs, storageKey, startState, modelShips,
     tokenRanges, tokenAt, tableRow, initialView, missingText, testRow, idLocations, runLabel, playerHref, runOf, runIndex, traceRows, capturedPaths, verifiesGroups, labelSize,
   };
