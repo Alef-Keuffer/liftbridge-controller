@@ -1,0 +1,160 @@
+{
+ "sha": "ad1bf924db975b81c59540152ba52654c686c565",
+ "date": "2026-12-10",
+ "implementations": [
+  {
+   "name": "ada",
+   "dir": "",
+   "date": "2026-12-10",
+   "command": {
+    "text": "alr test",
+    "exit": 0,
+    "checks": [
+     "GNAT warnings as errors",
+     "AUnit unit tests",
+     "per-run scenario processes",
+     "proves every SPARK unit",
+     "scenariocheck"
+    ]
+   },
+   "scenarios": {
+    "total": 19,
+    "tracecheck": 19,
+    "safetycheck": 19,
+    "passed": 19
+   },
+   "runs": 28,
+   "decision_lines": {
+    "total": 1278,
+    "files": [
+     [
+      "ada/src/system/road_controller.ads",
+      358
+     ],
+     [
+      "ada/src/system/road_controller.adb",
+      161
+     ],
+     [
+      "ada/src/system/river_controller.ads",
+      258
+     ],
+     [
+      "ada/src/system/river_controller.adb",
+      126
+     ],
+     [
+      "ada/src/system/span_controller.ads",
+      257
+     ],
+     [
+      "ada/src/system/span_controller.adb",
+      118
+     ]
+    ]
+   },
+   "tags": {
+    "implements": 163,
+    "verifies": 77,
+    "kinds": {
+     "ada": 163,
+     "proof": 38,
+     "aunit": 39
+    }
+   }
+  },
+  {
+   "name": "java",
+   "dir": "java/",
+   "date": "2026-12-10",
+   "command": {
+    "text": "mvn verify",
+    "exit": 0,
+    "checks": [
+     "JUnit 5",
+     "compiler warnings as errors",
+     "SpotBugs",
+     "scenariocheck"
+    ]
+   },
+   "scenarios": {
+    "total": 19,
+    "tracecheck": 19,
+    "safetycheck": 19,
+    "passed": 19
+   },
+   "runs": 28,
+   "decision_lines": {
+    "total": 447,
+    "files": [
+     [
+      "java/src/main/java/liftbridge/RoadController.java",
+      157
+     ],
+     [
+      "java/src/main/java/liftbridge/RiverController.java",
+      140
+     ],
+     [
+      "java/src/main/java/liftbridge/SpanController.java",
+      150
+     ]
+    ]
+   },
+   "tags": {
+    "implements": 70,
+    "verifies": 59,
+    "kinds": {
+     "java": 70,
+     "junit": 59
+    }
+   }
+  },
+  {
+   "name": "rust",
+   "dir": "rust/",
+   "date": "2026-12-10",
+   "command": {
+    "text": "cargo test && cargo clippy --all-targets -- -D warnings",
+    "exit": 0,
+    "checks": [
+     "every test",
+     "Clippy --all-targets -- -D warnings",
+     "scenariocheck"
+    ]
+   },
+   "scenarios": {
+    "total": 19,
+    "tracecheck": 19,
+    "safetycheck": 19,
+    "passed": 19
+   },
+   "runs": 28,
+   "decision_lines": {
+    "total": 342,
+    "files": [
+     [
+      "rust/src/road_controller.rs",
+      121
+     ],
+     [
+      "rust/src/river_controller.rs",
+      117
+     ],
+     [
+      "rust/src/span_controller.rs",
+      104
+     ]
+    ]
+   },
+   "tags": {
+    "implements": 49,
+    "verifies": 48,
+    "kinds": {
+     "rust": 49,
+     "rust_test": 48
+    }
+   }
+  }
+ ]
+}

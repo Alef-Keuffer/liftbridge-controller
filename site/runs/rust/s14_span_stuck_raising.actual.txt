@@ -1,0 +1,15 @@
+# Actual log of s14_span_stuck_raising: one line per message, with its time (in the bridge's time).
+# Never copy it into an expected log.
+In(River, ApproachOccupied)             # 3 ms
+Out(River, Request)                     # 3 ms
+Out(Span, Revoke)                       # 3 ms
+Out(Road, Light(Red))                   # 4 ms
+Out(Road, Barriers(Down))               # 4 ms
+Out(Road, StartTimer(5000))             # 4 ms
+In(Road, BarriersDown)                  # 4033 ms
+Out(Road, StopTimer)                    # 4033 ms
+Out(Road, Release)                      # 4033 ms
+Out(Span, Motor(Raise))                 # 4034 ms
+Out(Span, StartTimer(20000))            # 4034 ms
+In(Span, Timeout)                       # 24035 ms
+Out(Span, Alarm)                        # 24035 ms

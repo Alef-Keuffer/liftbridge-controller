@@ -1,0 +1,37 @@
+# Actual log of s13_barriers_stuck_up: one line per message, with its time (in the bridge's time).
+# Never copy it into an expected log.
+In(River, ApproachOccupied)             # 54 ms
+Out(River, Request)                     # 54 ms
+Out(Span, Revoke)                       # 55 ms
+Out(Road, Light(Red))                   # 56 ms
+Out(Road, Barriers(Down))               # 56 ms
+Out(Road, StartTimer(5000))             # 56 ms
+In(Road, BarriersDown)                  # 4071 ms
+Out(Road, StopTimer)                    # 4071 ms
+Out(Road, Release)                      # 4071 ms
+Out(Span, Motor(Raise))                 # 4071 ms
+Out(Span, StartTimer(20000))            # 4071 ms
+In(Span, Raised)                        # 19093 ms
+Out(Span, StopTimer)                    # 19093 ms
+Out(Span, Granted(River))               # 19093 ms
+Out(River, Signal(Green))               # 19093 ms
+Out(River, StartTimer(20000))           # 19093 ms
+In(River, ApproachClear)                # 24145 ms
+In(River, ChannelOccupied)              # 24145 ms
+Out(River, Signal(Red))                 # 24145 ms
+Out(River, StopTimer)                   # 24145 ms
+In(River, SignalRed)                    # 24146 ms
+In(River, ChannelClear)                 # 34202 ms
+Out(River, Release)                     # 34202 ms
+Out(Span, Motor(Lower))                 # 34202 ms
+Out(Span, StartTimer(20000))            # 34202 ms
+In(Span, Down)                          # 49223 ms
+Out(Span, StopTimer)                    # 49223 ms
+Out(Span, Granted(Road))                # 49223 ms
+Out(Road, Barriers(Up))                 # 49223 ms
+Out(Road, StartTimer(5000))             # 49223 ms
+In(Road, Timeout)                       # 54225 ms
+Out(Road, Alarm)                        # 54225 ms
+In(River, ApproachOccupied)             # 60001 ms
+Out(River, Request)                     # 60001 ms
+Out(Span, Revoke)                       # 60001 ms

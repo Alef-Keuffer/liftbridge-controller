@@ -1,0 +1,12 @@
+# Actual log of s12_barriers_stuck_down: one line per message, with its time (in the bridge's time).
+# Never copy it into an expected log.
+In(Road, SpanOccupied)                  # 61 ms
+In(River, ApproachOccupied)             # 1014 ms
+Out(River, Request)                     # 1014 ms
+Out(Span, Revoke)                       # 1014 ms
+Out(Road, Light(Red))                   # 1014 ms
+Out(Road, Barriers(Down))               # 1014 ms
+Out(Road, StartTimer(5000))             # 1014 ms
+In(Road, Timeout)                       # 6016 ms
+Out(Road, Alarm)                        # 6016 ms
+In(Road, SpanClear)                     # 10118 ms

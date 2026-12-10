@@ -1,5 +1,5 @@
 {
- "base": "https://github.com/Alef-Keuffer/liftbridge-controller/blob/f9806faefd845bb3e186c3c0498b7cd0cdf1e3c9/",
+ "base": "https://github.com/Alef-Keuffer/liftbridge-controller/blob/ad1bf924db975b81c59540152ba52654c686c565/",
  "kinds": [
   {
    "key": "spec",
@@ -64,7 +64,27 @@
     ]
    ],
    "proof": [],
-   "aunit": []
+   "aunit": [],
+   "java": [
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     74,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     85,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     92,
+     "precise"
+    ]
+   ],
+   "junit": [],
+   "rust": [],
+   "rust_test": []
   },
   "J2": {
    "spec": [
@@ -92,7 +112,128 @@
     ]
    ],
    "proof": [],
-   "aunit": []
+   "aunit": [],
+   "java": [
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     83,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     93,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     107,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     117,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     129,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     138,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     74,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     103,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     118,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     130,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     140,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     163,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/SpanController.java",
+     71,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/SpanController.java",
+     81,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/SpanController.java",
+     92,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/SpanController.java",
+     100,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/SpanController.java",
+     112,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/SpanController.java",
+     130,
+     "precise"
+    ]
+   ],
+   "junit": [
+    [
+     "java/src/test/java/liftbridge/RiverControllerTest.java",
+     19,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RiverControllerTest.java",
+     159,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RoadControllerTest.java",
+     168,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/SpanControllerTest.java",
+     20,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/SpanControllerTest.java",
+     93,
+     "unit"
+    ]
+   ],
+   "rust": [],
+   "rust_test": []
   },
   "A1": {
    "spec": [
@@ -124,6 +265,59 @@
     [
      "ada/tests/src/controller_tests.adb",
      251,
+     "unit"
+    ]
+   ],
+   "java": [
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     74,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     95,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     122,
+     "precise"
+    ]
+   ],
+   "junit": [
+    [
+     "java/src/test/java/liftbridge/RoadControllerTest.java",
+     20,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RoadControllerTest.java",
+     24,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RoadControllerTest.java",
+     33,
+     "unit"
+    ]
+   ],
+   "rust": [
+    [
+     "rust/src/road_controller.rs",
+     47,
+     "unit"
+    ]
+   ],
+   "rust_test": [
+    [
+     "rust/src/road_controller.rs",
+     203,
+     "unit"
+    ],
+    [
+     "rust/src/road_controller.rs",
+     213,
      "unit"
     ]
    ]
@@ -235,6 +429,129 @@
      659,
      "unit"
     ]
+   ],
+   "java": [
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     68,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     71,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     83,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     97,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     74,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     110,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     156,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/SpanController.java",
+     71,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/SpanController.java",
+     85,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/SpanController.java",
+     123,
+     "precise"
+    ]
+   ],
+   "junit": [
+    [
+     "java/src/test/java/liftbridge/RiverControllerTest.java",
+     19,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RiverControllerTest.java",
+     92,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RiverControllerTest.java",
+     112,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RiverControllerTest.java",
+     142,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RoadControllerTest.java",
+     20,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RoadControllerTest.java",
+     95,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RoadControllerTest.java",
+     115,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/SpanControllerTest.java",
+     20,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/SpanControllerTest.java",
+     24,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/SpanControllerTest.java",
+     45,
+     "unit"
+    ]
+   ],
+   "rust": [
+    [
+     "rust/src/river_controller.rs",
+     48,
+     "unit"
+    ]
+   ],
+   "rust_test": [
+    [
+     "rust/src/river_controller.rs",
+     309,
+     "unit"
+    ],
+    [
+     "rust/src/river_controller.rs",
+     322,
+     "unit"
+    ]
    ]
   },
   "A3": {
@@ -247,7 +564,11 @@
    "tla": [],
    "ada": [],
    "proof": [],
-   "aunit": []
+   "aunit": [],
+   "java": [],
+   "junit": [],
+   "rust": [],
+   "rust_test": []
   },
   "E1": {
    "spec": [
@@ -327,7 +648,69 @@
      8,
      "unit"
     ]
-   ]
+   ],
+   "java": [
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     83,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     123,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     131,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     146,
+     "precise"
+    ]
+   ],
+   "junit": [
+    [
+     "java/src/test/java/liftbridge/RiverControllerTest.java",
+     19,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RiverControllerTest.java",
+     52,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RiverControllerTest.java",
+     66,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RiverControllerTest.java",
+     127,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RiverControllerTest.java",
+     142,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RiverControllerTest.java",
+     206,
+     "unit"
+    ]
+   ],
+   "rust": [
+    [
+     "rust/src/river_controller.rs",
+     48,
+     "unit"
+    ]
+   ],
+   "rust_test": []
   },
   "E2": {
    "spec": [
@@ -385,6 +768,49 @@
     [
      "ada/tests/src/controller_tests.ads",
      8,
+     "unit"
+    ]
+   ],
+   "java": [
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     74,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     151,
+     "precise"
+    ]
+   ],
+   "junit": [
+    [
+     "java/src/test/java/liftbridge/RoadControllerTest.java",
+     20,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RoadControllerTest.java",
+     144,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RoadControllerTest.java",
+     156,
+     "unit"
+    ]
+   ],
+   "rust": [
+    [
+     "rust/src/road_controller.rs",
+     47,
+     "unit"
+    ]
+   ],
+   "rust_test": [
+    [
+     "rust/src/road_controller.rs",
+     338,
      "unit"
     ]
    ]
@@ -447,6 +873,49 @@
      8,
      "unit"
     ]
+   ],
+   "java": [
+    [
+     "java/src/main/java/liftbridge/SpanController.java",
+     71,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/SpanController.java",
+     140,
+     "precise"
+    ]
+   ],
+   "junit": [
+    [
+     "java/src/test/java/liftbridge/SpanControllerTest.java",
+     20,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/SpanControllerTest.java",
+     74,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/SpanControllerTest.java",
+     83,
+     "unit"
+    ]
+   ],
+   "rust": [
+    [
+     "rust/src/span_controller.rs",
+     52,
+     "unit"
+    ]
+   ],
+   "rust_test": [
+    [
+     "rust/src/span_controller.rs",
+     236,
+     "unit"
+    ]
    ]
   },
   "P1": {
@@ -486,7 +955,89 @@
      251,
      "unit"
     ]
-   ]
+   ],
+   "java": [
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     74,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     95,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     103,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     118,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     122,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/SpanController.java",
+     71,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/SpanController.java",
+     92,
+     "precise"
+    ]
+   ],
+   "junit": [
+    [
+     "java/src/test/java/liftbridge/RoadControllerTest.java",
+     20,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RoadControllerTest.java",
+     24,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RoadControllerTest.java",
+     33,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RoadControllerTest.java",
+     42,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/SpanControllerTest.java",
+     20,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/SpanControllerTest.java",
+     93,
+     "unit"
+    ]
+   ],
+   "rust": [
+    [
+     "rust/src/road_controller.rs",
+     47,
+     "unit"
+    ],
+    [
+     "rust/src/span_controller.rs",
+     52,
+     "unit"
+    ]
+   ],
+   "rust_test": []
   },
   "P2": {
    "spec": [
@@ -551,6 +1102,94 @@
      8,
      "unit"
     ]
+   ],
+   "java": [
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     83,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     117,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     123,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     138,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/SpanController.java",
+     71,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/SpanController.java",
+     100,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/SpanController.java",
+     112,
+     "precise"
+    ]
+   ],
+   "junit": [
+    [
+     "java/src/test/java/liftbridge/RiverControllerTest.java",
+     19,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RiverControllerTest.java",
+     127,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RiverControllerTest.java",
+     159,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RiverControllerTest.java",
+     206,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/SpanControllerTest.java",
+     20,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/SpanControllerTest.java",
+     93,
+     "unit"
+    ]
+   ],
+   "rust": [
+    [
+     "rust/src/river_controller.rs",
+     48,
+     "unit"
+    ],
+    [
+     "rust/src/span_controller.rs",
+     52,
+     "unit"
+    ]
+   ],
+   "rust_test": [
+    [
+     "rust/src/river_controller.rs",
+     280,
+     "unit"
+    ]
    ]
   },
   "P3": {
@@ -574,7 +1213,44 @@
     ]
    ],
    "proof": [],
-   "aunit": []
+   "aunit": [],
+   "java": [
+    [
+     "java/src/main/java/liftbridge/SpanController.java",
+     71,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/SpanController.java",
+     130,
+     "precise"
+    ]
+   ],
+   "junit": [
+    [
+     "java/src/test/java/liftbridge/RoadControllerTest.java",
+     20,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RoadControllerTest.java",
+     168,
+     "unit"
+    ]
+   ],
+   "rust": [
+    [
+     "rust/src/river_controller.rs",
+     48,
+     "unit"
+    ],
+    [
+     "rust/src/span_controller.rs",
+     52,
+     "unit"
+    ]
+   ],
+   "rust_test": []
   },
   "P4": {
    "spec": [
@@ -622,7 +1298,103 @@
     ]
    ],
    "proof": [],
-   "aunit": []
+   "aunit": [],
+   "java": [
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     83,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     93,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     107,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     74,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     103,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     151,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/SpanController.java",
+     71,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/SpanController.java",
+     81,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/SpanController.java",
+     92,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/SpanController.java",
+     112,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/SpanController.java",
+     140,
+     "precise"
+    ]
+   ],
+   "junit": [
+    [
+     "java/src/test/java/liftbridge/RiverControllerTest.java",
+     19,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RiverControllerTest.java",
+     159,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RoadControllerTest.java",
+     20,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RoadControllerTest.java",
+     144,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/SpanControllerTest.java",
+     20,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/SpanControllerTest.java",
+     74,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/SpanControllerTest.java",
+     93,
+     "unit"
+    ]
+   ],
+   "rust": [],
+   "rust_test": []
   },
   "P5": {
    "spec": [
@@ -670,7 +1442,88 @@
     ]
    ],
    "proof": [],
-   "aunit": []
+   "aunit": [],
+   "java": [
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     74,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     130,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     140,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     151,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/SpanController.java",
+     71,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/SpanController.java",
+     100,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/SpanController.java",
+     130,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/SpanController.java",
+     140,
+     "precise"
+    ]
+   ],
+   "junit": [
+    [
+     "java/src/test/java/liftbridge/RoadControllerTest.java",
+     20,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RoadControllerTest.java",
+     156,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RoadControllerTest.java",
+     168,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/SpanControllerTest.java",
+     20,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/SpanControllerTest.java",
+     60,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/SpanControllerTest.java",
+     83,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/SpanControllerTest.java",
+     93,
+     "unit"
+    ]
+   ],
+   "rust": [],
+   "rust_test": []
   },
   "P6": {
    "spec": [
@@ -719,7 +1572,33 @@
      401,
      "unit"
     ]
-   ]
+   ],
+   "java": [
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     83,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     131,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     146,
+     "precise"
+    ]
+   ],
+   "junit": [],
+   "rust": [
+    [
+     "rust/src/river_controller.rs",
+     48,
+     "unit"
+    ]
+   ],
+   "rust_test": []
   },
   "P8": {
    "spec": [
@@ -823,7 +1702,129 @@
      659,
      "unit"
     ]
-   ]
+   ],
+   "java": [
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     68,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     71,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     83,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     74,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     110,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     151,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     156,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/SpanController.java",
+     71,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/SpanController.java",
+     85,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/SpanController.java",
+     123,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/SpanController.java",
+     140,
+     "precise"
+    ]
+   ],
+   "junit": [
+    [
+     "java/src/test/java/liftbridge/RiverControllerTest.java",
+     19,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RiverControllerTest.java",
+     112,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RiverControllerTest.java",
+     142,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RoadControllerTest.java",
+     20,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RoadControllerTest.java",
+     95,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RoadControllerTest.java",
+     115,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RoadControllerTest.java",
+     156,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/SpanControllerTest.java",
+     20,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/SpanControllerTest.java",
+     24,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/SpanControllerTest.java",
+     45,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/SpanControllerTest.java",
+     83,
+     "unit"
+    ]
+   ],
+   "rust": [
+    [
+     "rust/src/river_controller.rs",
+     48,
+     "unit"
+    ]
+   ],
+   "rust_test": []
   },
   "P9": {
    "spec": [
@@ -906,6 +1907,79 @@
     [
      "ada/tests/src/controller_tests.ads",
      8,
+     "unit"
+    ]
+   ],
+   "java": [
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     74,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     110,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     140,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     156,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     163,
+     "precise"
+    ]
+   ],
+   "junit": [
+    [
+     "java/src/test/java/liftbridge/RoadControllerTest.java",
+     20,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RoadControllerTest.java",
+     95,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RoadControllerTest.java",
+     115,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RoadControllerTest.java",
+     132,
+     "unit"
+    ]
+   ],
+   "rust": [
+    [
+     "rust/src/road_controller.rs",
+     47,
+     "unit"
+    ]
+   ],
+   "rust_test": [
+    [
+     "rust/src/road_controller.rs",
+     284,
+     "unit"
+    ],
+    [
+     "rust/src/road_controller.rs",
+     310,
+     "unit"
+    ],
+    [
+     "rust/src/road_controller.rs",
+     325,
      "unit"
     ]
    ]
@@ -1088,7 +2162,94 @@
      6,
      "unit"
     ]
-   ]
+   ],
+   "java": [
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     74,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     151,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/SpanController.java",
+     71,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/SpanController.java",
+     140,
+     "precise"
+    ]
+   ],
+   "junit": [
+    [
+     "java/src/test/java/liftbridge/RoadControllerTest.java",
+     20,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RoadControllerTest.java",
+     144,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RoadControllerTest.java",
+     156,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RoadControllerTest.java",
+     220,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/ScenarioTest.java",
+     33,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/ScenarioTest.java",
+     86,
+     "precise"
+    ],
+    [
+     "java/src/test/java/liftbridge/SpanControllerTest.java",
+     20,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/SpanControllerTest.java",
+     74,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/SpanControllerTest.java",
+     83,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/SpanControllerTest.java",
+     180,
+     "unit"
+    ]
+   ],
+   "rust": [
+    [
+     "rust/src/road_controller.rs",
+     47,
+     "unit"
+    ],
+    [
+     "rust/src/span_controller.rs",
+     52,
+     "unit"
+    ]
+   ],
+   "rust_test": []
   },
   "P12": {
    "spec": [
@@ -1273,6 +2434,104 @@
      6,
      "unit"
     ]
+   ],
+   "java": [
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     74,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     151,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     165,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/SpanController.java",
+     71,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/SpanController.java",
+     140,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/SpanController.java",
+     144,
+     "precise"
+    ]
+   ],
+   "junit": [
+    [
+     "java/src/test/java/liftbridge/RoadControllerTest.java",
+     20,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RoadControllerTest.java",
+     144,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RoadControllerTest.java",
+     156,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RoadControllerTest.java",
+     220,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/SpanControllerTest.java",
+     20,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/SpanControllerTest.java",
+     74,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/SpanControllerTest.java",
+     83,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/SpanControllerTest.java",
+     180,
+     "unit"
+    ]
+   ],
+   "rust": [
+    [
+     "rust/src/road_controller.rs",
+     47,
+     "unit"
+    ],
+    [
+     "rust/src/span_controller.rs",
+     52,
+     "unit"
+    ]
+   ],
+   "rust_test": [
+    [
+     "rust/src/road_controller.rs",
+     350,
+     "unit"
+    ],
+    [
+     "rust/src/span_controller.rs",
+     249,
+     "unit"
+    ]
    ]
   },
   "P13": {
@@ -1388,6 +2647,129 @@
      8,
      "unit"
     ]
+   ],
+   "java": [
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     68,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     71,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     76,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     83,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     117,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     123,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     129,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     131,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     138,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     140,
+     "precise"
+    ]
+   ],
+   "junit": [
+    [
+     "java/src/test/java/liftbridge/RiverControllerTest.java",
+     19,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RiverControllerTest.java",
+     23,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RiverControllerTest.java",
+     39,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RiverControllerTest.java",
+     66,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RiverControllerTest.java",
+     74,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RiverControllerTest.java",
+     112,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RiverControllerTest.java",
+     127,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RiverControllerTest.java",
+     142,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RiverControllerTest.java",
+     159,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RiverControllerTest.java",
+     206,
+     "unit"
+    ]
+   ],
+   "rust": [
+    [
+     "rust/src/river_controller.rs",
+     48,
+     "unit"
+    ]
+   ],
+   "rust_test": [
+    [
+     "rust/src/river_controller.rs",
+     231,
+     "unit"
+    ],
+    [
+     "rust/src/river_controller.rs",
+     253,
+     "unit"
+    ]
    ]
   },
   "P14": {
@@ -1483,7 +2865,49 @@
      8,
      "unit"
     ]
-   ]
+   ],
+   "java": [
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     74,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     140,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     156,
+     "precise"
+    ]
+   ],
+   "junit": [
+    [
+     "java/src/test/java/liftbridge/RoadControllerTest.java",
+     20,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RoadControllerTest.java",
+     72,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RoadControllerTest.java",
+     115,
+     "unit"
+    ]
+   ],
+   "rust": [
+    [
+     "rust/src/road_controller.rs",
+     47,
+     "unit"
+    ]
+   ],
+   "rust_test": []
   },
   "C1": {
    "spec": [
@@ -1542,7 +2966,89 @@
     ]
    ],
    "proof": [],
-   "aunit": []
+   "aunit": [],
+   "java": [
+    [
+     "java/src/main/java/liftbridge/Bridge.java",
+     23,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     19,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     20,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/RunContext.java",
+     22,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/SpanController.java",
+     20,
+     "unit"
+    ]
+   ],
+   "junit": [
+    [
+     "java/src/test/java/liftbridge/RunContextTest.java",
+     31,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RunContextTest.java",
+     51,
+     "precise"
+    ],
+    [
+     "java/src/test/java/liftbridge/RunContextTest.java",
+     71,
+     "precise"
+    ],
+    [
+     "java/src/test/java/liftbridge/RunContextTest.java",
+     114,
+     "precise"
+    ]
+   ],
+   "rust": [
+    [
+     "rust/src/bridge.rs",
+     63,
+     "unit"
+    ],
+    [
+     "rust/src/river_controller.rs",
+     131,
+     "unit"
+    ],
+    [
+     "rust/src/road_controller.rs",
+     132,
+     "unit"
+    ],
+    [
+     "rust/src/run_context.rs",
+     46,
+     "unit"
+    ],
+    [
+     "rust/src/run_context.rs",
+     151,
+     "unit"
+    ],
+    [
+     "rust/src/span_controller.rs",
+     112,
+     "unit"
+    ]
+   ],
+   "rust_test": []
   },
   "C2": {
    "spec": [
@@ -1610,7 +3116,94 @@
     ]
    ],
    "proof": [],
-   "aunit": []
+   "aunit": [],
+   "java": [
+    [
+     "java/src/main/java/liftbridge/Bridge.java",
+     23,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/RiverHardware.java",
+     18,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/RoadHardware.java",
+     22,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/SpanHardware.java",
+     19,
+     "unit"
+    ]
+   ],
+   "junit": [
+    [
+     "java/src/test/java/liftbridge/HardwareTest.java",
+     24,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RunContextTest.java",
+     31,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RunContextTest.java",
+     51,
+     "precise"
+    ],
+    [
+     "java/src/test/java/liftbridge/RunContextTest.java",
+     71,
+     "precise"
+    ],
+    [
+     "java/src/test/java/liftbridge/RunContextTest.java",
+     92,
+     "precise"
+    ],
+    [
+     "java/src/test/java/liftbridge/RunContextTest.java",
+     114,
+     "precise"
+    ],
+    [
+     "java/src/test/java/liftbridge/RunContextTest.java",
+     183,
+     "precise"
+    ]
+   ],
+   "rust": [
+    [
+     "rust/src/bridge.rs",
+     63,
+     "unit"
+    ],
+    [
+     "rust/src/river_hardware.rs",
+     32,
+     "unit"
+    ],
+    [
+     "rust/src/road_hardware.rs",
+     36,
+     "unit"
+    ],
+    [
+     "rust/src/run_context.rs",
+     151,
+     "unit"
+    ],
+    [
+     "rust/src/span_hardware.rs",
+     22,
+     "unit"
+    ]
+   ],
+   "rust_test": []
   },
   "C3": {
    "spec": [
@@ -1638,7 +3231,11 @@
     ]
    ],
    "proof": [],
-   "aunit": []
+   "aunit": [],
+   "java": [],
+   "junit": [],
+   "rust": [],
+   "rust_test": []
   },
   "C4": {
    "spec": [
@@ -1672,7 +3269,11 @@
      6,
      "unit"
     ]
-   ]
+   ],
+   "java": [],
+   "junit": [],
+   "rust": [],
+   "rust_test": []
   },
   "C5": {
    "spec": [
@@ -1690,7 +3291,11 @@
     ]
    ],
    "proof": [],
-   "aunit": []
+   "aunit": [],
+   "java": [],
+   "junit": [],
+   "rust": [],
+   "rust_test": []
   },
   "C6": {
    "spec": [
@@ -1708,7 +3313,11 @@
     ]
    ],
    "proof": [],
-   "aunit": []
+   "aunit": [],
+   "java": [],
+   "junit": [],
+   "rust": [],
+   "rust_test": []
   },
   "C7": {
    "spec": [
@@ -1731,7 +3340,11 @@
     ]
    ],
    "proof": [],
-   "aunit": []
+   "aunit": [],
+   "java": [],
+   "junit": [],
+   "rust": [],
+   "rust_test": []
   },
   "C8": {
    "spec": [
@@ -1785,7 +3398,11 @@
      6,
      "unit"
     ]
-   ]
+   ],
+   "java": [],
+   "junit": [],
+   "rust": [],
+   "rust_test": []
   },
   "AS1": {
    "spec": [
@@ -1873,6 +3490,54 @@
     [
      "ada/tests/src/hardware_tests.ads",
      6,
+     "unit"
+    ]
+   ],
+   "java": [
+    [
+     "java/src/main/java/liftbridge/RoadHardware.java",
+     22,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/ScenarioRunner.java",
+     28,
+     "unit"
+    ]
+   ],
+   "junit": [
+    [
+     "java/src/test/java/liftbridge/HardwareTest.java",
+     24,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/HardwareTest.java",
+     82,
+     "precise"
+    ],
+    [
+     "java/src/test/java/liftbridge/ScenarioTest.java",
+     182,
+     "precise"
+    ],
+    [
+     "java/src/test/java/liftbridge/ScenarioTest.java",
+     214,
+     "precise"
+    ]
+   ],
+   "rust": [
+    [
+     "rust/src/road_hardware.rs",
+     36,
+     "unit"
+    ]
+   ],
+   "rust_test": [
+    [
+     "rust/src/road_hardware.rs",
+     117,
      "unit"
     ]
    ]
@@ -1975,6 +3640,44 @@
      6,
      "unit"
     ]
+   ],
+   "java": [
+    [
+     "java/src/main/java/liftbridge/RiverHardware.java",
+     18,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/ScenarioRunner.java",
+     28,
+     "unit"
+    ]
+   ],
+   "junit": [
+    [
+     "java/src/test/java/liftbridge/HardwareTest.java",
+     24,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/HardwareTest.java",
+     121,
+     "precise"
+    ]
+   ],
+   "rust": [
+    [
+     "rust/src/river_hardware.rs",
+     32,
+     "unit"
+    ]
+   ],
+   "rust_test": [
+    [
+     "rust/src/river_hardware.rs",
+     157,
+     "unit"
+    ]
    ]
   },
   "AS3": {
@@ -2043,7 +3746,47 @@
     ]
    ],
    "proof": [],
-   "aunit": []
+   "aunit": [],
+   "java": [
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     19,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/RiverHardware.java",
+     18,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     20,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/RoadHardware.java",
+     22,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/SpanController.java",
+     20,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/SpanHardware.java",
+     19,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/ScenarioRunner.java",
+     28,
+     "unit"
+    ]
+   ],
+   "junit": [],
+   "rust": [],
+   "rust_test": []
   },
   "AS4": {
    "spec": [
@@ -2066,7 +3809,11 @@
     ]
    ],
    "proof": [],
-   "aunit": []
+   "aunit": [],
+   "java": [],
+   "junit": [],
+   "rust": [],
+   "rust_test": []
   },
   "AS5": {
    "spec": [
@@ -2084,31 +3831,11 @@
     ]
    ],
    "proof": [],
-   "aunit": []
-  },
-  "AS6": {
-   "spec": [
-    [
-     "SPEC.md",
-     140
-    ]
-   ],
-   "tla": [],
-   "ada": [],
-   "proof": [],
-   "aunit": []
-  },
-  "AS7": {
-   "spec": [
-    [
-     "SPEC.md",
-     141
-    ]
-   ],
-   "tla": [],
-   "ada": [],
-   "proof": [],
-   "aunit": []
+   "aunit": [],
+   "java": [],
+   "junit": [],
+   "rust": [],
+   "rust_test": []
   },
   "AS8": {
    "spec": [
@@ -2141,7 +3868,11 @@
     ]
    ],
    "proof": [],
-   "aunit": []
+   "aunit": [],
+   "java": [],
+   "junit": [],
+   "rust": [],
+   "rust_test": []
   },
   "AS9": {
    "spec": [
@@ -2179,7 +3910,11 @@
     ]
    ],
    "proof": [],
-   "aunit": []
+   "aunit": [],
+   "java": [],
+   "junit": [],
+   "rust": [],
+   "rust_test": []
   },
   "AS10": {
    "spec": [
@@ -2207,7 +3942,34 @@
     ]
    ],
    "proof": [],
-   "aunit": []
+   "aunit": [],
+   "java": [
+    [
+     "java/src/main/java/liftbridge/RoadHardware.java",
+     22,
+     "unit"
+    ]
+   ],
+   "junit": [
+    [
+     "java/src/test/java/liftbridge/RunContextTest.java",
+     31,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RunContextTest.java",
+     165,
+     "precise"
+    ]
+   ],
+   "rust": [
+    [
+     "rust/src/road_hardware.rs",
+     36,
+     "unit"
+    ]
+   ],
+   "rust_test": []
   },
   "AS11": {
    "spec": [
@@ -2272,7 +4034,23 @@
      8,
      "unit"
     ]
-   ]
+   ],
+   "java": [
+    [
+     "java/src/main/java/liftbridge/RiverHardware.java",
+     18,
+     "unit"
+    ]
+   ],
+   "junit": [],
+   "rust": [
+    [
+     "rust/src/river_hardware.rs",
+     32,
+     "unit"
+    ]
+   ],
+   "rust_test": []
   },
   "AS12": {
    "spec": [
@@ -2387,7 +4165,11 @@
      8,
      "unit"
     ]
-   ]
+   ],
+   "java": [],
+   "junit": [],
+   "rust": [],
+   "rust_test": []
   },
   "X1": {
    "spec": [
@@ -2399,7 +4181,11 @@
    "tla": [],
    "ada": [],
    "proof": [],
-   "aunit": []
+   "aunit": [],
+   "java": [],
+   "junit": [],
+   "rust": [],
+   "rust_test": []
   },
   "X2": {
    "spec": [
@@ -2411,7 +4197,11 @@
    "tla": [],
    "ada": [],
    "proof": [],
-   "aunit": []
+   "aunit": [],
+   "java": [],
+   "junit": [],
+   "rust": [],
+   "rust_test": []
   },
   "X3": {
    "spec": [
@@ -2423,7 +4213,11 @@
    "tla": [],
    "ada": [],
    "proof": [],
-   "aunit": []
+   "aunit": [],
+   "java": [],
+   "junit": [],
+   "rust": [],
+   "rust_test": []
   },
   "X4": {
    "spec": [
@@ -2435,7 +4229,11 @@
    "tla": [],
    "ada": [],
    "proof": [],
-   "aunit": []
+   "aunit": [],
+   "java": [],
+   "junit": [],
+   "rust": [],
+   "rust_test": []
   },
   "X5": {
    "spec": [
@@ -2447,7 +4245,11 @@
    "tla": [],
    "ada": [],
    "proof": [],
-   "aunit": []
+   "aunit": [],
+   "java": [],
+   "junit": [],
+   "rust": [],
+   "rust_test": []
   },
   "X6": {
    "spec": [
@@ -2459,7 +4261,11 @@
    "tla": [],
    "ada": [],
    "proof": [],
-   "aunit": []
+   "aunit": [],
+   "java": [],
+   "junit": [],
+   "rust": [],
+   "rust_test": []
   },
   "X7": {
    "spec": [
@@ -2471,7 +4277,11 @@
    "tla": [],
    "ada": [],
    "proof": [],
-   "aunit": []
+   "aunit": [],
+   "java": [],
+   "junit": [],
+   "rust": [],
+   "rust_test": []
   },
   "X8": {
    "spec": [
@@ -2483,7 +4293,11 @@
    "tla": [],
    "ada": [],
    "proof": [],
-   "aunit": []
+   "aunit": [],
+   "java": [],
+   "junit": [],
+   "rust": [],
+   "rust_test": []
   },
   "X9": {
    "spec": [
@@ -2537,7 +4351,53 @@
      837,
      "unit"
     ]
-   ]
+   ],
+   "java": [
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     74,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     165,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/SpanController.java",
+     71,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/SpanController.java",
+     144,
+     "precise"
+    ]
+   ],
+   "junit": [
+    [
+     "java/src/test/java/liftbridge/RoadControllerTest.java",
+     20,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RoadControllerTest.java",
+     220,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/SpanControllerTest.java",
+     20,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/SpanControllerTest.java",
+     180,
+     "unit"
+    ]
+   ],
+   "rust": [],
+   "rust_test": []
   },
   "X10": {
    "spec": [
@@ -2549,7 +4409,11 @@
    "tla": [],
    "ada": [],
    "proof": [],
-   "aunit": []
+   "aunit": [],
+   "java": [],
+   "junit": [],
+   "rust": [],
+   "rust_test": []
   },
   "X11": {
    "spec": [
@@ -2561,7 +4425,11 @@
    "tla": [],
    "ada": [],
    "proof": [],
-   "aunit": []
+   "aunit": [],
+   "java": [],
+   "junit": [],
+   "rust": [],
+   "rust_test": []
   },
   "X12": {
    "spec": [
@@ -2573,7 +4441,11 @@
    "tla": [],
    "ada": [],
    "proof": [],
-   "aunit": []
+   "aunit": [],
+   "java": [],
+   "junit": [],
+   "rust": [],
+   "rust_test": []
   },
   "X13": {
    "spec": [
@@ -2585,7 +4457,11 @@
    "tla": [],
    "ada": [],
    "proof": [],
-   "aunit": []
+   "aunit": [],
+   "java": [],
+   "junit": [],
+   "rust": [],
+   "rust_test": []
   },
   "X14": {
    "spec": [
@@ -2639,7 +4515,11 @@
      837,
      "unit"
     ]
-   ]
+   ],
+   "java": [],
+   "junit": [],
+   "rust": [],
+   "rust_test": []
   },
   "M1": {
    "spec": [
@@ -2655,7 +4535,11 @@
    "tla": [],
    "ada": [],
    "proof": [],
-   "aunit": []
+   "aunit": [],
+   "java": [],
+   "junit": [],
+   "rust": [],
+   "rust_test": []
   },
   "M2": {
    "spec": [
@@ -2671,7 +4555,11 @@
    "tla": [],
    "ada": [],
    "proof": [],
-   "aunit": []
+   "aunit": [],
+   "java": [],
+   "junit": [],
+   "rust": [],
+   "rust_test": []
   },
   "M3": {
    "spec": [
@@ -2683,7 +4571,11 @@
    "tla": [],
    "ada": [],
    "proof": [],
-   "aunit": []
+   "aunit": [],
+   "java": [],
+   "junit": [],
+   "rust": [],
+   "rust_test": []
   },
   "T1": {
    "spec": [
@@ -2753,6 +4645,49 @@
     [
      "ada/tests/src/controller_tests.ads",
      8,
+     "unit"
+    ]
+   ],
+   "java": [
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     74,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     85,
+     "precise"
+    ]
+   ],
+   "junit": [
+    [
+     "java/src/test/java/liftbridge/RoadControllerTest.java",
+     20,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RoadControllerTest.java",
+     55,
+     "unit"
+    ]
+   ],
+   "rust": [
+    [
+     "rust/src/road_controller.rs",
+     52,
+     "precise"
+    ]
+   ],
+   "rust_test": [
+    [
+     "rust/src/road_controller.rs",
+     176,
+     "unit"
+    ],
+    [
+     "rust/src/road_controller.rs",
+     188,
      "unit"
     ]
    ]
@@ -2827,6 +4762,54 @@
      8,
      "unit"
     ]
+   ],
+   "java": [
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     74,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     92,
+     "precise"
+    ]
+   ],
+   "junit": [
+    [
+     "java/src/test/java/liftbridge/RoadControllerTest.java",
+     20,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RoadControllerTest.java",
+     42,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RoadControllerTest.java",
+     55,
+     "unit"
+    ]
+   ],
+   "rust": [
+    [
+     "rust/src/road_controller.rs",
+     57,
+     "precise"
+    ]
+   ],
+   "rust_test": [
+    [
+     "rust/src/road_controller.rs",
+     176,
+     "unit"
+    ],
+    [
+     "rust/src/road_controller.rs",
+     188,
+     "unit"
+    ]
    ]
   },
   "T3": {
@@ -2876,6 +4859,44 @@
     [
      "ada/tests/src/controller_tests.ads",
      8,
+     "unit"
+    ]
+   ],
+   "java": [
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     74,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     103,
+     "precise"
+    ]
+   ],
+   "junit": [
+    [
+     "java/src/test/java/liftbridge/RoadControllerTest.java",
+     20,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RoadControllerTest.java",
+     72,
+     "unit"
+    ]
+   ],
+   "rust": [
+    [
+     "rust/src/road_controller.rs",
+     62,
+     "precise"
+    ]
+   ],
+   "rust_test": [
+    [
+     "rust/src/road_controller.rs",
+     237,
      "unit"
     ]
    ]
@@ -2929,6 +4950,44 @@
      8,
      "unit"
     ]
+   ],
+   "java": [
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     74,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     118,
+     "precise"
+    ]
+   ],
+   "junit": [
+    [
+     "java/src/test/java/liftbridge/RoadControllerTest.java",
+     20,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RoadControllerTest.java",
+     42,
+     "unit"
+    ]
+   ],
+   "rust": [
+    [
+     "rust/src/road_controller.rs",
+     64,
+     "precise"
+    ]
+   ],
+   "rust_test": [
+    [
+     "rust/src/road_controller.rs",
+     248,
+     "unit"
+    ]
    ]
   },
   "T5": {
@@ -2980,6 +5039,44 @@
      8,
      "unit"
     ]
+   ],
+   "java": [
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     74,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     122,
+     "precise"
+    ]
+   ],
+   "junit": [
+    [
+     "java/src/test/java/liftbridge/RoadControllerTest.java",
+     20,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RoadControllerTest.java",
+     24,
+     "unit"
+    ]
+   ],
+   "rust": [
+    [
+     "rust/src/road_controller.rs",
+     69,
+     "precise"
+    ]
+   ],
+   "rust_test": [
+    [
+     "rust/src/road_controller.rs",
+     203,
+     "unit"
+    ]
    ]
   },
   "T6": {
@@ -3029,6 +5126,44 @@
     [
      "ada/tests/src/controller_tests.ads",
      8,
+     "unit"
+    ]
+   ],
+   "java": [
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     74,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     95,
+     "precise"
+    ]
+   ],
+   "junit": [
+    [
+     "java/src/test/java/liftbridge/RoadControllerTest.java",
+     20,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RoadControllerTest.java",
+     33,
+     "unit"
+    ]
+   ],
+   "rust": [
+    [
+     "rust/src/road_controller.rs",
+     74,
+     "precise"
+    ]
+   ],
+   "rust_test": [
+    [
+     "rust/src/road_controller.rs",
+     213,
      "unit"
     ]
    ]
@@ -3100,6 +5235,54 @@
      8,
      "unit"
     ]
+   ],
+   "java": [
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     74,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     110,
+     "precise"
+    ]
+   ],
+   "junit": [
+    [
+     "java/src/test/java/liftbridge/RoadControllerTest.java",
+     20,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RoadControllerTest.java",
+     95,
+     "unit"
+    ]
+   ],
+   "rust": [
+    [
+     "rust/src/road_controller.rs",
+     100,
+     "precise"
+    ]
+   ],
+   "rust_test": [
+    [
+     "rust/src/road_controller.rs",
+     284,
+     "unit"
+    ],
+    [
+     "rust/src/road_controller.rs",
+     297,
+     "unit"
+    ],
+    [
+     "rust/src/road_controller.rs",
+     325,
+     "unit"
+    ]
    ]
   },
   "T7": {
@@ -3149,6 +5332,49 @@
     [
      "ada/tests/src/controller_tests.ads",
      8,
+     "unit"
+    ]
+   ],
+   "java": [
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     74,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     130,
+     "precise"
+    ]
+   ],
+   "junit": [
+    [
+     "java/src/test/java/liftbridge/RoadControllerTest.java",
+     20,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RoadControllerTest.java",
+     168,
+     "unit"
+    ]
+   ],
+   "rust": [
+    [
+     "rust/src/road_controller.rs",
+     80,
+     "precise"
+    ]
+   ],
+   "rust_test": [
+    [
+     "rust/src/road_controller.rs",
+     256,
+     "unit"
+    ],
+    [
+     "rust/src/road_controller.rs",
+     325,
      "unit"
     ]
    ]
@@ -3202,6 +5428,49 @@
      8,
      "unit"
     ]
+   ],
+   "java": [
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     74,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     140,
+     "precise"
+    ]
+   ],
+   "junit": [
+    [
+     "java/src/test/java/liftbridge/RoadControllerTest.java",
+     20,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RoadControllerTest.java",
+     72,
+     "unit"
+    ]
+   ],
+   "rust": [
+    [
+     "rust/src/road_controller.rs",
+     85,
+     "precise"
+    ]
+   ],
+   "rust_test": [
+    [
+     "rust/src/road_controller.rs",
+     264,
+     "unit"
+    ],
+    [
+     "rust/src/road_controller.rs",
+     325,
+     "unit"
+    ]
    ]
   },
   "T32": {
@@ -3251,6 +5520,49 @@
     [
      "ada/tests/src/controller_tests.ads",
      8,
+     "unit"
+    ]
+   ],
+   "java": [
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     74,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     156,
+     "precise"
+    ]
+   ],
+   "junit": [
+    [
+     "java/src/test/java/liftbridge/RoadControllerTest.java",
+     20,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RoadControllerTest.java",
+     115,
+     "unit"
+    ]
+   ],
+   "rust": [
+    [
+     "rust/src/road_controller.rs",
+     105,
+     "precise"
+    ]
+   ],
+   "rust_test": [
+    [
+     "rust/src/road_controller.rs",
+     310,
+     "unit"
+    ],
+    [
+     "rust/src/road_controller.rs",
+     325,
      "unit"
     ]
    ]
@@ -3309,6 +5621,44 @@
      8,
      "unit"
     ]
+   ],
+   "java": [
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     74,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     163,
+     "precise"
+    ]
+   ],
+   "junit": [
+    [
+     "java/src/test/java/liftbridge/RoadControllerTest.java",
+     20,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RoadControllerTest.java",
+     132,
+     "unit"
+    ]
+   ],
+   "rust": [
+    [
+     "rust/src/road_controller.rs",
+     110,
+     "precise"
+    ]
+   ],
+   "rust_test": [
+    [
+     "rust/src/road_controller.rs",
+     275,
+     "unit"
+    ]
    ]
   },
   "T26": {
@@ -3360,6 +5710,44 @@
      8,
      "unit"
     ]
+   ],
+   "java": [
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     74,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     151,
+     "precise"
+    ]
+   ],
+   "junit": [
+    [
+     "java/src/test/java/liftbridge/RoadControllerTest.java",
+     20,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RoadControllerTest.java",
+     144,
+     "unit"
+    ]
+   ],
+   "rust": [
+    [
+     "rust/src/road_controller.rs",
+     90,
+     "precise"
+    ]
+   ],
+   "rust_test": [
+    [
+     "rust/src/road_controller.rs",
+     338,
+     "unit"
+    ]
    ]
   },
   "T27": {
@@ -3409,6 +5797,44 @@
     [
      "ada/tests/src/controller_tests.ads",
      8,
+     "unit"
+    ]
+   ],
+   "java": [
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     74,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     151,
+     "precise"
+    ]
+   ],
+   "junit": [
+    [
+     "java/src/test/java/liftbridge/RoadControllerTest.java",
+     20,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RoadControllerTest.java",
+     156,
+     "unit"
+    ]
+   ],
+   "rust": [
+    [
+     "rust/src/road_controller.rs",
+     95,
+     "precise"
+    ]
+   ],
+   "rust_test": [
+    [
+     "rust/src/road_controller.rs",
+     338,
      "unit"
     ]
    ]
@@ -3478,6 +5904,44 @@
      8,
      "unit"
     ]
+   ],
+   "java": [
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     83,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     102,
+     "precise"
+    ]
+   ],
+   "junit": [
+    [
+     "java/src/test/java/liftbridge/RiverControllerTest.java",
+     19,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RiverControllerTest.java",
+     186,
+     "unit"
+    ]
+   ],
+   "rust": [
+    [
+     "rust/src/river_controller.rs",
+     64,
+     "precise"
+    ]
+   ],
+   "rust_test": [
+    [
+     "rust/src/river_controller.rs",
+     191,
+     "unit"
+    ]
    ]
   },
   "T9": {
@@ -3527,6 +5991,44 @@
     [
      "ada/tests/src/controller_tests.ads",
      8,
+     "unit"
+    ]
+   ],
+   "java": [
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     83,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     93,
+     "precise"
+    ]
+   ],
+   "junit": [
+    [
+     "java/src/test/java/liftbridge/RiverControllerTest.java",
+     19,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RiverControllerTest.java",
+     159,
+     "unit"
+    ]
+   ],
+   "rust": [
+    [
+     "rust/src/river_controller.rs",
+     53,
+     "precise"
+    ]
+   ],
+   "rust_test": [
+    [
+     "rust/src/river_controller.rs",
+     174,
      "unit"
     ]
    ]
@@ -3592,6 +6094,49 @@
      8,
      "unit"
     ]
+   ],
+   "java": [
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     83,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     97,
+     "precise"
+    ]
+   ],
+   "junit": [
+    [
+     "java/src/test/java/liftbridge/RiverControllerTest.java",
+     19,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RiverControllerTest.java",
+     92,
+     "unit"
+    ]
+   ],
+   "rust": [
+    [
+     "rust/src/river_controller.rs",
+     59,
+     "precise"
+    ]
+   ],
+   "rust_test": [
+    [
+     "rust/src/river_controller.rs",
+     309,
+     "unit"
+    ],
+    [
+     "rust/src/river_controller.rs",
+     322,
+     "unit"
+    ]
    ]
   },
   "T10": {
@@ -3641,6 +6186,44 @@
     [
      "ada/tests/src/controller_tests.ads",
      8,
+     "unit"
+    ]
+   ],
+   "java": [
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     83,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     107,
+     "precise"
+    ]
+   ],
+   "junit": [
+    [
+     "java/src/test/java/liftbridge/RiverControllerTest.java",
+     19,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RiverControllerTest.java",
+     159,
+     "unit"
+    ]
+   ],
+   "rust": [
+    [
+     "rust/src/river_controller.rs",
+     69,
+     "precise"
+    ]
+   ],
+   "rust_test": [
+    [
+     "rust/src/river_controller.rs",
+     183,
      "unit"
     ]
    ]
@@ -3694,6 +6277,44 @@
      8,
      "unit"
     ]
+   ],
+   "java": [
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     83,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     117,
+     "precise"
+    ]
+   ],
+   "junit": [
+    [
+     "java/src/test/java/liftbridge/RiverControllerTest.java",
+     19,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RiverControllerTest.java",
+     159,
+     "unit"
+    ]
+   ],
+   "rust": [
+    [
+     "rust/src/river_controller.rs",
+     74,
+     "precise"
+    ]
+   ],
+   "rust_test": [
+    [
+     "rust/src/river_controller.rs",
+     201,
+     "unit"
+    ]
    ]
   },
   "T18": {
@@ -3745,6 +6366,44 @@
      8,
      "unit"
     ]
+   ],
+   "java": [
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     83,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     146,
+     "precise"
+    ]
+   ],
+   "junit": [
+    [
+     "java/src/test/java/liftbridge/RiverControllerTest.java",
+     19,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RiverControllerTest.java",
+     52,
+     "unit"
+    ]
+   ],
+   "rust": [
+    [
+     "rust/src/river_controller.rs",
+     92,
+     "precise"
+    ]
+   ],
+   "rust_test": [
+    [
+     "rust/src/river_controller.rs",
+     242,
+     "unit"
+    ]
    ]
   },
   "T36": {
@@ -3794,6 +6453,49 @@
     [
      "ada/tests/src/controller_tests.ads",
      8,
+     "unit"
+    ]
+   ],
+   "java": [
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     83,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     129,
+     "precise"
+    ]
+   ],
+   "junit": [
+    [
+     "java/src/test/java/liftbridge/RiverControllerTest.java",
+     19,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RiverControllerTest.java",
+     39,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RiverControllerTest.java",
+     206,
+     "unit"
+    ]
+   ],
+   "rust": [
+    [
+     "rust/src/river_controller.rs",
+     80,
+     "precise"
+    ]
+   ],
+   "rust_test": [
+    [
+     "rust/src/river_controller.rs",
+     210,
      "unit"
     ]
    ]
@@ -3872,6 +6574,59 @@
      8,
      "unit"
     ]
+   ],
+   "java": [
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     83,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     138,
+     "precise"
+    ]
+   ],
+   "junit": [
+    [
+     "java/src/test/java/liftbridge/RiverControllerTest.java",
+     19,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RiverControllerTest.java",
+     39,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RiverControllerTest.java",
+     112,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RiverControllerTest.java",
+     206,
+     "unit"
+    ]
+   ],
+   "rust": [
+    [
+     "rust/src/river_controller.rs",
+     85,
+     "precise"
+    ]
+   ],
+   "rust_test": [
+    [
+     "rust/src/river_controller.rs",
+     220,
+     "unit"
+    ],
+    [
+     "rust/src/river_controller.rs",
+     265,
+     "unit"
+    ]
    ]
   },
   "T35": {
@@ -3923,6 +6678,49 @@
      8,
      "unit"
     ]
+   ],
+   "java": [
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     83,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     140,
+     "precise"
+    ]
+   ],
+   "junit": [
+    [
+     "java/src/test/java/liftbridge/RiverControllerTest.java",
+     19,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RiverControllerTest.java",
+     23,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RiverControllerTest.java",
+     74,
+     "unit"
+    ]
+   ],
+   "rust": [
+    [
+     "rust/src/river_controller.rs",
+     87,
+     "precise"
+    ]
+   ],
+   "rust_test": [
+    [
+     "rust/src/river_controller.rs",
+     231,
+     "unit"
+    ]
    ]
   },
   "T19": {
@@ -3972,6 +6770,49 @@
     [
      "ada/tests/src/controller_tests.ads",
      8,
+     "unit"
+    ]
+   ],
+   "java": [
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     83,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     123,
+     "precise"
+    ]
+   ],
+   "junit": [
+    [
+     "java/src/test/java/liftbridge/RiverControllerTest.java",
+     19,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RiverControllerTest.java",
+     127,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RiverControllerTest.java",
+     206,
+     "unit"
+    ]
+   ],
+   "rust": [
+    [
+     "rust/src/river_controller.rs",
+     98,
+     "precise"
+    ]
+   ],
+   "rust_test": [
+    [
+     "rust/src/river_controller.rs",
+     280,
      "unit"
     ]
    ]
@@ -4045,6 +6886,59 @@
      8,
      "unit"
     ]
+   ],
+   "java": [
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     83,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     131,
+     "precise"
+    ]
+   ],
+   "junit": [
+    [
+     "java/src/test/java/liftbridge/RiverControllerTest.java",
+     19,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RiverControllerTest.java",
+     66,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RiverControllerTest.java",
+     74,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RiverControllerTest.java",
+     142,
+     "unit"
+    ]
+   ],
+   "rust": [
+    [
+     "rust/src/river_controller.rs",
+     103,
+     "precise"
+    ]
+   ],
+   "rust_test": [
+    [
+     "rust/src/river_controller.rs",
+     253,
+     "unit"
+    ],
+    [
+     "rust/src/river_controller.rs",
+     265,
+     "unit"
+    ]
    ]
   },
   "T24": {
@@ -4109,6 +7003,59 @@
     [
      "ada/tests/src/controller_tests.ads",
      8,
+     "unit"
+    ]
+   ],
+   "java": [
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     68,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     71,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     83,
+     "unit"
+    ]
+   ],
+   "junit": [
+    [
+     "java/src/test/java/liftbridge/RiverControllerTest.java",
+     19,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RiverControllerTest.java",
+     112,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RiverControllerTest.java",
+     142,
+     "unit"
+    ]
+   ],
+   "rust": [
+    [
+     "rust/src/river_controller.rs",
+     116,
+     "unit"
+    ]
+   ],
+   "rust_test": [
+    [
+     "rust/src/river_controller.rs",
+     265,
+     "unit"
+    ],
+    [
+     "rust/src/river_controller.rs",
+     322,
      "unit"
     ]
    ]
@@ -4187,6 +7134,69 @@
      8,
      "unit"
     ]
+   ],
+   "java": [
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     68,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     76,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     83,
+     "unit"
+    ]
+   ],
+   "junit": [
+    [
+     "java/src/test/java/liftbridge/RiverControllerTest.java",
+     19,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RiverControllerTest.java",
+     39,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RiverControllerTest.java",
+     66,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RiverControllerTest.java",
+     74,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RiverControllerTest.java",
+     206,
+     "unit"
+    ]
+   ],
+   "rust": [
+    [
+     "rust/src/river_controller.rs",
+     116,
+     "unit"
+    ]
+   ],
+   "rust_test": [
+    [
+     "rust/src/river_controller.rs",
+     220,
+     "unit"
+    ],
+    [
+     "rust/src/river_controller.rs",
+     253,
+     "unit"
+    ]
    ]
   },
   "T13": {
@@ -4236,6 +7246,44 @@
     [
      "ada/tests/src/controller_tests.ads",
      8,
+     "unit"
+    ]
+   ],
+   "java": [
+    [
+     "java/src/main/java/liftbridge/SpanController.java",
+     71,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/SpanController.java",
+     81,
+     "precise"
+    ]
+   ],
+   "junit": [
+    [
+     "java/src/test/java/liftbridge/SpanControllerTest.java",
+     20,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/SpanControllerTest.java",
+     93,
+     "unit"
+    ]
+   ],
+   "rust": [
+    [
+     "rust/src/span_controller.rs",
+     57,
+     "precise"
+    ]
+   ],
+   "rust_test": [
+    [
+     "rust/src/span_controller.rs",
+     158,
      "unit"
     ]
    ]
@@ -4289,6 +7337,44 @@
      8,
      "unit"
     ]
+   ],
+   "java": [
+    [
+     "java/src/main/java/liftbridge/SpanController.java",
+     71,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/SpanController.java",
+     92,
+     "precise"
+    ]
+   ],
+   "junit": [
+    [
+     "java/src/test/java/liftbridge/SpanControllerTest.java",
+     20,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/SpanControllerTest.java",
+     93,
+     "unit"
+    ]
+   ],
+   "rust": [
+    [
+     "rust/src/span_controller.rs",
+     62,
+     "precise"
+    ]
+   ],
+   "rust_test": [
+    [
+     "rust/src/span_controller.rs",
+     166,
+     "unit"
+    ]
    ]
   },
   "T15": {
@@ -4338,6 +7424,44 @@
     [
      "ada/tests/src/controller_tests.ads",
      8,
+     "unit"
+    ]
+   ],
+   "java": [
+    [
+     "java/src/main/java/liftbridge/SpanController.java",
+     71,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/SpanController.java",
+     112,
+     "precise"
+    ]
+   ],
+   "junit": [
+    [
+     "java/src/test/java/liftbridge/SpanControllerTest.java",
+     20,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/SpanControllerTest.java",
+     93,
+     "unit"
+    ]
+   ],
+   "rust": [
+    [
+     "rust/src/span_controller.rs",
+     67,
+     "precise"
+    ]
+   ],
+   "rust_test": [
+    [
+     "rust/src/span_controller.rs",
+     174,
      "unit"
     ]
    ]
@@ -4400,6 +7524,49 @@
      8,
      "unit"
     ]
+   ],
+   "java": [
+    [
+     "java/src/main/java/liftbridge/SpanController.java",
+     71,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/SpanController.java",
+     85,
+     "precise"
+    ]
+   ],
+   "junit": [
+    [
+     "java/src/test/java/liftbridge/SpanControllerTest.java",
+     20,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/SpanControllerTest.java",
+     24,
+     "unit"
+    ]
+   ],
+   "rust": [
+    [
+     "rust/src/span_controller.rs",
+     87,
+     "precise"
+    ]
+   ],
+   "rust_test": [
+    [
+     "rust/src/span_controller.rs",
+     199,
+     "unit"
+    ],
+    [
+     "rust/src/span_controller.rs",
+     212,
+     "unit"
+    ]
    ]
   },
   "T16": {
@@ -4451,6 +7618,44 @@
      8,
      "unit"
     ]
+   ],
+   "java": [
+    [
+     "java/src/main/java/liftbridge/SpanController.java",
+     71,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/SpanController.java",
+     100,
+     "precise"
+    ]
+   ],
+   "junit": [
+    [
+     "java/src/test/java/liftbridge/SpanControllerTest.java",
+     20,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/SpanControllerTest.java",
+     93,
+     "unit"
+    ]
+   ],
+   "rust": [
+    [
+     "rust/src/span_controller.rs",
+     72,
+     "precise"
+    ]
+   ],
+   "rust_test": [
+    [
+     "rust/src/span_controller.rs",
+     182,
+     "unit"
+    ]
    ]
   },
   "T34": {
@@ -4500,6 +7705,44 @@
     [
      "ada/tests/src/controller_tests.ads",
      8,
+     "unit"
+    ]
+   ],
+   "java": [
+    [
+     "java/src/main/java/liftbridge/SpanController.java",
+     71,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/SpanController.java",
+     123,
+     "precise"
+    ]
+   ],
+   "junit": [
+    [
+     "java/src/test/java/liftbridge/SpanControllerTest.java",
+     20,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/SpanControllerTest.java",
+     45,
+     "unit"
+    ]
+   ],
+   "rust": [
+    [
+     "rust/src/span_controller.rs",
+     92,
+     "precise"
+    ]
+   ],
+   "rust_test": [
+    [
+     "rust/src/span_controller.rs",
+     225,
      "unit"
     ]
    ]
@@ -4558,6 +7801,44 @@
      8,
      "unit"
     ]
+   ],
+   "java": [
+    [
+     "java/src/main/java/liftbridge/SpanController.java",
+     71,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/SpanController.java",
+     130,
+     "precise"
+    ]
+   ],
+   "junit": [
+    [
+     "java/src/test/java/liftbridge/SpanControllerTest.java",
+     20,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/SpanControllerTest.java",
+     60,
+     "unit"
+    ]
+   ],
+   "rust": [
+    [
+     "rust/src/span_controller.rs",
+     98,
+     "precise"
+    ]
+   ],
+   "rust_test": [
+    [
+     "rust/src/span_controller.rs",
+     190,
+     "unit"
+    ]
    ]
   },
   "T28": {
@@ -4607,6 +7888,44 @@
     [
      "ada/tests/src/controller_tests.ads",
      8,
+     "unit"
+    ]
+   ],
+   "java": [
+    [
+     "java/src/main/java/liftbridge/SpanController.java",
+     71,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/SpanController.java",
+     140,
+     "precise"
+    ]
+   ],
+   "junit": [
+    [
+     "java/src/test/java/liftbridge/SpanControllerTest.java",
+     20,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/SpanControllerTest.java",
+     74,
+     "unit"
+    ]
+   ],
+   "rust": [
+    [
+     "rust/src/span_controller.rs",
+     77,
+     "precise"
+    ]
+   ],
+   "rust_test": [
+    [
+     "rust/src/span_controller.rs",
+     236,
      "unit"
     ]
    ]
@@ -4660,6 +7979,44 @@
      8,
      "unit"
     ]
+   ],
+   "java": [
+    [
+     "java/src/main/java/liftbridge/SpanController.java",
+     71,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/SpanController.java",
+     140,
+     "precise"
+    ]
+   ],
+   "junit": [
+    [
+     "java/src/test/java/liftbridge/SpanControllerTest.java",
+     20,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/SpanControllerTest.java",
+     83,
+     "unit"
+    ]
+   ],
+   "rust": [
+    [
+     "rust/src/span_controller.rs",
+     82,
+     "precise"
+    ]
+   ],
+   "rust_test": [
+    [
+     "rust/src/span_controller.rs",
+     236,
+     "unit"
+    ]
    ]
   },
   "D1": {
@@ -4708,7 +8065,43 @@
     ]
    ],
    "proof": [],
-   "aunit": []
+   "aunit": [],
+   "java": [
+    [
+     "java/src/main/java/liftbridge/Bridge.java",
+     23,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     19,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     20,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/SpanController.java",
+     20,
+     "unit"
+    ]
+   ],
+   "junit": [],
+   "rust": [
+    [
+     "rust/src/bridge.rs",
+     63,
+     "unit"
+    ],
+    [
+     "rust/src/run_context.rs",
+     46,
+     "unit"
+    ]
+   ],
+   "rust_test": []
   },
   "D2": {
    "spec": [
@@ -4736,7 +8129,17 @@
     ]
    ],
    "proof": [],
-   "aunit": []
+   "aunit": [],
+   "java": [],
+   "junit": [],
+   "rust": [
+    [
+     "rust/src/span_controller.rs",
+     52,
+     "unit"
+    ]
+   ],
+   "rust_test": []
   },
   "D3": {
    "spec": [
@@ -4785,7 +8188,124 @@
      522,
      "unit"
     ]
-   ]
+   ],
+   "java": [
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     68,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     76,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     83,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     93,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     107,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     138,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/SpanController.java",
+     20,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/SpanController.java",
+     71,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/SpanController.java",
+     81,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/SpanController.java",
+     92,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/SpanController.java",
+     100,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/SpanController.java",
+     112,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/SpanController.java",
+     123,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/SpanController.java",
+     130,
+     "precise"
+    ]
+   ],
+   "junit": [
+    [
+     "java/src/test/java/liftbridge/RiverControllerTest.java",
+     19,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RiverControllerTest.java",
+     159,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RoadControllerTest.java",
+     168,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/SpanControllerTest.java",
+     20,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/SpanControllerTest.java",
+     45,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/SpanControllerTest.java",
+     60,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/SpanControllerTest.java",
+     93,
+     "unit"
+    ]
+   ],
+   "rust": [
+    [
+     "rust/src/span_controller.rs",
+     52,
+     "unit"
+    ]
+   ],
+   "rust_test": []
   },
   "D4": {
    "spec": [
@@ -4859,7 +8379,69 @@
      6,
      "unit"
     ]
-   ]
+   ],
+   "java": [
+    [
+     "java/src/main/java/liftbridge/Bridge.java",
+     23,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/RiverHardware.java",
+     18,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/RoadHardware.java",
+     22,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/SpanHardware.java",
+     19,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/Scenario.java",
+     20,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/ScenarioRunner.java",
+     28,
+     "unit"
+    ]
+   ],
+   "junit": [
+    [
+     "java/src/test/java/liftbridge/HardwareTest.java",
+     24,
+     "unit"
+    ]
+   ],
+   "rust": [
+    [
+     "rust/src/bridge.rs",
+     63,
+     "unit"
+    ],
+    [
+     "rust/src/river_hardware.rs",
+     32,
+     "unit"
+    ],
+    [
+     "rust/src/road_hardware.rs",
+     36,
+     "unit"
+    ],
+    [
+     "rust/src/span_hardware.rs",
+     22,
+     "unit"
+    ]
+   ],
+   "rust_test": []
   },
   "D5": {
    "spec": [
@@ -4928,7 +8510,74 @@
      8,
      "unit"
     ]
-   ]
+   ],
+   "java": [
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     19,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     83,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     20,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     74,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/SpanController.java",
+     20,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/SpanController.java",
+     71,
+     "unit"
+    ]
+   ],
+   "junit": [
+    [
+     "java/src/test/java/liftbridge/RiverControllerTest.java",
+     19,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RoadControllerTest.java",
+     20,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/SpanControllerTest.java",
+     20,
+     "unit"
+    ]
+   ],
+   "rust": [
+    [
+     "rust/src/river_controller.rs",
+     131,
+     "unit"
+    ],
+    [
+     "rust/src/road_controller.rs",
+     132,
+     "unit"
+    ],
+    [
+     "rust/src/span_controller.rs",
+     112,
+     "unit"
+    ]
+   ],
+   "rust_test": []
   },
   "D6": {
    "spec": [
@@ -5104,6 +8753,124 @@
      8,
      "unit"
     ]
+   ],
+   "java": [
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     74,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     151,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     165,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/SpanController.java",
+     71,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/SpanController.java",
+     140,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/SpanController.java",
+     144,
+     "precise"
+    ]
+   ],
+   "junit": [
+    [
+     "java/src/test/java/liftbridge/RoadControllerTest.java",
+     20,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RoadControllerTest.java",
+     144,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RoadControllerTest.java",
+     156,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RoadControllerTest.java",
+     220,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/SpanControllerTest.java",
+     20,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/SpanControllerTest.java",
+     74,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/SpanControllerTest.java",
+     83,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/SpanControllerTest.java",
+     180,
+     "unit"
+    ]
+   ],
+   "rust": [
+    [
+     "rust/src/road_controller.rs",
+     47,
+     "unit"
+    ],
+    [
+     "rust/src/road_controller.rs",
+     132,
+     "unit"
+    ],
+    [
+     "rust/src/span_controller.rs",
+     52,
+     "unit"
+    ],
+    [
+     "rust/src/span_controller.rs",
+     112,
+     "unit"
+    ]
+   ],
+   "rust_test": [
+    [
+     "rust/src/road_controller.rs",
+     338,
+     "unit"
+    ],
+    [
+     "rust/src/road_controller.rs",
+     350,
+     "unit"
+    ],
+    [
+     "rust/src/span_controller.rs",
+     236,
+     "unit"
+    ],
+    [
+     "rust/src/span_controller.rs",
+     249,
+     "unit"
+    ]
    ]
   },
   "D7": {
@@ -5153,7 +8920,17 @@
      460,
      "unit"
     ]
-   ]
+   ],
+   "java": [
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     83,
+     "unit"
+    ]
+   ],
+   "junit": [],
+   "rust": [],
+   "rust_test": []
   },
   "D8": {
    "spec": [
@@ -5225,6 +9002,89 @@
     [
      "ada/tests/src/messages_tests.ads",
      6,
+     "unit"
+    ]
+   ],
+   "java": [
+    [
+     "java/src/main/java/liftbridge/Messages.java",
+     9,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/Messages.java",
+     296,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/RunContext.java",
+     22,
+     "unit"
+    ]
+   ],
+   "junit": [
+    [
+     "java/src/test/java/liftbridge/BridgeTest.java",
+     22,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/MessagesTest.java",
+     24,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RunContextTest.java",
+     31,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RunContextTest.java",
+     36,
+     "precise"
+    ],
+    [
+     "java/src/test/java/liftbridge/ScenarioTest.java",
+     162,
+     "precise"
+    ]
+   ],
+   "rust": [
+    [
+     "rust/src/messages.rs",
+     180,
+     "unit"
+    ],
+    [
+     "rust/src/river_controller.rs",
+     131,
+     "unit"
+    ],
+    [
+     "rust/src/road_controller.rs",
+     132,
+     "unit"
+    ],
+    [
+     "rust/src/run_context.rs",
+     46,
+     "unit"
+    ],
+    [
+     "rust/src/span_controller.rs",
+     112,
+     "unit"
+    ]
+   ],
+   "rust_test": [
+    [
+     "rust/src/messages.rs",
+     200,
+     "unit"
+    ],
+    [
+     "rust/src/messages.rs",
+     253,
      "unit"
     ]
    ]
@@ -5316,7 +9176,69 @@
      6,
      "unit"
     ]
-   ]
+   ],
+   "java": [
+    [
+     "java/src/main/java/liftbridge/RunContext.java",
+     22,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/Timing.java",
+     7,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/Scenario.java",
+     20,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/ScenarioRunner.java",
+     28,
+     "unit"
+    ]
+   ],
+   "junit": [
+    [
+     "java/src/test/java/liftbridge/BridgeTest.java",
+     22,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/ScenarioTest.java",
+     33,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/ScenarioTest.java",
+     147,
+     "precise"
+    ],
+    [
+     "java/src/test/java/liftbridge/ScenarioTest.java",
+     162,
+     "precise"
+    ],
+    [
+     "java/src/test/java/liftbridge/TimingTest.java",
+     12,
+     "unit"
+    ]
+   ],
+   "rust": [
+    [
+     "rust/src/bridge.rs",
+     63,
+     "unit"
+    ],
+    [
+     "rust/src/timing.rs",
+     39,
+     "unit"
+    ]
+   ],
+   "rust_test": []
   },
   "D10": {
    "spec": [
@@ -5328,7 +9250,17 @@
    "tla": [],
    "ada": [],
    "proof": [],
-   "aunit": []
+   "aunit": [],
+   "java": [],
+   "junit": [
+    [
+     "java/src/test/java/liftbridge/BridgeTest.java",
+     22,
+     "unit"
+    ]
+   ],
+   "rust": [],
+   "rust_test": []
   },
   "D11": {
    "spec": [
@@ -5380,6 +9312,89 @@
     [
      "ada/tests/src/controller_tests.ads",
      8,
+     "unit"
+    ]
+   ],
+   "java": [
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     74,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     95,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     103,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     118,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     122,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     156,
+     "precise"
+    ]
+   ],
+   "junit": [
+    [
+     "java/src/test/java/liftbridge/RoadControllerTest.java",
+     20,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RoadControllerTest.java",
+     24,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RoadControllerTest.java",
+     33,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RoadControllerTest.java",
+     42,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RoadControllerTest.java",
+     55,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RoadControllerTest.java",
+     115,
+     "unit"
+    ]
+   ],
+   "rust": [
+    [
+     "rust/src/road_controller.rs",
+     47,
+     "unit"
+    ]
+   ],
+   "rust_test": [
+    [
+     "rust/src/road_controller.rs",
+     203,
+     "unit"
+    ],
+    [
+     "rust/src/road_controller.rs",
+     213,
      "unit"
     ]
    ]
@@ -5441,7 +9456,54 @@
      6,
      "unit"
     ]
-   ]
+   ],
+   "java": [
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     83,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     117,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/RiverHardware.java",
+     18,
+     "unit"
+    ]
+   ],
+   "junit": [
+    [
+     "java/src/test/java/liftbridge/HardwareTest.java",
+     24,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/HardwareTest.java",
+     35,
+     "precise"
+    ],
+    [
+     "java/src/test/java/liftbridge/RiverControllerTest.java",
+     19,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RiverControllerTest.java",
+     159,
+     "unit"
+    ]
+   ],
+   "rust": [
+    [
+     "rust/src/river_controller.rs",
+     48,
+     "unit"
+    ]
+   ],
+   "rust_test": []
   },
   "D13": {
    "spec": [
@@ -5496,7 +9558,49 @@
      8,
      "unit"
     ]
-   ]
+   ],
+   "java": [
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     74,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     130,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     140,
+     "precise"
+    ]
+   ],
+   "junit": [
+    [
+     "java/src/test/java/liftbridge/RoadControllerTest.java",
+     20,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RoadControllerTest.java",
+     72,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RoadControllerTest.java",
+     168,
+     "unit"
+    ]
+   ],
+   "rust": [
+    [
+     "rust/src/road_controller.rs",
+     47,
+     "unit"
+    ]
+   ],
+   "rust_test": []
   },
   "D14": {
    "spec": [
@@ -5792,6 +9896,249 @@
      6,
      "unit"
     ]
+   ],
+   "java": [
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     63,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     83,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     113,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     125,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     133,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     142,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     150,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     66,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     74,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     88,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     99,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     113,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     126,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     136,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     147,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     165,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/SpanController.java",
+     63,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/SpanController.java",
+     71,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/SpanController.java",
+     88,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/SpanController.java",
+     108,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/SpanController.java",
+     118,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/SpanController.java",
+     136,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/SpanController.java",
+     144,
+     "precise"
+    ]
+   ],
+   "junit": [
+    [
+     "java/src/test/java/liftbridge/RiverControllerTest.java",
+     19,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RiverControllerTest.java",
+     224,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RoadControllerTest.java",
+     20,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RoadControllerTest.java",
+     95,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RoadControllerTest.java",
+     181,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RoadControllerTest.java",
+     220,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/ScenarioTest.java",
+     33,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/ScenarioTest.java",
+     86,
+     "precise"
+    ],
+    [
+     "java/src/test/java/liftbridge/SpanControllerTest.java",
+     20,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/SpanControllerTest.java",
+     24,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/SpanControllerTest.java",
+     129,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/SpanControllerTest.java",
+     180,
+     "unit"
+    ]
+   ],
+   "rust": [
+    [
+     "rust/src/river_controller.rs",
+     131,
+     "unit"
+    ],
+    [
+     "rust/src/road_controller.rs",
+     132,
+     "unit"
+    ],
+    [
+     "rust/src/span_controller.rs",
+     112,
+     "unit"
+    ]
+   ],
+   "rust_test": [
+    [
+     "rust/src/river_controller.rs",
+     295,
+     "unit"
+    ],
+    [
+     "rust/src/river_controller.rs",
+     333,
+     "unit"
+    ],
+    [
+     "rust/src/road_controller.rs",
+     225,
+     "unit"
+    ],
+    [
+     "rust/src/road_controller.rs",
+     297,
+     "unit"
+    ],
+    [
+     "rust/src/road_controller.rs",
+     350,
+     "unit"
+    ],
+    [
+     "rust/src/road_controller.rs",
+     372,
+     "unit"
+    ],
+    [
+     "rust/src/span_controller.rs",
+     212,
+     "unit"
+    ],
+    [
+     "rust/src/span_controller.rs",
+     249,
+     "unit"
+    ],
+    [
+     "rust/src/span_controller.rs",
+     270,
+     "unit"
+    ]
    ]
   },
   "D15": {
@@ -5987,6 +10334,114 @@
      8,
      "unit"
     ]
+   ],
+   "java": [
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     19,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     83,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     107,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     117,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     20,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     74,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     118,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     122,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     140,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/SpanController.java",
+     20,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/SpanController.java",
+     71,
+     "unit"
+    ]
+   ],
+   "junit": [
+    [
+     "java/src/test/java/liftbridge/RiverControllerTest.java",
+     19,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RiverControllerTest.java",
+     159,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RunContextTest.java",
+     31,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RunContextTest.java",
+     142,
+     "precise"
+    ]
+   ],
+   "rust": [
+    [
+     "rust/src/river_controller.rs",
+     131,
+     "unit"
+    ],
+    [
+     "rust/src/road_controller.rs",
+     132,
+     "unit"
+    ],
+    [
+     "rust/src/run_context.rs",
+     124,
+     "unit"
+    ],
+    [
+     "rust/src/span_controller.rs",
+     112,
+     "unit"
+    ]
+   ],
+   "rust_test": [
+    [
+     "rust/src/river_controller.rs",
+     295,
+     "unit"
+    ]
    ]
   },
   "D16": {
@@ -6057,7 +10512,69 @@
      8,
      "unit"
     ]
-   ]
+   ],
+   "java": [
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     83,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     123,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     131,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     146,
+     "precise"
+    ]
+   ],
+   "junit": [
+    [
+     "java/src/test/java/liftbridge/RiverControllerTest.java",
+     19,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RiverControllerTest.java",
+     52,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RiverControllerTest.java",
+     66,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RiverControllerTest.java",
+     127,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RiverControllerTest.java",
+     142,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RiverControllerTest.java",
+     206,
+     "unit"
+    ]
+   ],
+   "rust": [
+    [
+     "rust/src/river_controller.rs",
+     48,
+     "unit"
+    ]
+   ],
+   "rust_test": []
   },
   "D17": {
    "spec": [
@@ -6155,6 +10672,79 @@
     [
      "ada/tests/src/hardware_tests.ads",
      6,
+     "unit"
+    ]
+   ],
+   "java": [
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     83,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     97,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     102,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/RiverHardware.java",
+     18,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/ScenarioRunner.java",
+     28,
+     "unit"
+    ]
+   ],
+   "junit": [
+    [
+     "java/src/test/java/liftbridge/HardwareTest.java",
+     24,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/HardwareTest.java",
+     35,
+     "precise"
+    ],
+    [
+     "java/src/test/java/liftbridge/HardwareTest.java",
+     121,
+     "precise"
+    ],
+    [
+     "java/src/test/java/liftbridge/RiverControllerTest.java",
+     19,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RiverControllerTest.java",
+     92,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RiverControllerTest.java",
+     186,
+     "unit"
+    ]
+   ],
+   "rust": [
+    [
+     "rust/src/river_hardware.rs",
+     32,
+     "unit"
+    ]
+   ],
+   "rust_test": [
+    [
+     "rust/src/river_hardware.rs",
+     131,
      "unit"
     ]
    ]
@@ -6302,6 +10892,179 @@
      6,
      "unit"
     ]
+   ],
+   "java": [
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     68,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     71,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     83,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     97,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     74,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     110,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     140,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     156,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     163,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/SpanController.java",
+     71,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/SpanController.java",
+     85,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/SpanController.java",
+     123,
+     "precise"
+    ]
+   ],
+   "junit": [
+    [
+     "java/src/test/java/liftbridge/RiverControllerTest.java",
+     19,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RiverControllerTest.java",
+     92,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RiverControllerTest.java",
+     112,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RiverControllerTest.java",
+     142,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RoadControllerTest.java",
+     20,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RoadControllerTest.java",
+     95,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RoadControllerTest.java",
+     115,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RoadControllerTest.java",
+     132,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/SpanControllerTest.java",
+     20,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/SpanControllerTest.java",
+     24,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/SpanControllerTest.java",
+     45,
+     "unit"
+    ]
+   ],
+   "rust": [
+    [
+     "rust/src/river_controller.rs",
+     48,
+     "unit"
+    ],
+    [
+     "rust/src/river_controller.rs",
+     116,
+     "unit"
+    ],
+    [
+     "rust/src/road_controller.rs",
+     47,
+     "unit"
+    ],
+    [
+     "rust/src/span_controller.rs",
+     52,
+     "unit"
+    ]
+   ],
+   "rust_test": [
+    [
+     "rust/src/river_controller.rs",
+     265,
+     "unit"
+    ],
+    [
+     "rust/src/river_controller.rs",
+     322,
+     "unit"
+    ],
+    [
+     "rust/src/road_controller.rs",
+     284,
+     "unit"
+    ],
+    [
+     "rust/src/road_controller.rs",
+     310,
+     "unit"
+    ],
+    [
+     "rust/src/span_controller.rs",
+     199,
+     "unit"
+    ],
+    [
+     "rust/src/span_controller.rs",
+     225,
+     "unit"
+    ]
    ]
   },
   "D19": {
@@ -6437,7 +11200,159 @@
      6,
      "unit"
     ]
-   ]
+   ],
+   "java": [
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     74,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     103,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     118,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     122,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     130,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     140,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     151,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/RoadController.java",
+     156,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/SpanController.java",
+     71,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/SpanController.java",
+     92,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/SpanController.java",
+     100,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/SpanController.java",
+     112,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/SpanController.java",
+     123,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/SpanController.java",
+     130,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/SpanController.java",
+     140,
+     "precise"
+    ]
+   ],
+   "junit": [
+    [
+     "java/src/test/java/liftbridge/RoadControllerTest.java",
+     20,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RoadControllerTest.java",
+     115,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RoadControllerTest.java",
+     144,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RoadControllerTest.java",
+     156,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RoadControllerTest.java",
+     168,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/SpanControllerTest.java",
+     20,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/SpanControllerTest.java",
+     45,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/SpanControllerTest.java",
+     60,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/SpanControllerTest.java",
+     74,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/SpanControllerTest.java",
+     83,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/SpanControllerTest.java",
+     93,
+     "unit"
+    ]
+   ],
+   "rust": [
+    [
+     "rust/src/road_controller.rs",
+     47,
+     "unit"
+    ],
+    [
+     "rust/src/span_controller.rs",
+     52,
+     "unit"
+    ],
+    [
+     "rust/src/timing.rs",
+     39,
+     "unit"
+    ]
+   ],
+   "rust_test": []
   },
   "D20": {
    "spec": [
@@ -6527,6 +11442,99 @@
      8,
      "unit"
     ]
+   ],
+   "java": [
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     68,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     71,
+     "precise"
+    ],
+    [
+     "java/src/main/java/liftbridge/RiverController.java",
+     83,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/SpanController.java",
+     71,
+     "unit"
+    ],
+    [
+     "java/src/main/java/liftbridge/SpanController.java",
+     123,
+     "precise"
+    ]
+   ],
+   "junit": [
+    [
+     "java/src/test/java/liftbridge/RiverControllerTest.java",
+     19,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RiverControllerTest.java",
+     112,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/RiverControllerTest.java",
+     142,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/SpanControllerTest.java",
+     20,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/SpanControllerTest.java",
+     45,
+     "unit"
+    ]
+   ],
+   "rust": [
+    [
+     "rust/src/river_controller.rs",
+     48,
+     "unit"
+    ],
+    [
+     "rust/src/river_controller.rs",
+     116,
+     "unit"
+    ],
+    [
+     "rust/src/road_controller.rs",
+     47,
+     "unit"
+    ],
+    [
+     "rust/src/span_controller.rs",
+     52,
+     "unit"
+    ]
+   ],
+   "rust_test": [
+    [
+     "rust/src/river_controller.rs",
+     265,
+     "unit"
+    ],
+    [
+     "rust/src/river_controller.rs",
+     322,
+     "unit"
+    ],
+    [
+     "rust/src/span_controller.rs",
+     225,
+     "unit"
+    ]
    ]
   },
   "D21": {
@@ -6581,7 +11589,11 @@
      6,
      "unit"
     ]
-   ]
+   ],
+   "java": [],
+   "junit": [],
+   "rust": [],
+   "rust_test": []
   },
   "D22": {
    "spec": [
@@ -6609,7 +11621,11 @@
     ]
    ],
    "proof": [],
-   "aunit": []
+   "aunit": [],
+   "java": [],
+   "junit": [],
+   "rust": [],
+   "rust_test": []
   },
   "S1": {
    "spec": [
@@ -6627,7 +11643,17 @@
      169,
      "unit"
     ]
-   ]
+   ],
+   "java": [],
+   "junit": [
+    [
+     "java/src/test/java/liftbridge/BridgeTest.java",
+     22,
+     "unit"
+    ]
+   ],
+   "rust": [],
+   "rust_test": []
   },
   "S2": {
    "spec": [
@@ -6639,7 +11665,17 @@
    "tla": [],
    "ada": [],
    "proof": [],
-   "aunit": []
+   "aunit": [],
+   "java": [],
+   "junit": [
+    [
+     "java/src/test/java/liftbridge/BridgeTest.java",
+     22,
+     "unit"
+    ]
+   ],
+   "rust": [],
+   "rust_test": []
   },
   "S3": {
    "spec": [
@@ -6651,7 +11687,17 @@
    "tla": [],
    "ada": [],
    "proof": [],
-   "aunit": []
+   "aunit": [],
+   "java": [],
+   "junit": [
+    [
+     "java/src/test/java/liftbridge/BridgeTest.java",
+     22,
+     "unit"
+    ]
+   ],
+   "rust": [],
+   "rust_test": []
   },
   "S5": {
    "spec": [
@@ -6663,7 +11709,17 @@
    "tla": [],
    "ada": [],
    "proof": [],
-   "aunit": []
+   "aunit": [],
+   "java": [],
+   "junit": [
+    [
+     "java/src/test/java/liftbridge/BridgeTest.java",
+     22,
+     "unit"
+    ]
+   ],
+   "rust": [],
+   "rust_test": []
   },
   "S7": {
    "spec": [
@@ -6675,7 +11731,17 @@
    "tla": [],
    "ada": [],
    "proof": [],
-   "aunit": []
+   "aunit": [],
+   "java": [],
+   "junit": [
+    [
+     "java/src/test/java/liftbridge/BridgeTest.java",
+     22,
+     "unit"
+    ]
+   ],
+   "rust": [],
+   "rust_test": []
   },
   "S8": {
    "spec": [
@@ -6687,7 +11753,17 @@
    "tla": [],
    "ada": [],
    "proof": [],
-   "aunit": []
+   "aunit": [],
+   "java": [],
+   "junit": [
+    [
+     "java/src/test/java/liftbridge/BridgeTest.java",
+     22,
+     "unit"
+    ]
+   ],
+   "rust": [],
+   "rust_test": []
   },
   "S9": {
    "spec": [
@@ -6699,7 +11775,17 @@
    "tla": [],
    "ada": [],
    "proof": [],
-   "aunit": []
+   "aunit": [],
+   "java": [],
+   "junit": [
+    [
+     "java/src/test/java/liftbridge/BridgeTest.java",
+     22,
+     "unit"
+    ]
+   ],
+   "rust": [],
+   "rust_test": []
   },
   "S10": {
    "spec": [
@@ -6711,7 +11797,17 @@
    "tla": [],
    "ada": [],
    "proof": [],
-   "aunit": []
+   "aunit": [],
+   "java": [],
+   "junit": [
+    [
+     "java/src/test/java/liftbridge/BridgeTest.java",
+     22,
+     "unit"
+    ]
+   ],
+   "rust": [],
+   "rust_test": []
   },
   "S11": {
    "spec": [
@@ -6723,7 +11819,17 @@
    "tla": [],
    "ada": [],
    "proof": [],
-   "aunit": []
+   "aunit": [],
+   "java": [],
+   "junit": [
+    [
+     "java/src/test/java/liftbridge/BridgeTest.java",
+     22,
+     "unit"
+    ]
+   ],
+   "rust": [],
+   "rust_test": []
   },
   "S12": {
    "spec": [
@@ -6735,7 +11841,17 @@
    "tla": [],
    "ada": [],
    "proof": [],
-   "aunit": []
+   "aunit": [],
+   "java": [],
+   "junit": [
+    [
+     "java/src/test/java/liftbridge/BridgeTest.java",
+     22,
+     "unit"
+    ]
+   ],
+   "rust": [],
+   "rust_test": []
   },
   "S13": {
    "spec": [
@@ -6747,7 +11863,17 @@
    "tla": [],
    "ada": [],
    "proof": [],
-   "aunit": []
+   "aunit": [],
+   "java": [],
+   "junit": [
+    [
+     "java/src/test/java/liftbridge/BridgeTest.java",
+     22,
+     "unit"
+    ]
+   ],
+   "rust": [],
+   "rust_test": []
   },
   "S14": {
    "spec": [
@@ -6759,7 +11885,17 @@
    "tla": [],
    "ada": [],
    "proof": [],
-   "aunit": []
+   "aunit": [],
+   "java": [],
+   "junit": [
+    [
+     "java/src/test/java/liftbridge/BridgeTest.java",
+     22,
+     "unit"
+    ]
+   ],
+   "rust": [],
+   "rust_test": []
   },
   "S15": {
    "spec": [
@@ -6771,7 +11907,17 @@
    "tla": [],
    "ada": [],
    "proof": [],
-   "aunit": []
+   "aunit": [],
+   "java": [],
+   "junit": [
+    [
+     "java/src/test/java/liftbridge/BridgeTest.java",
+     22,
+     "unit"
+    ]
+   ],
+   "rust": [],
+   "rust_test": []
   },
   "S16": {
    "spec": [
@@ -6783,7 +11929,17 @@
    "tla": [],
    "ada": [],
    "proof": [],
-   "aunit": []
+   "aunit": [],
+   "java": [],
+   "junit": [
+    [
+     "java/src/test/java/liftbridge/BridgeTest.java",
+     22,
+     "unit"
+    ]
+   ],
+   "rust": [],
+   "rust_test": []
   },
   "S17": {
    "spec": [
@@ -6795,7 +11951,17 @@
    "tla": [],
    "ada": [],
    "proof": [],
-   "aunit": []
+   "aunit": [],
+   "java": [],
+   "junit": [
+    [
+     "java/src/test/java/liftbridge/BridgeTest.java",
+     22,
+     "unit"
+    ]
+   ],
+   "rust": [],
+   "rust_test": []
   },
   "S18": {
    "spec": [
@@ -6823,7 +11989,27 @@
      6,
      "unit"
     ]
-   ]
+   ],
+   "java": [],
+   "junit": [
+    [
+     "java/src/test/java/liftbridge/BridgeTest.java",
+     22,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/ScenarioTest.java",
+     33,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/ScenarioTest.java",
+     86,
+     "precise"
+    ]
+   ],
+   "rust": [],
+   "rust_test": []
   },
   "S19": {
    "spec": [
@@ -6851,7 +12037,27 @@
      6,
      "unit"
     ]
-   ]
+   ],
+   "java": [],
+   "junit": [
+    [
+     "java/src/test/java/liftbridge/BridgeTest.java",
+     22,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/ScenarioTest.java",
+     33,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/ScenarioTest.java",
+     86,
+     "precise"
+    ]
+   ],
+   "rust": [],
+   "rust_test": []
   },
   "S20": {
    "spec": [
@@ -6869,7 +12075,17 @@
      169,
      "unit"
     ]
-   ]
+   ],
+   "java": [],
+   "junit": [
+    [
+     "java/src/test/java/liftbridge/BridgeTest.java",
+     22,
+     "unit"
+    ]
+   ],
+   "rust": [],
+   "rust_test": []
   },
   "S21": {
    "spec": [
@@ -6881,7 +12097,17 @@
    "tla": [],
    "ada": [],
    "proof": [],
-   "aunit": []
+   "aunit": [],
+   "java": [],
+   "junit": [
+    [
+     "java/src/test/java/liftbridge/BridgeTest.java",
+     22,
+     "unit"
+    ]
+   ],
+   "rust": [],
+   "rust_test": []
   }
  },
  "lines": {
