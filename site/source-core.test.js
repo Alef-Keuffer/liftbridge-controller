@@ -198,3 +198,17 @@ test("the model capture ships the module and the demo modules, nothing else", ()
   assert.equal(modelShips("model/demos/x/Deep.tla"), false);
   assert.equal(modelShips("SPEC.md"), false);
 });
+
+// Why a tab's file could not load: a page opened from file:// cannot fetch at all;
+// a served page lacks only that file. The drawer follows it with the GitHub link.
+const { missingText } = require("./source-core.js");
+
+test("a missing file gives the file:// advice only on a page opened from file://", () => {
+  const local = missingText("SPEC.md", "Failed to fetch", "file:");
+  assert.match(local, /^Could not load SPEC\.md \(Failed to fetch\)\. /);
+  assert.match(local, /python3 site\/serve\.py/);
+  const served = missingText("SPEC.md", "HTTP 404", "https:");
+  assert.match(served, /^Could not load SPEC\.md \(HTTP 404\)\. /);
+  assert.match(served, /capture does not include this file/);
+  assert.doesNotMatch(served, /file:\/\/|serve\.py/);
+});

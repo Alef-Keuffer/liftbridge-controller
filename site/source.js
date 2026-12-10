@@ -11,6 +11,7 @@
 //   });
 //   drawer.open(path, line, view);  // opens or switches to path's tab and moves the highlight;
 //                                   // view (optional) only sets a new tab's view
+//   drawer.link(a, path, line);  // a plain click on a opens path at line; a modified one follows a.href
 //   drawer.close(index);      // closes a tab; closing the last closes the drawer
 //   drawer.state();           // { tabs: [{ path, line, view }], active }, active -1 when closed
 //   drawer.persist(key, keep);  // restores the state from the hash, else localStorage[key],
@@ -154,7 +155,7 @@
     return mermaidReady.then(() => root.mermaid.run({ nodes }));
   }
 
-  // The rendered view: one element per top-level block, each knowing its source lines;
+  // The rendered view: one element per top-level block, its source lines in data-lines="a-b";
   // the cited line's block gets the light band, and in a table its row the strong one.
   function renderedView(tab, body) {
     if (!root.marked) {
@@ -174,6 +175,7 @@
       const blocks = tokens.map((t, i) => {
         if (!ranges[i]) return null;
         const b = el("div", "src-blk");
+        b.dataset.lines = ranges[i][0] + "-" + ranges[i][1];
         b.innerHTML = markdown().parser([t]);  // raw HTML escaped by the html renderer
         page.appendChild(b);
         return b;
@@ -264,9 +266,12 @@
         }
       }
       if (tab.error) {
-        const p = el("p", "src-error", "Could not load " + tab.path + " (" + tab.error + "). " +
-          "A page opened from file:// cannot read the captured sources; serve the site with " +
-          "python3 site/serve.py, or open the file on GitHub.");
+        const p = el("p", "src-error", core.missingText(tab.path, tab.error, location.protocol) + " ");
+        const a = el("a", "", "Open it on GitHub ↗");
+        a.href = github.href;
+        a.target = "_blank";
+        a.rel = "noopener";
+        p.appendChild(a);
         body.replaceChildren(p);
       } else if (tab.text === undefined) {
         body.replaceChildren(el("p", "src-error", "Loading " + tab.path + "…"));
@@ -312,7 +317,17 @@
       }
     }
 
-    return { open, close, state, persist };
+    // A plain click on `a` opens path at line in the drawer; a modified or middle
+    // click still follows the link's own href (the permalink).
+    function link(a, path, line) {
+      a.addEventListener("click", (e) => {
+        if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        e.preventDefault();
+        open(path, line);
+      });
+    }
+
+    return { open, close, state, persist, link };
   }
 
   // localStorage can throw (blocked, private mode, quota); the drawer then works and the

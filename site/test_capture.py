@@ -4,6 +4,7 @@ Run: python3 -m unittest discover site
 """
 
 import json
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -163,6 +164,30 @@ class CopySources(unittest.TestCase):
         self.assertFalse(stale.exists())
         self.assertEqual(sorted(p.relative_to(self.out).as_posix() for p in self.out.rglob('*') if p.is_file()),
                          ['SPEC.md'])
+
+
+class Uncommitted(unittest.TestCase):
+    """A capture copies files at the captured SHA, so it refuses changes not committed."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        for args in (['init', '-q'], ['config', 'user.email', 't@t'], ['config', 'user.name', 't']):
+            subprocess.run(['git', '-C', str(self.root), *args], check=True)
+        for name in ('cited.md', 'other.md'):
+            (self.root / name).write_text('x\n', encoding='utf-8')
+        subprocess.run(['git', '-C', str(self.root), 'add', '.'], check=True)
+        subprocess.run(['git', '-C', str(self.root), 'commit', '-qm', 'base'], check=True)
+
+    def test_a_changed_path_is_reported_and_a_clean_one_is_not(self):
+        (self.root / 'cited.md').write_text('y\n', encoding='utf-8')
+        self.assertIn('cited.md', capture.uncommitted(['cited.md'], self.root))
+        self.assertEqual(capture.uncommitted(['other.md'], self.root), '')
+
+    def test_no_paths_checks_nothing_not_the_whole_tree(self):
+        (self.root / 'other.md').write_text('y\n', encoding='utf-8')
+        self.assertEqual(capture.uncommitted([], self.root), '')
 
 
 if __name__ == '__main__':

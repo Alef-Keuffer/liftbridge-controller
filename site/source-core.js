@@ -165,9 +165,17 @@
   // modules, as site/capture_model.py's sources() lists them (issue #223).
   const modelShips = (path) => path === "model/LiftBridge.tla" || /^model\/demos\/[^/]+\.tla$/.test(path);
 
+  // Why a tab's file did not load, given the page's location.protocol: from file://
+  // the page can fetch nothing; served, the capture lacks this file.
+  function missingText(path, error, protocol) {
+    return "Could not load " + path + " (" + error + "). " + (protocol === "file:"
+      ? "A page opened from file:// cannot read the captured sources; serve the site with python3 site/serve.py."
+      : "The capture does not include this file.");
+  }
+
   const api = {
     blocks, blockAt, segments, language, encodeState, decodeState, keepTabs, storageKey, modelShips,
-    tokenRanges, tokenAt, tableRow, initialView,
+    tokenRanges, tokenAt, tableRow, initialView, missingText,
   };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.SourceCore = api;

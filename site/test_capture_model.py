@@ -7,6 +7,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+import capture
 import capture_model
 
 CFG = """SPECIFICATION Spec
@@ -119,7 +120,7 @@ class CitedSources(unittest.TestCase):
             (root / 'model' / 'demos' / 'Mutant.cfg').write_text('INVARIANT TypeOK\n', encoding='utf-8')
             (out / 'model').mkdir(parents=True)
             (out / 'model' / 'Old.tla').write_text('---- MODULE Old ----\n', encoding='utf-8')
-            capture_model.copy_sources(root, out)
+            capture.copy_sources(root, capture_model.sources(root), out)
             self.assertEqual((out / capture_model.MODEL).read_bytes(), TLA.encode('utf-8'))
             self.assertEqual(sorted(p.relative_to(out).as_posix() for p in out.rglob('*') if p.is_file()),
                              [capture_model.MODEL, 'model/demos/Mutant.tla'])

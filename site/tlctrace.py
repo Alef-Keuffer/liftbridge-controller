@@ -154,8 +154,12 @@ def main(argv):
     jar = Path(argv[1] if len(argv) > 1 else os.environ.get('TLA2TOOLS', cached))
     out = ROOT / 'site' / 'runs' / 'model'
     out.mkdir(parents=True, exist_ok=True)
+    sources = capture_model.sources(ROOT)
+    if capture.uncommitted(sources):  # the copies must be the files at the pinned SHA
+        print('ERROR model sources have uncommitted changes; commit them first', file=sys.stderr)
+        return 2
     sha = capture.head_sha()
-    modules = {path: (ROOT / path).read_text(encoding='utf-8') for path in capture_model.sources(ROOT)}
+    modules = {path: (ROOT / path).read_text(encoding='utf-8') for path in sources}
     index, failed = [], 0
     for demo, module, invariant, kind, title in DEMOS:
         text = run_tlc(jar, demo, module)
@@ -176,7 +180,7 @@ def main(argv):
         return 1
     text = json.dumps({'sha': sha, 'demos': index}, indent=1) + '\n'
     (out / 'index.json').write_text(text, encoding='utf-8')
-    capture_model.copy_sources(ROOT, out / 'src')  # the modules the action lines cite
+    capture.copy_sources(ROOT, sources, out / 'src')  # the modules the action lines cite
     return 0
 
 

@@ -5,6 +5,7 @@ Run: python3 -m unittest discover site
 
 import json
 import unittest
+from unittest import mock
 
 import tlctrace
 
@@ -115,6 +116,15 @@ class Unlisted(unittest.TestCase):
     def test_the_shipped_demos_are_all_listed(self):
         names = [p.stem for p in (tlctrace.ROOT / 'model' / 'demos').glob('*.cfg')]
         self.assertEqual(tlctrace.unlisted(names), [])
+
+
+class Main(unittest.TestCase):
+    def test_uncommitted_sources_are_refused_before_tlc_runs(self):
+        """The traces pin HEAD and ship copies of the model sources, which must be the committed files."""
+        with mock.patch('capture.uncommitted', return_value=' M model/LiftBridge.tla') as dirty, \
+                mock.patch('tlctrace.run_tlc', side_effect=AssertionError('TLC ran')):
+            self.assertEqual(tlctrace.main(['tlctrace.py']), 2)
+        dirty.assert_called_once_with(tlctrace.capture_model.sources(tlctrace.ROOT))
 
 
 if __name__ == '__main__':

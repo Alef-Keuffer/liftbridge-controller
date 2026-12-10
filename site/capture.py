@@ -170,9 +170,15 @@ def head_sha():
     return git('rev-parse', 'HEAD')
 
 
-def git(*args):
-    return subprocess.run(['git', '-C', str(ROOT), *args], check=True,
+def git(*args, root=ROOT):
+    return subprocess.run(['git', '-C', str(root), *args], check=True,
                           capture_output=True, text=True).stdout.strip()
+
+
+def uncommitted(paths, root=ROOT):
+    """`git status --porcelain` of `paths`, empty when they are committed. No paths
+    gives nothing: git given no path would report the whole tree."""
+    return git('status', '--porcelain', '--', *paths, root=root) if paths else ''
 
 
 def main():
@@ -183,7 +189,7 @@ def main():
         return 2
     index = id_index(ROOT)
     sources = cited_paths(index)
-    if git('status', '--porcelain', '--', *sources):  # the copies must be the files at the captured SHA
+    if uncommitted(sources):  # the copies must be the files at the captured SHA
         print('ERROR cited sources have uncommitted changes; commit them first', file=sys.stderr)
         return 2
     sha = head_sha()

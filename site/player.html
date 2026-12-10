@@ -369,11 +369,7 @@ function showIds(ids) {
       for (const [path, n] of where[kind] || []) {
         const a = el("a", "", path + ":" + n);
         a.href = permalink(path, n);
-        a.addEventListener("click", (e) => {
-          if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-          e.preventDefault();
-          drawer.open(path, n);
-        });
+        drawer.link(a, path, n);
         dd.appendChild(a);
       }
       dl.appendChild(dd);
@@ -571,11 +567,7 @@ async function mainModel() {
     // the demo's own module for a mutant's action.
     const step = s.step, file = step.file || "model/LiftBridge.tla", action = el("a", "", step.action);
     action.href = permalink(file, step.line);
-    action.addEventListener("click", (e) => {
-      if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-      e.preventDefault();
-      drawer.open(file, step.line);
-    });
+    drawer.link(action, file, step.line);
     $("sentence").replaceChildren(...(index === 0 ? ["Initial state (", action, "): the bridge at rest."]
       : ["Step " + (index + 1) + ": action ", action, "."]));
     $("meta").textContent = "cars on span " + v.spanCars + " · boats at approach " + v.approachBoats +

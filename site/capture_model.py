@@ -108,19 +108,8 @@ def sources(root):
     return [MODEL, *demos]
 
 
-def copy_sources(root, out):
-    """Copy sources(root) into `out`. capture_model.py and tlctrace.py both call it,
-    so each leaves model/src/ holding the same set."""
-    capture.copy_sources(root, sources(root), out)
-
-
-def git(*args):
-    return subprocess.run(['git', '-C', str(ROOT), *args], check=True,
-                          capture_output=True, text=True).stdout.strip()
-
-
 def main():
-    if git('status', '--porcelain', '--', MODEL, CONFIG):
+    if capture.uncommitted([MODEL, CONFIG]):
         print(f'ERROR {MODEL}: uncommitted changes; the permalinks would not match', file=sys.stderr)
         return 2
     try:
@@ -135,7 +124,7 @@ def main():
     run = subprocess.run(['java', '-XX:+UseParallelGC', '-cp', jar, 'tlc2.TLC', '-workers', 'auto',
                           '-coverage', '1', '-cleanup', '-config', CONFIG, MODEL],
                          cwd=str(ROOT), capture_output=True, text=True)
-    sha = git('log', '-1', '--format=%H', '--', MODEL, CONFIG)
+    sha = capture.git('log', '-1', '--format=%H', '--', MODEL, CONFIG)
     repo = subprocess.run(['gh', 'repo', 'view', '--json', 'nameWithOwner', '-q', '.nameWithOwner'],
                           cwd=str(ROOT), check=True, capture_output=True, text=True).stdout.strip()
     snap = snapshot((ROOT / CONFIG).read_text(encoding='utf-8'), (ROOT / MODEL).read_text(encoding='utf-8'), run.stdout, repo, sha)
@@ -147,7 +136,7 @@ def main():
     out = Path(__file__).resolve().parent / 'runs' / 'model.json'
     out.parent.mkdir(exist_ok=True)
     out.write_text(json.dumps(snap, indent=1) + '\n', encoding='utf-8')
-    copy_sources(ROOT, out.parent / 'model' / 'src')
+    capture.copy_sources(ROOT, sources(ROOT), out.parent / 'model' / 'src')  # the same set tlctrace.py ships
     print(f'captured TLC {snap["version"]}: {snap["distinct"]} distinct states ({snap["date"]}) into {out}')
     return 0
 
