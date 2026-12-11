@@ -266,7 +266,7 @@ function coverageList(ids) {
   const counts = ids ? SourceCore.coverageCounts(ids) : [];
   list.replaceChildren(...(counts.length ? counts.map((c) => {
     const li = el("li", "", SourceCore.coverageLine(c));
-    if (c.reason) li.append(". ", ...Page.reason(c.reason));  // why some ids have no line (site coverage gaps, Q4)
+    if (c.reason) li.append(...Page.reason(c.reason));  // why some ids have no line (site coverage gaps, Q4)
     return li;
   })
     : [el("li", "", "Not captured yet.")]));

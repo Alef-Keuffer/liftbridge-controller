@@ -27,7 +27,7 @@
   function reason(r) {
     const a = el("a", "", r.source);
     a.href = r.href;
-    return [r.text + " (", a, ")."];
+    return [". " + r.text + " (", a, ")."];
   }
 
   const api = { el, json, reason };

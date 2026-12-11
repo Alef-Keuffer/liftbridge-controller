@@ -91,7 +91,7 @@
   // TLA+ actions, or that it has none (site coverage gaps, Q6, Q7).
   function unexercised(id) {
     const td = cell([]), by = SourceCore.verifiedBy(index, id);
-    if (!by.length) td.append(el("span", "none", ", and no test, proof or TLA+ action"));
+    if (!by.length) td.append(el("span", "none", ", and no unit test, proof or TLA+ model"));
     else td.append(el("span", "none", "; verified by "), ...by.flatMap(([label, list]) => [el("span", "none", label + " "), ...list.map(place)]));
     return td;
   }
@@ -102,7 +102,7 @@
       const [label, count, rest] = SourceCore.coverageParts(c);
       const li = el("li", "", label);
       li.append(el("b", "", count), rest);
-      if (c.reason) li.append(". ", ...Page.reason(c.reason));
+      if (c.reason) li.append(...Page.reason(c.reason));
       ul.appendChild(li);
     }
   }
