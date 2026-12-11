@@ -1,6 +1,6 @@
 {
  "name": "s18_late_barriers_confirm",
- "sha": "27ae94ecc80b93c2014f5702e45e030b0cd8304e",
+ "sha": "66a6c80c9ef1fcd2043d3103434eb1a8ab281a86",
  "date": "2026-12-11",
  "implementation": "rust",
  "verifies": "E2, D6, D14, D19, P4, P11, P12; T3, T9, T13, T26. P4 has no bound here, as it allows: the alarm comes before the green.",
@@ -23,39 +23,39 @@
    "file": "s18_late_barriers_confirm.actual.txt",
    "lines": [
     [
-     2,
+     6,
      "In(River, ApproachOccupied)"
     ],
     [
-     2,
+     6,
      "Out(River, Request)"
     ],
     [
-     2,
+     6,
      "Out(Span, Revoke)"
     ],
     [
-     2,
+     6,
      "Out(Road, Light(Red))"
     ],
     [
-     2,
+     6,
      "Out(Road, Barriers(Down))"
     ],
     [
-     2,
+     6,
      "Out(Road, StartTimer(5000))"
     ],
     [
-     5005,
+     5015,
      "In(Road, Timeout)"
     ],
     [
-     5005,
+     5015,
      "Out(Road, Alarm)"
     ],
     [
-     8034,
+     8014,
      "In(Road, BarriersDown)"
     ]
    ],
@@ -135,13 +135,13 @@
        "kind": "after",
        "ms": 5000,
        "of": "t1",
-       "measured": 5003
+       "measured": 5009
       },
       {
        "kind": "within",
        "ms": 5000,
        "of": "t1",
-       "measured": 5003
+       "measured": 5009
       }
      ],
      "gap": false

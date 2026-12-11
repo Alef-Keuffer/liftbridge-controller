@@ -1,6 +1,6 @@
 {
  "name": "s13_barriers_stuck_up",
- "sha": "27ae94ecc80b93c2014f5702e45e030b0cd8304e",
+ "sha": "66a6c80c9ef1fcd2043d3103434eb1a8ab281a86",
  "date": "2026-12-11",
  "implementation": "ada",
  "verifies": "E2, D6, D13, D14, D18, D19, P4, P5, P8, P11, P12, P13, P14; T3, T4, T7, T9 to T17, T23, T25, T27, T36. P5 and P8 have no bound here, as they allow: the alarm comes before the green.",
@@ -41,143 +41,143 @@
    "file": "s13_barriers_stuck_up.actual.txt",
    "lines": [
     [
-     43,
+     89,
      "In(River, ApproachOccupied)"
     ],
     [
-     43,
+     89,
      "Out(River, Request)"
     ],
     [
-     83,
+     97,
      "Out(Span, Revoke)"
     ],
     [
-     84,
+     133,
      "Out(Road, Light(Red))"
     ],
     [
-     84,
+     133,
      "Out(Road, Barriers(Down))"
     ],
     [
-     84,
+     133,
      "Out(Road, StartTimer(5000))"
     ],
     [
-     4154,
+     4138,
      "In(Road, BarriersDown)"
     ],
     [
-     4154,
+     4138,
      "Out(Road, StopTimer)"
     ],
     [
-     4154,
+     4138,
      "Out(Road, Release)"
     ],
     [
-     4155,
+     4153,
      "Out(Span, Motor(Raise))"
     ],
     [
-     4155,
+     4153,
      "Out(Span, StartTimer(20000))"
     ],
     [
-     19220,
+     19216,
      "In(Span, Raised)"
     ],
     [
-     19221,
+     19216,
      "Out(Span, StopTimer)"
     ],
     [
-     19221,
+     19216,
      "Out(Span, Granted(River))"
     ],
     [
-     19221,
+     19259,
      "Out(River, Signal(Green))"
     ],
     [
-     19221,
+     19259,
      "Out(River, StartTimer(20000))"
     ],
     [
-     24313,
+     24365,
      "In(River, ApproachClear)"
     ],
     [
-     24313,
+     24365,
      "In(River, ChannelOccupied)"
     ],
     [
-     24313,
+     24365,
      "Out(River, Signal(Red))"
     ],
     [
-     24313,
+     24365,
      "Out(River, StopTimer)"
     ],
     [
-     24354,
+     24408,
      "In(River, SignalRed)"
     ],
     [
-     34408,
+     34394,
      "In(River, ChannelClear)"
     ],
     [
-     34409,
+     34394,
      "Out(River, Release)"
     ],
     [
-     34410,
+     34439,
      "Out(Span, Motor(Lower))"
     ],
     [
-     34410,
+     34439,
      "Out(Span, StartTimer(20000))"
     ],
     [
-     49473,
+     49533,
      "In(Span, Down)"
     ],
     [
-     49473,
+     49533,
      "Out(Span, StopTimer)"
     ],
     [
-     49473,
+     49533,
      "Out(Span, Granted(Road))"
     ],
     [
-     49514,
+     49553,
      "Out(Road, Barriers(Up))"
     ],
     [
-     49514,
+     49553,
      "Out(Road, StartTimer(5000))"
     ],
     [
-     54531,
+     54576,
      "In(Road, Timeout)"
     ],
     [
-     54531,
+     54576,
      "Out(Road, Alarm)"
     ],
     [
-     60081,
+     60070,
      "In(River, ApproachOccupied)"
     ],
     [
-     60081,
+     60071,
      "Out(River, Request)"
     ],
     [
-     60123,
+     60071,
      "Out(Span, Revoke)"
     ]
    ],
@@ -312,7 +312,7 @@
        "kind": "within",
        "ms": 5000,
        "of": "t5",
-       "measured": 4070
+       "measured": 4005
       }
      ],
      "gap": false
@@ -354,7 +354,7 @@
        "kind": "within",
        "ms": 20000,
        "of": "t6",
-       "measured": 15065
+       "measured": 15063
       }
      ],
      "gap": false
@@ -382,7 +382,7 @@
        "kind": "within",
        "ms": 30000,
        "of": "t1",
-       "measured": 19178
+       "measured": 19170
       }
      ],
      "gap": false
@@ -466,7 +466,7 @@
        "kind": "within",
        "ms": 20000,
        "of": "t7",
-       "measured": 15063
+       "measured": 15094
       }
      ],
      "gap": false
@@ -508,13 +508,13 @@
        "kind": "after",
        "ms": 5000,
        "of": "t2",
-       "measured": 5017
+       "measured": 5023
       },
       {
        "kind": "within",
        "ms": 5000,
        "of": "t2",
-       "measured": 5017
+       "measured": 5023
       }
      ],
      "gap": false
