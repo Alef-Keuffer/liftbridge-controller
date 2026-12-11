@@ -271,7 +271,7 @@ function summaryTable(summary) {
 function coverageList(ids) {
   const list = $("coverageList");
   const counts = ids ? SourceCore.coverageCounts(ids) : [];
-  list.replaceChildren(...(counts.length ? counts.map((c) => el("li", LandingCore.coverageLine(c)))
+  list.replaceChildren(...(counts.length ? counts.map((c) => el("li", SourceCore.coverageLine(c)))
     : [el("li", "Not captured yet.")]));
 }
 

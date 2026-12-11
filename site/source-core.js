@@ -417,6 +417,13 @@
     }).filter((c) => c.total);
   }
 
+  // A kind's coverage as one sentence ({ label, exercised, total }, as coverageCounts gives
+  // it), for the landing page's Tests stop and coverage list and the trace page's counts
+  // alike (Site for grading, Q10); its parts are the label, the count and the rest, so the
+  // trace page can set the count apart.
+  const coverageParts = (c) => [c.label + ": ", c.exercised + " of " + c.total, " exercised by a scenario line"];
+  const coverageLine = (c) => coverageParts(c).join("");
+
   // The size, in the drawing's units, of a label that renders at px pixels when the
   // drawing's viewBox (view) is drawn in its rendered box, scaled to fit as SVG does
   // (player traceability, Q14); px itself while the drawing is not laid out.
@@ -725,7 +732,7 @@
     CONTROLLERS, stateMachines, transitionOf, actorOf, machineSteps, modelSteps, panelTab, actionIds, actionActor, MODEL_VARS, modelRows, offMachine,
     playDelay, runningTimers, narration, rowMarker, seconds, boundText, runVerdict,
     blocks, blockAt, segments, language, encodeState, decodeState, stepOf, withStep, withState, keepTabs, storageKey, startState, modelShips,
-    tokenRanges, tokenAt, tableRow, initialView, missingText, testRow, idLocations, sideBySide, runLabel, DEFAULT_IMPLEMENTATION, playerHref, compareHref, runOf, implOf, stepIn, runIndex, traceIds, traceRows, coverageCounts, kindOf, capturedPaths, traceKeep, verifiesGroups, labelSize,
+    tokenRanges, tokenAt, tableRow, initialView, missingText, testRow, idLocations, sideBySide, runLabel, DEFAULT_IMPLEMENTATION, playerHref, compareHref, runOf, implOf, stepIn, runIndex, traceIds, traceRows, coverageCounts, coverageParts, coverageLine, kindOf, capturedPaths, traceKeep, verifiesGroups, labelSize,
   };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.SourceCore = api;

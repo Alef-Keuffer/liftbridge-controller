@@ -94,8 +94,9 @@
   function counts(list) {
     const ul = document.getElementById("counts");
     for (const c of list) {
-      const li = el("li", c.label + ": ");
-      li.append(el("b", c.exercised + " of " + c.total), " exercised by a scenario line");
+      const [label, count, rest] = SourceCore.coverageParts(c);
+      const li = el("li", label);
+      li.append(el("b", count), rest);
       ul.appendChild(li);
     }
   }

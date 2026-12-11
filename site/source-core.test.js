@@ -1167,3 +1167,13 @@ test("a run with no expected log keeps the line number, at most the other run's 
   assert.equal(stepIn(live, ada, 3), 2);
   assert.equal(stepIn(ada, live, 2), 2);
 });
+
+// Verifies: Site for grading, Q10: one sentence for a kind's coverage, on the landing page's
+// Tests stop, its coverage list and the trace page's counts alike; its parts let the trace
+// page set the count apart.
+test("a kind's coverage reads as exercised of total", () => {
+  const { coverageLine, coverageParts } = require("./source-core.js");
+  const c = { kind: "T", label: "Transitions", exercised: 34, total: 35 };
+  assert.equal(coverageLine(c), "Transitions: 34 of 35 exercised by a scenario line");
+  assert.deepEqual(coverageParts(c), ["Transitions: ", "34 of 35", " exercised by a scenario line"]);
+});

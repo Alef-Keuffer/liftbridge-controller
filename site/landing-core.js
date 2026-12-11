@@ -2,7 +2,7 @@
 // guided path's headline facts (Q9), each read from the capture (runs/summary.json,
 // runs/ids.json, runs/index.json, runs/model.json, runs/s1_main.json). No DOM: index.html
 // draws, and `node --test 'site/*.test.js'` tests this file (landing-core.test.js).
-// The coverage counts come from SourceCore.coverageCounts; the trace page counts with the
+// The coverage counts and their sentence come from SourceCore (coverageCounts, coverageLine); the trace page counts with the
 // same function (#262) (Q10). An implementation's name is SourceCore.languageName's.
 (function (root) {
   "use strict";
@@ -48,10 +48,6 @@
   const grouped = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
   const count = (n, one, many) => n + " " + (n === 1 ? one : many);
 
-  // A kind's coverage as one sentence ({ label, exercised, total }, as SourceCore.coverageCounts
-  // gives it), for the Tests stop and the coverage list alike (Q10).
-  const coverageLine = (c) => c.label + ": " + of(c.exercised, c.total) + " exercised by a scenario line";
-
   // The language of a scenario's captured file (s1_main.json, say): the one the file names,
   // or, in a capture from before files named it, the one whose runs are in runs/ itself
   // (summary.json's folder ""); null if neither says.
@@ -85,7 +81,7 @@
           .join(", ").replace(/, ([^,]*)$/, " and $1") + "." : missing;
     const transitions = coverage.find((c) => c.kind === "T");
     facts.tests = index && transitions
-      ? count(index.scenarios.length, "scenario", "scenarios") + ". " + coverageLine(transitions) + "." : missing;
+      ? count(index.scenarios.length, "scenario", "scenarios") + ". " + SourceCore.coverageLine(transitions) + "." : missing;
     facts.solution = rows
       ? "Scenarios passing tracecheck and safetycheck: "
         + rows.map((r) => name(r.name) + " " + of(r.scenarios.passed, r.scenarios.total)).join(", ") + "." : missing;
@@ -99,7 +95,7 @@
     return facts;
   }
 
-  const api = { summaryRows, headlineFacts, coverageLine, scenarioLanguage };
+  const api = { summaryRows, headlineFacts, scenarioLanguage };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.LandingCore = api;
 })(this);
