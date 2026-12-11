@@ -359,6 +359,7 @@
 <!-- Source panel (ADR-0015): highlight.js 11.11.1 with its Ada grammar, then the drawer. -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/highlight.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/languages/ada.min.js"></script>
+<script src="page.js"></script>
 <script src="source-core.js"></script>
 <script src="bridge.js"></script>
 <script src="source.js"></script>
@@ -386,7 +387,7 @@ let snaps = [REST], index = 0, playing = null, timers = [{}], data = null, lineI
 // and their drawings once mermaid has drawn them.
 let machines = null, machineViews = [], diagrams = null;
 
-const el = SourceDrawer.el;
+const el = Page.el;
 
 // The controller panel (Q16): its tab follows the acting controller, a click pins it.
 const panel = ControllerPanel.create($("panel"), { draw: (who, body) => MODE.tab(who, body) });
@@ -677,13 +678,10 @@ async function files(name) {
 // The implementations captured, each with its runs' folder under runs/ (summary.json's
 // `dir`, SourceCore.implementations), Ada's, the player's own, first.
 async function capturedImplementations() {
-  let summary = null;
-  try {
-    const res = await fetch("runs/summary.json", { cache: "no-cache" });
-    if (res.ok) summary = await res.json();
-  } catch (e) {
+  const summary = await Page.json("runs/summary.json").catch((e) => {
     console.warn("Player: no summary.json, so each language's folder is the capture's own", e);
-  }
+    return null;
+  });
   return SourceCore.implementations(summary).filter((i) => i.dir !== null);
 }
 
@@ -695,9 +693,7 @@ async function switchImplementation(target, name) {
   const from = data.runs[shownRun], label = SourceCore.runLabel(name, from.file);
   let href = SourceCore.playerHref(name, from.file, null, target.name), hash = location.hash.slice(1);
   try {
-    const res = await fetch("runs/" + target.dir + encodeURIComponent(name) + ".json", { cache: "no-cache" });
-    if (!res.ok) throw new Error(res.status + " " + res.statusText);
-    const other = await res.json(), files = other.runs.map((r) => r.file);
+    const other = await Page.json("runs/" + target.dir + encodeURIComponent(name) + ".json"), files = other.runs.map((r) => r.file);
     const to = other.runs[SourceCore.runIndex(files, name, label)];
     href = SourceCore.playerHref(name, to.file, null, target.name);
     hash = SourceCore.withStep(hash, SourceCore.stepIn(from, to, index));
@@ -748,7 +744,7 @@ async function main() {
   const implPick = implementationPicker(impls, impl);
   $("implLabel").hidden = live;
   // The scenarios of the implementation shown, Ada's when impl= names none.
-  const catalog = await (await fetch("runs/" + (impl ? impl.dir : "") + "index.json", { cache: "no-cache" })).json();
+  const catalog = await Page.json("runs/" + (impl ? impl.dir : "") + "index.json");
   const pick = $("scenarioPick");
   if (live) catalog.scenarios.unshift({ name: asked, passed: true });
   const name = SourceCore.runOf(catalog.scenarios.map((s) => s.name), asked);
@@ -782,11 +778,11 @@ async function main() {
   $("compareLink").hidden = live;
   $("footLang").textContent = impl.title;
 
-  const res = await fetch("runs/" + impl.dir + encodeURIComponent(name) + ".json", { cache: "no-cache" });
-  if (!res.ok) throw new Error("no captured " + impl.title + " run for " + name);
-  data = await res.json();
-  const ids = await fetch("runs/ids.json", { cache: "no-cache" });
-  if (ids.ok) idIndex = await ids.json();
+  data = await Page.json("runs/" + impl.dir + encodeURIComponent(name) + ".json", "no captured " + impl.title + " run for " + name);
+  idIndex = await Page.json("runs/ids.json").catch((e) => {
+    console.warn("Player: no ids.json, so the lines carry no id locations", e);
+    return idIndex;
+  });
   document.title = name + " · " + impl.title + " · Scenario player";
   $("title").textContent = name;
   provenance();
@@ -899,7 +895,7 @@ function modelTab(who, body) {
 
 async function mainModel() {
   const start = SourceCore.stepOf(location.hash.slice(1));
-  const catalog = await (await fetch("runs/model/index.json", { cache: "no-cache" })).json();
+  const catalog = await Page.json("runs/model/index.json");
   const name = new URLSearchParams(location.search).get("model") || catalog.demos[0].demo;
   const pick = $("scenarioPick");
   pick.parentNode.firstChild.textContent = "TLA+ trace ";
@@ -914,9 +910,7 @@ async function mainModel() {
   $("modeLink").textContent = "Scenario runs";
   $("modeLink").href = "player.html";
 
-  const res = await fetch("runs/model/" + encodeURIComponent(name) + ".json", { cache: "no-cache" });
-  if (!res.ok) throw new Error("no captured trace for " + name);
-  trace = await res.json();
+  trace = await Page.json("runs/model/" + encodeURIComponent(name) + ".json", "no captured trace for " + name);
   traceSha = trace.sha;
   drawer.persist(null, (tab) => SourceCore.modelShips(tab.path));  // from the hash only (Q13)
   document.title = name + " · TLA+ trace";
@@ -937,7 +931,7 @@ async function mainModel() {
   // its index, not from the trace's commit.
   let specSha = null;
   try {
-    specSha = (await (await fetch("runs/index.json", { cache: "no-cache" })).json()).sha || null;
+    specSha = (await Page.json("runs/index.json")).sha || null;
   } catch (e) {
     console.warn("Player: cannot read the scenario capture's commit", e);
   }

@@ -170,27 +170,19 @@
   </ul>
   <p class="note">The runs are captured by <code>python3 site/capture.py --run</code>, which runs the one command of Ada, Java and Rust at one commit and copies their logs and verdicts here.</p>
 </main>
+<script src="page.js"></script>
 <script src="source-core.js"></script>
 <script src="bridge.js"></script>
 <script src="landing-core.js"></script>
 <script>
 "use strict";
 const $ = (id) => document.getElementById(id);
-function el(tag, text, cls) {
-  const e = document.createElement(tag);
-  if (text !== undefined) e.textContent = text;
-  if (cls) e.className = cls;
-  return e;
-}
-async function load(path) {
-  try {
-    const res = await fetch(path, { cache: "no-cache" });
-    return res.ok ? await res.json() : null;
-  } catch (err) {
-    console.warn("index: could not load " + path, err);  // its stop says "Not captured yet."
-    return null;
-  }
-}
+const el = Page.el;
+// A captured file, or null when it is missing: its stop says "Not captured yet."
+const load = (path) => Page.json(path).catch((err) => {
+  console.warn("index: could not load " + path, err);
+  return null;
+});
 
 // The S1 opener (Q24): plays at SPEED times real time and loops; still, on the first step
 // with the span raised, under reduced motion.
@@ -243,7 +235,7 @@ function summaryTable(summary) {
   $("summaryCaption").textContent = "Each language's one command, run at commit " + summary.sha.slice(0, 7) + " (" + summary.date + ").";
   for (const r of rows) {
     const tr = el("tr");
-    const head = el("th", r.language);
+    const head = el("th", "", r.language);
     head.scope = "row";
     tr.appendChild(head);
     const cell = (label, ...children) => {
@@ -254,14 +246,14 @@ function summaryTable(summary) {
       tr.appendChild(td);
       return value;
     };
-    const exit = el("span", r.exit === 0 ? " exit 0" : " exit " + r.exit, r.exit === 0 ? undefined : "bad");
-    cell("One command", el("code", r.command), exit, el("span", r.checks.join(", "), "checks"));
+    const exit = el("span", r.exit === 0 ? "" : "bad", r.exit === 0 ? " exit 0" : " exit " + r.exit);
+    cell("One command", el("code", "", r.command), exit, el("span", "checks", r.checks.join(", ")));
     cell("tracecheck", r.tracecheck).className = "n";
     cell("safetycheck", r.safetycheck).className = "n";
     const parts = r.decisionParts.map((p) => p.lines + " in " + p.label).join(", ");
     const lines = cell("Decision-function lines", String(r.decisionLines));
     lines.className = "n";
-    if (parts) lines.appendChild(el("span", parts, "parts"));
+    if (parts) lines.appendChild(el("span", "parts", parts));
     cell("Implements: tags", String(r.implements)).className = "n";
     cell("Verifies: tags", String(r.verifies)).className = "n";
     body.appendChild(tr);
@@ -271,8 +263,8 @@ function summaryTable(summary) {
 function coverageList(ids) {
   const list = $("coverageList");
   const counts = ids ? SourceCore.coverageCounts(ids) : [];
-  list.replaceChildren(...(counts.length ? counts.map((c) => el("li", SourceCore.coverageLine(c)))
-    : [el("li", "Not captured yet.")]));
+  list.replaceChildren(...(counts.length ? counts.map((c) => el("li", "", SourceCore.coverageLine(c)))
+    : [el("li", "", "Not captured yet.")]));
 }
 
 // The evidence links, built from data attributes alone: the repository's URL is on <main>,

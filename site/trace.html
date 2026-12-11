@@ -43,6 +43,7 @@
 </main>
 <!-- Source panel (ADR-0015): highlight.js 11.11.1, then the drawer. -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/highlight.min.js"></script>
+<script src="page.js"></script>
 <script src="source-core.js"></script>
 <script src="source.js"></script>
 <script>
@@ -57,12 +58,7 @@
     fetchText: SourceDrawer.fetcher("runs/src/"), permalink,
     panes: (id) => SourceCore.sideBySide(index.ids[id], index.kinds),
   });
-  function el(tag, text, cls) {
-    const e = document.createElement(tag);
-    if (text !== undefined) e.textContent = text;
-    if (cls) e.className = cls;
-    return e;
-  }
+  const el = Page.el;
   function cell(links) {
     const td = el("td");
     if (!links.length) td.appendChild(el("span", "none", "none"));
@@ -70,7 +66,7 @@
     return td;
   }
   function place([path, n, level]) {
-    const a = el("a", path + ":" + n, level === "unit" ? "unit" : undefined);
+    const a = el("a", level === "unit" ? "unit" : "", path + ":" + n);
     if (level === "unit") a.title = "unit-level";
     a.href = permalink(path, n);
     drawer.link(a, path, n);
@@ -78,12 +74,12 @@
   }
   function scenarioLine([name, file, n]) {
     const log = SourceCore.runLabel(name, file);
-    const a = el("a", name + (log ? " " + log : "") + ":" + n);
+    const a = el("a", "", name + (log ? " " + log : "") + ":" + n);
     a.href = SourceCore.playerHref(name, file, n);
     return a;
   }
   function idCell(id) {
-    const th = el("th"), b = el("button", id, "side");
+    const th = el("th"), b = el("button", "side", id);
     b.type = "button";
     b.title = id + ": Ada, Java and Rust side by side";
     b.addEventListener("click", () => drawer.sideBySide(id));
@@ -95,22 +91,20 @@
     const ul = document.getElementById("counts");
     for (const c of list) {
       const [label, count, rest] = SourceCore.coverageParts(c);
-      const li = el("li", label);
-      li.append(el("b", count), rest);
+      const li = el("li", "", label);
+      li.append(el("b", "", count), rest);
       ul.appendChild(li);
     }
   }
   (async () => {
     const head = document.getElementById("head"), body = document.getElementById("rows");
     try {
-      const res = await fetch("runs/ids.json", { cache: "no-cache" });
-      if (!res.ok) throw new Error(res.status + " " + res.statusText);
-      index = await res.json();
+      index = await Page.json("runs/ids.json");
       base = index.base;
       counts(SourceCore.coverageCounts(index));
       drawer.persist(SourceCore.storageKey("trace"), SourceCore.traceKeep(index));
       const rows = SourceCore.traceRows(index);
-      for (const label of ["Id"].concat(rows.length ? rows[0].cells.map(([l]) => l) : [], ["Scenario lines"])) head.appendChild(el("th", label));
+      for (const label of ["Id"].concat(rows.length ? rows[0].cells.map(([l]) => l) : [], ["Scenario lines"])) head.appendChild(el("th", "", label));
       for (const r of rows) {
         const tr = el("tr");
         tr.appendChild(idCell(r.id));
@@ -119,7 +113,7 @@
         body.appendChild(tr);
       }
     } catch (err) {
-      body.appendChild(el("tr")).appendChild(el("td", "The captured index was not found (" + err.message + ")."));
+      body.appendChild(el("tr")).appendChild(el("td", "", "The captured index was not found (" + err.message + ")."));
     }
   })();
 </script>

@@ -18,7 +18,7 @@
   "use strict";
   const core = root.SourceCore;
   const ORDER = core.CONTROLLERS;
-  const el = root.SourceDrawer.el;
+  const el = root.Page.el;
 
   function create(host, { draw }) {
     let pinned = null, actor = null, current = null;

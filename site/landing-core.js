@@ -2,8 +2,9 @@
 // guided path's headline facts (Q9), each read from the capture (runs/summary.json,
 // runs/ids.json, runs/index.json, runs/model.json, runs/s1_main.json). No DOM: index.html
 // draws, and `node --test 'site/*.test.js'` tests this file (landing-core.test.js).
-// The coverage counts and their sentence come from SourceCore (coverageCounts, coverageLine); the trace page counts with the
-// same function (#262) (Q10). An implementation's name is SourceCore.languageName's.
+// The coverage counts and their sentence come from SourceCore (coverageCounts,
+// coverageLine); the trace page counts with the same functions (#262) (Q10). An
+// implementation's name is SourceCore.languageName's.
 (function (root) {
   "use strict";
   const SourceCore = typeof module === "object" && module.exports ? require("./source-core.js") : root.SourceCore;
