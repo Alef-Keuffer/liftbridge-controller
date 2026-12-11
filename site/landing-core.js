@@ -89,11 +89,12 @@
     facts.solution = rows
       ? "Scenarios passing tracecheck and safetycheck: "
         + rows.map((r) => name(r.name) + " " + of(r.scenarios.passed, r.scenarios.total)).join(", ") + "." : missing;
-    const ada = rows && rows.find((r) => r.name === "ada");
-    facts.verification = model && ada
+    // The language with SPARK proof tags, as summary.json counts them (Ada's).
+    const spark = rows && rows.find((r) => "proof" in r.tags.kinds);
+    facts.verification = model && spark
       ? "TLC: " + model.invariants.length + " invariants and " + model.properties.length + " properties "
         + (model.passed ? "hold" : "checked") + " over " + grouped(model.distinct) + " distinct states. SPARK: "
-        + count(ada.tags.kinds.proof || 0, "proof tag", "proof tags") + " in " + name(ada.name) + "." : missing;
+        + count(spark.tags.kinds.proof, "proof tag", "proof tags") + " in " + name(spark.name) + "." : missing;
     facts.process = summary ? "Every run captured at commit " + summary.sha.slice(0, 7) + " on " + day(summary.date) + "." : missing;
     return facts;
   }

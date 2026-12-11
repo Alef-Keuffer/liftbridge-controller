@@ -361,7 +361,6 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/languages/ada.min.js"></script>
 <script src="source-core.js"></script>
 <script src="bridge.js"></script>
-<script src="compare-core.js"></script>
 <script src="source.js"></script>
 <script src="controller-panel.js"></script>
 <script>
@@ -676,7 +675,7 @@ async function files(name) {
 }
 
 // The implementations captured, each with its runs' folder under runs/ (summary.json's
-// `dir`, CompareCore.implementations), Ada's, the player's own, first.
+// `dir`, SourceCore.implementations), Ada's, the player's own, first.
 async function capturedImplementations() {
   let summary = null;
   try {
@@ -685,7 +684,7 @@ async function capturedImplementations() {
   } catch (e) {
     console.warn("Player: no summary.json, so each language's folder is the capture's own", e);
   }
-  return CompareCore.implementations(summary).filter((i) => i.dir !== null);
+  return SourceCore.implementations(summary).filter((i) => i.dir !== null);
 }
 
 // The implementation picker (Site for grading, Q15): the same scenario and run in another

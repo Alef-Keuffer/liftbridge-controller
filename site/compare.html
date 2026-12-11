@@ -198,7 +198,7 @@
       console.warn("Compare: no summary.json, so each language's folder is the capture's own", err);
     }
     // One column per language: its captured runs of this scenario, or why it has none.
-    const columns = await Promise.all(CompareCore.implementations(summary).map(async (impl) => {
+    const columns = await Promise.all(SourceCore.implementations(summary).map(async (impl) => {
       if (impl.dir === null) return { impl, data: null, why: "Not in this capture: no " + impl.title + " run was captured." };
       try {
         return { impl, data: await json("runs/" + impl.dir + encodeURIComponent(name) + ".json"), why: "" };

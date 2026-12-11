@@ -5,7 +5,6 @@
 // rechecks nothing: it reads the match capture.py recorded with each line.
 (function (root) {
   "use strict";
-  const SourceCore = typeof module === "object" && module.exports ? require("./source-core.js") : root.SourceCore;
 
   // Rows across the columns, one column per captured run in `runs` (null for a language
   // with no captured run), in the expected log's order. An expected line gets one row,
@@ -40,18 +39,6 @@
     return { rows, unaligned };
   }
 
-  // The three implementations in the columns' order, each with the folder of its runs
-  // under runs/ (`dir`): the one summary.json lists, null if it lists none for it; with
-  // no summary.json, the folder capture.py writes (Language.out). Each is titled with its
-  // shared name (SourceCore.languageName).
-  const IMPLEMENTATIONS = [["ada", ""], ["java", "java/"], ["rust", "rust/"]];
-  function implementations(summary) {
-    const listed = summary ? new Map(summary.implementations.map((i) => [i.name, i.dir])) : null;
-    return IMPLEMENTATIONS.map(([name, dir]) => ({
-      name, title: SourceCore.languageName(name), dir: listed ? (listed.has(name) ? listed.get(name) : null) : dir,
-    }));
-  }
-
   // Why the rows are staggered when the columns ({ title, run }, run null for a language
   // with none) matched different alternatives of an `or` expected log: each alternative
   // has its own lines, so `alignRuns` puts such runs on different rows, and nothing
@@ -64,7 +51,7 @@
       "Each alternative has its own lines, so a row lines up only the runs that matched the same alternative.";
   }
 
-  const api = { alignRuns, implementations, alternativesNote };
+  const api = { alignRuns, alternativesNote };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.CompareCore = api;
 })(this);
