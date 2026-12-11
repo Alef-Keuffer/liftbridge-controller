@@ -118,6 +118,26 @@ Because the PRs were stacked, every fix near the bottom of the stack had to be r
 
 I noticed a huge difference in quality when moving from the free tier of GitHub Copilot to the Plus plan in Gemini (Antigravity), as well as between the Carbon and Neon models inside Gemini. The stronger models followed the frozen specification, [`java/AGENTS.md`](java/AGENTS.md) rules, and multi-file refactoring instructions much more reliably, cutting down the number of manual corrections needed per session.
 
-### Luís Arruda
+## Luís Arruda
 
-Fast programming, controlling the AI's context was hard, but once it was done the code was easily made in the three programming language
+I owned the Rust implementation ([rust/](https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/rust)). I used to-tickets to cut the work into GitHub issues, and later rewrote them by hand when the specification froze. I used implement to build each ticket, starting from a failing scenario, and code-review at the end of each ticket. The review was where most corrections came from: two sub-agents checked each change, one against the repository's standards and one against the ticket and the specification.
+
+### Programming was the fast part
+
+Once the specification was frozen, the Rust implementation moved quickly. The code itself was rarely the bottleneck. The car-on-the-span ticket (#31, scenarios S5 and S16) needed only small corrections from the review: a traceability tag that claimed too much, and two unit tests that checked too little. No logic changed.
+
+The same was true across the group. Because SPEC.md, TEST.md and the scenario files were shared and language-independent, the same behavior was implemented in Rust, Ada and Java without rewriting the specification for each language.
+
+### Controlling the context was the hard part
+
+I started a Rust skeleton before the specification was frozen. The specification kept changing, so that work went stale. I had to reformulate the Rust tickets and rebuild the skeleton against the frozen version. If I did this again, I would wait for the freeze before writing any implementation code, or keep the early skeleton to the parts that could not change: threads, queues and the log.
+
+The harder problem was deciding what the agent should read. The specification was spread over SPEC.md, TEST.md, GLOSSARY.md, the ADRs, the grilling records and rust/AGENTS.md. Giving the agent everything made sessions slow and expensive, and giving it too little meant it guessed. Small tickets that named the ids they served (T1 to T36, S1 to S21) worked best. Each session got one ticket, one role (controller or test driver), the ids it served and rust/AGENTS.md, and started with only what it needed.
+
+### The agent's mistake I caught
+
+The first scenario runner was correct but slow. It ran the 28 scenario runs one after the other at 10 times real time, so the scenarios took about 8 minutes in CI, against about 1.5 minutes for the Ada implementation. The agent had chosen this to be safe: runs at the same time might delay each other's threads. It never checked the cost. I noticed it from the CI check on a pull request. A separate session made two changes, as the Ada test driver does:
+- it raised the speed to 20, the safe upper bound in TEST.md;
+- it ran 4 scenario runs at a time.
+
+The Rust CI job went from about 8.5 minutes to about 1.5, with the same 28 runs judged.
