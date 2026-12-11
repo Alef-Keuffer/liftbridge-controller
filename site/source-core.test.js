@@ -657,7 +657,7 @@ test("transitions, properties and decisions count the ids a scenario line exerci
     ids: { P1: spec, T1: spec, T2: spec, T3: spec, D4: spec, D9: spec, AS1: spec, A1: spec, J1: spec },
     lines: { T1: [["s1_main", "s1_main.actual.txt", 1]], T3: [["s1_main", "s1_main.actual.txt", 4]], P1: [], D9: [["s2_x", "s2_x.actual.txt", 3]] },
   };
-  assert.deepEqual(coverageCounts(index), [
+  assert.deepEqual(coverageCounts(index).map(({ kind, label, exercised, total }) => ({ kind, label, exercised, total })), [
     { kind: "T", label: "Transitions", exercised: 2, total: 3 },
     { kind: "P", label: "Properties", exercised: 0, total: 1 },
     { kind: "D", label: "Decisions", exercised: 1, total: 2 },
@@ -666,7 +666,59 @@ test("transitions, properties and decisions count the ids a scenario line exerci
 
 test("an id that only a scenario line names counts too, as on the trace page; a kind with no id is left out", () => {
   assert.deepEqual(coverageCounts({ ids: {}, lines: { T36: [["s4_x", "s4_x.actual.txt", 2]] } }),
-    [{ kind: "T", label: "Transitions", exercised: 1, total: 1 }]);
+    [{ kind: "T", label: "Transitions", exercised: 1, total: 1, verified: 0, reason: null }]);
+});
+
+// Verifies: site coverage gaps, Q6, Q7: of the ids no scenario line exercises, the second
+// count is those a unit test (AUnit, JUnit, Rust tests), a SPARK proof or a TLA+ action
+// verifies; an Implements: tag (the ada, java and rust cells) does not count.
+test("the second count counts tests, proofs and TLA+ actions, and ignores Implements: tags", () => {
+  const index = {
+    base: "https://github.com/o/r/blob/abc/",
+    ids: {
+      T1: { tla: [["model/LiftBridge.tla", 9, "precise"]] },
+      T2: { aunit: [["ada/tests/t.adb", 3, "unit"]] },
+      T3: { proof: [["ada/src/r.ads", 7, "precise"]] },
+      T4: { junit: [["java/T.java", 1, "unit"]], rust_test: [] },
+      T5: { rust_test: [["rust/tests/t.rs", 2, "unit"]] },
+      T6: { ada: [["ada/src/r.adb", 1, "unit"]], java: [["java/R.java", 1, "unit"]], rust: [["rust/src/r.rs", 1, "unit"]] },
+      T7: { spec: [["SPEC.md", 1]], tla: [], aunit: [] },
+      D1: { ada: [["ada/src/b.ads", 9, "unit"]] },
+    },
+    lines: { T7: [["s1_main", "s1_main.actual.txt", 1]] },
+  };
+  const [t, d] = coverageCounts(index);
+  assert.deepEqual([t.exercised, t.total, t.verified], [1, 7, 5]);
+  assert.deepEqual([d.exercised, d.total, d.verified], [0, 1, 0]);
+  assert.equal(t.reason.href, "https://github.com/o/r/blob/abc/TEST.md#1-criteria");
+  assert.equal(t.reason.source, "TEST.md, criterion 1");
+  assert.equal(d.reason.source, "TEST.md, criterion 4's design-conformance review");
+});
+
+// Verifies: site coverage gaps, Q4: each kind's reason links its source.
+test("each counted kind with a gap has a reason linking its source; a kind with none has no reason", () => {
+  const index = { ids: { T1: {}, P1: {}, P2: {}, D1: {} }, lines: { P1: [["s1_main", "s1_main.actual.txt", 1]], P2: [["s1_main", "s1_main.actual.txt", 2]] } };
+  const [t, p, d] = coverageCounts(index);
+  assert.equal(t.reason.href, "TEST.md#1-criteria");
+  assert.equal(p.reason, null);
+  assert.equal(d.reason.href, "TEST.md#1-criteria");
+  const gap = coverageCounts({ ids: { P1: {} }, lines: {} })[0];
+  assert.equal(gap.reason.source, "safetycheck, TEST.md section 3.2");
+  assert.equal(gap.reason.href, "TEST.md#32-safety-over-the-whole-log-formal-model-checking-and-the-one-checking-step");
+});
+
+// Verifies: site coverage gaps, Q6: the trace page points an id no line exercises to its
+// tests, proofs and TLA+ actions, in ids.json's kinds order, and to none of its Implements: tags.
+test("an id's verifying locations are its TLA+, proof and test cells, the empty ones left out", () => {
+  const { verifiedBy } = require("./source-core.js");
+  const index = { kinds: KINDS, ids: { T35: {
+    spec: [["SPEC.md", 397]], tla: [["model/LiftBridge.tla", 543, "precise"]], ada: [["ada/src/r.adb", 81, "precise"]],
+    proof: [["ada/src/r.ads", 228, "precise"]], aunit: [], junit: [["java/T.java", 4, "unit"]],
+  } } };
+  assert.deepEqual(verifiedBy(index, "T35"), [
+    ["TLA+", [["model/LiftBridge.tla", 543, "precise"]]], ["SPARK proof", [["ada/src/r.ads", 228, "precise"]]], ["JUnit", [["java/T.java", 4, "unit"]]],
+  ]);
+  assert.deepEqual(verifiedBy(index, "D1"), []);
 });
 
 test("kinds no scenario line carries are not counted", () => {
@@ -1173,7 +1225,22 @@ test("a run with no expected log keeps the line number, at most the other run's 
 // page set the count apart.
 test("a kind's coverage reads as exercised of total", () => {
   const { coverageLine, coverageParts } = require("./source-core.js");
-  const c = { kind: "T", label: "Transitions", exercised: 34, total: 35 };
-  assert.equal(coverageLine(c), "Transitions: 34 of 35 exercised by a scenario line");
-  assert.deepEqual(coverageParts(c), ["Transitions: ", "34 of 35", " exercised by a scenario line"]);
+  const c = { kind: "T", label: "Transitions", exercised: 35, total: 35, verified: 0 };
+  assert.equal(coverageLine(c), "Transitions: 35 of 35 exercised by a scenario line");
+  assert.deepEqual(coverageParts(c), ["Transitions: ", "35 of 35", " exercised by a scenario line"]);
+});
+
+// Verifies: site coverage gaps, Q6: the second count follows the first, said three ways:
+// every other id verified, none of them, or some.
+test("a kind's coverage says how many of the ids no line exercises are verified otherwise", () => {
+  const { coverageLine } = require("./source-core.js");
+  const by = " verified by a unit test, a proof or the TLA+ model";
+  assert.equal(coverageLine({ label: "Transitions", exercised: 34, total: 35, verified: 1 }),
+    "Transitions: 34 of 35 exercised by a scenario line; the other 1" + by);
+  assert.equal(coverageLine({ label: "Decisions", exercised: 5, total: 22, verified: 14 }),
+    "Decisions: 5 of 22 exercised by a scenario line; of the other 17, 14" + by);
+  assert.equal(coverageLine({ label: "Properties", exercised: 10, total: 12, verified: 0 }),
+    "Properties: 10 of 12 exercised by a scenario line; the other 2 verified by no unit test, proof or TLA+ model");
+  assert.equal(coverageLine({ label: "Properties", exercised: 12, total: 12, verified: 0 }),
+    "Properties: 12 of 12 exercised by a scenario line");
 });

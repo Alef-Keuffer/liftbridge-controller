@@ -4,6 +4,7 @@
 //
 //   Page.el(tag, cls, text);   // a new element, its class and text optional
 //   Page.json(path, missing);  // the parsed file; rejects with `missing`, or its status, when absent
+//   Page.reason(reason);       // a coverage reason's nodes: its text, then its source linked
 (function (root) {
   "use strict";
 
@@ -21,7 +22,15 @@
     return res.json();
   }
 
-  const api = { el, json };
+  // A kind's coverage reason ({ text, source, href }, as SourceCore.coverageCounts gives
+  // it), for the landing page and the trace page alike (site coverage gaps, Q4, Q5).
+  function reason(r) {
+    const a = el("a", "", r.source);
+    a.href = r.href;
+    return [r.text + " (", a, ")."];
+  }
+
+  const api = { el, json, reason };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.Page = api;
 })(this);
