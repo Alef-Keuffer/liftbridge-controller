@@ -6,6 +6,7 @@ on:
       - 'model/**'
       - 'site/tlctrace.py'
       - 'site/capture.py'
+      - 'site/capture_run.py'
       - 'site/capture_model.py'
       - '.github/workflows/tlc.yml'
   push:
@@ -14,6 +15,7 @@ on:
       - 'model/**'
       - 'site/tlctrace.py'
       - 'site/capture.py'
+      - 'site/capture_run.py'
       - 'site/capture_model.py'
       - '.github/workflows/tlc.yml'
 

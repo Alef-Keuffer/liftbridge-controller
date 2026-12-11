@@ -1,0 +1,1027 @@
+{
+ "name": "s10_arrives_min_open",
+ "sha": "27ae94ecc80b93c2014f5702e45e030b0cd8304e",
+ "date": "2026-12-11",
+ "implementation": "rust",
+ "verifies": "A2, D17, D18, P4, P5, P8, P9, P13, P14; T3, T4, T7 to T17, T23, T25, T31 (in MinOpen), T32, T33, T36.",
+ "verifies_ids": [
+  "A2",
+  "D17",
+  "D18",
+  "P4",
+  "P5",
+  "P8",
+  "P9",
+  "P13",
+  "P14",
+  "T3",
+  "T4",
+  "T7",
+  "T8",
+  "T9",
+  "T10",
+  "T11",
+  "T12",
+  "T13",
+  "T14",
+  "T15",
+  "T16",
+  "T17",
+  "T23",
+  "T25",
+  "T31",
+  "T32",
+  "T33",
+  "T36"
+ ],
+ "alternatives": 1,
+ "runs": [
+  {
+   "file": "s10_arrives_min_open.actual.txt",
+   "lines": [
+    [
+     17,
+     "In(River, ApproachOccupied)"
+    ],
+    [
+     18,
+     "Out(River, Request)"
+    ],
+    [
+     18,
+     "Out(Span, Revoke)"
+    ],
+    [
+     18,
+     "Out(Road, Light(Red))"
+    ],
+    [
+     18,
+     "Out(Road, Barriers(Down))"
+    ],
+    [
+     18,
+     "Out(Road, StartTimer(5000))"
+    ],
+    [
+     4033,
+     "In(Road, BarriersDown)"
+    ],
+    [
+     4033,
+     "Out(Road, StopTimer)"
+    ],
+    [
+     4033,
+     "Out(Road, Release)"
+    ],
+    [
+     4033,
+     "Out(Span, Motor(Raise))"
+    ],
+    [
+     4033,
+     "Out(Span, StartTimer(20000))"
+    ],
+    [
+     19045,
+     "In(Span, Raised)"
+    ],
+    [
+     19045,
+     "Out(Span, StopTimer)"
+    ],
+    [
+     19045,
+     "Out(Span, Granted(River))"
+    ],
+    [
+     19045,
+     "Out(River, Signal(Green))"
+    ],
+    [
+     19045,
+     "Out(River, StartTimer(20000))"
+    ],
+    [
+     24112,
+     "In(River, ApproachClear)"
+    ],
+    [
+     24112,
+     "In(River, ChannelOccupied)"
+    ],
+    [
+     24112,
+     "Out(River, Signal(Red))"
+    ],
+    [
+     24112,
+     "Out(River, StopTimer)"
+    ],
+    [
+     24113,
+     "In(River, SignalRed)"
+    ],
+    [
+     34174,
+     "In(River, ChannelClear)"
+    ],
+    [
+     34174,
+     "Out(River, Release)"
+    ],
+    [
+     34174,
+     "Out(Span, Motor(Lower))"
+    ],
+    [
+     34174,
+     "Out(Span, StartTimer(20000))"
+    ],
+    [
+     49211,
+     "In(Span, Down)"
+    ],
+    [
+     49211,
+     "Out(Span, StopTimer)"
+    ],
+    [
+     49211,
+     "Out(Span, Granted(Road))"
+    ],
+    [
+     49211,
+     "Out(Road, Barriers(Up))"
+    ],
+    [
+     49211,
+     "Out(Road, StartTimer(5000))"
+    ],
+    [
+     53232,
+     "In(Road, BarriersUp)"
+    ],
+    [
+     53232,
+     "Out(Road, StopTimer)"
+    ],
+    [
+     53232,
+     "Out(Road, Light(Green))"
+    ],
+    [
+     53232,
+     "Out(Road, StartTimer(30000))"
+    ],
+    [
+     60018,
+     "In(River, ApproachOccupied)"
+    ],
+    [
+     60018,
+     "Out(River, Request)"
+    ],
+    [
+     60018,
+     "Out(Span, Revoke)"
+    ],
+    [
+     83235,
+     "In(Road, Timeout)"
+    ],
+    [
+     83236,
+     "Out(Road, Light(Red))"
+    ],
+    [
+     83236,
+     "Out(Road, Barriers(Down))"
+    ],
+    [
+     83236,
+     "Out(Road, StartTimer(5000))"
+    ],
+    [
+     87250,
+     "In(Road, BarriersDown)"
+    ],
+    [
+     87250,
+     "Out(Road, StopTimer)"
+    ],
+    [
+     87250,
+     "Out(Road, Release)"
+    ],
+    [
+     87250,
+     "Out(Span, Motor(Raise))"
+    ],
+    [
+     87250,
+     "Out(Span, StartTimer(20000))"
+    ],
+    [
+     102257,
+     "In(Span, Raised)"
+    ],
+    [
+     102257,
+     "Out(Span, StopTimer)"
+    ],
+    [
+     102257,
+     "Out(Span, Granted(River))"
+    ],
+    [
+     102257,
+     "Out(River, Signal(Green))"
+    ],
+    [
+     102257,
+     "Out(River, StartTimer(20000))"
+    ],
+    [
+     107310,
+     "In(River, ApproachClear)"
+    ],
+    [
+     107310,
+     "In(River, ChannelOccupied)"
+    ],
+    [
+     107310,
+     "Out(River, Signal(Red))"
+    ],
+    [
+     107310,
+     "Out(River, StopTimer)"
+    ],
+    [
+     107310,
+     "In(River, SignalRed)"
+    ],
+    [
+     117378,
+     "In(River, ChannelClear)"
+    ],
+    [
+     117378,
+     "Out(River, Release)"
+    ],
+    [
+     117378,
+     "Out(Span, Motor(Lower))"
+    ],
+    [
+     117379,
+     "Out(Span, StartTimer(20000))"
+    ],
+    [
+     132396,
+     "In(Span, Down)"
+    ],
+    [
+     132396,
+     "Out(Span, StopTimer)"
+    ],
+    [
+     132396,
+     "Out(Span, Granted(Road))"
+    ],
+    [
+     132396,
+     "Out(Road, Barriers(Up))"
+    ],
+    [
+     132396,
+     "Out(Road, StartTimer(5000))"
+    ],
+    [
+     136414,
+     "In(Road, BarriersUp)"
+    ],
+    [
+     136414,
+     "Out(Road, StopTimer)"
+    ],
+    [
+     136414,
+     "Out(Road, Light(Green))"
+    ],
+    [
+     136414,
+     "Out(Road, StartTimer(30000))"
+    ],
+    [
+     166415,
+     "In(Road, Timeout)"
+    ]
+   ],
+   "ids": [
+    [
+     "T9"
+    ],
+    [],
+    [
+     "T13"
+    ],
+    [
+     "T3"
+    ],
+    [],
+    [],
+    [
+     "T4"
+    ],
+    [],
+    [],
+    [
+     "T14"
+    ],
+    [],
+    [
+     "T15"
+    ],
+    [],
+    [],
+    [
+     "T10",
+     "P4"
+    ],
+    [],
+    [
+     "T23"
+    ],
+    [
+     "T11"
+    ],
+    [],
+    [],
+    [
+     "T36"
+    ],
+    [
+     "T12"
+    ],
+    [
+     "T25",
+     "D18",
+     "P13"
+    ],
+    [
+     "T16"
+    ],
+    [],
+    [
+     "T17"
+    ],
+    [],
+    [],
+    [
+     "T7"
+    ],
+    [],
+    [
+     "T8"
+    ],
+    [],
+    [
+     "P5",
+     "P14"
+    ],
+    [],
+    [
+     "T9",
+     "D18"
+    ],
+    [],
+    [
+     "T13",
+     "T31"
+    ],
+    [
+     "T32",
+     "D18"
+    ],
+    [
+     "P9"
+    ],
+    [],
+    [],
+    [
+     "T4"
+    ],
+    [],
+    [],
+    [
+     "T14"
+    ],
+    [],
+    [
+     "T15"
+    ],
+    [],
+    [],
+    [
+     "T10",
+     "P8"
+    ],
+    [],
+    [
+     "T23"
+    ],
+    [
+     "T11"
+    ],
+    [],
+    [],
+    [
+     "T36"
+    ],
+    [
+     "T12"
+    ],
+    [
+     "T25",
+     "D18",
+     "P13"
+    ],
+    [
+     "T16"
+    ],
+    [],
+    [
+     "T17"
+    ],
+    [],
+    [],
+    [
+     "T7"
+    ],
+    [],
+    [
+     "T8"
+    ],
+    [],
+    [
+     "P5",
+     "P14"
+    ],
+    [],
+    [
+     "T33",
+     "D18"
+    ]
+   ],
+   "expected": [
+    {
+     "line": 9,
+     "narration": "T9: boat 1 at the approach",
+     "label": "t1",
+     "bounds": [],
+     "gap": false
+    },
+    {
+     "line": 10,
+     "narration": "",
+     "label": null,
+     "bounds": [],
+     "gap": false
+    },
+    {
+     "line": 11,
+     "narration": "T13",
+     "label": null,
+     "bounds": [],
+     "gap": false
+    },
+    {
+     "line": 12,
+     "narration": "T3",
+     "label": null,
+     "bounds": [],
+     "gap": false
+    },
+    {
+     "line": 13,
+     "narration": "",
+     "label": null,
+     "bounds": [],
+     "gap": false
+    },
+    {
+     "line": 14,
+     "narration": "BARRIER_TIME",
+     "label": null,
+     "bounds": [],
+     "gap": false
+    },
+    {
+     "line": 15,
+     "narration": "T4: the span is clear",
+     "label": null,
+     "bounds": [],
+     "gap": false
+    },
+    {
+     "line": 16,
+     "narration": "",
+     "label": null,
+     "bounds": [],
+     "gap": false
+    },
+    {
+     "line": 17,
+     "narration": "",
+     "label": null,
+     "bounds": [],
+     "gap": false
+    },
+    {
+     "line": 18,
+     "narration": "T14",
+     "label": null,
+     "bounds": [],
+     "gap": false
+    },
+    {
+     "line": 19,
+     "narration": "SPAN_TIME",
+     "label": null,
+     "bounds": [],
+     "gap": false
+    },
+    {
+     "line": 20,
+     "narration": "T15",
+     "label": null,
+     "bounds": [],
+     "gap": false
+    },
+    {
+     "line": 21,
+     "narration": "",
+     "label": null,
+     "bounds": [],
+     "gap": false
+    },
+    {
+     "line": 22,
+     "narration": "",
+     "label": null,
+     "bounds": [],
+     "gap": false
+    },
+    {
+     "line": 23,
+     "narration": "T10; P4: BOAT_WAIT_LIMIT",
+     "label": null,
+     "bounds": [
+      {
+       "kind": "within",
+       "ms": 30000,
+       "of": "t1",
+       "measured": 19028
+      }
+     ],
+     "gap": false
+    },
+    {
+     "line": 24,
+     "narration": "BOAT_GIVE_UP",
+     "label": null,
+     "bounds": [],
+     "gap": false
+    },
+    {
+     "line": 25,
+     "narration": "T23: boat 1 passes the boat signal",
+     "label": null,
+     "bounds": [],
+     "gap": false
+    },
+    {
+     "line": 26,
+     "narration": "T11: boat 1 enters the channel",
+     "label": null,
+     "bounds": [],
+     "gap": false
+    },
+    {
+     "line": 27,
+     "narration": "",
+     "label": null,
+     "bounds": [],
+     "gap": false
+    },
+    {
+     "line": 28,
+     "narration": "",
+     "label": null,
+     "bounds": [],
+     "gap": false
+    },
+    {
+     "line": 29,
+     "narration": "T36: the boat signal confirms red",
+     "label": null,
+     "bounds": [],
+     "gap": false
+    },
+    {
+     "line": 30,
+     "narration": "T12: boat 1 leaves the channel",
+     "label": "t2",
+     "bounds": [],
+     "gap": false
+    },
+    {
+     "line": 31,
+     "narration": "T25: no boat waits yet, so the river is idle (D18); P13",
+     "label": "t5",
+     "bounds": [],
+     "gap": false
+    },
+    {
+     "line": 32,
+     "narration": "T16",
+     "label": null,
+     "bounds": [],
+     "gap": false
+    },
+    {
+     "line": 33,
+     "narration": "SPAN_TIME",
+     "label": null,
+     "bounds": [],
+     "gap": false
+    },
+    {
+     "line": 34,
+     "narration": "T17: no Request came while the span lowered",
+     "label": null,
+     "bounds": [],
+     "gap": false
+    },
+    {
+     "line": 35,
+     "narration": "",
+     "label": null,
+     "bounds": [],
+     "gap": false
+    },
+    {
+     "line": 36,
+     "narration": "",
+     "label": null,
+     "bounds": [],
+     "gap": false
+    },
+    {
+     "line": 37,
+     "narration": "T7",
+     "label": null,
+     "bounds": [],
+     "gap": false
+    },
+    {
+     "line": 38,
+     "narration": "BARRIER_TIME",
+     "label": null,
+     "bounds": [],
+     "gap": false
+    },
+    {
+     "line": 39,
+     "narration": "T8",
+     "label": null,
+     "bounds": [],
+     "gap": false
+    },
+    {
+     "line": 40,
+     "narration": "",
+     "label": null,
+     "bounds": [],
+     "gap": false
+    },
+    {
+     "line": 41,
+     "narration": "P5: ROAD_REOPEN_LIMIT; P14",
+     "label": "t6",
+     "bounds": [
+      {
+       "kind": "within",
+       "ms": 25000,
+       "of": "t2",
+       "measured": 19058
+      }
+     ],
+     "gap": false
+    },
+    {
+     "line": 42,
+     "narration": "ROAD_MIN_OPEN",
+     "label": "t3",
+     "bounds": [],
+     "gap": false
+    },
+    {
+     "line": 43,
+     "narration": "T9: boat 2 arrives during the minimum open time; the river asks at once (D18)",
+     "label": null,
+     "bounds": [],
+     "gap": false
+    },
+    {
+     "line": 44,
+     "narration": "",
+     "label": null,
+     "bounds": [],
+     "gap": false
+    },
+    {
+     "line": 45,
+     "narration": "T13; the road keeps it until its minimum open time ends (T31, in MinOpen)",
+     "label": null,
+     "bounds": [],
+     "gap": false
+    },
+    {
+     "line": 46,
+     "narration": "T32: the Revoke was kept (D18)",
+     "label": null,
+     "bounds": [
+      {
+       "kind": "after",
+       "ms": 30000,
+       "of": "t3",
+       "measured": 30003
+      }
+     ],
+     "gap": false
+    },
+    {
+     "line": 47,
+     "narration": "P9: ROAD_MIN_OPEN",
+     "label": null,
+     "bounds": [
+      {
+       "kind": "after",
+       "ms": 30000,
+       "of": "t6",
+       "measured": 30004
+      }
+     ],
+     "gap": false
+    },
+    {
+     "line": 48,
+     "narration": "",
+     "label": null,
+     "bounds": [],
+     "gap": false
+    },
+    {
+     "line": 49,
+     "narration": "BARRIER_TIME",
+     "label": null,
+     "bounds": [],
+     "gap": false
+    },
+    {
+     "line": 50,
+     "narration": "T4: the span is clear",
+     "label": null,
+     "bounds": [],
+     "gap": false
+    },
+    {
+     "line": 51,
+     "narration": "",
+     "label": null,
+     "bounds": [],
+     "gap": false
+    },
+    {
+     "line": 52,
+     "narration": "",
+     "label": null,
+     "bounds": [],
+     "gap": false
+    },
+    {
+     "line": 53,
+     "narration": "T14",
+     "label": null,
+     "bounds": [],
+     "gap": false
+    },
+    {
+     "line": 54,
+     "narration": "SPAN_TIME",
+     "label": null,
+     "bounds": [],
+     "gap": false
+    },
+    {
+     "line": 55,
+     "narration": "T15",
+     "label": null,
+     "bounds": [],
+     "gap": false
+    },
+    {
+     "line": 56,
+     "narration": "",
+     "label": null,
+     "bounds": [],
+     "gap": false
+    },
+    {
+     "line": 57,
+     "narration": "",
+     "label": null,
+     "bounds": [],
+     "gap": false
+    },
+    {
+     "line": 58,
+     "narration": "T10; P8: NEXT_BOAT_LIMIT",
+     "label": null,
+     "bounds": [
+      {
+       "kind": "within",
+       "ms": 85000,
+       "of": "t5",
+       "measured": 68083
+      }
+     ],
+     "gap": false
+    },
+    {
+     "line": 59,
+     "narration": "BOAT_GIVE_UP",
+     "label": null,
+     "bounds": [],
+     "gap": false
+    },
+    {
+     "line": 60,
+     "narration": "T23: boat 2 passes the boat signal",
+     "label": null,
+     "bounds": [],
+     "gap": false
+    },
+    {
+     "line": 61,
+     "narration": "T11: boat 2 enters the channel",
+     "label": null,
+     "bounds": [],
+     "gap": false
+    },
+    {
+     "line": 62,
+     "narration": "",
+     "label": null,
+     "bounds": [],
+     "gap": false
+    },
+    {
+     "line": 63,
+     "narration": "",
+     "label": null,
+     "bounds": [],
+     "gap": false
+    },
+    {
+     "line": 64,
+     "narration": "T36: the boat signal confirms red",
+     "label": null,
+     "bounds": [],
+     "gap": false
+    },
+    {
+     "line": 65,
+     "narration": "T12: boat 2 leaves it",
+     "label": "t7",
+     "bounds": [],
+     "gap": false
+    },
+    {
+     "line": 66,
+     "narration": "T25: no boat waits, so the river is idle (D18); P13",
+     "label": null,
+     "bounds": [],
+     "gap": false
+    },
+    {
+     "line": 67,
+     "narration": "T16",
+     "label": null,
+     "bounds": [],
+     "gap": false
+    },
+    {
+     "line": 68,
+     "narration": "SPAN_TIME",
+     "label": null,
+     "bounds": [],
+     "gap": false
+    },
+    {
+     "line": 69,
+     "narration": "T17: no Request came while the span lowered",
+     "label": null,
+     "bounds": [],
+     "gap": false
+    },
+    {
+     "line": 70,
+     "narration": "",
+     "label": null,
+     "bounds": [],
+     "gap": false
+    },
+    {
+     "line": 71,
+     "narration": "",
+     "label": null,
+     "bounds": [],
+     "gap": false
+    },
+    {
+     "line": 72,
+     "narration": "T7",
+     "label": null,
+     "bounds": [],
+     "gap": false
+    },
+    {
+     "line": 73,
+     "narration": "BARRIER_TIME",
+     "label": null,
+     "bounds": [],
+     "gap": false
+    },
+    {
+     "line": 74,
+     "narration": "T8",
+     "label": null,
+     "bounds": [],
+     "gap": false
+    },
+    {
+     "line": 75,
+     "narration": "",
+     "label": null,
+     "bounds": [],
+     "gap": false
+    },
+    {
+     "line": 76,
+     "narration": "P5: ROAD_REOPEN_LIMIT; P14",
+     "label": null,
+     "bounds": [
+      {
+       "kind": "within",
+       "ms": 25000,
+       "of": "t7",
+       "measured": 19036
+      }
+     ],
+     "gap": false
+    },
+    {
+     "line": 77,
+     "narration": "ROAD_MIN_OPEN",
+     "label": "t8",
+     "bounds": [],
+     "gap": false
+    },
+    {
+     "line": 78,
+     "narration": "T33: no Revoke kept, so the road stays open (D18)",
+     "label": null,
+     "bounds": [
+      {
+       "kind": "after",
+       "ms": 30000,
+       "of": "t8",
+       "measured": 30001
+      }
+     ],
+     "gap": false
+    }
+   ],
+   "tracecheck": {
+    "matched": 1,
+    "problems": []
+   },
+   "safetycheck": []
+  }
+ ]
+}

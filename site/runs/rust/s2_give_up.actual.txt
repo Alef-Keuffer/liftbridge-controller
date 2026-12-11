@@ -1,0 +1,35 @@
+# Actual log of s2_give_up: one line per message, with its time (in the bridge's time).
+# Never copy it into an expected log.
+In(River, ApproachOccupied)             # 2 ms
+Out(River, Request)                     # 2 ms
+Out(Span, Revoke)                       # 2 ms
+Out(Road, Light(Red))                   # 2 ms
+Out(Road, Barriers(Down))               # 2 ms
+Out(Road, StartTimer(5000))             # 2 ms
+In(Road, BarriersDown)                  # 4016 ms
+Out(Road, StopTimer)                    # 4016 ms
+Out(Road, Release)                      # 4016 ms
+Out(Span, Motor(Raise))                 # 4016 ms
+Out(Span, StartTimer(20000))            # 4016 ms
+In(River, ApproachClear)                # 10018 ms
+In(Span, Raised)                        # 19047 ms
+Out(Span, StopTimer)                    # 19047 ms
+Out(Span, Granted(River))               # 19047 ms
+Out(River, Signal(Green))               # 19047 ms
+Out(River, StartTimer(20000))           # 19047 ms
+In(River, Timeout)                      # 39049 ms
+Out(River, Signal(Red))                 # 39049 ms
+In(River, SignalRed)                    # 39053 ms
+Out(River, Release)                     # 39053 ms
+Out(Span, Motor(Lower))                 # 39053 ms
+Out(Span, StartTimer(20000))            # 39053 ms
+In(Span, Down)                          # 54088 ms
+Out(Span, StopTimer)                    # 54088 ms
+Out(Span, Granted(Road))                # 54088 ms
+Out(Road, Barriers(Up))                 # 54089 ms
+Out(Road, StartTimer(5000))             # 54089 ms
+In(Road, BarriersUp)                    # 58109 ms
+Out(Road, StopTimer)                    # 58109 ms
+Out(Road, Light(Green))                 # 58109 ms
+Out(Road, StartTimer(30000))            # 58110 ms
+In(Road, Timeout)                       # 88111 ms

@@ -1,7 +1,8 @@
 {
  "name": "s18_late_barriers_confirm",
- "sha": "f9806faefd845bb3e186c3c0498b7cd0cdf1e3c9",
- "date": "2026-12-10",
+ "sha": "27ae94ecc80b93c2014f5702e45e030b0cd8304e",
+ "date": "2026-12-11",
+ "implementation": "ada",
  "verifies": "E2, D6, D14, D19, P4, P11, P12; T3, T9, T13, T26. P4 has no bound here, as it allows: the alarm comes before the green.",
  "verifies_ids": [
   "E2",
@@ -22,39 +23,39 @@
    "file": "s18_late_barriers_confirm.actual.txt",
    "lines": [
     [
-     91,
+     82,
      "In(River, ApproachOccupied)"
     ],
     [
-     91,
+     82,
      "Out(River, Request)"
     ],
     [
-     136,
+     83,
      "Out(Span, Revoke)"
     ],
     [
-     137,
+     123,
      "Out(Road, Light(Red))"
     ],
     [
-     137,
+     123,
      "Out(Road, Barriers(Down))"
     ],
     [
-     138,
+     123,
      "Out(Road, StartTimer(5000))"
     ],
     [
-     5170,
+     5150,
      "In(Road, Timeout)"
     ],
     [
-     5171,
+     5150,
      "Out(Road, Alarm)"
     ],
     [
-     8223,
+     8197,
      "In(Road, BarriersDown)"
     ]
    ],
@@ -134,13 +135,13 @@
        "kind": "after",
        "ms": 5000,
        "of": "t1",
-       "measured": 5032
+       "measured": 5027
       },
       {
        "kind": "within",
        "ms": 5000,
        "of": "t1",
-       "measured": 5032
+       "measured": 5027
       }
      ],
      "gap": false

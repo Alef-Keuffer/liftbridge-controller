@@ -1,0 +1,51 @@
+/* The bridge drawing (bridge.js): its look in a scene, an element of class bridge-scene
+   whose data- attributes bridge.js sets from the state: the player's drawing and the
+   landing page's opener (Site for grading, Q19, Q20, Q24). */
+.bridge-scene { container-type: inline-size; }
+.bridge-scene svg.bridge { width: 100%; height: auto; display: block; }
+.bridge-scene svg.bridge .label { font-size: var(--label, 11px); fill: var(--muted-foreground); font-family: var(--font-sans, system-ui, sans-serif); }
+.bridge-scene .bank { fill: color-mix(in srgb, var(--muted) 70%, var(--card)); }
+.bridge-scene .road { fill: color-mix(in srgb, var(--foreground) 16%, var(--card)); }
+.bridge-scene .canal { fill: color-mix(in srgb, var(--info) 32%, var(--card)); }
+.bridge-scene .tower { fill: color-mix(in srgb, var(--foreground) 55%, var(--card)); }
+.bridge-scene .span-body { fill: color-mix(in srgb, var(--foreground) 72%, var(--card)); }
+.bridge-scene .cable { stroke: color-mix(in srgb, var(--foreground) 45%, var(--card)); stroke-width: 1.5; }
+.bridge-scene .lane { stroke: color-mix(in srgb, var(--foreground) 35%, var(--card)); stroke-width: 1.25; stroke-dasharray: 6 7; }
+.bridge-scene .arm { fill: var(--warning); }
+.bridge-scene .car-body { fill: var(--chart-1); }
+.bridge-scene .boat-hull { fill: var(--chart-3); }
+.bridge-scene .on-span { fill: var(--card); font-size: var(--label, 11px); font-family: var(--font-sans, system-ui, sans-serif); }
+.bridge-scene #spanBody, .bridge-scene #spanShadow, .bridge-scene .road-cut, .bridge-scene #approachBoat,
+.bridge-scene #channelBoat, .bridge-scene #car, .bridge-scene #roadLamp, .bridge-scene #signalLamp {
+  transition: transform 0.35s ease, opacity 0.25s ease, fill 0.2s ease;
+}
+/* A span off the road rises in place: slightly larger, over its shadow, the road cut at
+   its ends; half as much while it moves. */
+.bridge-scene #spanBody, .bridge-scene #spanShadow { transform-box: view-box; transform-origin: 320px 174px; }
+.bridge-scene .span-shadow { fill: color-mix(in srgb, var(--foreground) 45%, transparent); }
+.bridge-scene .road-cut { fill: color-mix(in srgb, var(--info) 32%, var(--card)); stroke: color-mix(in srgb, var(--foreground) 55%, var(--card)); stroke-width: 1; }
+.bridge-scene #spanShadow, .bridge-scene .road-cut { opacity: 0; }
+.bridge-scene:not([data-span="down"]) #spanShadow, .bridge-scene:not([data-span="down"]) .road-cut { opacity: 1; }
+.bridge-scene[data-span="rising"] #spanBody, .bridge-scene[data-span="lowering"] #spanBody { transform: scale(1.03); }
+.bridge-scene[data-span="rising"] #spanShadow, .bridge-scene[data-span="lowering"] #spanShadow { transform: translate(3px, 4px) scale(1.03); }
+.bridge-scene[data-span="raised"] #spanBody { transform: scale(1.06); }
+.bridge-scene[data-span="raised"] #spanShadow { transform: translate(6px, 8px) scale(1.06); }
+/* The Alarm, inside the drawing. */
+.bridge-scene #alarmMark { display: none; }
+.bridge-scene[data-alarm="raised"] #alarmMark { display: inline; }
+.bridge-scene .span-word { font-size: calc(var(--label, 11px) * 1.15); font-weight: 600; fill: var(--foreground); font-family: var(--font-sans, system-ui, sans-serif); }
+.bridge-scene .alarm-box { fill: var(--destructive); }
+.bridge-scene .alarm-text { fill: var(--card); font-weight: 700; font-size: calc(var(--label, 11px) * 1.3); font-family: var(--font-sans, system-ui, sans-serif); }
+.bridge-scene #roadLamp, .bridge-scene[data-road="green"] #roadLamp { fill: var(--success); }
+.bridge-scene[data-road="red"] #roadLamp { fill: var(--destructive); }
+.bridge-scene #signalLamp, .bridge-scene[data-signal="red"] #signalLamp { fill: var(--destructive); }
+.bridge-scene[data-signal="green"] #signalLamp { fill: var(--success); }
+.bridge-scene[data-car="clear"] #car,
+.bridge-scene[data-approach="clear"] #approachBoat,
+.bridge-scene[data-channel="clear"] #channelBoat { opacity: 0; }
+@container (width < 500px) {
+  .bridge-scene svg.bridge .wide-only { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bridge-scene * { transition: none !important; }
+}

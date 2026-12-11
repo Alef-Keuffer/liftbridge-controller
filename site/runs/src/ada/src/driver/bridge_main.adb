@@ -142,6 +142,7 @@ is
    Start_Time : Ada.Real_Time.Time;
    Run_OK     : Boolean;
    Write_OK   : Boolean;
+   Overflowed : Boolean;
    Acked      : Run_Context.Ack_Range;
 begin
    File_IO_Boundary.Read_Stdin_Line (Scen_Buf, Scen_Last, Scen_Read);
@@ -189,10 +190,12 @@ begin
    Bridge.Stop (Acked);
    pragma Assert (Acked = Run_Context.Worker_Count);
 
+   Overflowed := Run_Context.Event_Log.Has_Overflowed;
    Log_Writer.Write_Actual_Log
-     (Output_Path => Out_Buf (Out_First .. Out_End),
-      Speed       => Speed,
-      OK          => Write_OK);
+     (Output_Path    => Out_Buf (Out_First .. Out_End),
+      Speed          => Speed,
+      Log_Overflowed => Overflowed,
+      OK             => Write_OK);
 
    Ada.Text_IO.Flush;
    if Run_OK and then Write_OK then

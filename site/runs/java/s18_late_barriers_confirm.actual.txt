@@ -1,0 +1,9 @@
+In(River, ApproachOccupied)  # 6 ms
+Out(River, Request)  # 6 ms
+Out(Span, Revoke)  # 7 ms
+Out(Road, Light(Red))  # 7 ms
+Out(Road, Barriers(Down))  # 7 ms
+Out(Road, StartTimer(5000))  # 7 ms
+In(Road, Timeout)  # 5008 ms
+Out(Road, Alarm)  # 5009 ms
+In(Road, BarriersDown)  # 8009 ms

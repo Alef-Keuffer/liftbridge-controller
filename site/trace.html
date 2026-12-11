@@ -18,23 +18,32 @@
   .trace a { display: inline-block; margin: 0 0.5rem 0.1rem 0; font-family: var(--font-mono); white-space: nowrap; }
   .trace a.unit { color: var(--muted-foreground); }
   .trace .none { color: var(--muted-foreground); }
+  .trace button.side {
+    font: inherit; font-family: var(--font-mono); font-weight: 600; color: var(--primary);
+    background: transparent; border: 0; padding: 0; cursor: pointer; text-decoration: underline dotted;
+  }
+  .trace button.side:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+  .counts { display: flex; flex-wrap: wrap; gap: 0.35rem 1.5rem; margin: 1.25rem 0 0; padding: 0; list-style: none; font-size: 0.9rem; }
+  .counts b { font-variant-numeric: tabular-nums; }
 </style>
 </head>
 <body>
 <main class="trace-wrap">
   <a class="home" href="index.html">Lift bridge</a>
   <h1>Trace</h1>
-  <p class="lede">Every id of SPEC.md and TEST.md, where it lives, and every line of a captured run that exercises it. A location opens its source; a greyed one is unit-level, a tag on a whole package or subprogram. A scenario line opens the player at that run and step. An empty cell says none: this page lists, it does not judge.</p>
+  <p class="lede">Every id of SPEC.md and TEST.md, where it lives, and every line of a captured run that exercises it. A location opens its source; a greyed one is unit-level, a tag on a whole package or subprogram. A scenario line opens the player at that run and step. An empty cell says none: this page lists, it does not judge. An id opens its Ada, Java and Rust code side by side.</p>
+  <ul class="counts" id="counts" aria-label="Coverage counts per id kind"></ul>
   <div class="trace-box">
     <table class="trace">
       <thead><tr id="head"></tr></thead>
       <tbody id="rows"></tbody>
     </table>
   </div>
-  <p class="note" id="note">The index is captured by <code>site/capture.py</code> after <code>alr test</code> in <code>ada/</code>.</p>
+  <p class="note" id="note">The index is captured by <code>python3 site/capture.py --run</code>, which runs the one command of Ada, Java and Rust at one commit; it indexes the tags of all three languages.</p>
 </main>
 <!-- Source panel (ADR-0015): highlight.js 11.11.1, then the drawer. -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/highlight.min.js"></script>
+<script src="page.js"></script>
 <script src="source-core.js"></script>
 <script src="source.js"></script>
 <script>
@@ -43,13 +52,13 @@
   // the captured copy (runs/src/) in the drawer; a modified click follows the permalink.
   let base = "";
   const permalink = (path, n) => base + path + "#L" + n;
-  const drawer = SourceDrawer.create({ fetchText: SourceDrawer.fetcher("runs/src/"), permalink });
-  function el(tag, text, cls) {
-    const e = document.createElement(tag);
-    if (text !== undefined) e.textContent = text;
-    if (cls) e.className = cls;
-    return e;
-  }
+  // An id's row opens its Ada, Java and Rust locations side by side (Site for grading, Q6, Q15).
+  let index = { kinds: [], ids: {} };
+  const drawer = SourceDrawer.create({
+    fetchText: SourceDrawer.fetcher("runs/src/"), permalink,
+    panes: (id) => SourceCore.sideBySide(index.ids[id], index.kinds),
+  });
+  const el = Page.el;
   function cell(links) {
     const td = el("td");
     if (!links.length) td.appendChild(el("span", "none", "none"));
@@ -57,7 +66,7 @@
     return td;
   }
   function place([path, n, level]) {
-    const a = el("a", path + ":" + n, level === "unit" ? "unit" : undefined);
+    const a = el("a", level === "unit" ? "unit" : "", path + ":" + n);
     if (level === "unit") a.title = "unit-level";
     a.href = permalink(path, n);
     drawer.link(a, path, n);
@@ -65,30 +74,46 @@
   }
   function scenarioLine([name, file, n]) {
     const log = SourceCore.runLabel(name, file);
-    const a = el("a", name + (log ? " " + log : "") + ":" + n);
+    const a = el("a", "", name + (log ? " " + log : "") + ":" + n);
     a.href = SourceCore.playerHref(name, file, n);
     return a;
+  }
+  function idCell(id) {
+    const th = el("th"), b = el("button", "side", id);
+    b.type = "button";
+    b.title = id + ": Ada, Java and Rust side by side";
+    b.addEventListener("click", () => drawer.sideBySide(id));
+    th.appendChild(b);
+    return th;
+  }
+  // Coverage counts per id kind (Site for grading, Q10): a fact, not a verdict.
+  function counts(list) {
+    const ul = document.getElementById("counts");
+    for (const c of list) {
+      const [label, count, rest] = SourceCore.coverageParts(c);
+      const li = el("li", "", label);
+      li.append(el("b", "", count), rest);
+      ul.appendChild(li);
+    }
   }
   (async () => {
     const head = document.getElementById("head"), body = document.getElementById("rows");
     try {
-      const res = await fetch("runs/ids.json", { cache: "no-cache" });
-      if (!res.ok) throw new Error(res.status + " " + res.statusText);
-      const index = await res.json();
+      index = await Page.json("runs/ids.json");
       base = index.base;
-      const captured = SourceCore.capturedPaths(index.ids);
-      drawer.persist(SourceCore.storageKey("trace"), (tab) => captured.has(tab.path));
+      counts(SourceCore.coverageCounts(index));
+      drawer.persist(SourceCore.storageKey("trace"), SourceCore.traceKeep(index));
       const rows = SourceCore.traceRows(index);
-      for (const label of ["Id"].concat(rows.length ? rows[0].cells.map(([l]) => l) : [], ["Scenario lines"])) head.appendChild(el("th", label));
+      for (const label of ["Id"].concat(rows.length ? rows[0].cells.map(([l]) => l) : [], ["Scenario lines"])) head.appendChild(el("th", "", label));
       for (const r of rows) {
         const tr = el("tr");
-        tr.appendChild(el("th", r.id));
+        tr.appendChild(idCell(r.id));
         for (const [, list] of r.cells) tr.appendChild(cell(list.map(place)));
         tr.appendChild(cell(r.lines.map(scenarioLine)));
         body.appendChild(tr);
       }
     } catch (err) {
-      body.appendChild(el("tr")).appendChild(el("td", "The captured index was not found (" + err.message + ")."));
+      body.appendChild(el("tr")).appendChild(el("td", "", "The captured index was not found (" + err.message + ")."));
     }
   })();
 </script>
