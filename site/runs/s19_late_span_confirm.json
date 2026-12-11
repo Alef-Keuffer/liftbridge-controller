@@ -1,7 +1,7 @@
 {
  "name": "s19_late_span_confirm",
- "sha": "ad1bf924db975b81c59540152ba52654c686c565",
- "date": "2026-12-10",
+ "sha": "27ae94ecc80b93c2014f5702e45e030b0cd8304e",
+ "date": "2026-12-11",
  "implementation": "ada",
  "verifies": "E3, D6, D14, D19, P4, P11, P12; T3, T4, T9, T13, T14, T28. P4 has no bound here, as it allows: the alarm comes before the green.",
  "verifies_ids": [
@@ -25,59 +25,59 @@
    "file": "s19_late_span_confirm.actual.txt",
    "lines": [
     [
-     41,
+     42,
      "In(River, ApproachOccupied)"
     ],
     [
-     41,
+     42,
      "Out(River, Request)"
     ],
     [
-     83,
+     82,
      "Out(Span, Revoke)"
     ],
     [
-     124,
+     83,
      "Out(Road, Light(Red))"
     ],
     [
-     124,
+     83,
      "Out(Road, Barriers(Down))"
     ],
     [
-     125,
+     83,
      "Out(Road, StartTimer(5000))"
     ],
     [
-     4183,
+     4127,
      "In(Road, BarriersDown)"
     ],
     [
-     4183,
+     4127,
      "Out(Road, StopTimer)"
     ],
     [
-     4183,
+     4127,
      "Out(Road, Release)"
     ],
     [
-     4183,
+     4128,
      "Out(Span, Motor(Raise))"
     ],
     [
-     4183,
+     4128,
      "Out(Span, StartTimer(20000))"
     ],
     [
-     24217,
+     24153,
      "In(Span, Timeout)"
     ],
     [
-     24217,
+     24154,
      "Out(Span, Alarm)"
     ],
     [
-     29268,
+     29232,
      "In(Span, Raised)"
     ]
    ],
@@ -166,7 +166,7 @@
        "kind": "within",
        "ms": 5000,
        "of": "t1",
-       "measured": 4058
+       "measured": 4044
       }
      ],
      "gap": false
@@ -208,13 +208,13 @@
        "kind": "after",
        "ms": 20000,
        "of": "t2",
-       "measured": 20034
+       "measured": 20025
       },
       {
        "kind": "within",
        "ms": 20000,
        "of": "t2",
-       "measured": 20034
+       "measured": 20025
       }
      ],
      "gap": false

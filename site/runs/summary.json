@@ -1,11 +1,11 @@
 {
- "sha": "ad1bf924db975b81c59540152ba52654c686c565",
- "date": "2026-12-10",
+ "sha": "27ae94ecc80b93c2014f5702e45e030b0cd8304e",
+ "date": "2026-12-11",
  "implementations": [
   {
    "name": "ada",
    "dir": "",
-   "date": "2026-12-10",
+   "date": "2026-12-11",
    "command": {
     "text": "alr test",
     "exit": 0,
@@ -54,10 +54,10 @@
     ]
    },
    "tags": {
-    "implements": 163,
+    "implements": 167,
     "verifies": 77,
     "kinds": {
-     "ada": 163,
+     "ada": 167,
      "proof": 38,
      "aunit": 39
     }
@@ -66,7 +66,7 @@
   {
    "name": "java",
    "dir": "java/",
-   "date": "2026-12-10",
+   "date": "2026-12-11",
    "command": {
     "text": "mvn verify",
     "exit": 0,
@@ -102,18 +102,18 @@
     ]
    },
    "tags": {
-    "implements": 70,
-    "verifies": 59,
+    "implements": 72,
+    "verifies": 60,
     "kinds": {
-     "java": 70,
-     "junit": 59
+     "java": 72,
+     "junit": 60
     }
    }
   },
   {
    "name": "rust",
    "dir": "rust/",
-   "date": "2026-12-10",
+   "date": "2026-12-11",
    "command": {
     "text": "cargo test && cargo clippy --all-targets -- -D warnings",
     "exit": 0,

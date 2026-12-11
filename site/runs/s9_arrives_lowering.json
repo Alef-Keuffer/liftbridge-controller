@@ -1,7 +1,7 @@
 {
  "name": "s9_arrives_lowering",
- "sha": "ad1bf924db975b81c59540152ba52654c686c565",
- "date": "2026-12-10",
+ "sha": "27ae94ecc80b93c2014f5702e45e030b0cd8304e",
+ "date": "2026-12-11",
  "implementation": "ada",
  "verifies": "A2, D18, D20, P4, P5, P8, P9, P13, P14; T3, T4, T7 to T17, T23, T25, T30 (in Lowering), T31 (in Closed), T32 to T34, T36.",
  "verifies_ids": [
@@ -42,283 +42,283 @@
    "file": "s9_arrives_lowering.actual.txt",
    "lines": [
     [
-     42,
+     41,
      "In(River, ApproachOccupied)"
     ],
     [
-     42,
+     41,
      "Out(River, Request)"
     ],
     [
-     84,
+     41,
      "Out(Span, Revoke)"
     ],
     [
-     125,
+     83,
      "Out(Road, Light(Red))"
     ],
     [
-     125,
+     83,
      "Out(Road, Barriers(Down))"
     ],
     [
-     125,
+     83,
      "Out(Road, StartTimer(5000))"
     ],
     [
-     4182,
+     4170,
      "In(Road, BarriersDown)"
     ],
     [
-     4182,
+     4171,
      "Out(Road, StopTimer)"
     ],
     [
-     4182,
+     4171,
      "Out(Road, Release)"
     ],
     [
-     4182,
+     4172,
      "Out(Span, Motor(Raise))"
     ],
     [
-     4182,
+     4172,
      "Out(Span, StartTimer(20000))"
     ],
     [
-     19297,
+     19193,
      "In(Span, Raised)"
     ],
     [
-     19297,
+     19193,
      "Out(Span, StopTimer)"
     ],
     [
-     19297,
+     19193,
      "Out(Span, Granted(River))"
     ],
     [
-     19298,
+     19231,
      "Out(River, Signal(Green))"
     ],
     [
-     19298,
+     19231,
      "Out(River, StartTimer(20000))"
     ],
     [
-     24372,
+     24330,
      "In(River, ApproachClear)"
     ],
     [
-     24372,
+     24330,
      "In(River, ChannelOccupied)"
     ],
     [
-     24372,
+     24330,
      "Out(River, Signal(Red))"
     ],
     [
-     24372,
+     24330,
      "Out(River, StopTimer)"
     ],
     [
-     24414,
+     24372,
      "In(River, SignalRed)"
     ],
     [
-     34479,
+     34435,
      "In(River, ChannelClear)"
     ],
     [
-     34479,
+     34436,
      "Out(River, Release)"
     ],
     [
-     34479,
+     34475,
      "Out(Span, Motor(Lower))"
     ],
     [
-     34479,
+     34475,
      "Out(Span, StartTimer(20000))"
     ],
     [
-     45051,
+     45083,
      "In(River, ApproachOccupied)"
     ],
     [
-     45051,
+     45083,
      "Out(River, Request)"
     ],
     [
-     49564,
+     49482,
      "In(Span, Down)"
     ],
     [
-     49564,
+     49482,
      "Out(Span, StopTimer)"
     ],
     [
-     49564,
+     49482,
      "Out(Span, Revoke)"
     ],
     [
-     49564,
+     49482,
      "Out(Span, Granted(Road))"
     ],
     [
-     49605,
+     49523,
      "Out(Road, Barriers(Up))"
     ],
     [
-     49605,
+     49523,
      "Out(Road, StartTimer(5000))"
     ],
     [
-     53670,
+     53581,
      "In(Road, BarriersUp)"
     ],
     [
-     53670,
+     53581,
      "Out(Road, StopTimer)"
     ],
     [
-     53670,
+     53581,
      "Out(Road, Light(Green))"
     ],
     [
-     53670,
+     53581,
      "Out(Road, StartTimer(30000))"
     ],
     [
-     83706,
+     83586,
      "In(Road, Timeout)"
     ],
     [
-     83706,
+     83586,
      "Out(Road, Light(Red))"
     ],
     [
-     83706,
+     83587,
      "Out(Road, Barriers(Down))"
     ],
     [
-     83706,
+     83587,
      "Out(Road, StartTimer(5000))"
     ],
     [
-     87768,
+     87642,
      "In(Road, BarriersDown)"
     ],
     [
-     87768,
+     87642,
      "Out(Road, StopTimer)"
     ],
     [
-     87768,
+     87642,
      "Out(Road, Release)"
     ],
     [
-     87811,
+     87683,
      "Out(Span, Motor(Raise))"
     ],
     [
-     87811,
+     87683,
      "Out(Span, StartTimer(20000))"
     ],
     [
-     102891,
+     102702,
      "In(Span, Raised)"
     ],
     [
-     102891,
+     102702,
      "Out(Span, StopTimer)"
     ],
     [
-     102891,
+     102702,
      "Out(Span, Granted(River))"
     ],
     [
-     102932,
+     102741,
      "Out(River, Signal(Green))"
     ],
     [
-     102932,
+     102741,
      "Out(River, StartTimer(20000))"
     ],
     [
-     108029,
+     107922,
      "In(River, ApproachClear)"
     ],
     [
-     108029,
+     107922,
      "In(River, ChannelOccupied)"
     ],
     [
-     108029,
+     107922,
      "Out(River, Signal(Red))"
     ],
     [
-     108029,
+     107922,
      "Out(River, StopTimer)"
     ],
     [
-     108072,
+     107963,
      "In(River, SignalRed)"
     ],
     [
-     118094,
+     117918,
      "In(River, ChannelClear)"
     ],
     [
-     118094,
+     117918,
      "Out(River, Release)"
     ],
     [
-     118094,
+     117957,
      "Out(Span, Motor(Lower))"
     ],
     [
-     118094,
+     117957,
      "Out(Span, StartTimer(20000))"
     ],
     [
-     133201,
+     133037,
      "In(Span, Down)"
     ],
     [
-     133201,
+     133037,
      "Out(Span, StopTimer)"
     ],
     [
-     133201,
+     133037,
      "Out(Span, Granted(Road))"
     ],
     [
-     133203,
+     133079,
      "Out(Road, Barriers(Up))"
     ],
     [
-     133203,
+     133079,
      "Out(Road, StartTimer(5000))"
     ],
     [
-     137271,
+     137138,
      "In(Road, BarriersUp)"
     ],
     [
-     137271,
+     137138,
      "Out(Road, StopTimer)"
     ],
     [
-     137271,
+     137138,
      "Out(Road, Light(Green))"
     ],
     [
-     137271,
+     137138,
      "Out(Road, StartTimer(30000))"
     ],
     [
-     167313,
+     167162,
      "In(Road, Timeout)"
     ]
    ],
@@ -589,7 +589,7 @@
        "kind": "within",
        "ms": 30000,
        "of": "t1",
-       "measured": 19256
+       "measured": 19190
       }
      ],
      "gap": false
@@ -743,7 +743,7 @@
        "kind": "within",
        "ms": 25000,
        "of": "t2",
-       "measured": 19191
+       "measured": 19146
       }
      ],
      "gap": false
@@ -764,7 +764,7 @@
        "kind": "after",
        "ms": 30000,
        "of": "t3",
-       "measured": 30036
+       "measured": 30005
       }
      ],
      "gap": false
@@ -778,7 +778,7 @@
        "kind": "after",
        "ms": 30000,
        "of": "t6",
-       "measured": 30036
+       "measured": 30005
       }
      ],
      "gap": false
@@ -862,7 +862,7 @@
        "kind": "within",
        "ms": 85000,
        "of": "t5",
-       "measured": 68453
+       "measured": 68305
       }
      ],
      "gap": false
@@ -995,7 +995,7 @@
        "kind": "within",
        "ms": 25000,
        "of": "t7",
-       "measured": 19177
+       "measured": 19220
       }
      ],
      "gap": false
@@ -1016,7 +1016,7 @@
        "kind": "after",
        "ms": 30000,
        "of": "t8",
-       "measured": 30042
+       "measured": 30024
       }
      ],
      "gap": false

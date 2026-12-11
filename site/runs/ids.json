@@ -1,5 +1,5 @@
 {
- "base": "https://github.com/Alef-Keuffer/liftbridge-controller/blob/ad1bf924db975b81c59540152ba52654c686c565/",
+ "base": "https://github.com/Alef-Keuffer/liftbridge-controller/blob/27ae94ecc80b93c2014f5702e45e030b0cd8304e/",
  "kinds": [
   {
    "key": "spec",
@@ -80,9 +80,20 @@
      "java/src/main/java/liftbridge/RoadController.java",
      92,
      "precise"
+    ],
+    [
+     "java/src/test/java/liftbridge/SimulationVisualizer.java",
+     32,
+     "unit"
     ]
    ],
-   "junit": [],
+   "junit": [
+    [
+     "java/src/test/java/liftbridge/SimulationVisualizerTest.java",
+     30,
+     "unit"
+    ]
+   ],
    "rust": [],
    "rust_test": []
   },
@@ -203,6 +214,11 @@
      "java/src/main/java/liftbridge/SpanController.java",
      130,
      "precise"
+    ],
+    [
+     "java/src/test/java/liftbridge/SimulationVisualizer.java",
+     32,
+     "unit"
     ]
    ],
    "junit": [
@@ -219,6 +235,11 @@
     [
      "java/src/test/java/liftbridge/RoadControllerTest.java",
      168,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/SimulationVisualizerTest.java",
+     30,
      "unit"
     ],
     [
@@ -781,6 +802,11 @@
      "java/src/main/java/liftbridge/RoadController.java",
      151,
      "precise"
+    ],
+    [
+     "java/src/test/java/liftbridge/SimulationVisualizer.java",
+     32,
+     "unit"
     ]
    ],
    "junit": [
@@ -797,6 +823,11 @@
     [
      "java/src/test/java/liftbridge/RoadControllerTest.java",
      156,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/SimulationVisualizerTest.java",
+     30,
      "unit"
     ]
    ],
@@ -884,9 +915,19 @@
      "java/src/main/java/liftbridge/SpanController.java",
      140,
      "precise"
+    ],
+    [
+     "java/src/test/java/liftbridge/SimulationVisualizer.java",
+     32,
+     "unit"
     ]
    ],
    "junit": [
+    [
+     "java/src/test/java/liftbridge/SimulationVisualizerTest.java",
+     30,
+     "unit"
+    ],
     [
      "java/src/test/java/liftbridge/SpanControllerTest.java",
      20,
@@ -2217,6 +2258,11 @@
      "precise"
     ],
     [
+     "java/src/test/java/liftbridge/SimulationVisualizerTest.java",
+     30,
+     "unit"
+    ],
+    [
      "java/src/test/java/liftbridge/SpanControllerTest.java",
      20,
      "unit"
@@ -2486,6 +2532,11 @@
     [
      "java/src/test/java/liftbridge/RoadControllerTest.java",
      220,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/SimulationVisualizerTest.java",
+     30,
      "unit"
     ],
     [
@@ -3270,7 +3321,13 @@
      "unit"
     ]
    ],
-   "java": [],
+   "java": [
+    [
+     "java/src/test/java/liftbridge/SimulationVisualizer.java",
+     32,
+     "unit"
+    ]
+   ],
    "junit": [],
    "rust": [],
    "rust_test": []
@@ -3292,7 +3349,13 @@
    ],
    "proof": [],
    "aunit": [],
-   "java": [],
+   "java": [
+    [
+     "java/src/test/java/liftbridge/SimulationVisualizer.java",
+     32,
+     "unit"
+    ]
+   ],
    "junit": [],
    "rust": [],
    "rust_test": []
@@ -3341,7 +3404,13 @@
    ],
    "proof": [],
    "aunit": [],
-   "java": [],
+   "java": [
+    [
+     "java/src/test/java/liftbridge/SimulationVisualizer.java",
+     32,
+     "unit"
+    ]
+   ],
    "junit": [],
    "rust": [],
    "rust_test": []
@@ -3399,7 +3468,13 @@
      "unit"
     ]
    ],
-   "java": [],
+   "java": [
+    [
+     "java/src/test/java/liftbridge/SimulationVisualizer.java",
+     32,
+     "unit"
+    ]
+   ],
    "junit": [],
    "rust": [],
    "rust_test": []
@@ -3503,6 +3578,11 @@
      "java/src/test/java/liftbridge/ScenarioRunner.java",
      28,
      "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/SimulationVisualizer.java",
+     32,
+     "unit"
     ]
    ],
    "junit": [
@@ -3525,6 +3605,11 @@
      "java/src/test/java/liftbridge/ScenarioTest.java",
      214,
      "precise"
+    ],
+    [
+     "java/src/test/java/liftbridge/SimulationVisualizerTest.java",
+     30,
+     "unit"
     ]
    ],
    "rust": [
@@ -3650,6 +3735,11 @@
     [
      "java/src/test/java/liftbridge/ScenarioRunner.java",
      28,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/SimulationVisualizer.java",
+     32,
      "unit"
     ]
    ],
@@ -3782,9 +3872,20 @@
      "java/src/test/java/liftbridge/ScenarioRunner.java",
      28,
      "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/SimulationVisualizer.java",
+     32,
+     "unit"
     ]
    ],
-   "junit": [],
+   "junit": [
+    [
+     "java/src/test/java/liftbridge/SimulationVisualizerTest.java",
+     30,
+     "unit"
+    ]
+   ],
    "rust": [],
    "rust_test": []
   },
@@ -8259,6 +8360,11 @@
      "java/src/main/java/liftbridge/SpanController.java",
      130,
      "precise"
+    ],
+    [
+     "java/src/test/java/liftbridge/SimulationVisualizer.java",
+     32,
+     "unit"
     ]
    ],
    "junit": [
@@ -8275,6 +8381,11 @@
     [
      "java/src/test/java/liftbridge/RoadControllerTest.java",
      168,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/SimulationVisualizerTest.java",
+     30,
      "unit"
     ],
     [
@@ -8399,6 +8510,11 @@
     [
      "java/src/main/java/liftbridge/SpanHardware.java",
      19,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/BridgeConsole.java",
+     25,
      "unit"
     ],
     [
@@ -8784,6 +8900,11 @@
      "java/src/main/java/liftbridge/SpanController.java",
      144,
      "precise"
+    ],
+    [
+     "java/src/test/java/liftbridge/SimulationVisualizer.java",
+     32,
+     "unit"
     ]
    ],
    "junit": [
@@ -8805,6 +8926,11 @@
     [
      "java/src/test/java/liftbridge/RoadControllerTest.java",
      220,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/SimulationVisualizerTest.java",
+     30,
      "unit"
     ],
     [
@@ -8942,9 +9068,19 @@
    "tla": [],
    "ada": [
     [
+     "ada/src/driver/log_writer.adb",
+     111,
+     "unit"
+    ],
+    [
      "ada/src/driver/log_writer.ads",
      10,
      "unit"
+    ],
+    [
+     "ada/src/driver/log_writer.ads",
+     25,
+     "precise"
     ],
     [
      "ada/src/system/bridge.adb",
@@ -8958,7 +9094,7 @@
     ],
     [
      "ada/src/system/messages.ads",
-     239,
+     242,
      "unit"
     ],
     [
@@ -9020,12 +9156,27 @@
      "java/src/main/java/liftbridge/RunContext.java",
      22,
      "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/BridgeConsole.java",
+     25,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/ScenarioRunner.java",
+     28,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/SimulationVisualizer.java",
+     32,
+     "unit"
     ]
    ],
    "junit": [
     [
      "java/src/test/java/liftbridge/BridgeTest.java",
-     22,
+     23,
      "unit"
     ],
     [
@@ -9047,6 +9198,11 @@
      "java/src/test/java/liftbridge/ScenarioTest.java",
      162,
      "precise"
+    ],
+    [
+     "java/src/test/java/liftbridge/SimulationVisualizerTest.java",
+     30,
+     "unit"
     ]
    ],
    "rust": [
@@ -9101,6 +9257,21 @@
     [
      "ada/src/driver/bridge_main.adb",
      20,
+     "unit"
+    ],
+    [
+     "ada/src/driver/log_writer.adb",
+     15,
+     "unit"
+    ],
+    [
+     "ada/src/driver/log_writer.adb",
+     98,
+     "unit"
+    ],
+    [
+     "ada/src/driver/log_writer.adb",
+     111,
      "unit"
     ],
     [
@@ -9189,6 +9360,11 @@
      "unit"
     ],
     [
+     "java/src/test/java/liftbridge/BridgeConsole.java",
+     25,
+     "unit"
+    ],
+    [
      "java/src/test/java/liftbridge/Scenario.java",
      20,
      "unit"
@@ -9202,7 +9378,7 @@
    "junit": [
     [
      "java/src/test/java/liftbridge/BridgeTest.java",
-     22,
+     23,
      "unit"
     ],
     [
@@ -9219,6 +9395,11 @@
      "java/src/test/java/liftbridge/ScenarioTest.java",
      162,
      "precise"
+    ],
+    [
+     "java/src/test/java/liftbridge/SimulationVisualizerTest.java",
+     30,
+     "unit"
     ],
     [
      "java/src/test/java/liftbridge/TimingTest.java",
@@ -9255,7 +9436,7 @@
    "junit": [
     [
      "java/src/test/java/liftbridge/BridgeTest.java",
-     22,
+     23,
      "unit"
     ]
    ],
@@ -10012,6 +10193,11 @@
      "java/src/main/java/liftbridge/SpanController.java",
      144,
      "precise"
+    ],
+    [
+     "java/src/test/java/liftbridge/SimulationVisualizer.java",
+     32,
+     "unit"
     ]
    ],
    "junit": [
@@ -10054,6 +10240,11 @@
      "java/src/test/java/liftbridge/ScenarioTest.java",
      86,
      "precise"
+    ],
+    [
+     "java/src/test/java/liftbridge/SimulationVisualizerTest.java",
+     30,
+     "unit"
     ],
     [
      "java/src/test/java/liftbridge/SpanControllerTest.java",
@@ -11590,7 +11781,13 @@
      "unit"
     ]
    ],
-   "java": [],
+   "java": [
+    [
+     "java/src/test/java/liftbridge/SimulationVisualizer.java",
+     32,
+     "unit"
+    ]
+   ],
    "junit": [],
    "rust": [],
    "rust_test": []
@@ -11648,7 +11845,12 @@
    "junit": [
     [
      "java/src/test/java/liftbridge/BridgeTest.java",
-     22,
+     23,
+     "unit"
+    ],
+    [
+     "java/src/test/java/liftbridge/SimulationVisualizerTest.java",
+     30,
      "unit"
     ]
    ],
@@ -11670,7 +11872,7 @@
    "junit": [
     [
      "java/src/test/java/liftbridge/BridgeTest.java",
-     22,
+     23,
      "unit"
     ]
    ],
@@ -11692,7 +11894,7 @@
    "junit": [
     [
      "java/src/test/java/liftbridge/BridgeTest.java",
-     22,
+     23,
      "unit"
     ]
    ],
@@ -11714,7 +11916,7 @@
    "junit": [
     [
      "java/src/test/java/liftbridge/BridgeTest.java",
-     22,
+     23,
      "unit"
     ]
    ],
@@ -11736,7 +11938,7 @@
    "junit": [
     [
      "java/src/test/java/liftbridge/BridgeTest.java",
-     22,
+     23,
      "unit"
     ]
    ],
@@ -11758,7 +11960,7 @@
    "junit": [
     [
      "java/src/test/java/liftbridge/BridgeTest.java",
-     22,
+     23,
      "unit"
     ]
    ],
@@ -11780,7 +11982,7 @@
    "junit": [
     [
      "java/src/test/java/liftbridge/BridgeTest.java",
-     22,
+     23,
      "unit"
     ]
    ],
@@ -11802,7 +12004,7 @@
    "junit": [
     [
      "java/src/test/java/liftbridge/BridgeTest.java",
-     22,
+     23,
      "unit"
     ]
    ],
@@ -11824,7 +12026,7 @@
    "junit": [
     [
      "java/src/test/java/liftbridge/BridgeTest.java",
-     22,
+     23,
      "unit"
     ]
    ],
@@ -11846,7 +12048,7 @@
    "junit": [
     [
      "java/src/test/java/liftbridge/BridgeTest.java",
-     22,
+     23,
      "unit"
     ]
    ],
@@ -11868,7 +12070,7 @@
    "junit": [
     [
      "java/src/test/java/liftbridge/BridgeTest.java",
-     22,
+     23,
      "unit"
     ]
    ],
@@ -11890,7 +12092,7 @@
    "junit": [
     [
      "java/src/test/java/liftbridge/BridgeTest.java",
-     22,
+     23,
      "unit"
     ]
    ],
@@ -11912,7 +12114,7 @@
    "junit": [
     [
      "java/src/test/java/liftbridge/BridgeTest.java",
-     22,
+     23,
      "unit"
     ]
    ],
@@ -11934,7 +12136,7 @@
    "junit": [
     [
      "java/src/test/java/liftbridge/BridgeTest.java",
-     22,
+     23,
      "unit"
     ]
    ],
@@ -11956,7 +12158,7 @@
    "junit": [
     [
      "java/src/test/java/liftbridge/BridgeTest.java",
-     22,
+     23,
      "unit"
     ]
    ],
@@ -11994,7 +12196,7 @@
    "junit": [
     [
      "java/src/test/java/liftbridge/BridgeTest.java",
-     22,
+     23,
      "unit"
     ],
     [
@@ -12006,6 +12208,11 @@
      "java/src/test/java/liftbridge/ScenarioTest.java",
      86,
      "precise"
+    ],
+    [
+     "java/src/test/java/liftbridge/SimulationVisualizerTest.java",
+     30,
+     "unit"
     ]
    ],
    "rust": [],
@@ -12042,7 +12249,7 @@
    "junit": [
     [
      "java/src/test/java/liftbridge/BridgeTest.java",
-     22,
+     23,
      "unit"
     ],
     [
@@ -12054,6 +12261,11 @@
      "java/src/test/java/liftbridge/ScenarioTest.java",
      86,
      "precise"
+    ],
+    [
+     "java/src/test/java/liftbridge/SimulationVisualizerTest.java",
+     30,
+     "unit"
     ]
    ],
    "rust": [],
@@ -12080,7 +12292,7 @@
    "junit": [
     [
      "java/src/test/java/liftbridge/BridgeTest.java",
-     22,
+     23,
      "unit"
     ]
    ],
@@ -12102,7 +12314,7 @@
    "junit": [
     [
      "java/src/test/java/liftbridge/BridgeTest.java",
-     22,
+     23,
      "unit"
     ]
    ],
@@ -12509,11 +12721,6 @@
    ],
    [
     "s3_give_up_race",
-    "s3_give_up_race.run2.actual.txt",
-    39
-   ],
-   [
-    "s3_give_up_race",
     "s3_give_up_race.run3.actual.txt",
     39
    ],
@@ -12667,11 +12874,6 @@
    [
     "s3_give_up_race",
     "s3_give_up_race.run1.actual.txt",
-    42
-   ],
-   [
-    "s3_give_up_race",
-    "s3_give_up_race.run2.actual.txt",
     42
    ],
    [
@@ -12843,11 +13045,6 @@
    ],
    [
     "s3_give_up_race",
-    "s3_give_up_race.run2.actual.txt",
-    44
-   ],
-   [
-    "s3_give_up_race",
     "s3_give_up_race.run3.actual.txt",
     44
    ],
@@ -13012,11 +13209,6 @@
     "s3_give_up_race",
     "s3_give_up_race.run2.actual.txt",
     15
-   ],
-   [
-    "s3_give_up_race",
-    "s3_give_up_race.run2.actual.txt",
-    47
    ],
    [
     "s3_give_up_race",
@@ -13285,7 +13477,7 @@
    [
     "s3_give_up_race",
     "s3_give_up_race.run2.actual.txt",
-    24
+    19
    ],
    [
     "s3_give_up_race",
@@ -13549,6 +13741,11 @@
     23
    ],
    [
+    "s3_give_up_race",
+    "s3_give_up_race.run2.actual.txt",
+    21
+   ],
+   [
     "s5_car_stays",
     "s5_car_stays.actual.txt",
     23
@@ -13644,6 +13841,11 @@
     "s1_main",
     "s1_main.actual.txt",
     24
+   ],
+   [
+    "s3_give_up_race",
+    "s3_give_up_race.run2.actual.txt",
+    22
    ],
    [
     "s5_car_stays",
@@ -13755,7 +13957,7 @@
    [
     "s3_give_up_race",
     "s3_give_up_race.run2.actual.txt",
-    52
+    23
    ],
    [
     "s3_give_up_race",
@@ -13912,22 +14114,12 @@
    [
     "s3_give_up_race",
     "s3_give_up_race.run2.actual.txt",
-    20
+    23
    ],
    [
     "s3_give_up_race",
     "s3_give_up_race.run2.actual.txt",
     35
-   ],
-   [
-    "s3_give_up_race",
-    "s3_give_up_race.run2.actual.txt",
-    52
-   ],
-   [
-    "s3_give_up_race",
-    "s3_give_up_race.run2.actual.txt",
-    64
    ],
    [
     "s3_give_up_race",
@@ -14324,12 +14516,7 @@
    [
     "s3_give_up_race",
     "s3_give_up_race.run2.actual.txt",
-    21
-   ],
-   [
-    "s3_give_up_race",
-    "s3_give_up_race.run2.actual.txt",
-    52
+    23
    ],
    [
     "s3_give_up_race",
@@ -14536,12 +14723,7 @@
    [
     "s3_give_up_race",
     "s3_give_up_race.run2.actual.txt",
-    22
-   ],
-   [
-    "s3_give_up_race",
-    "s3_give_up_race.run2.actual.txt",
-    53
+    24
    ],
    [
     "s3_give_up_race",
@@ -14743,7 +14925,7 @@
    [
     "s3_give_up_race",
     "s3_give_up_race.run2.actual.txt",
-    55
+    26
    ],
    [
     "s3_give_up_race",
@@ -14876,11 +15058,6 @@
     "s3_give_up_race",
     "s3_give_up_race.run2.actual.txt",
     29
-   ],
-   [
-    "s3_give_up_race",
-    "s3_give_up_race.run2.actual.txt",
-    58
    ],
    [
     "s3_give_up_race",
@@ -15086,11 +15263,6 @@
    ],
    [
     "s3_give_up_race",
-    "s3_give_up_race.run2.actual.txt",
-    60
-   ],
-   [
-    "s3_give_up_race",
     "s3_give_up_race.run3.actual.txt",
     31
    ],
@@ -15267,6 +15439,11 @@
     35
    ],
    [
+    "s3_give_up_race",
+    "s3_give_up_race.run2.actual.txt",
+    33
+   ],
+   [
     "s5_car_stays",
     "s5_car_stays.actual.txt",
     35
@@ -15372,11 +15549,6 @@
     "s3_give_up_race",
     "s3_give_up_race.run2.actual.txt",
     33
-   ],
-   [
-    "s3_give_up_race",
-    "s3_give_up_race.run2.actual.txt",
-    62
    ],
    [
     "s3_give_up_race",
@@ -15568,7 +15740,7 @@
    [
     "s3_give_up_race",
     "s3_give_up_race.run2.actual.txt",
-    64
+    35
    ],
    [
     "s3_give_up_race",
@@ -15681,11 +15853,6 @@
     "s3_give_up_race",
     "s3_give_up_race.run2.actual.txt",
     17
-   ],
-   [
-    "s3_give_up_race",
-    "s3_give_up_race.run2.actual.txt",
-    49
    ],
    [
     "s3_give_up_race",
@@ -15813,21 +15980,6 @@
     "s3_give_up_race",
     "s3_give_up_race.run2.actual.txt",
     18
-   ],
-   [
-    "s3_give_up_race",
-    "s3_give_up_race.run2.actual.txt",
-    33
-   ],
-   [
-    "s3_give_up_race",
-    "s3_give_up_race.run2.actual.txt",
-    50
-   ],
-   [
-    "s3_give_up_race",
-    "s3_give_up_race.run2.actual.txt",
-    62
    ],
    [
     "s3_give_up_race",
@@ -16028,16 +16180,6 @@
    ],
    [
     "s3_give_up_race",
-    "s3_give_up_race.run2.actual.txt",
-    19
-   ],
-   [
-    "s3_give_up_race",
-    "s3_give_up_race.run2.actual.txt",
-    51
-   ],
-   [
-    "s3_give_up_race",
     "s3_give_up_race.run3.actual.txt",
     19
    ],
@@ -16135,11 +16277,6 @@
    ],
    [
     "s3_give_up_race",
-    "s3_give_up_race.run2.actual.txt",
-    20
-   ],
-   [
-    "s3_give_up_race",
     "s3_give_up_race.run3.actual.txt",
     20
    ],
@@ -16218,16 +16355,6 @@
    [
     "s3_give_up_race",
     "s3_give_up_race.run1.actual.txt",
-    25
-   ],
-   [
-    "s3_give_up_race",
-    "s3_give_up_race.run2.actual.txt",
-    20
-   ],
-   [
-    "s3_give_up_race",
-    "s3_give_up_race.run2.actual.txt",
     25
    ],
    [
@@ -16379,11 +16506,6 @@
    ],
    [
     "s3_give_up_race",
-    "s3_give_up_race.run2.actual.txt",
-    20
-   ],
-   [
-    "s3_give_up_race",
     "s3_give_up_race.run3.actual.txt",
     20
    ],
@@ -16467,16 +16589,6 @@
    [
     "s3_give_up_race",
     "s3_give_up_race.run1.actual.txt",
-    27
-   ],
-   [
-    "s3_give_up_race",
-    "s3_give_up_race.run2.actual.txt",
-    25
-   ],
-   [
-    "s3_give_up_race",
-    "s3_give_up_race.run2.actual.txt",
     27
    ],
    [
@@ -16628,11 +16740,6 @@
    ],
    [
     "s3_give_up_race",
-    "s3_give_up_race.run2.actual.txt",
-    27
-   ],
-   [
-    "s3_give_up_race",
     "s3_give_up_race.run3.actual.txt",
     27
    ],
@@ -16716,11 +16823,6 @@
    [
     "s3_give_up_race",
     "s3_give_up_race.run1.actual.txt",
-    35
-   ],
-   [
-    "s3_give_up_race",
-    "s3_give_up_race.run2.actual.txt",
     35
    ],
    [
@@ -16812,11 +16914,6 @@
    ],
    [
     "s3_give_up_race",
-    "s3_give_up_race.run2.actual.txt",
-    36
-   ],
-   [
-    "s3_give_up_race",
     "s3_give_up_race.run3.actual.txt",
     36
    ],
@@ -16904,11 +17001,6 @@
    ],
    [
     "s3_give_up_race",
-    "s3_give_up_race.run2.actual.txt",
-    47
-   ],
-   [
-    "s3_give_up_race",
     "s3_give_up_race.run3.actual.txt",
     47
    ],
@@ -16986,6 +17078,27 @@
     "s20_combined_stress",
     "s20_combined_stress.actual.txt",
     91
+   ]
+  ],
+  "T19": [
+   [
+    "s3_give_up_race",
+    "s3_give_up_race.run2.actual.txt",
+    20
+   ]
+  ],
+  "AS11": [
+   [
+    "s3_give_up_race",
+    "s3_give_up_race.run2.actual.txt",
+    21
+   ]
+  ],
+  "P2": [
+   [
+    "s3_give_up_race",
+    "s3_give_up_race.run2.actual.txt",
+    23
    ]
   ],
   "T5": [
