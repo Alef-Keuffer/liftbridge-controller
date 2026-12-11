@@ -21,7 +21,7 @@ In(River, ApproachClear)                                # T23: boat 1 turns back
 In(Span, Raised)                                        # T15
 Out(Span, StopTimer)
 Out(Span, Granted(River))
-Out(River, Signal(Green))       within 30000 of t1      # T10; P4: BOAT_WAIT_LIMIT (19 s)
+Out(River, Signal(Green))       within 30000 of t1      # T10; P3; P4: BOAT_WAIT_LIMIT (19 s)
 Out(River, StartTimer(20000))                           # BOAT_GIVE_UP
 In(River, ApproachOccupied)                             # T22 in Entering: boat 2 arrives during green (25 s)
 In(River, ApproachClear)                                # T23: boat 2 passes the boat signal (30 s)

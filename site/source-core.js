@@ -406,22 +406,60 @@
   // others stay listed on the trace page, uncounted. The ids are those of the trace page's
   // rows (traceIds, as traceRows), so the landing page and the trace page, which both
   // count with this function, always agree; an id with no line stays counted.
+  //
+  // Each count also says, of the ids no line exercises, how many a unit test, a SPARK
+  // proof or a TLA+ action verifies (`verified`), and why the kind has such ids (`reason`,
+  // its source's text and link at the captured commit; null when every id is exercised)
+  // (site coverage gaps, Q3 to Q7). An Implements: tag does not verify: citing an id does
+  // not check it (Q7).
   const COUNTED_KINDS = ["T", "P", "D"];
+  const TEST_MD = "TEST.md#";
+  const CRITERIA = TEST_MD + "1-criteria";
+  const REASONS = {
+    T: { text: "Sub-message races are left out of the scenarios, for unit tests and TLC", source: "TEST.md, criterion 1", path: CRITERIA },
+    P: { text: "The safety properties are checked over each whole log", source: "safetycheck, TEST.md section 3.2",
+      path: TEST_MD + "32-safety-over-the-whole-log-formal-model-checking-and-the-one-checking-step" },
+    D: { text: "Most decisions are design choices that no log line shows", source: "TEST.md, criterion 4's design-conformance review", path: CRITERIA },
+  };
+  // The location kinds of ids.json that verify an id: TLA+ actions, SPARK proofs and the
+  // unit tests of the three languages (Q7).
+  const VERIFYING = ["tla", "proof", "aunit", "junit", "rust_test"];
+  const isVerified = (index, id) => VERIFYING.some((key) => (((index.ids[id] || {})[key]) || []).length);
   function coverageCounts(index) {
     const ids = traceIds(index);
     const labels = new Map(ID_KINDS);
     return COUNTED_KINDS.map((kind) => {
       const label = labels.get(kind);
       const own = ids.filter((id) => kindOf(id) === kind);
-      return { kind, label, exercised: own.filter((id) => (index.lines[id] || []).length).length, total: own.length };
+      const gaps = own.filter((id) => !(index.lines[id] || []).length);
+      const { text, source, path } = REASONS[kind];
+      return { kind, label, exercised: own.length - gaps.length, total: own.length,
+        verified: gaps.filter((id) => isVerified(index, id)).length,
+        reason: gaps.length ? { text, source, href: (index.base || "") + path } : null };
     }).filter((c) => c.total);
   }
 
-  // A kind's coverage as one sentence ({ label, exercised, total }, as coverageCounts gives
-  // it), for the landing page's Tests stop and coverage list and the trace page's counts
-  // alike (Site for grading, Q10); its parts are the label, the count and the rest, so the
-  // trace page can set the count apart.
-  const coverageParts = (c) => [c.label + ": ", c.exercised + " of " + c.total, " exercised by a scenario line"];
+  // An id's verifying locations, as the trace page points to them for an id no line
+  // exercises (site coverage gaps, Q6): [label, locations] per verifying kind, in ids.json's
+  // order, the empty ones left out.
+  const verifiedBy = (index, id) => index.kinds.filter(({ key }) => VERIFYING.includes(key))
+    .map(({ key, label }) => [label, ((index.ids[id] || {})[key]) || []]).filter(([, list]) => list.length);
+
+  // The second count of a kind's coverage (site coverage gaps, Q6): "" when every id is
+  // exercised.
+  function verifiedPart({ exercised, total, verified }) {
+    const other = total - exercised, by = " verified by a unit test, a proof or the TLA+ model";
+    if (!other) return "";
+    if (verified === other) return "; the other " + other + by;
+    if (!verified) return "; the other " + other + " verified by no unit test, proof or TLA+ model";
+    return "; of the other " + other + ", " + verified + by;
+  }
+
+  // A kind's coverage as one sentence ({ label, exercised, total, verified }, as
+  // coverageCounts gives it), for the landing page's Tests stop and coverage list and the
+  // trace page's counts alike (Site for grading, Q10; site coverage gaps, Q5, Q6); its
+  // parts are the label, the count and the rest, so the trace page can set the count apart.
+  const coverageParts = (c) => [c.label + ": ", c.exercised + " of " + c.total, " exercised by a scenario line" + verifiedPart(c)];
   const coverageLine = (c) => coverageParts(c).join("");
 
   // The size, in the drawing's units, of a label that renders at px pixels when the
@@ -732,7 +770,7 @@
     CONTROLLERS, stateMachines, transitionOf, actorOf, machineSteps, modelSteps, panelTab, actionIds, actionActor, MODEL_VARS, modelRows, offMachine,
     playDelay, runningTimers, narration, rowMarker, seconds, boundText, runVerdict,
     blocks, blockAt, segments, language, encodeState, decodeState, stepOf, withStep, withState, keepTabs, storageKey, startState, modelShips,
-    tokenRanges, tokenAt, tableRow, initialView, missingText, testRow, idLocations, sideBySide, runLabel, DEFAULT_IMPLEMENTATION, playerHref, compareHref, runOf, implOf, stepIn, runIndex, traceIds, traceRows, coverageCounts, coverageParts, coverageLine, kindOf, capturedPaths, traceKeep, verifiesGroups, labelSize,
+    tokenRanges, tokenAt, tableRow, initialView, missingText, testRow, idLocations, sideBySide, runLabel, DEFAULT_IMPLEMENTATION, playerHref, compareHref, runOf, implOf, stepIn, runIndex, traceIds, traceRows, coverageCounts, verifiedBy, coverageParts, coverageLine, kindOf, capturedPaths, traceKeep, verifiesGroups, labelSize,
   };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.SourceCore = api;

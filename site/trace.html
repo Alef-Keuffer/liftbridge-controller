@@ -25,6 +25,7 @@
   .trace button.side:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
   .counts { display: flex; flex-wrap: wrap; gap: 0.35rem 1.5rem; margin: 1.25rem 0 0; padding: 0; list-style: none; font-size: 0.9rem; }
   .counts b { font-variant-numeric: tabular-nums; }
+  .counts li { flex: 1 1 100%; }
 </style>
 </head>
 <body>
@@ -86,6 +87,14 @@
     th.appendChild(b);
     return th;
   }
+  // The scenario-lines cell of an id no line exercises: none, then its tests, proofs and
+  // TLA+ actions, or that it has none (site coverage gaps, Q6, Q7).
+  function unexercised(id) {
+    const td = cell([]), by = SourceCore.verifiedBy(index, id);
+    if (!by.length) td.append(el("span", "none", ", and no unit test, proof or TLA+ model"));
+    else td.append(el("span", "none", "; verified by "), ...by.flatMap(([label, list]) => [el("span", "none", label + " "), ...list.map(place)]));
+    return td;
+  }
   // Coverage counts per id kind (Site for grading, Q10): a fact, not a verdict.
   function counts(list) {
     const ul = document.getElementById("counts");
@@ -93,6 +102,7 @@
       const [label, count, rest] = SourceCore.coverageParts(c);
       const li = el("li", "", label);
       li.append(el("b", "", count), rest);
+      if (c.reason) li.append(...Page.reason(c.reason));
       ul.appendChild(li);
     }
   }
@@ -109,7 +119,7 @@
         const tr = el("tr");
         tr.appendChild(idCell(r.id));
         for (const [, list] of r.cells) tr.appendChild(cell(list.map(place)));
-        tr.appendChild(cell(r.lines.map(scenarioLine)));
+        tr.appendChild(r.lines.length ? cell(r.lines.map(scenarioLine)) : unexercised(r.id));
         body.appendChild(tr);
       }
     } catch (err) {

@@ -34,7 +34,7 @@
   .summary code { font-family: var(--font-mono); font-size: 0.8rem; }
   .summary .checks, .summary .parts { display: block; color: var(--muted-foreground); font-size: 0.8rem; }
   .summary .bad { color: var(--destructive); font-weight: 600; }
-  .coverage { list-style: none; padding: 0; margin: 1rem 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: 0.25rem 1.5rem; font-size: 0.95rem; }
+  .coverage { list-style: none; padding: 0; margin: 1rem 0 0; display: grid; grid-template-columns: 1fr; gap: 0.25rem; font-size: 0.95rem; }
   .coverage li { padding: 0.35rem 0; border-top: 1px solid var(--border); font-variant-numeric: tabular-nums; }
   .landing .entries { margin-top: 1rem; }
   /* A phone: each language's row becomes a block, each cell labelled. */
@@ -135,7 +135,7 @@
 
   <!-- Coverage counts per id kind (Q10), by SourceCore.coverageCounts; the trace page counts with the same function (#262). -->
   <h2 id="coverage">Coverage</h2>
-  <p>For each kind of id a scenario line carries, how many a line of a captured Ada/SPARK run exercises, out of all of them. An id that no line exercises still counts: the <a href="trace.html">trace page</a> lists each one.</p>
+  <p>For each kind of id a scenario line carries, how many a line of a captured Ada/SPARK run exercises, out of all of them. An id that no line exercises still counts: the <a href="trace.html">trace page</a> lists each one, with the unit tests, proofs and TLA+ actions that verify it.</p>
   <ul class="coverage" id="coverageList"><li>Loading the capture.</li></ul>
 
   <h2>Pages</h2>
@@ -264,7 +264,11 @@ function summaryTable(summary) {
 function coverageList(ids) {
   const list = $("coverageList");
   const counts = ids ? SourceCore.coverageCounts(ids) : [];
-  list.replaceChildren(...(counts.length ? counts.map((c) => el("li", "", SourceCore.coverageLine(c)))
+  list.replaceChildren(...(counts.length ? counts.map((c) => {
+    const li = el("li", "", SourceCore.coverageLine(c));
+    if (c.reason) li.append(...Page.reason(c.reason));  // why some ids have no line (site coverage gaps, Q4)
+    return li;
+  })
     : [el("li", "", "Not captured yet.")]));
 }
 

@@ -1,6 +1,6 @@
 {
  "name": "s1_main",
- "sha": "27ae94ecc80b93c2014f5702e45e030b0cd8304e",
+ "sha": "66a6c80c9ef1fcd2043d3103434eb1a8ab281a86",
  "date": "2026-12-11",
  "implementation": "java",
  "verifies": "J1, J2, P1 to P5, P9, P11, P13, P14, D13, D17, D18, D19; T1 to T4, T7 to T17, T23, T25, T33, T36.",
@@ -46,11 +46,11 @@
    "file": "s1_main.actual.txt",
    "lines": [
     [
-     5,
+     6,
      "In(Road, SpanOccupied)"
     ],
     [
-     5031,
+     5035,
      "In(Road, SpanClear)"
     ],
     [
@@ -98,99 +98,99 @@
      "Out(Span, StartTimer(20000))"
     ],
     [
-     29010,
+     29013,
      "In(Span, Raised)"
     ],
     [
-     29011,
+     29013,
      "Out(Span, StopTimer)"
     ],
     [
-     29011,
+     29013,
      "Out(Span, Granted(River))"
     ],
     [
-     29012,
+     29013,
      "Out(River, Signal(Green))"
     ],
     [
-     29012,
+     29013,
      "Out(River, StartTimer(20000))"
     ],
     [
-     34034,
+     34036,
      "In(River, ApproachClear)"
     ],
     [
-     34034,
+     34036,
      "In(River, ChannelOccupied)"
     ],
     [
-     34034,
+     34037,
      "Out(River, Signal(Red))"
     ],
     [
-     34034,
+     34037,
      "Out(River, StopTimer)"
     ],
     [
-     34034,
+     34037,
      "In(River, SignalRed)"
     ],
     [
-     44056,
+     44065,
      "In(River, ChannelClear)"
     ],
     [
-     44056,
+     44066,
      "Out(River, Release)"
     ],
     [
-     44057,
+     44066,
      "Out(Span, Motor(Lower))"
     ],
     [
-     44057,
+     44066,
      "Out(Span, StartTimer(20000))"
     ],
     [
-     59058,
+     59068,
      "In(Span, Down)"
     ],
     [
-     59058,
+     59068,
      "Out(Span, StopTimer)"
     ],
     [
-     59058,
+     59068,
      "Out(Span, Granted(Road))"
     ],
     [
-     59059,
+     59069,
      "Out(Road, Barriers(Up))"
     ],
     [
-     59059,
+     59069,
      "Out(Road, StartTimer(5000))"
     ],
     [
-     63061,
+     63070,
      "In(Road, BarriersUp)"
     ],
     [
-     63061,
+     63070,
      "Out(Road, StopTimer)"
     ],
     [
-     63061,
+     63070,
      "Out(Road, Light(Green))"
     ],
     [
-     63061,
+     63070,
      "Out(Road, StartTimer(30000))"
     ],
     [
-     93062,
+     93072,
      "In(Road, Timeout)"
     ]
    ],
@@ -401,7 +401,7 @@
        "kind": "within",
        "ms": 30000,
        "of": "t1",
-       "measured": 19010
+       "measured": 19011
       }
      ],
      "gap": false
@@ -555,7 +555,7 @@
        "kind": "after",
        "ms": 30000,
        "of": "t4",
-       "measured": 30001
+       "measured": 30002
       }
      ],
      "gap": false

@@ -1,11 +1,11 @@
 # Actual log of s18_late_barriers_confirm: one line per message, with its time (in the bridge's time).
 # Never copy it into an expected log.
-In(River, ApproachOccupied)             # 2 ms
-Out(River, Request)                     # 2 ms
-Out(Span, Revoke)                       # 2 ms
-Out(Road, Light(Red))                   # 2 ms
-Out(Road, Barriers(Down))               # 2 ms
-Out(Road, StartTimer(5000))             # 2 ms
-In(Road, Timeout)                       # 5005 ms
-Out(Road, Alarm)                        # 5005 ms
-In(Road, BarriersDown)                  # 8034 ms
+In(River, ApproachOccupied)             # 6 ms
+Out(River, Request)                     # 6 ms
+Out(Span, Revoke)                       # 6 ms
+Out(Road, Light(Red))                   # 6 ms
+Out(Road, Barriers(Down))               # 6 ms
+Out(Road, StartTimer(5000))             # 6 ms
+In(Road, Timeout)                       # 5015 ms
+Out(Road, Alarm)                        # 5015 ms
+In(Road, BarriersDown)                  # 8014 ms

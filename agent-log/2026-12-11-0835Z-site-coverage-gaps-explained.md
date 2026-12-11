@@ -1,0 +1,23 @@
+# The site's coverage lines explain what no scenario line exercises
+
+- **Who:** Alef Keuffer, test driver (Ada)
+- **Tools:** Claude Code (Opus 5.5), `mattpocock-skills:implement`, `mattpocock-skills:code-review`
+- **Goal:** #281, the second count and the linked reason on each kind's coverage line
+- **Context given:** issue #281; `docs/grilling/2026-12-11-coverage-gaps-on-the-site.md`, decisions Q1 and Q3 to Q7
+- **Prompt (summary):** `/implement #281 as test driver`.
+- **Outcome:** accepted.
+  - **`SourceCore.coverageCounts`** gives each kind two new fields. `verified` counts the ids that no scenario line exercises but that a TLA+ action, a SPARK proof, or an AUnit, JUnit or Rust test verifies. `Implements:` tags do not count (Q7). `reason` gives the kind's reason, its source and a link at the captured commit, or null when every id is exercised (Q4).
+  - **The reasons' sources.** Transitions link TEST.md, criterion 1. Properties link safetycheck, TEST.md section 3.2. Decisions link criterion 4's design-conformance review, via `#1-criteria`, since TEST.md has no anchor for each criterion.
+  - **The second count's wording.** `coverageParts` adds it, in the issue's words: "the other 1 verified by a unit test, a proof or the TLA+ model".
+  - **`SourceCore.verifiedBy`** lists an id's verifying locations.
+  - **The trace page.** In the scenario-lines cell, each id no line exercises now points to its tests, proofs and TLA+ actions, or says it has none (Q6).
+  - **Both pages** take the reason's link from one helper, `Page.reason`, so they say the same (Q5, #262).
+  - **Tests.** Seven new or changed `source-core.test.js` cases, written red first. They include an id with only `Implements:` tags. 147 node tests and 85 site Python tests pass.
+  - **The recapture**, at `66a6c80`, ran Ada, Java and Rust; each passes 19 of 19 scenarios. With `P3` now tagged in `s21` (#280), properties read 12 of 12 and show no gap. Transitions read 34 of 35, the other 1 verified. Decisions read 5 of 22, of the other 17, 14 verified. `D1`, `D2` and `D22` show no test, proof or TLA+ action.
+  - Nothing was copied from the airlock.
+- **Where it was wrong:** two things went wrong.
+  - **A commit during the recapture.** The first recapture failed with "HEAD moved during the run", because the review fixes were committed while it ran.
+  - **No Maven or JDK 21 on the path.** Java's run needed Maven, which was missing, and JDK 21, while JDK 8 was on the path. Maven 3.9.9, checked against its SHA-512, was unpacked into the session's scratchpad, and JDK 26 was used. Nothing was installed system-wide.
+  - **Review findings.** The code review asked for one wording for the verifying kinds ("TLA+ model" everywhere) and for `Page.reason` to add its own leading stop. Both were fixed.
+  - **Ruff was not run.** Ruff is not installed locally, and it lints only `safetycheck/` and `scenariocheck/`, which this session did not change.
+- **Caught by:** the capture's HEAD check; `mvn verify`'s compile errors; `mattpocock-skills:code-review` (Standards and Spec sub-agents)

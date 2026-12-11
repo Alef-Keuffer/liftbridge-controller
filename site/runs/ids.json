@@ -1,5 +1,5 @@
 {
- "base": "https://github.com/Alef-Keuffer/liftbridge-controller/blob/27ae94ecc80b93c2014f5702e45e030b0cd8304e/",
+ "base": "https://github.com/Alef-Keuffer/liftbridge-controller/blob/66a6c80c9ef1fcd2043d3103434eb1a8ab281a86/",
  "kinds": [
   {
    "key": "spec",
@@ -12721,6 +12721,11 @@
    ],
    [
     "s3_give_up_race",
+    "s3_give_up_race.run2.actual.txt",
+    39
+   ],
+   [
+    "s3_give_up_race",
     "s3_give_up_race.run3.actual.txt",
     39
    ],
@@ -12742,11 +12747,6 @@
    [
     "s3_give_up_race",
     "s3_give_up_race.run7.actual.txt",
-    39
-   ],
-   [
-    "s3_give_up_race",
-    "s3_give_up_race.run8.actual.txt",
     39
    ],
    [
@@ -12878,6 +12878,11 @@
    ],
    [
     "s3_give_up_race",
+    "s3_give_up_race.run2.actual.txt",
+    42
+   ],
+   [
+    "s3_give_up_race",
     "s3_give_up_race.run3.actual.txt",
     42
    ],
@@ -12899,11 +12904,6 @@
    [
     "s3_give_up_race",
     "s3_give_up_race.run7.actual.txt",
-    42
-   ],
-   [
-    "s3_give_up_race",
-    "s3_give_up_race.run8.actual.txt",
     42
    ],
    [
@@ -13045,6 +13045,11 @@
    ],
    [
     "s3_give_up_race",
+    "s3_give_up_race.run2.actual.txt",
+    44
+   ],
+   [
+    "s3_give_up_race",
     "s3_give_up_race.run3.actual.txt",
     44
    ],
@@ -13066,11 +13071,6 @@
    [
     "s3_give_up_race",
     "s3_give_up_race.run7.actual.txt",
-    44
-   ],
-   [
-    "s3_give_up_race",
-    "s3_give_up_race.run8.actual.txt",
     44
    ],
    [
@@ -13212,6 +13212,11 @@
    ],
    [
     "s3_give_up_race",
+    "s3_give_up_race.run2.actual.txt",
+    47
+   ],
+   [
+    "s3_give_up_race",
     "s3_give_up_race.run3.actual.txt",
     15
    ],
@@ -13264,11 +13269,6 @@
     "s3_give_up_race",
     "s3_give_up_race.run8.actual.txt",
     15
-   ],
-   [
-    "s3_give_up_race",
-    "s3_give_up_race.run8.actual.txt",
-    47
    ],
    [
     "s3_give_up_race",
@@ -13477,7 +13477,7 @@
    [
     "s3_give_up_race",
     "s3_give_up_race.run2.actual.txt",
-    19
+    24
    ],
    [
     "s3_give_up_race",
@@ -13507,7 +13507,7 @@
    [
     "s3_give_up_race",
     "s3_give_up_race.run8.actual.txt",
-    24
+    19
    ],
    [
     "s3_give_up_race",
@@ -13742,7 +13742,7 @@
    ],
    [
     "s3_give_up_race",
-    "s3_give_up_race.run2.actual.txt",
+    "s3_give_up_race.run8.actual.txt",
     21
    ],
    [
@@ -13844,7 +13844,7 @@
    ],
    [
     "s3_give_up_race",
-    "s3_give_up_race.run2.actual.txt",
+    "s3_give_up_race.run8.actual.txt",
     22
    ],
    [
@@ -13957,7 +13957,7 @@
    [
     "s3_give_up_race",
     "s3_give_up_race.run2.actual.txt",
-    23
+    52
    ],
    [
     "s3_give_up_race",
@@ -13987,7 +13987,7 @@
    [
     "s3_give_up_race",
     "s3_give_up_race.run8.actual.txt",
-    52
+    23
    ],
    [
     "s3_give_up_race",
@@ -14114,7 +14114,7 @@
    [
     "s3_give_up_race",
     "s3_give_up_race.run2.actual.txt",
-    23
+    20
    ],
    [
     "s3_give_up_race",
@@ -14123,6 +14123,16 @@
    ],
    [
     "s3_give_up_race",
+    "s3_give_up_race.run2.actual.txt",
+    52
+   ],
+   [
+    "s3_give_up_race",
+    "s3_give_up_race.run2.actual.txt",
+    64
+   ],
+   [
+    "s3_give_up_race",
     "s3_give_up_race.run3.actual.txt",
     20
    ],
@@ -14224,22 +14234,12 @@
    [
     "s3_give_up_race",
     "s3_give_up_race.run8.actual.txt",
-    20
+    23
    ],
    [
     "s3_give_up_race",
     "s3_give_up_race.run8.actual.txt",
     35
-   ],
-   [
-    "s3_give_up_race",
-    "s3_give_up_race.run8.actual.txt",
-    52
-   ],
-   [
-    "s3_give_up_race",
-    "s3_give_up_race.run8.actual.txt",
-    64
    ],
    [
     "s3_give_up_race",
@@ -14516,67 +14516,67 @@
    [
     "s3_give_up_race",
     "s3_give_up_race.run2.actual.txt",
+    21
+   ],
+   [
+    "s3_give_up_race",
+    "s3_give_up_race.run2.actual.txt",
+    52
+   ],
+   [
+    "s3_give_up_race",
+    "s3_give_up_race.run3.actual.txt",
+    21
+   ],
+   [
+    "s3_give_up_race",
+    "s3_give_up_race.run3.actual.txt",
+    52
+   ],
+   [
+    "s3_give_up_race",
+    "s3_give_up_race.run4.actual.txt",
+    21
+   ],
+   [
+    "s3_give_up_race",
+    "s3_give_up_race.run4.actual.txt",
+    52
+   ],
+   [
+    "s3_give_up_race",
+    "s3_give_up_race.run5.actual.txt",
+    21
+   ],
+   [
+    "s3_give_up_race",
+    "s3_give_up_race.run5.actual.txt",
+    52
+   ],
+   [
+    "s3_give_up_race",
+    "s3_give_up_race.run6.actual.txt",
+    21
+   ],
+   [
+    "s3_give_up_race",
+    "s3_give_up_race.run6.actual.txt",
+    52
+   ],
+   [
+    "s3_give_up_race",
+    "s3_give_up_race.run7.actual.txt",
+    21
+   ],
+   [
+    "s3_give_up_race",
+    "s3_give_up_race.run7.actual.txt",
+    52
+   ],
+   [
+    "s3_give_up_race",
+    "s3_give_up_race.run8.actual.txt",
     23
-   ],
-   [
-    "s3_give_up_race",
-    "s3_give_up_race.run3.actual.txt",
-    21
-   ],
-   [
-    "s3_give_up_race",
-    "s3_give_up_race.run3.actual.txt",
-    52
-   ],
-   [
-    "s3_give_up_race",
-    "s3_give_up_race.run4.actual.txt",
-    21
-   ],
-   [
-    "s3_give_up_race",
-    "s3_give_up_race.run4.actual.txt",
-    52
-   ],
-   [
-    "s3_give_up_race",
-    "s3_give_up_race.run5.actual.txt",
-    21
-   ],
-   [
-    "s3_give_up_race",
-    "s3_give_up_race.run5.actual.txt",
-    52
-   ],
-   [
-    "s3_give_up_race",
-    "s3_give_up_race.run6.actual.txt",
-    21
-   ],
-   [
-    "s3_give_up_race",
-    "s3_give_up_race.run6.actual.txt",
-    52
-   ],
-   [
-    "s3_give_up_race",
-    "s3_give_up_race.run7.actual.txt",
-    21
-   ],
-   [
-    "s3_give_up_race",
-    "s3_give_up_race.run7.actual.txt",
-    52
-   ],
-   [
-    "s3_give_up_race",
-    "s3_give_up_race.run8.actual.txt",
-    21
-   ],
-   [
-    "s3_give_up_race",
-    "s3_give_up_race.run8.actual.txt",
-    52
    ],
    [
     "s3_give_up_race",
@@ -14723,67 +14723,67 @@
    [
     "s3_give_up_race",
     "s3_give_up_race.run2.actual.txt",
+    22
+   ],
+   [
+    "s3_give_up_race",
+    "s3_give_up_race.run2.actual.txt",
+    53
+   ],
+   [
+    "s3_give_up_race",
+    "s3_give_up_race.run3.actual.txt",
+    22
+   ],
+   [
+    "s3_give_up_race",
+    "s3_give_up_race.run3.actual.txt",
+    53
+   ],
+   [
+    "s3_give_up_race",
+    "s3_give_up_race.run4.actual.txt",
+    22
+   ],
+   [
+    "s3_give_up_race",
+    "s3_give_up_race.run4.actual.txt",
+    53
+   ],
+   [
+    "s3_give_up_race",
+    "s3_give_up_race.run5.actual.txt",
+    22
+   ],
+   [
+    "s3_give_up_race",
+    "s3_give_up_race.run5.actual.txt",
+    53
+   ],
+   [
+    "s3_give_up_race",
+    "s3_give_up_race.run6.actual.txt",
+    22
+   ],
+   [
+    "s3_give_up_race",
+    "s3_give_up_race.run6.actual.txt",
+    53
+   ],
+   [
+    "s3_give_up_race",
+    "s3_give_up_race.run7.actual.txt",
+    22
+   ],
+   [
+    "s3_give_up_race",
+    "s3_give_up_race.run7.actual.txt",
+    53
+   ],
+   [
+    "s3_give_up_race",
+    "s3_give_up_race.run8.actual.txt",
     24
-   ],
-   [
-    "s3_give_up_race",
-    "s3_give_up_race.run3.actual.txt",
-    22
-   ],
-   [
-    "s3_give_up_race",
-    "s3_give_up_race.run3.actual.txt",
-    53
-   ],
-   [
-    "s3_give_up_race",
-    "s3_give_up_race.run4.actual.txt",
-    22
-   ],
-   [
-    "s3_give_up_race",
-    "s3_give_up_race.run4.actual.txt",
-    53
-   ],
-   [
-    "s3_give_up_race",
-    "s3_give_up_race.run5.actual.txt",
-    22
-   ],
-   [
-    "s3_give_up_race",
-    "s3_give_up_race.run5.actual.txt",
-    53
-   ],
-   [
-    "s3_give_up_race",
-    "s3_give_up_race.run6.actual.txt",
-    22
-   ],
-   [
-    "s3_give_up_race",
-    "s3_give_up_race.run6.actual.txt",
-    53
-   ],
-   [
-    "s3_give_up_race",
-    "s3_give_up_race.run7.actual.txt",
-    22
-   ],
-   [
-    "s3_give_up_race",
-    "s3_give_up_race.run7.actual.txt",
-    53
-   ],
-   [
-    "s3_give_up_race",
-    "s3_give_up_race.run8.actual.txt",
-    22
-   ],
-   [
-    "s3_give_up_race",
-    "s3_give_up_race.run8.actual.txt",
-    53
    ],
    [
     "s3_give_up_race",
@@ -14925,7 +14925,7 @@
    [
     "s3_give_up_race",
     "s3_give_up_race.run2.actual.txt",
-    26
+    55
    ],
    [
     "s3_give_up_race",
@@ -14955,7 +14955,7 @@
    [
     "s3_give_up_race",
     "s3_give_up_race.run8.actual.txt",
-    55
+    26
    ],
    [
     "s3_give_up_race",
@@ -15061,6 +15061,11 @@
    ],
    [
     "s3_give_up_race",
+    "s3_give_up_race.run2.actual.txt",
+    58
+   ],
+   [
+    "s3_give_up_race",
     "s3_give_up_race.run3.actual.txt",
     29
    ],
@@ -15113,11 +15118,6 @@
     "s3_give_up_race",
     "s3_give_up_race.run8.actual.txt",
     29
-   ],
-   [
-    "s3_give_up_race",
-    "s3_give_up_race.run8.actual.txt",
-    58
    ],
    [
     "s3_give_up_race",
@@ -15263,6 +15263,11 @@
    ],
    [
     "s3_give_up_race",
+    "s3_give_up_race.run2.actual.txt",
+    60
+   ],
+   [
+    "s3_give_up_race",
     "s3_give_up_race.run3.actual.txt",
     31
    ],
@@ -15315,11 +15320,6 @@
     "s3_give_up_race",
     "s3_give_up_race.run8.actual.txt",
     31
-   ],
-   [
-    "s3_give_up_race",
-    "s3_give_up_race.run8.actual.txt",
-    60
    ],
    [
     "s3_give_up_race",
@@ -15440,7 +15440,7 @@
    ],
    [
     "s3_give_up_race",
-    "s3_give_up_race.run2.actual.txt",
+    "s3_give_up_race.run8.actual.txt",
     33
    ],
    [
@@ -15552,6 +15552,11 @@
    ],
    [
     "s3_give_up_race",
+    "s3_give_up_race.run2.actual.txt",
+    62
+   ],
+   [
+    "s3_give_up_race",
     "s3_give_up_race.run3.actual.txt",
     33
    ],
@@ -15604,11 +15609,6 @@
     "s3_give_up_race",
     "s3_give_up_race.run8.actual.txt",
     33
-   ],
-   [
-    "s3_give_up_race",
-    "s3_give_up_race.run8.actual.txt",
-    62
    ],
    [
     "s3_give_up_race",
@@ -15740,7 +15740,7 @@
    [
     "s3_give_up_race",
     "s3_give_up_race.run2.actual.txt",
-    35
+    64
    ],
    [
     "s3_give_up_race",
@@ -15770,7 +15770,7 @@
    [
     "s3_give_up_race",
     "s3_give_up_race.run8.actual.txt",
-    64
+    35
    ],
    [
     "s3_give_up_race",
@@ -15856,6 +15856,11 @@
    ],
    [
     "s3_give_up_race",
+    "s3_give_up_race.run2.actual.txt",
+    49
+   ],
+   [
+    "s3_give_up_race",
     "s3_give_up_race.run3.actual.txt",
     17
    ],
@@ -15908,11 +15913,6 @@
     "s3_give_up_race",
     "s3_give_up_race.run8.actual.txt",
     17
-   ],
-   [
-    "s3_give_up_race",
-    "s3_give_up_race.run8.actual.txt",
-    49
    ],
    [
     "s3_give_up_race",
@@ -15983,6 +15983,21 @@
    ],
    [
     "s3_give_up_race",
+    "s3_give_up_race.run2.actual.txt",
+    33
+   ],
+   [
+    "s3_give_up_race",
+    "s3_give_up_race.run2.actual.txt",
+    50
+   ],
+   [
+    "s3_give_up_race",
+    "s3_give_up_race.run2.actual.txt",
+    62
+   ],
+   [
+    "s3_give_up_race",
     "s3_give_up_race.run3.actual.txt",
     18
    ],
@@ -16085,21 +16100,6 @@
     "s3_give_up_race",
     "s3_give_up_race.run8.actual.txt",
     18
-   ],
-   [
-    "s3_give_up_race",
-    "s3_give_up_race.run8.actual.txt",
-    33
-   ],
-   [
-    "s3_give_up_race",
-    "s3_give_up_race.run8.actual.txt",
-    50
-   ],
-   [
-    "s3_give_up_race",
-    "s3_give_up_race.run8.actual.txt",
-    62
    ],
    [
     "s3_give_up_race",
@@ -16180,6 +16180,16 @@
    ],
    [
     "s3_give_up_race",
+    "s3_give_up_race.run2.actual.txt",
+    19
+   ],
+   [
+    "s3_give_up_race",
+    "s3_give_up_race.run2.actual.txt",
+    51
+   ],
+   [
+    "s3_give_up_race",
     "s3_give_up_race.run3.actual.txt",
     19
    ],
@@ -16226,16 +16236,6 @@
    [
     "s3_give_up_race",
     "s3_give_up_race.run7.actual.txt",
-    51
-   ],
-   [
-    "s3_give_up_race",
-    "s3_give_up_race.run8.actual.txt",
-    19
-   ],
-   [
-    "s3_give_up_race",
-    "s3_give_up_race.run8.actual.txt",
     51
    ],
    [
@@ -16277,6 +16277,11 @@
    ],
    [
     "s3_give_up_race",
+    "s3_give_up_race.run2.actual.txt",
+    20
+   ],
+   [
+    "s3_give_up_race",
     "s3_give_up_race.run3.actual.txt",
     20
    ],
@@ -16298,11 +16303,6 @@
    [
     "s3_give_up_race",
     "s3_give_up_race.run7.actual.txt",
-    20
-   ],
-   [
-    "s3_give_up_race",
-    "s3_give_up_race.run8.actual.txt",
     20
    ],
    [
@@ -16359,6 +16359,16 @@
    ],
    [
     "s3_give_up_race",
+    "s3_give_up_race.run2.actual.txt",
+    20
+   ],
+   [
+    "s3_give_up_race",
+    "s3_give_up_race.run2.actual.txt",
+    25
+   ],
+   [
+    "s3_give_up_race",
     "s3_give_up_race.run3.actual.txt",
     20
    ],
@@ -16405,16 +16415,6 @@
    [
     "s3_give_up_race",
     "s3_give_up_race.run7.actual.txt",
-    25
-   ],
-   [
-    "s3_give_up_race",
-    "s3_give_up_race.run8.actual.txt",
-    20
-   ],
-   [
-    "s3_give_up_race",
-    "s3_give_up_race.run8.actual.txt",
     25
    ],
    [
@@ -16506,6 +16506,11 @@
    ],
    [
     "s3_give_up_race",
+    "s3_give_up_race.run2.actual.txt",
+    20
+   ],
+   [
+    "s3_give_up_race",
     "s3_give_up_race.run3.actual.txt",
     20
    ],
@@ -16527,11 +16532,6 @@
    [
     "s3_give_up_race",
     "s3_give_up_race.run7.actual.txt",
-    20
-   ],
-   [
-    "s3_give_up_race",
-    "s3_give_up_race.run8.actual.txt",
     20
    ],
    [
@@ -16593,6 +16593,16 @@
    ],
    [
     "s3_give_up_race",
+    "s3_give_up_race.run2.actual.txt",
+    25
+   ],
+   [
+    "s3_give_up_race",
+    "s3_give_up_race.run2.actual.txt",
+    27
+   ],
+   [
+    "s3_give_up_race",
     "s3_give_up_race.run3.actual.txt",
     25
    ],
@@ -16639,16 +16649,6 @@
    [
     "s3_give_up_race",
     "s3_give_up_race.run7.actual.txt",
-    27
-   ],
-   [
-    "s3_give_up_race",
-    "s3_give_up_race.run8.actual.txt",
-    25
-   ],
-   [
-    "s3_give_up_race",
-    "s3_give_up_race.run8.actual.txt",
     27
    ],
    [
@@ -16740,6 +16740,11 @@
    ],
    [
     "s3_give_up_race",
+    "s3_give_up_race.run2.actual.txt",
+    27
+   ],
+   [
+    "s3_give_up_race",
     "s3_give_up_race.run3.actual.txt",
     27
    ],
@@ -16761,11 +16766,6 @@
    [
     "s3_give_up_race",
     "s3_give_up_race.run7.actual.txt",
-    27
-   ],
-   [
-    "s3_give_up_race",
-    "s3_give_up_race.run8.actual.txt",
     27
    ],
    [
@@ -16827,6 +16827,11 @@
    ],
    [
     "s3_give_up_race",
+    "s3_give_up_race.run2.actual.txt",
+    35
+   ],
+   [
+    "s3_give_up_race",
     "s3_give_up_race.run3.actual.txt",
     35
    ],
@@ -16848,11 +16853,6 @@
    [
     "s3_give_up_race",
     "s3_give_up_race.run7.actual.txt",
-    35
-   ],
-   [
-    "s3_give_up_race",
-    "s3_give_up_race.run8.actual.txt",
     35
    ],
    [
@@ -16914,6 +16914,11 @@
    ],
    [
     "s3_give_up_race",
+    "s3_give_up_race.run2.actual.txt",
+    36
+   ],
+   [
+    "s3_give_up_race",
     "s3_give_up_race.run3.actual.txt",
     36
    ],
@@ -16935,11 +16940,6 @@
    [
     "s3_give_up_race",
     "s3_give_up_race.run7.actual.txt",
-    36
-   ],
-   [
-    "s3_give_up_race",
-    "s3_give_up_race.run8.actual.txt",
     36
    ],
    [
@@ -17001,6 +17001,11 @@
    ],
    [
     "s3_give_up_race",
+    "s3_give_up_race.run2.actual.txt",
+    47
+   ],
+   [
+    "s3_give_up_race",
     "s3_give_up_race.run3.actual.txt",
     47
    ],
@@ -17022,11 +17027,6 @@
    [
     "s3_give_up_race",
     "s3_give_up_race.run7.actual.txt",
-    47
-   ],
-   [
-    "s3_give_up_race",
-    "s3_give_up_race.run8.actual.txt",
     47
    ],
    [
@@ -17083,21 +17083,21 @@
   "T19": [
    [
     "s3_give_up_race",
-    "s3_give_up_race.run2.actual.txt",
+    "s3_give_up_race.run8.actual.txt",
     20
    ]
   ],
   "AS11": [
    [
     "s3_give_up_race",
-    "s3_give_up_race.run2.actual.txt",
+    "s3_give_up_race.run8.actual.txt",
     21
    ]
   ],
   "P2": [
    [
     "s3_give_up_race",
-    "s3_give_up_race.run2.actual.txt",
+    "s3_give_up_race.run8.actual.txt",
     23
    ]
   ],
@@ -17288,6 +17288,13 @@
     "s19_late_span_confirm",
     "s19_late_span_confirm.actual.txt",
     14
+   ]
+  ],
+  "P3": [
+   [
+    "s21_arrives_at_green",
+    "s21_arrives_at_green.actual.txt",
+    16
    ]
   ]
  }
