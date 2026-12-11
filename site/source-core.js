@@ -289,13 +289,19 @@
   // scenario `name`'s run files, as capture.py names them.
   const runLabel = (name, file) => file.slice(name.length + 1).replace(/\.?actual\.txt$/, "");
 
+  // The implementation the player plays when impl= names none: Ada's, the player's own
+  // (Site for grading, Q15).
+  const DEFAULT_IMPLEMENTATION = "ada";
+
   // The player at scenario `name`, the run logged in `file`, and step n, the log's
   // line n (player traceability, Q3, Q5), no step when n is null; log= names a run only
-  // when there are several. `impl` ("java" or "rust") names the implementation whose run
-  // it is with impl=; Ada's, the player's own, goes without it (Site for grading, Q15).
+  // when there are several, and none when `file` is null (the page opens the first, as
+  // the pickers want). `impl` ("java" or "rust") names the implementation whose run it
+  // is with impl=; Ada's, the default, goes without it (Site for grading, Q14, Q15).
   function playerHref(name, file, n, impl) {
-    const log = runLabel(name, file);
-    return "player.html?run=" + encodeURIComponent(name) + (impl && impl !== "ada" ? "&impl=" + encodeURIComponent(impl) : "") +
+    const log = file ? runLabel(name, file) : "";
+    return "player.html?run=" + encodeURIComponent(name) +
+      (impl && impl !== DEFAULT_IMPLEMENTATION ? "&impl=" + encodeURIComponent(impl) : "") +
       (log ? "&log=" + encodeURIComponent(log) : "") + (n === null || n === undefined ? "" : "#step=" + n);
   }
 
@@ -306,14 +312,18 @@
     return "compare.html?run=" + encodeURIComponent(name) + (log ? "&log=" + encodeURIComponent(log) : "");
   }
 
+  // The name a query parameter asks for among the captured `names`: `otherwise` when it
+  // is missing or empty, null when it names none of them (Site for grading, Q14).
+  const askedOf = (names, asked, otherwise) => (asked ? (names.includes(asked) ? asked : null) : otherwise);
+
   // The scenario the player shows for run=`asked` among the captured `names`: the first
   // when run= is missing or empty, null when it names none of them (Site for grading, Q14).
-  const runOf = (names, asked) => (asked ? (names.includes(asked) ? asked : null) : names[0] || null);
+  const runOf = (names, asked) => askedOf(names, asked, names[0] || null);
 
   // The implementation the player plays for impl=`asked` among the captured `names`:
-  // Ada's, the player's own, when impl= is missing or empty, null when it names none of
+  // the default, Ada's, when impl= is missing or empty, null when it names none of
   // them, as an unknown run= (Site for grading, Q14, Q15).
-  const implOf = (names, asked) => (asked ? (names.includes(asked) ? asked : null) : "ada");
+  const implOf = (names, asked) => askedOf(names, asked, DEFAULT_IMPLEMENTATION);
 
   // The step of run `to` that the implementation picker keeps for step n of run `from`,
   // two languages' runs of one scenario (Site for grading, Q15): the rest stays the rest;
@@ -693,7 +703,7 @@
     CONTROLLERS, stateMachines, transitionOf, actorOf, machineSteps, modelSteps, panelTab, actionIds, actionActor, MODEL_VARS, modelRows, offMachine,
     playDelay, runningTimers, narration, rowMarker, seconds, boundText, runVerdict,
     blocks, blockAt, segments, language, encodeState, decodeState, stepOf, withStep, withState, keepTabs, storageKey, startState, modelShips,
-    tokenRanges, tokenAt, tableRow, initialView, missingText, testRow, idLocations, sideBySide, runLabel, playerHref, compareHref, runOf, implOf, stepIn, runIndex, traceIds, traceRows, coverageCounts, kindOf, capturedPaths, traceKeep, verifiesGroups, labelSize,
+    tokenRanges, tokenAt, tableRow, initialView, missingText, testRow, idLocations, sideBySide, runLabel, DEFAULT_IMPLEMENTATION, playerHref, compareHref, runOf, implOf, stepIn, runIndex, traceIds, traceRows, coverageCounts, kindOf, capturedPaths, traceKeep, verifiesGroups, labelSize,
   };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.SourceCore = api;

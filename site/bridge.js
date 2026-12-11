@@ -57,7 +57,9 @@
   // The drawing: a top view, cars from the left, boats from below.
   const BOAT = '<path class="boat-hull" d="M28 4 L48 16 L44 28 L12 28 L8 16 Z"/>';
   function markup() {
-    return '<svg class="bridge" viewBox="0 0 640 340" role="img" aria-label="Lift bridge, top view, cars from the left, boats from below">'
+    return '<svg class="bridge" viewBox="0 0 640 340" role="img" aria-labelledby="bridgeTitle">'
+      // Its <title> is the tooltip on hover and, by aria-labelledby, its accessible name.
+      + '<title id="bridgeTitle">Lift bridge, top view, cars from the left, boats from below</title>'
       + '<rect class="canal" x="248" y="0" width="144" height="340"/>'
       + '<rect class="bank" x="0" y="0" width="248" height="340"/>'
       + '<rect class="bank" x="392" y="0" width="248" height="340"/>'
