@@ -28,7 +28,8 @@ line's ids, each scenario its `Verifies:` list and its ids with ranges
 expanded, and `ids.json` says where each id lives, as GitHub permalinks pinned
 to that SHA: its SPEC.md row, its TLA+ actions, and the `Implements:` and
 `Verifies:` tags of Ada (SPARK proofs apart from AUnit tests), Java and Rust (Q8),
-each tag marked unit-level or precise; it also lists the lines of Ada's runs that
+each tag marked unit-level or precise, and leaves out every id SPEC.md or TEST.md
+says is withdrawn; it also lists the lines of Ada's runs that
 exercise each id. `summary.json` counts each language's tags (Q23). Every file it cites, and each scenario file, its expected
 log and TEST.md, is copied into site/runs/src/<path> for the source panel. Only
 the Python standard library is used.
@@ -112,7 +113,7 @@ class Tag(NamedTuple):
 class Language(NamedTuple):
     """One implementation, as the capture sees it (Q7, Q8, Q23)."""
     name: str  # its folder, and the language the snapshot names: 'ada', 'java' or 'rust'
-    label: str  # its name on the pages: 'Ada', 'Java' or 'Rust'
+    label: str  # 'Ada', 'Java' or 'Rust': the key Kind.language and sideBySide match on (the pages name it by languageName)
     out: str  # its folder under site/runs/: Ada's runs stay at the top, where the player reads them
     commands: Tuple[Tuple[str, ...], ...]  # its one command (TEST.md, section 3.2), run in its folder
     checks: Tuple[str, ...]  # what the one command checks, for the summary table, in TEST.md's words (section 3.2)

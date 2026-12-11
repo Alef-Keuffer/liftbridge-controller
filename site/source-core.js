@@ -341,13 +341,14 @@
   // none is (a missing or stale log=).
   const runIndex = (files, name, log) => Math.max(0, files.findIndex((f) => runLabel(name, f) === log));
 
+  // The ids of the trace page's rows: every indexed id, and any id only a scenario line names.
+  const traceIds = (index) => [...new Set(Object.keys(index.ids).concat(Object.keys(index.lines)))];
+
   // The trace page's rows (player traceability, Q3): every id of ids.json, in its order,
   // then any id only a scenario line exercises; each with a location cell per kind, as
   // ids.json's `kinds` names and orders them (SPEC.md, TLA+, then Ada's, Java's and
   // Rust's), every location kept with its level, and its scenario lines. The page judges
   // no gap.
-  // The ids of the trace page's rows: every indexed id, and any id only a scenario line names.
-  const traceIds = (index) => [...new Set(Object.keys(index.ids).concat(Object.keys(index.lines)))];
   function traceRows(index) {
     return traceIds(index).map((id) => ({
       id,
