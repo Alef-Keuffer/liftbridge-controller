@@ -15,7 +15,7 @@ Package `liftbridge`, Java 21, Maven (`java/pom.xml`). Every module keeps the ac
 - `src/main/java/liftbridge/RoadController.java`, `RiverController.java`, `SpanController.java`: one active object per controller (M1–M3). `onInput(state, input, timing)` only decides (pure function); `run(...)` is the component's dedicated OS thread and executes the decided outputs.
 - `src/main/java/liftbridge/RoadHardware.java`, `RiverHardware.java`, `SpanHardware.java`: fake hardware threads behind the same bounded inboxes that real device drivers would use. Barrier and span movements are nanosecond due times (never blocking `Thread.sleep`), and `Alarm` is warning-only.
 - `src/main/java/liftbridge/Bridge.java`: system wiring (`Bridge.start`, environment endpoints, `Bridge.stop`). Creates the 8 bounded `ArrayBlockingQueue<>(RunContext.QUEUE)` queues (6 inboxes + 2 reply queues) and starts/joins the 6 dedicated OS threads. Knows nothing of scenarios.
-- `src/test/java/liftbridge/`: deterministic unit tests (`MessagesTest`, `TimingTest`, `HardwareTest`, `ScenarioTest`, `RoadControllerTest`, `RiverControllerTest`, `SpanControllerTest`) and the single-thread test driver (`Scenario`, `ScenarioRunner`, `BridgeTest`).
+- `src/test/java/liftbridge/`: deterministic unit tests (`MessagesTest`, `TimingTest`, `HardwareTest`, `ScenarioTest`, `RoadControllerTest`, `RiverControllerTest`, `SpanControllerTest`, `SimulationVisualizerTest`), the single-thread test driver (`Scenario`, `ScenarioRunner`, `BridgeTest`), and the live console visualizer (`SimulationVisualizer`, `BridgeConsole`).
 
 ### Commits & Stacked PRs
 - **One branch per issue, all PRs stacked:** every Java ticket (`J-1`–`J-9`) lives on its own branch stacked linearly via `gh stack` (`docs/agents/stacked-prs.md`).
@@ -44,4 +44,5 @@ Package `liftbridge`, Java 21, Maven (`java/pom.xml`). Every module keeps the ac
    - Always specify `StandardCharsets.UTF_8` for file I/O and subprocess stream reading (`DM_DEFAULT_ENCODING`).
    - Never start threads inside a constructor (`SC_START_IN_CTOR`); start them in `Bridge.start(...)`.
    - Always inspect the boolean return value of `BlockingQueue.offer(...)` (`RV_RETURN_VALUE_IGNORED`).
+   - Avoid nested pattern `switch` expressions on sealed record hierarchies inside a single method: extract one helper method per sealed type and use type patterns (`case RoadOut.Alarm alarm ->`) rather than nested record deconstruction patterns (`case RoadOut.Alarm() ->`), which cause `javac` to emit high-slot locals flagged as `DLS_DEAD_LOCAL_STORE`.
 9. **Watch for airlock two-door assumptions (`AGENTS.md`):** If referencing `reference/airlock/java/`, remember the lift bridge is asymmetric (road holds span at rest, `Revoke` protocol, two distinct traffic types, reply queues for cars/boats, and no in-language safety checker). Log every copied/adapted piece in the session's `agent-log/` entry.
