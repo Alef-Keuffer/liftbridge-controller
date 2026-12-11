@@ -35,6 +35,7 @@
 </main>
 <!-- Source panel (ADR-0015): highlight.js 11.11.1, then the drawer. -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/highlight.min.js"></script>
+<script src="page.js"></script>
 <script src="source-core.js"></script>
 <script src="source.js"></script>
 <script>
@@ -46,32 +47,25 @@
     fetchText: SourceDrawer.fetcher("runs/model/src/"),
     permalink: (path, n) => "https://github.com/" + model.repo + "/blob/" + model.sha + "/" + path + "#L" + n
   });
-  function el(tag, text, cls) {
-    const e = document.createElement(tag);
-    if (text !== undefined) e.textContent = text;
-    if (cls) e.className = cls;
-    return e;
-  }
+  const el = Page.el;
   function stat(label, value) {
     const d = el("div");
-    d.append(el("dt", label), el("dd", value));
+    d.append(el("dt", "", label), el("dd", "", value));
     return d;
   }
   function names(id, list) {
     for (const item of list) {
       const li = el("li");
-      const a = el("a", item.name);
+      const a = el("a", "", item.name);
       a.href = item.url;
       drawer.link(a, "model/LiftBridge.tla", item.line);
-      li.append(a, " ", el("span", "line " + item.line, "line"));
+      li.append(a, " ", el("span", "line", "line " + item.line));
       document.getElementById(id).append(li);
     }
   }
   (async () => {
     try {
-      const res = await fetch("runs/model.json", { cache: "no-cache" });
-      if (!res.ok) throw new Error(res.status + " " + res.statusText);
-      const m = model = await res.json();
+      const m = model = await Page.json("runs/model.json");
       drawer.persist(SourceCore.storageKey("model"), (tab) => SourceCore.modelShips(tab.path));
       const date = new Date(m.date + "T00:00:00Z").toLocaleDateString("en-GB",
         { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
@@ -84,7 +78,7 @@
       names("properties", m.properties);
       const note = document.getElementById("note");
       note.append(" TLC " + m.version + " (tla2tools " + m.tla2tools + "), model at commit ");
-      const c = el("a", m.sha.slice(0, 7));
+      const c = el("a", "", m.sha.slice(0, 7));
       c.href = "https://github.com/" + m.repo + "/tree/" + m.sha + "/model";
       note.append(c, ".");
     } catch (err) {

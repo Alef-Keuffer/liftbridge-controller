@@ -3,7 +3,7 @@
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { alignRuns, implementations } = require("./compare-core.js");
+const { alignRuns } = require("./compare-core.js");
 
 // A captured run as capture.py writes it: [ms, line] pairs and, for each, the expected
 // line it matched (a `...` gap's entry for the lines in that gap, null if none matched).
@@ -56,17 +56,6 @@ test("a run that matched no expected line is set apart, unaligned, and a missing
   assert.deepEqual(unaligned, [[], [{ ms: 10, text: "In(Road, SpanOccupied)" }, { ms: 15, text: "Out(Road, Light(Red))" }], []]);
 });
 
-// Verifies: a column per language, its runs read from the folder the capture lists for
-// it, and empty when the capture has none (Site for grading, Q6/Q15).
-test("the three implementations take their folders from summary.json, or the capture's own when it has none", () => {
-  const summary = { implementations: [{ name: "ada", dir: "" }, { name: "java", dir: "java/" }, { name: "rust", dir: "rust/" }] };
-  assert.deepEqual(implementations(summary).map((i) => [i.name, i.dir]), [["ada", ""], ["java", "java/"], ["rust", "rust/"]]);
-  assert.deepEqual(implementations(null).map((i) => [i.name, i.dir]), [["ada", ""], ["java", "java/"], ["rust", "rust/"]]);
-  assert.deepEqual(implementations({ implementations: [{ name: "ada", dir: "" }] }).map((i) => [i.name, i.dir]),
-    [["ada", ""], ["java", null], ["rust", null]]);
-  assert.deepEqual(implementations(null).map((i) => i.title), ["Ada/SPARK", "Java", "Rust"]);
-});
-
 // Verifies: runs of an `or` scenario that matched different alternatives share no row,
 // and the page says why instead of lining them up (Site for grading, Q6/Q15).
 const { alternativesNote } = require("./compare-core.js");
@@ -83,9 +72,4 @@ test("columns that matched different alternatives are named with theirs, and why
 test("columns that matched one alternative, or none, need no note", () => {
   assert.equal(alternativesNote([{ title: "Ada/SPARK", run: verdicts(2, []) }, { title: "Java", run: verdicts(2, []) }, { title: "Rust", run: null }]), null);
   assert.equal(alternativesNote([{ title: "Ada/SPARK", run: verdicts(2, []) }, { title: "Java", run: verdicts(0, []) }, { title: "Rust", run: { safetycheck: [] } }]), null);
-});
-
-// Verifies: Site for grading, Q6, Q23: the columns' titles are the names every page uses.
-test("the columns are titled with the shared implementation names", () => {
-  assert.deepEqual(implementations(null).map((i) => i.title), ["Ada/SPARK", "Java", "Rust"]);
 });

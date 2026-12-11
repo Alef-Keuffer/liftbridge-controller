@@ -21,8 +21,8 @@
 //                               // keeping the tabs keep(tab) accepts, then saves every change;
 //                               // key null: the hash only (the player, Site for grading Q13)
 //   SourceDrawer.mermaid();   // mermaid, loaded once from cdnjs and set up (a Promise)
-//   SourceDrawer.el(tag, cls, text);  // a new element, its class and text optional; the
-//                                     // player and the controller panel use it too
+//
+// It makes its elements with Page.el (page.js), which every page loads before it.
 //
 // Each tab has a view: code, "c", or, for Markdown, rendered, "r" (Q5); the header's
 // toggle switches them. A side-by-side tab, "s", shows an id's code in Ada, Java and
@@ -36,12 +36,7 @@
   "use strict";
   const core = root.SourceCore;
 
-  function el(tag, cls, text) {
-    const e = document.createElement(tag);
-    if (cls) e.className = cls;
-    if (text !== undefined) e.textContent = text;
-    return e;
-  }
+  const el = root.Page.el;
 
   const escape = (s) => s.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
 
@@ -476,5 +471,5 @@
     };
   }
 
-  root.SourceDrawer = { create, fetcher, views, writeHash, mermaid, el };
+  root.SourceDrawer = { create, fetcher, views, writeHash, mermaid };
 })(this);

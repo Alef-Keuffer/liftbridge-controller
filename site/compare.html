@@ -68,6 +68,7 @@
   </table>
   <p class="note" id="note">The runs are captured by <code>site/capture.py</code> at one commit for all three languages. The times are each run's own, from its start.</p>
 </main>
+<script src="page.js"></script>
 <script src="source-core.js"></script>
 <script src="compare-core.js"></script>
 <script>
@@ -76,17 +77,7 @@
   // folder) and each language's runs/<dir><scenario>.json (Site for grading, Q6, Q15).
   // It rechecks nothing: the rows are the matches capture.py recorded.
   const $ = (id) => document.getElementById(id);
-  function el(tag, text, cls) {
-    const e = document.createElement(tag);
-    if (text !== undefined) e.textContent = text;
-    if (cls) e.className = cls;
-    return e;
-  }
-  async function json(path) {
-    const res = await fetch(path, { cache: "no-cache" });
-    if (!res.ok) throw new Error(path + ": " + res.status + " " + res.statusText);
-    return res.json();
-  }
+  const el = Page.el;
   function say(text) {
     $("message").textContent = text;
     $("message").hidden = false;
@@ -98,22 +89,22 @@
   function header({ impl, data, why }, name, run) {
     const th = el("th");
     if (!run) {
-      th.appendChild(el("span", impl.title, "impl"));
-      th.appendChild(el("span", why, "run"));
+      th.appendChild(el("span", "impl", impl.title));
+      th.appendChild(el("span", "run", why));
       return th;
     }
-    const a = el("a", impl.title, "impl");
+    const a = el("a", "impl", impl.title);
     a.href = SourceCore.playerHref(name, run.file, null, impl.name);
     a.title = "Open the " + impl.title + " run in the player";
     th.appendChild(a);
     const verdict = SourceCore.runVerdict(run, data.alternatives);
-    th.appendChild(el("span", run.file + " · " + verdict.text, verdict.pass ? "run" : "run fails"));
+    th.appendChild(el("span", verdict.pass ? "run" : "run fails", run.file + " · " + verdict.text));
     return th;
   }
 
   function logCell(cell) {
-    const td = el("td", undefined, "log");
-    if (cell) td.append(el("span", SourceCore.seconds(cell.ms), "t"), el("span", cell.text));
+    const td = el("td", "log");
+    if (cell) td.append(el("span", "t", SourceCore.seconds(cell.ms)), el("span", "", cell.text));
     return td;
   }
 
@@ -125,15 +116,15 @@
     $("alternatives").textContent = note || "";
     $("alternatives").hidden = !note;
     const head = $("head"), body = $("rows");
-    head.replaceChildren(el("th", "Expected line", "line"), ...columns.map((c, i) => header(c, name, runs[i])));
+    head.replaceChildren(el("th", "line", "Expected line"), ...columns.map((c, i) => header(c, name, runs[i])));
     body.replaceChildren();
     const { rows, unaligned } = CompareCore.alignRuns(runs);
     for (const r of rows) {
-      const tr = el("tr", undefined, [r.gap ? "gap" : "", r.first ? "first" : ""].filter(Boolean).join(" ") || undefined);
-      const th = el("th", undefined, "line");
+      const tr = el("tr", [r.gap ? "gap" : "", r.first ? "first" : ""].filter(Boolean).join(" "));
+      const th = el("th", "line");
       if (r.first) {
         th.textContent = r.gap ? "… " + r.line : String(r.line);
-        if (r.label) th.appendChild(el("span", r.label, "label"));
+        if (r.label) th.appendChild(el("span", "label", r.label));
         const said = r.gap ? "A ... gap: any number of log lines" : SourceCore.narration(r.narration);
         if (said) th.title = said;
       }
@@ -142,14 +133,14 @@
     }
     const height = Math.max(...unaligned.map((u) => u.length));
     if (height) {
-      const tr = el("tr", undefined, "unaligned");
-      const th = el("th", "These runs matched no alternative of the expected log; their lines follow unaligned.");
+      const tr = el("tr", "unaligned");
+      const th = el("th", "", "These runs matched no alternative of the expected log; their lines follow unaligned.");
       th.colSpan = columns.length + 1;
       tr.appendChild(th);
       body.appendChild(tr);
       for (let k = 0; k < height; k++) {
         const row = el("tr");
-        row.append(el("th", "", "line"), ...unaligned.map((u) => logCell(u[k] || null)));
+        row.append(el("th", "line", ""), ...unaligned.map((u) => logCell(u[k] || null)));
         body.appendChild(row);
       }
     }
@@ -162,7 +153,7 @@
     const asked = params.get("run");
     let catalog;
     try {
-      catalog = await json("runs/index.json");
+      catalog = await Page.json("runs/index.json");
     } catch (err) {
       say("No captured runs were found (" + err.message + ").");
       return;
@@ -171,13 +162,13 @@
     const name = SourceCore.runOf(names, asked);
     const pick = $("scenarioPick");
     if (name === null) {  // an unknown run= selects no scenario (Site for grading, Q14)
-      const none = el("option", "Pick a scenario");
+      const none = el("option", "", "Pick a scenario");
       none.value = "";
       none.disabled = none.selected = true;
       pick.appendChild(none);
     }
     for (const n of names) {
-      const o = el("option", n);
+      const o = el("option", "", n);
       o.value = n;
       o.selected = n === name;
       pick.appendChild(o);
@@ -193,15 +184,15 @@
 
     let summary = null;
     try {
-      summary = await json("runs/summary.json");
+      summary = await Page.json("runs/summary.json");
     } catch (err) {
       console.warn("Compare: no summary.json, so each language's folder is the capture's own", err);
     }
     // One column per language: its captured runs of this scenario, or why it has none.
-    const columns = await Promise.all(CompareCore.implementations(summary).map(async (impl) => {
+    const columns = await Promise.all(SourceCore.implementations(summary).map(async (impl) => {
       if (impl.dir === null) return { impl, data: null, why: "Not in this capture: no " + impl.title + " run was captured." };
       try {
-        return { impl, data: await json("runs/" + impl.dir + encodeURIComponent(name) + ".json"), why: "" };
+        return { impl, data: await Page.json("runs/" + impl.dir + encodeURIComponent(name) + ".json"), why: "" };
       } catch (err) {
         console.warn("Compare: no " + impl.title + " run of " + name, err);
         return { impl, data: null, why: "Not captured yet: no " + impl.title + " run of " + name + "." };
@@ -214,7 +205,7 @@
     const runPick = $("runPick");
     for (const f of files) {
       const label = SourceCore.runLabel(name, f);
-      const o = el("option", label);
+      const o = el("option", "", label);
       o.value = label;
       runPick.appendChild(o);
     }

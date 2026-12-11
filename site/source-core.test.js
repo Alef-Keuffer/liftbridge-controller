@@ -723,6 +723,29 @@ test("each implementation has one name on every page", () => {
   assert.equal(languageName("cobol"), "cobol");
 });
 
+// Verifies: Site for grading, Q6, Q15, Q23: the three implementations are listed once, in
+// the columns' and panes' order, each with its key, its name on the pages and the folder of
+// its runs under runs/ (capture.py's Language.out); Ada's is the player's own.
+test("the implementations are listed once: key, name and runs' folder", () => {
+  const { IMPLEMENTATIONS, DEFAULT_IMPLEMENTATION } = require("./source-core.js");
+  assert.deepEqual(IMPLEMENTATIONS.map((i) => [i.key, i.name, i.dir]),
+    [["ada", "Ada/SPARK", ""], ["java", "Java", "java/"], ["rust", "Rust", "rust/"]]);
+  assert.equal(DEFAULT_IMPLEMENTATION, "ada");
+});
+
+// Verifies: a column per language, its runs read from the folder the capture lists for
+// it, and empty when the capture has none (Site for grading, Q6/Q15); titled with the
+// names every page uses (Q23).
+test("the three implementations take their folders from summary.json, or the capture's own when it has none", () => {
+  const { implementations } = require("./source-core.js");
+  const summary = { implementations: [{ name: "ada", dir: "" }, { name: "java", dir: "java/" }, { name: "rust", dir: "rust/" }] };
+  assert.deepEqual(implementations(summary).map((i) => [i.name, i.dir]), [["ada", ""], ["java", "java/"], ["rust", "rust/"]]);
+  assert.deepEqual(implementations(null).map((i) => [i.name, i.dir]), [["ada", ""], ["java", "java/"], ["rust", "rust/"]]);
+  assert.deepEqual(implementations({ implementations: [{ name: "ada", dir: "" }] }).map((i) => [i.name, i.dir]),
+    [["ada", ""], ["java", null], ["rust", null]]);
+  assert.deepEqual(implementations(null).map((i) => i.title), ["Ada/SPARK", "Java", "Rust"]);
+});
+
 const { sideBySide } = require("./source-core.js");
 
 // Verifies: a trace row opens the id's Ada, Java and Rust code side by side (Site for
@@ -1143,4 +1166,14 @@ test("a run with no expected log keeps the line number, at most the other run's 
   const live = { lines: [[0, "a"], [5, "b"], [9, "c"]] }, ada = runWithExpected(matched(2, 3));
   assert.equal(stepIn(live, ada, 3), 2);
   assert.equal(stepIn(ada, live, 2), 2);
+});
+
+// Verifies: Site for grading, Q10: one sentence for a kind's coverage, on the landing page's
+// Tests stop, its coverage list and the trace page's counts alike; its parts let the trace
+// page set the count apart.
+test("a kind's coverage reads as exercised of total", () => {
+  const { coverageLine, coverageParts } = require("./source-core.js");
+  const c = { kind: "T", label: "Transitions", exercised: 34, total: 35 };
+  assert.equal(coverageLine(c), "Transitions: 34 of 35 exercised by a scenario line");
+  assert.deepEqual(coverageParts(c), ["Transitions: ", "34 of 35", " exercised by a scenario line"]);
 });

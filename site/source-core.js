@@ -6,6 +6,17 @@
 (function (root) {
   "use strict";
 
+  // ---- The three implementations, listed once (Site for grading, Q6, Q15, Q23), in the
+  // columns' and panes' order: `key` is the folder and the language the capture names
+  // (summary.json's `name`, impl=), `name` the name every page gives it (Ada is
+  // "Ada/SPARK", as the pages' prose calls it), `dir` the folder of its runs under runs/
+  // (capture.py's Language.out): Ada's runs stay at the top, where the player reads them.
+  const IMPLEMENTATIONS = [
+    { key: "ada", name: "Ada/SPARK", dir: "" },
+    { key: "java", name: "Java", dir: "java/" },
+    { key: "rust", name: "Rust", dir: "rust/" },
+  ];
+
   // The three controllers, in the controller panel's order (Site for grading, Q16), said
   // once: the log's In(X, …) and Out(X, …) and SPEC.md's "state XController {" name them.
   const CONTROLLERS = ["Road", "Span", "River"];
@@ -261,15 +272,16 @@
   // idLocations' `first` among its other kinds. `name` is the language's name on the
   // pages (languageName), `label` the row the location comes from ("Java, unit-level",
   // "JUnit"); path and line null when the language cites the id nowhere. No pane is dropped.
-  const IMPLEMENTATIONS = ["Ada", "Java", "Rust"];
+  // `language` is capture.py's Language.label ("Ada"), which ids.json's kinds name it by.
   function sideBySide(where, kinds) {
-    return IMPLEMENTATIONS.map((language) => {
+    return IMPLEMENTATIONS.map(({ key, name }) => {
+      const language = key[0].toUpperCase() + key.slice(1);
       const own = kinds.filter((k) => k.language === language);
-      const code = idLocations(where, own.filter((k) => k.key === language.toLowerCase()));
+      const code = idLocations(where, own.filter((k) => k.key === key));
       const { first, groups } = code.first ? code : idLocations(where, own);
       const group = groups.find(([, list]) => list.includes(first));
       const [path, line] = first || [null, null];
-      return { language, name: languageName(language.toLowerCase()), label: group ? group[0] : null, path, line };
+      return { language, name, label: group ? group[0] : null, path, line };
     });
   }
 
@@ -291,7 +303,18 @@
 
   // The implementation the player plays when impl= names none: Ada's, the player's own
   // (Site for grading, Q15).
-  const DEFAULT_IMPLEMENTATION = "ada";
+  const DEFAULT_IMPLEMENTATION = IMPLEMENTATIONS[0].key;
+
+  // The three implementations in the columns' order, each with the folder of its runs
+  // under runs/ (`dir`): the one summary.json lists, null if it lists none for it; with
+  // no summary.json, the folder capture.py writes (Language.out). Each is titled with its
+  // shared name.
+  function implementations(summary) {
+    const listed = summary ? new Map(summary.implementations.map((i) => [i.name, i.dir])) : null;
+    return IMPLEMENTATIONS.map(({ key, name, dir }) => ({
+      name: key, title: name, dir: listed ? (listed.has(key) ? listed.get(key) : null) : dir,
+    }));
+  }
 
   // The player at scenario `name`, the run logged in `file`, and step n, the log's
   // line n (player traceability, Q3, Q5), no step when n is null; log= names a run only
@@ -341,13 +364,14 @@
   // none is (a missing or stale log=).
   const runIndex = (files, name, log) => Math.max(0, files.findIndex((f) => runLabel(name, f) === log));
 
+  // The ids of the trace page's rows: every indexed id, and any id only a scenario line names.
+  const traceIds = (index) => [...new Set(Object.keys(index.ids).concat(Object.keys(index.lines)))];
+
   // The trace page's rows (player traceability, Q3): every id of ids.json, in its order,
   // then any id only a scenario line exercises; each with a location cell per kind, as
   // ids.json's `kinds` names and orders them (SPEC.md, TLA+, then Ada's, Java's and
   // Rust's), every location kept with its level, and its scenario lines. The page judges
   // no gap.
-  // The ids of the trace page's rows: every indexed id, and any id only a scenario line names.
-  const traceIds = (index) => [...new Set(Object.keys(index.ids).concat(Object.keys(index.lines)))];
   function traceRows(index) {
     return traceIds(index).map((id) => ({
       id,
@@ -392,6 +416,13 @@
       return { kind, label, exercised: own.filter((id) => (index.lines[id] || []).length).length, total: own.length };
     }).filter((c) => c.total);
   }
+
+  // A kind's coverage as one sentence ({ label, exercised, total }, as coverageCounts gives
+  // it), for the landing page's Tests stop and coverage list and the trace page's counts
+  // alike (Site for grading, Q10); its parts are the label, the count and the rest, so the
+  // trace page can set the count apart.
+  const coverageParts = (c) => [c.label + ": ", c.exercised + " of " + c.total, " exercised by a scenario line"];
+  const coverageLine = (c) => coverageParts(c).join("");
 
   // The size, in the drawing's units, of a label that renders at px pixels when the
   // drawing's viewBox (view) is drawn in its rendered box, scaled to fit as SVG does
@@ -692,18 +723,16 @@
   // acting controller's, else the tab shown, the road controller's at first.
   const panelTab = (pinned, actor, shown) => pinned || actor || shown || "Road";
 
-  // ---- The implementations' names (Site for grading, Q23): one map, so every page names
-  // each the same way; Ada is "Ada/SPARK", as the pages' prose calls it. A name not in the
-  // map is shown as captured.
-  const LANGUAGE_NAMES = { ada: "Ada/SPARK", java: "Java", rust: "Rust" };
-  const languageName = (name) => LANGUAGE_NAMES[name] || name;
+  // An implementation's name on the pages, from IMPLEMENTATIONS (Site for grading, Q23);
+  // a key not in the list is shown as captured.
+  const languageName = (key) => (IMPLEMENTATIONS.find((i) => i.key === key) || { name: key }).name;
 
   const api = {
-    languageName,
+    IMPLEMENTATIONS, implementations, languageName,
     CONTROLLERS, stateMachines, transitionOf, actorOf, machineSteps, modelSteps, panelTab, actionIds, actionActor, MODEL_VARS, modelRows, offMachine,
     playDelay, runningTimers, narration, rowMarker, seconds, boundText, runVerdict,
     blocks, blockAt, segments, language, encodeState, decodeState, stepOf, withStep, withState, keepTabs, storageKey, startState, modelShips,
-    tokenRanges, tokenAt, tableRow, initialView, missingText, testRow, idLocations, sideBySide, runLabel, DEFAULT_IMPLEMENTATION, playerHref, compareHref, runOf, implOf, stepIn, runIndex, traceIds, traceRows, coverageCounts, kindOf, capturedPaths, traceKeep, verifiesGroups, labelSize,
+    tokenRanges, tokenAt, tableRow, initialView, missingText, testRow, idLocations, sideBySide, runLabel, DEFAULT_IMPLEMENTATION, playerHref, compareHref, runOf, implOf, stepIn, runIndex, traceIds, traceRows, coverageCounts, coverageParts, coverageLine, kindOf, capturedPaths, traceKeep, verifiesGroups, labelSize,
   };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.SourceCore = api;

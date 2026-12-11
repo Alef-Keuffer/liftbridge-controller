@@ -5,7 +5,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const { summaryRows, headlineFacts, coverageLine } = require("./landing-core.js");
+const { summaryRows, headlineFacts } = require("./landing-core.js");
 
 const ADA = {
   name: "ada", dir: "", date: "2026-12-10",
@@ -104,13 +104,6 @@ test("the problem stop names the language of the S1 run it counts", () => {
   const rootIsJava = { ...SUMMARY, implementations: [{ ...JAVA, dir: "" }, { ...ADA, dir: "ada/" }] };
   assert.match(headlineFacts({ summary: rootIsJava, s1: S1 }).problem, /in the captured Java run\.$/);
   assert.equal(headlineFacts({ s1: S1 }).problem, "Not captured yet.");
-});
-
-// Verifies: Site for grading, Q10: one sentence for a kind's coverage, on the Tests stop and
-// in the coverage list alike.
-test("a kind's coverage reads as exercised of total", () => {
-  assert.equal(coverageLine({ kind: "T", label: "Transitions", exercised: 34, total: 35 }),
-    "Transitions: 34 of 35 exercised by a scenario line");
 });
 
 // Verifies: Site for grading, Q9, Q10: on the committed capture, the Requirements stop counts
