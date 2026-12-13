@@ -93,9 +93,10 @@
       <div>
         <h3 id="tests">Tests</h3>
         <p>A scenario is a timed script of what the cars and boats do and what goes wrong, with an expected log written from the specification. <code>tracecheck</code> matches each actual log against it, time bounds included, and <code>safetycheck</code> reads every whole log for the safety properties.</p>
+        <p><code>safetycheck</code> checks P1 to P3, P9, P12, P13 and P14 over each whole log, pure safety invariants only: it names the property and the line of every violation, and it needs no expected log, so it also judges the ad-hoc live runs, where it is the only verdict.</p>
         <p><code>scenariocheck</code> is the one shared Python step, the last test of each language's one command: it pairs each expected log with its actual logs (10 runs for a scenario with alternatives) and runs <code>tracecheck</code> and <code>safetycheck</code> on each, and it fails on a missing or stray log, so a scenario that did not run cannot pass.</p>
         <p class="fact" data-fact="tests">Loading the capture.</p>
-        <p class="evidence"><a data-repo="TEST.md">TEST.md</a> <a data-repo="TEST.md#32-safety-over-the-whole-log-formal-model-checking-and-the-one-checking-step">TEST.md, section 3.2</a> <a data-repo="scenariocheck">scenariocheck</a> <a data-repo="scenarios">Scenarios and expected logs</a> <a href="#coverage">Coverage</a></p>
+        <p class="evidence"><a data-repo="TEST.md">TEST.md</a> <a data-repo="TEST.md#32-safety-over-the-whole-log-formal-model-checking-and-the-one-checking-step">TEST.md, section 3.2</a> <a data-repo="safetycheck">safetycheck</a> <a data-repo="scenariocheck">scenariocheck</a> <a data-repo="scenarios">Scenarios and expected logs</a> <a href="#coverage">Coverage</a></p>
       </div>
     </li>
     <li>
@@ -129,7 +130,7 @@
   <div class="summary-box">
     <table class="summary">
       <caption id="summaryCaption">Loading the capture.</caption>
-      <thead><tr><th scope="col">Language</th><th scope="col">One command, and what it checks</th><th scope="col">Scenarios passing tracecheck</th><th scope="col">Scenarios passing safetycheck</th><th scope="col">Decision-function lines</th><th scope="col"><code>Implements:</code> tags</th><th scope="col"><code>Verifies:</code> tags</th></tr></thead>
+      <thead><tr><th scope="col">Language</th><th scope="col">One command, and what it checks</th><th scope="col">Scenarios passing tracecheck</th><th scope="col"><a href="#tests">Scenarios passing safetycheck</a></th><th scope="col">Decision-function lines</th><th scope="col"><code>Implements:</code> tags</th><th scope="col"><code>Verifies:</code> tags</th></tr></thead>
       <tbody id="summaryRows"></tbody>
     </table>
   </div>
