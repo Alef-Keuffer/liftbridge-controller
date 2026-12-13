@@ -253,10 +253,11 @@ function summaryTable(summary) {
     const checks = el("span", "checks");
     r.checks.forEach((c, i) => {
       if (i) checks.append(", ");
-      if (c !== "scenariocheck") return checks.append(c);
-      const link = el("a", "", c);
-      link.href = "#tests";
-      checks.append(link);
+      if (c === "scenariocheck") {
+        const link = el("a", "", c);
+        link.href = "#tests";
+        checks.append(link);
+      } else checks.append(c);
     });
     cell("One command", el("code", "", r.command), exit, checks);
     cell("tracecheck", r.tracecheck).className = "n";
