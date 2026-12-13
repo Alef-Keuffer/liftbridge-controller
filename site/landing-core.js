@@ -84,7 +84,7 @@
     facts.tests = index && transitions
       ? count(index.scenarios.length, "scenario", "scenarios") + ". " + SourceCore.coverageLine(transitions) + "." : missing;
     facts.solution = rows
-      ? "Scenarios passing tracecheck and safetycheck: "
+      ? "Scenarios passing scenariocheck: "
         + rows.map((r) => name(r.name) + " " + of(r.scenarios.passed, r.scenarios.total)).join(", ") + "." : missing;
     // The language with SPARK proof tags, as summary.json counts them (Ada's).
     const spark = rows && rows.find((r) => "proof" in r.tags.kinds);
