@@ -91,10 +91,11 @@
     </li>
     <li>
       <div>
-        <h3>Tests</h3>
+        <h3 id="tests">Tests</h3>
         <p>A scenario is a timed script of what the cars and boats do and what goes wrong, with an expected log written from the specification. <code>tracecheck</code> matches each actual log against it, time bounds included, and <code>safetycheck</code> reads every whole log for the safety properties.</p>
+        <p><code>scenariocheck</code> is the one shared Python step, the last test of each language's one command: it pairs each expected log with its actual logs (10 runs for a scenario with alternatives) and runs <code>tracecheck</code> and <code>safetycheck</code> on each, and it fails on a missing or stray log, so a scenario that did not run cannot pass.</p>
         <p class="fact" data-fact="tests">Loading the capture.</p>
-        <p class="evidence"><a data-repo="TEST.md">TEST.md</a> <a data-repo="scenarios">Scenarios and expected logs</a> <a href="#coverage">Coverage</a></p>
+        <p class="evidence"><a data-repo="TEST.md">TEST.md</a> <a data-repo="TEST.md#32-safety-over-the-whole-log-formal-model-checking-and-the-one-checking-step">TEST.md, section 3.2</a> <a data-repo="scenariocheck">scenariocheck</a> <a data-repo="scenarios">Scenarios and expected logs</a> <a href="#coverage">Coverage</a></p>
       </div>
     </li>
     <li>
@@ -248,7 +249,17 @@ function summaryTable(summary) {
       return value;
     };
     const exit = el("span", r.exit === 0 ? "" : "bad", r.exit === 0 ? " exit 0" : " exit " + r.exit);
-    cell("One command", el("code", "", r.command), exit, el("span", "checks", r.checks.join(", ")));
+    // The word scenariocheck links to the Tests stop, which says what it checks.
+    const checks = el("span", "checks");
+    r.checks.forEach((c, i) => {
+      if (i) checks.append(", ");
+      if (c === "scenariocheck") {
+        const link = el("a", "", c);
+        link.href = "#tests";
+        checks.append(link);
+      } else checks.append(c);
+    });
+    cell("One command", el("code", "", r.command), exit, checks);
     cell("tracecheck", r.tracecheck).className = "n";
     cell("safetycheck", r.safetycheck).className = "n";
     const parts = r.decisionParts.map((p) => p.lines + " in " + p.label).join(", ");

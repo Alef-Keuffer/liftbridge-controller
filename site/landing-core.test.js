@@ -82,7 +82,7 @@ test("each stop's headline fact is read from the capture", () => {
     requirements: "2 journeys, 1 alternative and 2 exception flows, and 3 temporal properties.",
     design: "3 numbered transitions, decided in 900 lines of Ada/SPARK, 500 of Java and 450 of Rust.",
     tests: "2 scenarios. Transitions: 2 of 3 exercised by a scenario line; the other 1 verified by no unit test, proof or TLA+ model.",
-    solution: "Scenarios passing tracecheck and safetycheck: Ada/SPARK 21 of 21, Java 21 of 21, Rust 20 of 21.",
+    solution: "Scenarios passing scenariocheck: Ada/SPARK 21 of 21, Java 21 of 21, Rust 20 of 21.",
     verification: "TLC: 14 invariants and 4 properties hold over 3,442 distinct states. SPARK: 25 proof tags in Ada/SPARK.",
     process: "Every run captured at commit f9806fa on 10 Dec 2026.",
   });
