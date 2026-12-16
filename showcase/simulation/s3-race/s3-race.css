@@ -5,24 +5,24 @@
 #race h2 { font-size: 1.7rem; margin-bottom: .4rem }
 #race h3 { font-size: 1.15rem; margin: .2rem 0 .4rem }
 #race section > p { max-width: 62rem; margin-bottom: .7rem }
-.note { font-size: .88rem; color: var(--muted); margin-bottom: .7rem }
+#race .note { font-size: .88rem; color: var(--muted); margin-bottom: .7rem }
 
-.orders, .examples { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)) }
-.examples { grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)) }
-.order, .example { border-top: 3px solid var(--ink); padding-top: .5rem; min-width: 0 }
-.order.unobserved { border-top-style: dashed; border-color: var(--rule) }
-.order .heading { font-size: .85rem; color: var(--muted) }
-.order .count { font-weight: 650; margin: .4rem 0 }
-.order.unobserved .count { color: var(--accent) }
-.race { margin: 0; padding-left: 2.6rem; font-size: .8rem }
-.race li::marker { font: .75rem var(--mono); color: var(--muted) }
-.race code { display: block; overflow-wrap: anywhere }
-.race .comment { display: block; color: var(--muted); margin-bottom: .2rem }
+#race .orders, #race .examples { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)) }
+#race .examples { grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)) }
+#race .order, #race .example { border-top: 3px solid var(--ink); padding-top: .5rem; min-width: 0 }
+#race .order.unobserved { border-top-style: dashed; border-color: var(--rule) }
+#race .order .heading { font-size: .85rem; color: var(--muted) }
+#race .order .count { font-weight: 650; margin: .4rem 0 }
+#race .order.unobserved .count { color: var(--accent) }
+#race .race { margin: 0; padding-left: 2.6rem; font-size: .8rem }
+#race .race li::marker { font: .75rem var(--mono); color: var(--muted) }
+#race .race code { display: block; overflow-wrap: anywhere }
+#race .race .comment { display: block; color: var(--muted); margin-bottom: .2rem }
 
-.ids { display: grid; gap: .5rem 1rem; grid-template-columns: max-content minmax(0, 62rem); margin-top: 1.2rem }
-.ids div { display: contents }
-.ids dt { font: bold .88rem/1.6 var(--mono); color: var(--accent) }
-.ids dd { margin: 0; font-size: .92rem }
+#race .ids { display: grid; gap: .5rem 1rem; grid-template-columns: max-content minmax(0, 62rem); margin-top: 1.2rem }
+#race .ids div { display: contents }
+#race .ids dt { font: bold .88rem/1.6 var(--mono); color: var(--accent) }
+#race .ids dd { margin: 0; font-size: .92rem }
 
 #tally { border-collapse: collapse; font-size: .9rem; margin-bottom: .6rem }
 #tally th, #tally td { padding: .3rem .9rem .3rem 0; text-align: left; border-top: 1px solid var(--rule); font-variant-numeric: tabular-nums }
@@ -31,14 +31,14 @@
 #tally .unobserved { color: var(--accent) }
 #observed { font-weight: 550 }
 
-.events { list-style: none; margin: 0; padding: 0; font-size: .82rem }
-.events a { display: flex; flex-wrap: wrap; align-items: baseline; gap: .1rem .5rem; padding: .2rem .45rem; border-top: 1px solid var(--rule); text-decoration: none }
-.events a:hover { box-shadow: inset 3px 0 var(--accent) }
-.events .t { min-width: 5.6em; color: var(--muted); font: .8rem var(--mono); font-variant-numeric: tabular-nums }
-.events code { overflow-wrap: anywhere }
-.events .id { font: bold .75rem var(--mono); color: var(--accent) }
+#race .events { list-style: none; margin: 0; padding: 0; font-size: .82rem }
+#race .events a { display: flex; flex-wrap: wrap; align-items: baseline; gap: .1rem .5rem; padding: .2rem .45rem; border-top: 1px solid var(--rule); text-decoration: none }
+#race .events a:hover { box-shadow: inset 3px 0 var(--accent) }
+#race .events .t { min-width: 5.6em; color: var(--muted); font: .8rem var(--mono); font-variant-numeric: tabular-nums }
+#race .events code { overflow-wrap: anywhere }
+#race .events .id { font: bold .75rem var(--mono); color: var(--accent) }
 
 @media (max-width: 700px) {
-  .ids { grid-template-columns: minmax(0, 1fr) }
-  .ids dd { margin-bottom: .4rem }
+  #race .ids { grid-template-columns: minmax(0, 1fr) }
+  #race .ids dd { margin-bottom: .4rem }
 }

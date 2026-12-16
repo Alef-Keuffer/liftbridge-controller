@@ -6,24 +6,12 @@ const REPO = "https://github.com/Alef-Keuffer/liftbridge-controller";
 const OUTCOMES = ["Outcome 1: the boat enters first", "Outcome 2: the boat sees red and stays",
   "Outcome 3, order a: the boat passed before red took effect", "Outcome 3, order b: the boat passed before red took effect"];
 const byId = id => document.getElementById(id);
-
-function el(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
+const el = Page.el;
 
 const seconds = ms => (ms / 1000).toFixed(3) + " s";
-const runName = file => file.slice(NAME.length + 1).replace(/\.actual\.txt$/, "").replace(/^run(\d+)$/, "run $1");
+const runName = file => SourceCore.runLabel(NAME, file).replace(/^run(\d+)$/, "run $1");
 const language = key => SourceCore.languageName(key);
 const stepHref = (impl, file, step) => "../index.html" + SourceCore.playerHref(NAME, file, step, impl).slice("player.html".length);
-
-async function json(path) {
-  const response = await fetch(RUNS + path);
-  if (!response.ok) throw new Error(path + ": " + response.status);
-  return response.json();
-}
 
 async function text(path) {
   const response = await fetch(RUNS + path);
@@ -124,7 +112,7 @@ async function cite(sha) {
 }
 
 async function main() {
-  const captures = await Promise.all(["", "java/", "rust/"].map(dir => json(dir + NAME + ".json")));
+  const captures = await Promise.all(["", "java/", "rust/"].map(dir => Page.json(RUNS + dir + NAME + ".json")));
   const alternatives = S3Race.alternatives(await text("src/scenarios/" + NAME + ".expected.txt"));
   const rows = S3Race.tally(captures, alternatives.length);
   const totals = S3Race.totals(rows);

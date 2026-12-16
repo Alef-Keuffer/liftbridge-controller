@@ -6,6 +6,7 @@
   <title>Lift bridge controller · S3: when two events race</title>
   <link rel="stylesheet" href="../../overview/report.css">
   <link rel="stylesheet" href="s3-race.css">
+  <script defer src="../../site/page.js"></script>
   <script defer src="../../site/source-core.js"></script>
   <script defer src="../../overview/report.js"></script>
   <script defer src="s3-race-core.js"></script>
@@ -21,7 +22,7 @@
       <code>BOAT_GIVE_UP</code> = 20 s). Whether the river controller first sees the boat or its own
       <code>Timeout</code> is up to the operating system's schedule, not to the controller. The
       <a href="../../site/runs/src/scenarios/s3_give_up_race.expected.txt">expected log</a>, written from
-      SPEC.md before any run, allows four orders with three outcomes, and every run must match one of them.
+      the specification and never from a program's output, allows four orders with three outcomes, and every run must match one of them.
       <span id="revision"></span></p>
   </section>
 
@@ -34,7 +35,7 @@
       <div><dt><a href="../../traceability/index.html#q=T11">T11</a></dt>
         <dd>The boat enters first. <code>ChannelOccupied</code> reaches the river in <code>Entering</code>, so the
           river turns the boat signal red and stops its give-up timer. <code>SignalRed</code> confirms the red
-          (T36), and once <code>ChannelClear</code> comes the river gives the span back (T12).</dd></div>
+          (T36), and once <code>ChannelClear</code> comes the river gives the span back (T12, then T25).</dd></div>
       <div><dt><a href="../../traceability/index.html#q=E1">E1</a>, <a href="../../traceability/index.html#q=T18">T18</a></dt>
         <dd>The give-up time ends first. The <code>Timeout</code> reaches the river in <code>Entering</code>: it
           turns the boat signal red and waits in <code>Confirming</code>, with no timer, for the boat signal's
@@ -49,9 +50,10 @@
         <dd>Outcome 3. The boat passed the boat signal before <code>Signal(Red)</code> took effect. The river
           hardware is one thread with one FIFO queue, so it reports <code>ApproachClear</code>, then
           <code>ChannelOccupied</code>, before <code>SignalRed</code> (AS11, D17). <code>ChannelOccupied</code> moves
-          the river from <code>Confirming</code> back to <code>Passing</code>, and it waits for
-          <code>ChannelClear</code>. The <code>Timeout</code> may come before or after <code>ApproachClear</code>:
-          two orders of one outcome.</dd></div>
+          the river from <code>Confirming</code> back to <code>Passing</code>, where it gives the
+          span back once <code>SignalRed</code> has confirmed the red (T36) and <code>ChannelClear</code> has come (T12).
+          The <code>Timeout</code> comes either before <code>ApproachClear</code> or between it and
+          <code>ChannelOccupied</code>: two orders of one outcome.</dd></div>
       <div><dt><a href="../../traceability/index.html#q=P13">P13</a></dt>
         <dd>In all four orders, <code>Out(River, Release)</code> comes only after an <code>In(River, SignalRed)</code>
           that follows the last <code>Signal(Red)</code>. Without that confirmation, a boat that passed the signal
@@ -81,8 +83,8 @@
       number of runs makes it certain. The fake river hardware confirms <code>SignalRed</code> at once, with no
       delay a test could set, so no real-thread scenario can force T19.</p>
     <p><a href="../../traceability/index.html#q=T35">T35</a> needs <code>ChannelClear</code> before
-      <code>SignalRed</code>. In S3 the boat stays in the channel for 10 s, far longer than the confirmation takes,
-      so no order of S3 reaches it, and none of its runs did.</p>
+      <code>SignalRed</code>. No alternative of S3's expected log takes it: in each, <code>SignalRed</code> comes
+      before <code>ChannelClear</code>. So S3's runs cannot show T35 however often they are repeated, and none did.</p>
     <p>So the test criteria exclude both transitions from scenario coverage and check them deterministically
       instead: TLC explores every order in the TLA+ model, and each implementation has mandatory unit tests on
       its decision function (<a data-cite="TEST.md" data-phrase="real-thread scenarios cannot deterministically force">TEST.md,

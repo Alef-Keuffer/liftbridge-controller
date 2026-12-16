@@ -1,12 +1,9 @@
-// Grader experience Q24; TEST.md, section 3.3.
 (function (root) {
   "use strict";
 
   const GREEN = "Out(River, Signal(Green))";
   const RELEASE = "Out(River, Release)";
 
-  // One line of an expected log: its 1-based number, its time label (as "t1"), the message,
-  // the bound after it ("within 20000 of t1") and its comment.
   function parseLine(text, line) {
     const hash = text.indexOf("#");
     const code = (hash < 0 ? text : text.slice(0, hash)).trim();
