@@ -184,12 +184,15 @@ function missing(title, text) {
   byId("event").textContent = text;
 }
 
-// Implements: S3, S5. Scenario, implementation and run come from the address, as the
+// Implements: D8. Scenario, implementation and run come from the address, as the
 // player's bookmarks name them; a pick moves to the matching event of the other run.
 async function main() {
   const params = new URLSearchParams(location.search);
   const start = SourceCore.stepOf(location.hash.slice(1)) || 0;
-  const summary = await capture("summary.json", true).catch(() => null);
+  const summary = await capture("summary.json", true).catch(error => {
+    console.warn("Simulation: no summary.json, so each language's folder is the capture's own", error);
+    return null;
+  });
   const impls = SourceCore.implementations(summary).filter(i => i.dir !== null);
   const asked = params.get("impl");
   const impl = impls.find(i => i.name === SourceCore.implOf(impls.map(i => i.name), asked));

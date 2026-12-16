@@ -628,7 +628,7 @@ const SIMULATED = `(() => {
     const step = rect(get('step')), row = rect(get('log').querySelector('[aria-current]')), log = rect(get('log'));
     if (step.x !== start.x || step.y !== start.y || row.top < log.top || row.bottom > log.bottom || scrollY) unsteady.push(seen.length - 1);
   }
-  return { seen, unsteady, event: get('event').textContent, count: get('count').textContent,
+  return { seen, unsteady, heading: document.querySelector('h1').textContent, event: get('event').textContent, count: get('count').textContent,
     verdicts: [...document.querySelectorAll('#verdicts .verdict')].map(v => v.className.split(' ').pop() + ': ' + v.textContent) };
 })()`;
 
@@ -661,6 +661,7 @@ test("Simulation replays every captured run offline from commands and sensor rep
         assert.deepEqual(got.seen, states.map(indicationsOf), url);
         assert.deepEqual(got.unsteady, [], url + " at " + width + "×" + height);
         assert.equal(got.count, run.lines.length + " / " + run.lines.length, url);
+        assert.match(got.heading, new RegExp("^" + data.name.split("_")[0].toUpperCase() + "\u00a0 [A-Z]"), url);
         assert.equal(got.event, run.lines.at(-1)[1], url);
         assert.deepEqual(got.verdicts, SourceCore.runVerdict(run, data.alternatives).checks
           .map((c) => (c.pass ? "pass" : "fail") + ": " + c.short), url);
@@ -736,6 +737,8 @@ test("Simulation keeps bookmarked choices as the reader picks, steps, seeks and 
   await browser.until("document.getElementById('count').textContent === '36 / 37'", "play at 16×");
   await get("document.getElementById('play').click(), true");
   assert.equal(await get("document.getElementById('play').textContent"), "Play");
+  await new Promise((r) => setTimeout(r, 500));
+  assert.equal(await get("document.getElementById('count').textContent"), "36 / 37", "Pause holds the event");
   assert.deepEqual(browser.errors, []);
 });
 
