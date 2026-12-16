@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lift bridge controller · Specification</title>
+  <link rel="stylesheet" href="../overview/report.css">
+  <link rel="stylesheet" href="../overview/inspector.css">
+  <link rel="stylesheet" href="specification.css">
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/highlight.min.js"></script>
+  <script defer src="../site/page.js"></script>
+  <script defer src="../site/source-core.js"></script>
+  <script defer src="../site/source.js"></script>
+  <script defer src="../overview/report.js"></script>
+  <script defer src="../overview/inspector.js"></script>
+  <script defer src="specification.js"></script>
+</head>
+<body>
+<header></header>
+<main id="specification">
+  <section class="lead">
+    <p class="label">Specification / Architecture and state machines</p>
+    <h1>One span, three controllers</h1>
+    <p>Cars cross on the span while it is down. Boats pass under it while it is raised. The road, river and span controllers share the span through messages alone. The diagrams and requirement text below are quoted from SPEC.md, which stays authoritative.</p>
+    <p id="source" class="source">Loading SPEC.md…</p>
+  </section>
+
+  <section id="journeys" aria-labelledby="journeys-title">
+    <p class="label">01</p>
+    <h2 id="journeys-title">Two journeys, one span</h2>
+    <div class="cards" data-ids="J1 J2"></div>
+  </section>
+
+  <section id="architecture" aria-labelledby="architecture-title">
+    <p class="label">02</p>
+    <h2 id="architecture-title">Components, inboxes and messages</h2>
+    <p class="note">Each box is a component with its own thread and one bounded inbox. Each line carries messages in the directions its arrows show.</p>
+    <figure data-figure="Figure 2."></figure>
+    <div class="cards" data-ids="C1 D1 D2 D3 D4 D5"></div>
+  </section>
+
+  <section id="machines" aria-labelledby="machines-title">
+    <p class="label">03</p>
+    <h2 id="machines-title">Three state machines</h2>
+    <p class="note">Focus or point at a transition to find it in its diagram. Open its line to read it in SPEC.md.</p>
+    <article aria-labelledby="m1">
+      <h3 id="m1">M1 · Road controller</h3>
+      <figure data-figure="Road"></figure>
+      <ol class="transitions" data-figure="Road" data-tn="T3 T4 T5 T6" aria-label="Selected M1 transitions"></ol>
+      <div class="cards" data-ids="P1 D11"></div>
+    </article>
+    <article aria-labelledby="m2">
+      <h3 id="m2">M2 · River controller</h3>
+      <figure data-figure="River"></figure>
+      <ol class="transitions" data-figure="River" data-tn="T11 T12 T35 T20" aria-label="Selected M2 transitions"></ol>
+      <div class="cards" data-ids="P2 P13 D12"></div>
+    </article>
+    <article aria-labelledby="m3">
+      <h3 id="m3">M3 · Span controller</h3>
+      <figure data-figure="Span"></figure>
+      <ol class="transitions" data-figure="Span" data-tn="T13 T14 T15 T16 T17 T34" aria-label="Selected M3 transitions"></ol>
+      <div class="cards" data-ids="D20"></div>
+    </article>
+  </section>
+</main>
+<footer></footer>
+</body>
+</html>

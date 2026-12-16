@@ -7,7 +7,7 @@ document.querySelector("header").innerHTML = `
   <a class="brand" href="${report}#overview">Lift bridge</a>
   <nav aria-label="Report">
     <a href="${report}#overview">Overview</a>
-    <a href="${report}#specification">Specification</a>
+    <a href="../specification/index.html">Specification</a>
     <a href="../simulation/index.html">Simulation</a>
     <a href="${report}#verification">Verification</a>
     <a href="${report}#process">Process</a>
@@ -22,8 +22,11 @@ document.querySelector("header").innerHTML = `
 function markDestination() {
   const links = document.querySelectorAll("header nav a");
   const current = overview ? location.hash || "#overview" : "";
+  const folder = (url) => new URL(".", url).pathname;
   for (const link of links) {
-    if (link.hash === current) link.setAttribute("aria-current", current ? "location" : "page");
+    if (link.hash === current && folder(link.href) === folder(location.href)) {
+      link.setAttribute("aria-current", current ? "location" : "page");
+    }
     else link.removeAttribute("aria-current");
   }
 }
