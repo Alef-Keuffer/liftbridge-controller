@@ -8,8 +8,8 @@
   // none); a `...` gap gets as many rows (gap: true) as the most lines any run logged
   // in it, stacked in each run's order, the lines of a row in a gap being unrelated.
   // `first` marks an expected line's first row; each row carries that line's narration
-  // (its comment) and label, and `differs` when the captured runs' cells are not all the
-  // same text (a run with no line there counts as different). A log line that matched none (its run
+  // (its comment) and label, and `differs` when, outside a gap, the captured runs' cells
+  // are not all the same text (a run with no line there counts as different). A log line that matched none (its run
   // passed no alternative) goes to its column's `unaligned` list instead.
   function alignRuns(runs) {
     const byLine = new Map(), unaligned = runs.map(() => []);
@@ -34,7 +34,7 @@
       for (let k = 0; k < height; k++) {
         const cells = columns.map((c) => c[k] || null);
         const texts = cells.filter((c, column) => runs[column]).map((c) => (c ? c.text : null));
-        rows.push({ line, gap, narration, label, first: k === 0, cells, differs: new Set(texts).size > 1 });
+        rows.push({ line, gap, narration, label, first: k === 0, cells, differs: !gap && new Set(texts).size > 1 });
       }
     }
     return { rows, unaligned };

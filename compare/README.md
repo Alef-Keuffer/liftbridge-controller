@@ -11,7 +11,7 @@ falls in a `...` gap, and lines that matched no alternative follow unaligned.
 Each language has its own run picker where a scenario was run several times
 (S3). The address keeps the choices: `run=` the scenario, `log=` a run for
 every language (the classic page's bookmark) and `ada=`, `java=` or `rust=`
-one language's run. A marked row differs between the runs; "Only rows that
+one language's run. A marked row outside a gap differs between the runs; "Only rows that
 differ" hides the rest. Each header gives the run's file, verdicts and, for
 an `or` expected log, the alternative it matched.
 

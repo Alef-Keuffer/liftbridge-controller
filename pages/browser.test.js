@@ -1062,6 +1062,7 @@ const COMPARE_STATE = `({
   alternatives: document.getElementById('alternatives').hidden ? null : document.getElementById('alternatives').textContent,
   rows: document.querySelectorAll('#rows tr').length,
   differ: document.querySelectorAll('#rows tr.differs').length,
+  aligned: document.querySelectorAll('#rows tr:not(.gap):not(.unaligned)').length,
   differences: document.getElementById('differences').textContent,
 })`;
 const sendKey = async (browser, key, windowsVirtualKeyCode) => {
@@ -1070,7 +1071,7 @@ const sendKey = async (browser, key, windowsVirtualKeyCode) => {
   }
 };
 
-// Verifies: S3, D8, D10
+// Verifies: S3, D8
 test("Compare lines up S3 with each language's own run, inspects source and returns from Simulation", { skip }, async t => {
   const { browser, base } = await staticSite(t, REPO);
   const get = (expr) => browser.evalOrNull(expr);
@@ -1083,7 +1084,7 @@ test("Compare lines up S3 with each language's own run, inspects source and retu
   assert.match(state.files[1], /alternative 2 of 4$/);
   assert.match(state.alternatives, /Ada\/SPARK alternative 3, Java alternative 2, Rust alternative 2/);
   assert.match(await get("document.querySelector('#runs .run .verdicts').textContent"), /tracecheck ✓ 3 of 4/);
-  assert.equal(state.differences, state.differ + " of " + state.rows + " rows differ between the runs.");
+  assert.equal(state.differences, state.differ + " of " + state.aligned + " aligned rows differ between the runs.");
   assert.match(await get("document.querySelector('h1').textContent"), /^S3/);
 
   await get(pick("run-java", "(o) => o.textContent === 'run3'"));

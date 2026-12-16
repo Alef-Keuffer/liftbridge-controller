@@ -1,6 +1,6 @@
 "use strict";
 
-// Implements: D8, D10. Rows, verdicts and bounds come from the capture and tracecheck's
+// Implements: D8. Rows, verdicts and bounds come from the capture and tracecheck's
 // alignment there (CompareCore); the page decides nothing and rechecks nothing.
 const RUNS = "../site/runs/";
 const REPO = "https://github.com/Alef-Keuffer/liftbridge-controller";
@@ -123,8 +123,9 @@ function draw(name, columns, inspector, idIndex) {
       body.appendChild(row);
     }
   }
-  const differ = rows.filter(r => r.differs).length;
-  byId("differences").textContent = differ + " of " + rows.length + " rows differ between the runs" +
+  const aligned = rows.filter(r => !r.gap).length;
+  const differing = rows.filter(r => r.differs).length;
+  byId("differences").textContent = differing + " of " + aligned + " aligned rows differ between the runs" +
     (height ? ", and " + height + " unaligned" : "") + ".";
   byId("message").hidden = true;
   byId("table").hidden = false;
@@ -202,11 +203,11 @@ async function main() {
   const said = words.join(", ") || name;
   byId("title").textContent = id + "  " + said[0].toUpperCase() + said.slice(1);
   document.title = id + " · Compare implementations";
-  const sha = (columns.find(c => c.data) || { data: { sha: "", date: "" } }).data;
+  const captured = (columns.find(c => c.data) || { data: { sha: "", date: "" } }).data;
   const inspector = SourceInspector.create({
     fetchText: SourceDrawer.fetcher(RUNS + "src/"),
-    permalink: (path, n) => (idIndex ? idIndex.base : REPO + "/blob/" + sha.sha + "/") + path + "#L" + n,
-    revision: "Capture " + sha.date + " · " + sha.sha.slice(0, 7),
+    permalink: (path, n) => (idIndex ? idIndex.base : REPO + "/blob/" + captured.sha + "/") + path + "#L" + n,
+    revision: "Capture " + captured.date + " · " + captured.sha.slice(0, 7),
     panes: idIndex ? i => SourceCore.sideBySide(idIndex.ids[i], idIndex.kinds) : null,
     fallbackFocus: () => pick,
   });

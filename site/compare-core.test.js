@@ -84,3 +84,10 @@ test("a row differs where the captured runs logged different lines or only some 
   const { rows } = alignRuns([ada, java, null]);
   assert.deepEqual(rows.map((r) => r.differs), [false, true, true]);
 });
+
+test("lines in a gap are unrelated across runs, so a gap row never differs", () => {
+  const ada = run([[10, "In(Road, SpanOccupied)", gap(9)], [12, "In(Road, SpanClear)", gap(9)]]);
+  const java = run([[11, "Out(Road, Light(Red))", gap(9)]]);
+  const { rows } = alignRuns([ada, java, null]);
+  assert.deepEqual(rows.map((r) => r.differs), [false, false]);
+});
