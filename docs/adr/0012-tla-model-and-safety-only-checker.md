@@ -16,3 +16,5 @@ We adopt three structural rules and one pre-freeze gate:
 - **Generate Mermaid diagrams and TLA+ from a JSON/YAML table:** Rejected. Building a custom generator for a specification that is about to be frozen adds machinery with little payback.
 
 Decided in the [grilling record of 2026-12-03 on spec hardening, formal verification and freeze](../grilling/2026-12-03-spec-hardening-and-freeze.md).
+
+**Amendment, 2026-12-16: the bar's scope and end.** The decisions are in the [comment standard grilling record](../grilling/2026-12-16-comment-standard.md), Q7 and Q9. The follow-up ticket bar applies only to follow-ups that would change `SPEC.md`, `TEST.md`, `scenarios/`, `model/` or `safetycheck/`; site, tooling, refactor and other docs tickets go through normal triage. The bar and the freeze end on 2026-12-18, after the presentation on 2026-12-17. Rules 1 to 3 stay: TLC before any state-machine change, no timer for causality, and `safetycheck/` safety-only.
