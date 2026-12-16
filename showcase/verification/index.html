@@ -5,7 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Lift bridge controller · What each verification method establishes</title>
   <link rel="stylesheet" href="../overview/report.css">
+  <link rel="stylesheet" href="../overview/inspector.css">
+  <link rel="stylesheet" href="methods.css">
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/highlight.min.js"></script>
+  <script defer src="../site/page.js"></script>
+  <script defer src="../site/source-core.js"></script>
+  <script defer src="../site/source.js"></script>
   <script defer src="../overview/report.js"></script>
+  <script defer src="../overview/inspector.js"></script>
+  <script defer src="methods.js"></script>
 </head>
 <body data-section="Verification">
 <header></header>
@@ -13,7 +21,185 @@
   <section class="lead">
     <p class="label">Verification / What each verification method establishes</p>
     <h1>What each verification method establishes</h1>
-    <p>Planned in #307.</p>
+    <p>Six methods check the bridge. Each one covers a different scope, depends on different assumptions and misses different defects. The four criteria of TEST.md say when the tests are adequate. The matrix below links each criterion to the methods that serve it, the captured results and the evidence you can open.</p>
+    <p id="source" class="source">Loading the capture…</p>
+    <p class="source">Review evidence links to the session log entries and decisions on <code>main</code> at the process revision 7fadd5e (2026-12-16), not to the capture.</p>
+  </section>
+
+  <section id="criteria" aria-labelledby="criteria-title">
+    <p class="label">01</p>
+    <h2 id="criteria-title">Four criteria, six methods</h2>
+    <p class="note">Choose a method to select it in the matrix. The address keeps the selection, so the method stays selected after you inspect a source or reload the page.</p>
+    <div class="scroll" tabindex="0" role="region" aria-label="Criteria, scrollable">
+      <table>
+        <thead><tr><th scope="col">TEST.md criterion</th><th scope="col">Quoted from</th><th scope="col">Methods that serve it</th></tr></thead>
+        <tbody>
+          <tr data-criterion="1"><th scope="row">1 Coverage</th><td></td>
+            <td><button type="button" data-select="expected">Expected logs</button> <button type="button" data-select="unit">Unit tests</button> <button type="button" data-select="tlc">TLC</button></td></tr>
+          <tr data-criterion="2"><th scope="row">2 Requirements verification</th><td></td>
+            <td><button type="button" data-select="expected">Expected logs</button> <button type="button" data-select="safety">Whole-log safety</button></td></tr>
+          <tr data-criterion="3"><th scope="row">3 Concurrency</th><td></td>
+            <td><button type="button" data-select="expected">Expected logs</button></td></tr>
+          <tr data-criterion="4"><th scope="row">4 Design conformance</th><td></td>
+            <td><button type="button" data-select="expected">Expected logs</button> <button type="button" data-select="tlc">TLC</button> <button type="button" data-select="proof">GNATprove</button> <button type="button" data-select="review">Human review</button></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="matrix" aria-labelledby="matrix-title">
+    <p class="label">02</p>
+    <h2 id="matrix-title">The verification matrix</h2>
+    <p class="note">Passing every method is evidence for the scenarios and models that were checked. It is not proof for every interleaving of the threads.</p>
+
+    <article class="method" id="expected" data-criteria="1 2 3 4" tabindex="-1" aria-labelledby="expected-title">
+      <h3 id="expected-title">Expected logs and bounds <small>tracecheck · criteria 1–4</small></h3>
+      <dl>
+        <dt>Scope</dt><dd>Each actual log of 19 scenarios in all three implementations, against its expected log: every message in order, with <code>after</code> and <code>within</code> timing bounds. S3 checks each of its 10 runs against four allowed orders.</dd>
+        <dt>Assumptions</dt><dd>The expected logs are right. Oracle sessions that never saw code wrote them from SPEC.md, and another member approved them. Threads stay within <code>SLACK</code> = 500 ms of each bound.</dd>
+        <dt>Limits</dt><dd>Only the scenarios that exist. A <code>...</code> gap accepts any lines. Each run shows one schedule of the threads, not every schedule.</dd>
+        <dt>Result at capture</dt><dd data-result="expected">Loading…</dd>
+        <dt>Evidence</dt><dd><ul>
+          <li><a href="../compare/index.html?run=s1_main">Compare the three S1 logs →</a></li>
+          <li><a data-src="scenarios/s3_give_up_race.expected.txt" data-find="# The boat enters first">S3's expected log and its alternatives</a></li>
+          <li><a data-src="TEST.md" data-find="### 3.1 Scenario files and expected logs">TEST.md, section 3.1</a></li>
+        </ul></dd>
+      </dl>
+    </article>
+
+    <article class="method" id="safety" data-criteria="2" tabindex="-1" aria-labelledby="safety-title">
+      <h3 id="safety-title">Whole-log safety <small>safetycheck · criterion 2</small></h3>
+      <dl>
+        <dt>Scope</dt><dd>Every line of every actual log, including the lines inside a gap, against P1–P3, P9, P12, P13 and P14. One shared Python checker serves all three implementations (D10).</dd>
+        <dt>Assumptions</dt><dd>The log holds every message each component sends or receives. Hand-made violation logs show that the checker names each property and line.</dd>
+        <dt>Limits</dt><dd>It checks invariants only. It checks no time bound, so bounded responses and P11 are not checked here (D22). It sees only the logs the scenarios produced.</dd>
+        <dt>Result at capture</dt><dd data-result="safety">Loading…</dd>
+        <dt>Evidence</dt><dd><ul>
+          <li><a data-src="SPEC.md" data-find="| D10 |">SPEC.md, D10</a></li>
+          <li><a data-src="TEST.md" data-find="Every actual log is checked whole against the safety properties">TEST.md, section 3.2</a></li>
+        </ul></dd>
+      </dl>
+    </article>
+
+    <article class="method" id="unit" data-criteria="1" tabindex="-1" aria-labelledby="unit-title">
+      <h3 id="unit-title">Deterministic unit tests <small>AUnit, JUnit, Rust tests · criterion 1</small></h3>
+      <dl>
+        <dt>Scope</dt><dd>Each implementation's river decision function for T19 and T35, and its fake hardware for three checks that no scenario forces (section 04).</dd>
+        <dt>Assumptions</dt><dd>The decision function makes every decision (D5): its thread only does what was decided.</dd>
+        <dt>Limits</dt><dd>The inputs are chosen by hand. One message is handled at a time, with no threads or clock.</dd>
+        <dt>Result at capture</dt><dd data-result="unit">Loading…</dd>
+        <dt>Evidence</dt><dd><ul>
+          <li><a href="#forced">The five tests in each language ↓</a></li>
+          <li><a href="../traceability/index.html#q=T19%20T35">Every location of T19 and T35 →</a></li>
+        </ul></dd>
+      </dl>
+    </article>
+
+    <article class="method" id="tlc" data-criteria="1 4" tabindex="-1" aria-labelledby="tlc-title">
+      <h3 id="tlc-title">Model checking <small>TLC · criteria 1 and 4</small></h3>
+      <dl>
+        <dt>Scope</dt><dd>Every interleaving of the three state machines and a single-thread hardware model in <code>model/LiftBridge.tla</code>: 14 invariants, 4 temporal properties, no deadlock outside <code>Fault</code>, and every transition except withdrawn T21.</dd>
+        <dt>Assumptions</dt><dd>The model matches SPEC.md's figures transition by transition (D22). Liveness assumes weak fairness. Its bounds, two cars, two boats and inboxes of 16 messages, are assumed large enough to show a protocol flaw.</dd>
+        <dt>Limits</dt><dd>The model has no time, so it checks no timing bound. It checks the model, not the code: the code is tied to it by review and, in Ada, by proof.</dd>
+        <dt>Result at capture</dt><dd data-result="tlc">Loading…</dd>
+        <dt>Evidence</dt><dd><ul>
+          <li><a href="model.html?demo=BrokenBarriers">The BrokenBarriers mutant and its counterexample →</a></li>
+          <li><a href="model.html">Invariants, properties and witness traces →</a></li>
+          <li><a data-src="model/LiftBridge.tla" data-find="Implements: T19">T19 in the model</a></li>
+        </ul></dd>
+      </dl>
+    </article>
+
+    <article class="method" id="proof" data-criteria="4" tabindex="-1" aria-labelledby="proof-title">
+      <h3 id="proof-title">Proof <small>GNATprove · criterion 4, Ada/SPARK only</small></h3>
+      <dl>
+        <dt>Scope</dt><dd>Every SPARK unit of <code>ada/</code>: no run-time error, and each controller's <code>Contract_Cases</code>, one case per transition, for every input.</dd>
+        <dt>Assumptions</dt><dd>Each contract states its transition correctly. Three boundary bodies are outside SPARK and are trusted.</dd>
+        <dt>Limits</dt><dd>Ada/SPARK only. It proves each sequential step, not the schedule of the threads or the timing.</dd>
+        <dt>Result at capture</dt><dd data-result="proof">Loading…</dd>
+        <dt>Evidence</dt><dd><ul>
+          <li><a data-src="ada/src/system/river_controller.ads" data-find="Verifies: T19">The proved T19 case</a></li>
+          <li><a class="process" href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/7fadd5efce89f50e0a72b30f931cc9a3e593fbeb/docs/adr/0014-ada-implementation-is-spark-throughout.md?plain=1#L5">The three boundaries outside SPARK</a></li>
+        </ul></dd>
+      </dl>
+    </article>
+
+    <article class="method" id="review" data-criteria="4" tabindex="-1" aria-labelledby="review-title">
+      <h3 id="review-title">Human design review <small>criterion 4</small></h3>
+      <dl>
+        <dt>Scope</dt><dd>Each decision function against its state machine and the TLA+ model: every transition with its guard, outputs in order and next state, nothing more, and every other message ignored.</dd>
+        <dt>Assumptions</dt><dd>The reviewer reads line by line and repeats the review after each change to a state machine or its code.</dd>
+        <dt>Limits</dt><dd>It is not mechanical, and it can miss drift. Its result is a recorded judgment, not a rerunnable check.</dd>
+        <dt>Result at capture</dt><dd data-result="review">Not rerun at the capture. The reviews are recorded in the session log entries below, on GitHub.</dd>
+        <dt>Evidence</dt><dd><ul>
+          <li><a data-src="TEST.md" data-find="4. **Design conformance.**">TEST.md, criterion 4</a></li>
+          <li><a class="process" href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/7fadd5efce89f50e0a72b30f931cc9a3e593fbeb/agent-log/2026-12-07-1518Z-ada-s3-s20-t19-cutover.md?plain=1#L21">Ada/SPARK review of all 35 transitions</a></li>
+          <li><a class="process" href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/7fadd5efce89f50e0a72b30f931cc9a3e593fbeb/agent-log/2026-12-08-1917Z-java-s1-main-t35.md?plain=1#L14">Java review</a></li>
+          <li><a class="process" href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/7fadd5efce89f50e0a72b30f931cc9a3e593fbeb/agent-log/2026-12-07-0743Z-rust-s1-passes.md?plain=1#L15">Rust review</a></li>
+          <li><a class="process" href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/7fadd5efce89f50e0a72b30f931cc9a3e593fbeb/RETROSPECTIVE.md?plain=1#L113">Drift a review missed</a></li>
+        </ul></dd>
+      </dl>
+    </article>
+  </section>
+
+  <section id="gaps" data-method="safety" aria-labelledby="gaps-title">
+    <p class="label">03</p>
+    <h2 id="gaps-title">Safety across gaps, bounds at stated lines</h2>
+    <p class="note">An expected log can skip lines with <code>...</code>. A violation in a skipped line would pass tracecheck, so safetycheck reads the whole log (D10). A bounded response, such as an alarm after <code>BARRIER_TIME</code> (P11), is checked only where an expected log states the line and its bound. safetycheck has no timing rules (D22).</p>
+    <div class="cards" data-ids="D10 D22 P11"></div>
+  </section>
+
+  <section id="forced" data-method="unit" aria-labelledby="forced-title">
+    <p class="label">04</p>
+    <h2 id="forced-title">What no scenario forces</h2>
+    <p class="note">The fake river hardware confirms <code>SignalRed</code> at once, so no real-thread scenario can force T19 or T35. S3 takes T19 only in rare orders. Criterion 1 therefore requires the same five deterministic tests in every language. Each one opens at the captured revision.</p>
+    <div class="scroll" tabindex="0" role="region" aria-label="Required tests, scrollable">
+      <table>
+        <thead><tr><th scope="col">Required check</th><th scope="col">Ada/SPARK</th><th scope="col">Java</th><th scope="col">Rust</th></tr></thead>
+        <tbody>
+          <tr data-check="channel"><th scope="row">River hardware, channel count: <code>ChannelOccupied</code> on the first <code>Pass</code>, <code>ChannelClear</code> only on the second <code>Leave</code></th>
+            <td data-src="ada/tests/src/hardware_tests.adb" data-find="procedure Test_River_Channel_Count"></td>
+            <td data-src="java/src/test/java/liftbridge/HardwareTest.java" data-find="void riverHardwareChannelCountReportsOccupiedOnceAndClearOnlyOnLastLeave"></td>
+            <td data-src="rust/src/river_hardware.rs" data-find="fn the_channel_sensor_counts_boats"></td></tr>
+          <tr data-check="light"><th scope="row">Road hardware, road-light check: <code>Enter</code> after <code>Light(Red)</code> is <code>Stopped</code></th>
+            <td data-src="ada/tests/src/hardware_tests.adb" data-find="procedure Test_Road_Light_Check"></td>
+            <td data-src="java/src/test/java/liftbridge/HardwareTest.java" data-find="void roadHardwareChecksRoadLightOnEnter"></td>
+            <td data-src="rust/src/road_hardware.rs" data-find="fn enter_is_checked_against_the_road_light"></td></tr>
+          <tr data-check="signal"><th scope="row">River hardware, boat-signal check: <code>Pass</code> after <code>Signal(Red)</code> is <code>Stopped</code></th>
+            <td data-src="ada/tests/src/hardware_tests.adb" data-find="procedure Test_River_Boat_Signal_Check"></td>
+            <td data-src="java/src/test/java/liftbridge/HardwareTest.java" data-find="void riverHardwareChecksBoatSignalOnPass"></td>
+            <td data-src="rust/src/river_hardware.rs" data-find="fn pass_is_checked_against_the_boat_signal"></td></tr>
+          <tr data-check="T19"><th scope="row">T19: <code>Confirming -&gt; Passing</code> on <code>ChannelOccupied</code></th>
+            <td data-src="ada/tests/src/controller_tests.adb" data-find="procedure Test_River_T19_Channel_Occupied_Confirming"></td>
+            <td data-src="java/src/test/java/liftbridge/RiverControllerTest.java" data-find="void t19ChannelOccupiedInConfirmingEntersPassingWithNoOutputs"></td>
+            <td data-src="rust/src/river_controller.rs" data-find="fn a_boat_seen_in_the_channel_after_a_give_up_keeps_the_span"></td></tr>
+          <tr data-check="T35"><th scope="row">T35: <code>Passing -&gt; Confirming</code> on <code>ChannelClear</code> before <code>SignalRed</code></th>
+            <td data-src="ada/tests/src/controller_tests.adb" data-find="procedure Test_River_T35_Unconfirmed_Channel_Clear"></td>
+            <td data-src="java/src/test/java/liftbridge/RiverControllerTest.java" data-find="void t35ChannelClearBeforeSignalRedEntersConfirmingWithoutReleasing"></td>
+            <td data-src="rust/src/river_controller.rs" data-find="fn a_clear_channel_before_the_red_is_confirmed_waits_for_it"></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">TLC also takes both transitions in every interleaving of the model. That covers the protocol, and these tests cover each implementation's code.</p>
+  </section>
+
+  <section id="s3" data-method="expected" aria-labelledby="s3-title">
+    <p class="label">05</p>
+    <h2 id="s3-title">What ten S3 runs show</h2>
+    <p class="note">S3 races a boat's entry against the end of its give-up time. Each implementation ran it 10 times. Every run matched one of the four orders its expected log allows. The counts show which orders the threads happened to take.</p>
+    <div class="scroll" tabindex="0" role="region" aria-label="S3 runs, scrollable">
+      <table>
+        <thead><tr><th scope="col">Allowed order</th><th scope="col">Ada/SPARK</th><th scope="col">Java</th><th scope="col">Rust</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">1 · the boat enters first (T11)</th><td></td><td></td><td></td></tr>
+          <tr><th scope="row">2 · <code>Signal(Red)</code> beats <code>Pass</code> (T18, T20)</th><td></td><td></td><td></td></tr>
+          <tr><th scope="row">3 · <code>Pass</code> beats <code>Signal(Red)</code>, <code>Timeout</code> before <code>ApproachClear</code> (T19)</th><td></td><td></td><td></td></tr>
+          <tr><th scope="row">4 · <code>Pass</code> beats <code>Signal(Red)</code>, <code>Timeout</code> after <code>ApproachClear</code> (T19)</th><td></td><td></td><td></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p id="unobserved" class="note"></p>
+    <div class="actions"><a href="../compare/index.html?run=s3_give_up_race&amp;ada=run8">Compare S3, with Ada's run 8 →</a></div>
   </section>
 </main>
 <footer></footer>
