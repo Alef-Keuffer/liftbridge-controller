@@ -19,5 +19,5 @@ marked ▸. The address keeps the trace and step, for example
 An invariant, property or action opens its captured source in the source
 inspector; Close, Escape or Back returns to the same step.
 
-Run `node --test --test-name-pattern="Model checking" pages/browser.test.js`
+Run `node --test --test-name-pattern="Model checking" verification/browser.test.js`
 for the browser check, which uses the offline build.
