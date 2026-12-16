@@ -1,0 +1,11 @@
+#corrections article { padding: 1rem 0 1.2rem; border-bottom: 1px solid var(--rule); max-width: 52rem }
+#corrections article h3 { font-size: 1.25rem; margin: 0 0 .3rem }
+#corrections dl { display: grid; grid-template-columns: 10rem 1fr; gap: .35rem 1rem; margin: .6rem 0 0 }
+#corrections dt { font: bold .78rem var(--mono); text-transform: uppercase; letter-spacing: .05em; color: var(--accent); padding-top: .2rem }
+#corrections dd { margin: 0 }
+#corrections .cited { list-style: none; padding: 0; margin: 0 }
+#corrections .links { font-size: .9rem; margin: .4rem 0 0 }
+@media (max-width: 700px) {
+  #corrections dl { grid-template-columns: 1fr }
+  #corrections dt { padding-top: .5rem }
+}

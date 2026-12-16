@@ -1,0 +1,16 @@
+.lead > p:not(.label), .original > p:not(.label), #difficulties > p:not(.label) { max-width: 46rem; color: var(--muted) }
+.accounts-nav { flex-wrap: wrap; gap: .4rem 1.2rem; margin-top: 1rem; font-size: 1rem }
+#accounts { max-width: 46rem }
+#accounts article { padding-top: 1.5rem }
+#accounts article + h2, #accounts article + article { border-top: 1px solid var(--rule); margin-top: 1.5rem; padding-top: 1.5rem }
+#accounts h2 { font-size: 1.9rem }
+#accounts h3 { font-size: 1.45rem; margin: 1.4rem 0 .5rem }
+#accounts h4, #accounts h5 { font: bold 1rem system-ui, sans-serif; margin: 1.2rem 0 .4rem }
+#accounts p, #accounts ul, #accounts ol { margin: .6rem 0 }
+#accounts li { margin: .3rem 0 }
+.byline { font: .88rem var(--mono); color: var(--accent); margin-top: .2rem }
+.themes { display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: 1.5rem 2rem; margin-top: 1rem }
+.themes h3 { font-size: 1.35rem; border-bottom: 2px solid; padding-bottom: .2rem }
+.themes dt { font: bold .8rem var(--mono); text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin-top: .8rem }
+.themes dd { margin: .3rem 0 .5rem }
+.themes dd.none { color: var(--muted); font-style: italic }
