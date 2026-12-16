@@ -83,7 +83,7 @@ def parse_selection(items):
     for item in items:
         for part in item.split(","):
             low, dash, high = part.strip().partition("-")
-            if not low.isdigit() or (dash and not high.isdigit()):
+            if not low.isdigit() or (dash and not (high.isdigit() and int(low) <= int(high))):
                 raise ValueError("bad selection {!r}: use numbers and ranges, as in 301-303,308".format(part))
             numbers.update(range(int(low), int(high or low) + 1))
     return numbers
@@ -219,12 +219,8 @@ def main(argv=None):
     try:
         selected = parse_selection(args.selection) if args.selection else None
         check_template(args.template)
-    except ValueError as error:
-        print("nextwave: {}".format(error), file=sys.stderr)
-        return 2
-    try:
         issues, prs = fetch()
-    except ToolError as error:
+    except (ValueError, ToolError) as error:
         print("nextwave: {}".format(error), file=sys.stderr)
         return 2
     lines, warnings = report(

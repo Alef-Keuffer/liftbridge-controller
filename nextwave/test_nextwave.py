@@ -115,6 +115,9 @@ class Selection(unittest.TestCase):
         _, out, _ = run("370", issues=issues)
         self.assertIn("#370 nextwave.py: list ready tickets and their waves", out.splitlines())
 
+    def test_reversed_range_is_an_error(self):
+        self.assertEqual(run("303-301")[0], 2)
+
     def test_malformed_selection_is_an_error(self):
         code, out, err = run("301-x")
         self.assertEqual(code, 2)
