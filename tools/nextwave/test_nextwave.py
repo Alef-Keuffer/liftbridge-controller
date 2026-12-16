@@ -361,18 +361,29 @@ def with_writes(issues, writes):
     return issues
 
 
-def lint(*argv, issues=ISSUES, merged=MERGED):
-    """Run main with --lint on recorded open issues and merged PRs; return (exit code, stdout, stderr)."""
+def lint(*argv, issues=ISSUES, merged=MERGED, tracked=(), pr_files=None):
+    """Run main with --lint on recorded open issues and merged PRs, with origin/main tracking
+    tracked and `gh pr diff` giving pr_files ({pr: [file]}); return (exit code, stdout, stderr)."""
 
     def gh(*args):
         if args[:2] == ("api", "graphql"):
             query = next(a for a in args if a.startswith("query="))
             nodes = merged if "pullRequests" in query else issues
             return "".join(json.dumps(n) + "\n" for n in nodes)
+        if args[:2] == ("pr", "diff") and args[3:] == ("--name-only",):
+            return "".join(f + "\n" for f in (pr_files or {})[int(args[2])])
         raise AssertionError("unexpected gh call: {}".format(args))
 
+    def git(*args):
+        if args[0] == "fetch":
+            return ""
+        if args == ("ls-tree", "-r", "--name-only", "origin/main"):
+            return "".join(f + "\n" for f in tracked)
+        raise AssertionError("unexpected git call: {}".format(args))
+
     out, err = StringIO(), StringIO()
-    with mock.patch.object(nextwave, "gh", gh), redirect_stdout(out), redirect_stderr(err):
+    with mock.patch.object(nextwave, "gh", gh), mock.patch.object(nextwave, "git", git), \
+            redirect_stdout(out), redirect_stderr(err):
         try:
             code = nextwave.main(["--lint", *argv])
         except SystemExit as stop:
@@ -408,6 +419,19 @@ class Lint(unittest.TestCase):
         issue(201, issues)["blockedBy"]["nodes"] = [{"number": 202, "state": "OPEN"}]
         self.assertNotIn(" both write ", lint(issues=issues)[1])
 
+    def test_globs_overlap_through_a_tracked_file(self):
+        issues = with_writes(ISSUES, {364: "`a/*.py`", 366: "`a/x*`"})
+        self.assertNotIn(" both write ", lint(issues=issues)[1])
+        _, out, _ = lint(issues=issues, tracked=["a/y.py", "a/x.py", "a/x.md"])
+        self.assertIn("#364 and #366 both write a/x.py", out.splitlines())
+
+    def test_a_chain_of_blockers_is_a_link(self):
+        issues = with_writes(ISSUES, {201: "`ada/`", 203: "`ada/src/`"})
+        issue(203, issues)["blockedBy"]["nodes"] = [{"number": 202, "state": "OPEN"}]
+        self.assertNotIn(" both write ", lint(issues=issues)[1])
+        issue(202, issues)["blockedBy"]["nodes"] = [{"number": 201, "state": "CLOSED"}]
+        self.assertIn("#201 and #203 both write ada/src/", lint(issues=issues)[1].splitlines())
+
     def test_agent_log_and_unready_tickets_are_skipped(self):
         issues = with_writes(ISSUES, {364: "`agent-log/`", 366: "`agent-log/`, `x.md`", 361: "`x.md`"})
         self.assertNotIn(" both write ", lint(issues=issues)[1])
@@ -420,6 +444,13 @@ class Lint(unittest.TestCase):
             "PR #395 (#372): .agents/skills/plan-waves, tools/nextwave/README.md", out.splitlines()
         )
         self.assertNotIn("agent-log", out)
+
+    def test_a_pr_over_the_page_of_files_is_read_whole(self):
+        merged = closing(395, {372: "`.claude/`, `.agents/`, `tools/nextwave/`"})
+        next(p for p in merged if p["number"] == 395)["files"]["totalCount"] = 101
+        files = [f["path"] for f in MERGED[0]["files"]["nodes"]] + ["site/extra.py"]
+        _, out, _ = lint(merged=merged, pr_files={395: files})
+        self.assertIn("PR #395 (#372): site/extra.py", out.splitlines())
 
     def test_a_pr_inside_its_prediction_or_without_one_is_skipped(self):
         merged = closing(394, {365: "`.github/`, `AGENTS.md`, `TEST.md`, `check`, `showcase/`"})

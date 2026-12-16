@@ -31,8 +31,8 @@ blocker link (#365 blocked by #364) through GitHub's `blocked_by` dependencies
 API, and leaves a link that is already there alone (wave launcher, Q12).
 
 `--lint` lists and launches nothing: it reports every pair of open
-`ready-for-agent` tickets whose `Writes:` overlap with no blocker link between
-them (Q3c), and, for each merged PR, the files it changed outside its tickets'
+`ready-for-agent` tickets whose `Writes:` overlap with no chain of blocker links
+between them (Q3c), and, for each merged PR, the files it changed outside its tickets'
 `Writes:` (Q14). `agent-log/` counts in neither. It changes nothing.
 
 Exit 0: listed, linted, or links applied. Exit 2: bad arguments, or gh or git failed.
@@ -82,7 +82,7 @@ query($owner: String!, $name: String!, $endCursor: String) {
       pageInfo { hasNextPage endCursor }
       nodes {
         number
-        files(first: 100) { nodes { path } }
+        files(first: 100) { totalCount nodes { path } }
         closingIssuesReferences(first: 10) { nodes { number body } }
       }
     }
@@ -139,6 +139,12 @@ def graphql_nodes(query, connection):
     return [json.loads(line) for line in out.splitlines() if line.strip()]
 
 
+def tracked_on_main():
+    """The files on origin/main, after fetching it."""
+    git("fetch", "--quiet", "origin", "main")
+    return git("ls-tree", "-r", "--name-only", "origin/main").split()
+
+
 def prediction(body):
     """(sha, date, writes) from a ticket body's last `Writes:` line, or None."""
     found = PREDICTION.findall(body)
@@ -192,22 +198,39 @@ def writes_of(issue):
     return None if predicted is None else [w for w in predicted[2] if not w.startswith(IGNORED)]
 
 
-def shared_write(a, b):
-    """An entry of one writes list that the other covers, or None. Two globs that share a file
-    only through wildcards on both sides (`a/*.py` and `a/x*`, or `tools/` and `*.py`) are not seen as overlapping."""
-    return next((w for w in a if written(w, b)), None) or next((w for w in b if written(w, a)), None)
+def shared_write(a, b, tracked):
+    """An entry of one writes list that the other covers, else a tracked file both cover, or None."""
+    return (
+        next((w for w in a if written(w, b)), None)
+        or next((w for w in b if written(w, a)), None)
+        or next((f for f in tracked if written(f, a) and written(f, b)), None)
+    )
 
 
-def missing_links(issues):
-    """Lines for every pair of ready tickets whose writes overlap with no blocker link between them (Q3c)."""
+def ordered_after(number, blockers):
+    """Every ticket that number waits for, through any chain of open tickets' open blockers."""
+    seen, todo = set(), [number]
+    while todo:
+        for blocker in blockers.get(todo.pop(), ()):
+            if blocker not in seen:
+                seen.add(blocker)
+                todo.append(blocker)
+    return seen
+
+
+def missing_links(issues, tracked):
+    """Lines for every pair of ready tickets whose writes overlap with no chain of blocker links
+    between them (Q3c). Writes overlap when one covers an entry of the other, or both cover a file
+    of tracked."""
     writes = {i["number"]: writes_of(i) for i in issues if READY_LABEL in labels(i)}
     writes = {n: w for n, w in writes.items() if w}
-    blockers = {i["number"]: {b["number"] for b in i["blockedBy"]["nodes"]} for i in issues}
+    blockers = {i["number"]: open_blockers(i) for i in issues}
+    after = {n: ordered_after(n, blockers) for n in writes}
     lines = []
     for a in sorted(writes):
         for b in sorted(n for n in writes if n > a):
-            linked = a in blockers[b] or b in blockers[a]
-            shared = shared_write(writes[a], writes[b])
+            linked = a in after[b] or b in after[a]
+            shared = shared_write(writes[a], writes[b], tracked)
             if shared and not linked:
                 lines.append("#{} and #{} both write {}".format(a, b, shared))
     return lines
@@ -219,8 +242,13 @@ def prediction_misses(merged):
     for pr in sorted(merged, key=lambda p: p["number"]):
         tickets = [t for t in pr["closingIssuesReferences"]["nodes"] if writes_of(t) is not None]
         writes = [w for t in tickets for w in writes_of(t)]
-        outside = [f for f in without_agent_log(p["path"] for p in pr["files"]["nodes"]) if not written(f, writes)]
-        if tickets and outside:
+        if not tickets:
+            continue
+        files = [f["path"] for f in pr["files"]["nodes"]]
+        if pr["files"]["totalCount"] > len(files):
+            files = gh("pr", "diff", str(pr["number"]), "--name-only").split()
+        outside = [f for f in without_agent_log(files) if not written(f, writes)]
+        if outside:
             refs = ", ".join("#{}".format(t["number"]) for t in tickets)
             lines.append("PR #{} ({}): {}".format(pr["number"], refs, ", ".join(outside)))
     return lines
@@ -425,7 +453,7 @@ def main_lint(args):
         if args.selection or args.label or args.title:
             raise ValueError("--lint takes no selection, --label or --title")
         sections = [
-            ("Missing links:", missing_links(graphql_nodes(ISSUES_QUERY, "issues"))),
+            ("Missing links:", missing_links(graphql_nodes(ISSUES_QUERY, "issues"), tracked_on_main())),
             ("Prediction misses:", prediction_misses(graphql_nodes(MERGED_QUERY, "pullRequests"))),
         ]
     except (ValueError, ToolError) as error:
