@@ -24,25 +24,25 @@ python3 tools/nextwave/nextwave.py <arguments>
 
 Pass every argument through except a model or effort. Show the output. With no selection (no issue numbers and no `--label` or `--title`), stop here: listing and launching are separate steps (Q1).
 
-The wave to launch is the `Ready:` section: each ticket line `#N <title>`, then its `prompt:` line. Tickets under `Held:`, skipped selected tickets and later waves are not launched. An empty `Ready:` section: say so and stop.
+The wave to launch is the `Ready:` section: each ticket line `#N <title>`, then its `prompt:` line. An empty `Ready:` section: say so and stop.
 
 ## 2. Replan the stale tickets of the wave
 
 A ready ticket marked `(stale since <sha>)` or `(stale: no prediction)` is stale. No stale ticket: go to step 3.
 
-Otherwise, follow `.claude/skills/plan-waves/SKILL.md` once:
+Otherwise, read `.claude/skills/plan-waves/SKILL.md` and follow it once:
 
-- its steps 1 to 3 on the stale tickets together, as one selection;
-- its steps 4 and 5 on the whole wave, the fresh tickets included, so an overlap between a replanned ticket and a fresh one is found. Ask the user about every overlap, as step 5 says, and apply the answers.
+- its steps 1 to 3 with the stale tickets as the selection, all in one run;
+- its steps 4 and 5 with the whole wave as the selection, the fresh tickets included. Ask the user only about the new overlaps and hotspots: those with a replanned ticket in them. Apply the answers as its step 5 says.
 
-Later waves stay as they are. Then rerun the command of step 1 and take its `Ready:` section as the wave. Done when the rerun lists no stale ticket and no overlap is left without the user's answer.
+Later waves stay as they are. Then rerun the command of step 1 and take its `Ready:` section as the wave. Done when every stale ticket of the wave has a prediction from this run and every new overlap has the user's answer. A ticket whose blocker closed today stays marked stale (the check is by date); it is not replanned again.
 
 ## 3. Confirm
 
 Print the wave: one line per ticket with its number, title and prompt, and the provider.
 
-- The user named the tickets by number, list or range: go on without asking (Q7). Selected tickets that are not ready were already reported by the script; leave them out.
-- Otherwise (a filter selected them): ask the user to confirm the wave, and launch only on a yes.
+- The user named the tickets by number, list or range, with no `--label` or `--title`: go on without asking (Q7).
+- Otherwise: ask the user to confirm the wave, and launch only on a yes.
 
 ## 4. Launch
 
@@ -51,8 +51,8 @@ For each ticket of the wave, one `t3_thread_launch` call:
 - `title`: `#N <title>`
 - `message`: the ticket's `prompt:` text, verbatim
 - `workspaceStrategy`: `{"type": "worktree", "baseRef": "origin/main", "startFromOrigin": true}`
-- `clientRequestId`: `launch-wave-<N>`, reused when a call fails or its reply is lost
-- `modelSelection`: omitted when the provider is this thread's own and the user gave no model or effort, so the thread inherits this one's. Otherwise call `orchestrator_capabilities` once, and pass the provider's `instanceId`, the model the user gave (or the provider's default) and the effort in `options`.
+- `clientRequestId`: `launch-wave-<N>-<UTC time this run started, as 20261216T2130Z>`, reused only when this run retries a call that failed or lost its reply
+- `modelSelection`: omitted when the provider is this thread's own and the user gave no model or effort, so the thread inherits this one's. Otherwise call `orchestrator_capabilities` once, and pass the provider's `instanceId`, a model and an effort in `options`, each one the user's when given, else this thread's (Q6). For another provider with no model given, take its default model.
 
 Right after each launch succeeds, mark the ticket in flight, so `nextwave.py` stops listing it as ready (Q2):
 
@@ -60,8 +60,8 @@ Right after each launch succeeds, mark the ticket in flight, so `nextwave.py` st
 gh issue edit <N> --add-label in-progress
 ```
 
-Done when every ticket of the wave has a thread and the label.
+Done when every ticket of the wave has a thread and the label, or a failed launch to report.
 
 ## 5. Report
 
-Reply with one line per ticket: `#N <title>` and its thread's `link`, verbatim. Name any launch that failed and its error. Add that a thread abandoned before it opens its PR frees its ticket with `gh issue edit <N> --remove-label in-progress`. Then end the turn.
+Reply with one line per ticket: `#N <title>` and its thread's `link`, verbatim. Name any launch that failed and its error. Add that a thread abandoned before it opens its PR frees its ticket with `gh issue edit <N> --remove-label in-progress`.
