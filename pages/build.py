@@ -18,14 +18,17 @@ import tarfile
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
-CLASSIC = 'classic-baseline'  # an annotated tag on the baseline commit, 557a95fd2934
+CLASSIC = 'classic-baseline'  # an annotated tag on the baseline commit (grader experience, Q15)
 OWN_FILE = re.compile(r'(href|src)="([a-z-]+\.(css|js))"')
 
 
 def extract(ref, out):
     """Write the files of site/ at ref into out."""
-    tar = subprocess.run(['git', '-C', str(REPO), 'archive', '--format=tar', ref, 'site'],
-                         check=True, capture_output=True).stdout
+    done = subprocess.run(['git', '-C', str(REPO), 'archive', '--format=tar', ref, 'site'],
+                          capture_output=True)
+    if done.returncode != 0:  # say why: a shallow clone lacks the tag
+        raise SystemExit('git archive %s: %s' % (ref, done.stderr.decode('utf-8', 'replace').strip()))
+    tar = done.stdout
     with tarfile.open(fileobj=io.BytesIO(tar)) as archive:
         for member in archive.getmembers():
             if member.isfile():
