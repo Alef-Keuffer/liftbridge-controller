@@ -200,7 +200,10 @@ async function open(browser, base, url) {
 async function shown(browser, url) {
   const page = pageOf(url);
   await browser.until(READY[page], page + " of " + url);
-  if (url.includes("src=")) await browser.until(DRAWER, "the drawer of " + url);
+  // The player draws the log at rest before it goes to the bookmark's step, its last act.
+  const step = /[#&]step=(\d+)/.exec(url);
+  if (page === "player" && step) await browser.until("/^(Step )?" + step[1] + " \\//.test(" + STEPCOUNT + ")", "step " + step[1] + " of " + url);
+  if (url.includes("src="))await browser.until(DRAWER, "the drawer of " + url);
   await browser.until("!document.querySelector('.src-body .src-error')", "no loading source of " + url);
   return browser.eval(SHOWN[page]);
 }
