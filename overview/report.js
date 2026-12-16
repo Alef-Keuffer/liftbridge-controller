@@ -19,12 +19,12 @@ document.querySelector("header").innerHTML = `
     <option value="dark">Dark mode</option>
   </select>`;
 
-const page = url => url.pathname.replace(/index\.html$/, "");
+const pathOf = url => url.pathname.replace(/index\.html$/, "");
 function markDestination() {
   const links = document.querySelectorAll("header nav a");
   const current = overview ? location.hash || "#overview" : "";
   for (const link of links) {
-    if (page(link) === page(location) && link.hash === current) link.setAttribute("aria-current", current ? "location" : "page");
+    if (pathOf(link) === pathOf(location) && link.hash === current) link.setAttribute("aria-current", current ? "location" : "page");
     else link.removeAttribute("aria-current");
   }
 }

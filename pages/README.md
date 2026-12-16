@@ -47,6 +47,7 @@ AGENT_LOG.md, or a date inside the excerpt. A number in a claim needs a
 Write claims without other numbers or dates. A revision without
 process/timeline.json shows no timeline.
 
+## Checks
 
 ```sh
 python3 -m unittest discover pages

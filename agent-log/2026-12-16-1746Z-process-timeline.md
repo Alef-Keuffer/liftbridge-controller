@@ -1,7 +1,7 @@
 # Process timeline generated from checked records
 
 - **Who:** Alef Keuffer, test driver (Ada/SPARK owner, showcase per ADR-0015)
-- **Tools:** T3 Code (Claude Code, Opus 5.5), `implement`, `tdd`, `code-review`, `pr` (user skills)
+- **Tools:** T3 Code (Claude Code, Opus 5.5), `~/.claude/skills/implement`, `~/.claude/skills/tdd`, `~/.claude/skills/code-review` and `~/.claude/skills/pr` (user-level skills)
 - **Goal:** Issue #308: a cited weekly Process timeline (grader experience Q5, Q13, Q29, Q30, Q39, Q45; ADR-0016).
 - **Context given:** AGENTS.md, ADR-0015, ADR-0016, the grader experience grilling record, AGENT_LOG.md, agent-log/, RETROSPECTIVE.md, overview/ and pages/.
 - **Prompt (summary):** Implement #308 as test driver, then open the pull request.

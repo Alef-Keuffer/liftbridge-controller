@@ -122,3 +122,8 @@ class Render(unittest.TestCase):
     def test_records_with_problems_stop_the_build(self):
         with self.assertRaisesRegex(SystemExit, 'Record 1: unknown lane'):
             timeline.render([dict(RUST, lane='Go')], DOCUMENTS.get, sorted(DOCUMENTS), SHA, '2026-12-16')
+
+
+class Attribution(unittest.TestCase):
+    def test_who_must_list_students(self):
+        self.assertEqual(problems(lambda r: r.update(who='Luís Arruda')), ['Record 1: who must list students'])

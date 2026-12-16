@@ -36,15 +36,15 @@ def resolves(id, read, paths):
     return any(row.search(read(document) or '') for document in ('SPEC.md', 'TEST.md'))
 
 
-def dates_of(path, line, cited):
-    """The dates a passage gives its claim: a dated file's own date, the weekly overview's
+def dates_of(path, line, cited, year):
+    """The dates an evidence line gives its claim: a dated file's own date, the weekly overview's
     date column, or the ISO dates inside the excerpt. None when it gives none."""
     named = DATED_FILE.match(path)
     if named:
         return [named.group(1)]
     if path == 'AGENT_LOG.md' and line.startswith('| '):
         day = re.findall(r'\d\d-\d\d', line.split('|')[1])
-        return ['2026-' + day[-1]] if day else None
+        return [year + day[-1]] if day else None
     return ISO.findall(cited) or None
 
 
@@ -83,7 +83,7 @@ def check_evidence(record, evidence, read):
     if len(found) != 1:
         return ['unresolved reference: %d lines of %s hold "%s"' % (len(found), path, cited)]
     number, line = found[0]
-    dates = dates_of(path, line, cited)
+    dates = dates_of(path, line, cited, record['date'][:5])
     if dates and record['date'] not in dates:
         return ['date %s contradicts %s:%d (%s)' % (record['date'], path, number, ', '.join(dates))]
     return []
@@ -100,13 +100,17 @@ def check(records, read, paths):
         if absent:
             problems.append('Record %d: absent %s' % (n, ', '.join(absent)))
             continue
-        if date_of(record['date']) is None:
+        dated = date_of(record['date']) is not None
+        if not dated:
             found.append('invalid date %r' % record['date'])
-        found += ['unknown student %r' % who for who in record['who'] if who not in students]
+        if isinstance(record['who'], list):
+            found += ['unknown student %r' % who for who in record['who'] if who not in students]
+        else:
+            found.append('who must list students')
         if record['lane'] not in LANES:
             found.append('unknown lane %r' % record['lane'])
         found += ['unresolved id %r' % id for id in record.get('ids', []) if not resolves(id, read, paths)]
-        if date_of(record['date']) is not None:
+        if dated:
             for evidence in record['evidence']:
                 found += check_evidence(record, evidence, read)
         found += check_count(record, paths)
@@ -114,7 +118,7 @@ def check(records, read, paths):
     return problems
 
 
-def passage(summary, label, day, commit, path, number, line, cited):
+def excerpt_html(summary, label, day, commit, path, number, line, cited):
     """The evidence control beside a claim: the line holding cited, at commit, with its permalink."""
     return ('<details class="evidence">'
             '<summary>%s <small>%s %s / %s</small></summary>'
@@ -133,7 +137,7 @@ def item(record, read, sha, date):
     day = date_of(record['date'])
     ids = ' '.join('<code>%s</code>' % html.escape(id) for id in record.get('ids', []))
     sources = ''.join(
-        passage(html.escape(evidence['path'].rsplit('/', 1)[-1]), 'Process', date, sha, evidence['path'],
+        excerpt_html(html.escape(evidence['path'].rsplit('/', 1)[-1]), 'Process', date, sha, evidence['path'],
                 *lines_holding(read(evidence['path']), evidence['excerpt'])[0], evidence['excerpt'])
         for evidence in record['evidence'])
     return ('<li><time datetime="%s">%s</time><p class="claim">%s</p>'

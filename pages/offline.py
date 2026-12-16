@@ -9,9 +9,8 @@ import subprocess
 import sys
 from pathlib import Path
 
-import timeline
 from build import REPO, stamp
-from timeline import lines_holding, passage
+from timeline import excerpt_html, lines_holding, render
 
 VENDOR = Path(__file__).resolve().parent / 'vendor'
 CDN = re.compile(r'https://cdnjs.cloudflare.com/ajax/libs/[\w./-]+/([\w.-]+)')
@@ -52,7 +51,7 @@ def cite_evidence(text, sha, date):
         if kind == 'process' and [quote for _, quote in lines_holding(shown(reviewed, path), cited)] != [line]:
             print('Review "%s": %s:%d at %s differs from %s' % (cited, path, number, commit[:7], reviewed[:7]),
                   file=sys.stderr)
-        return passage(claim, label, day, commit, path, number, line, cited)
+        return excerpt_html(claim, label, day, commit, path, number, line, cited)
 
     text = CITED.sub(cite, text)
     if 'data-excerpt=' in text:
@@ -75,7 +74,7 @@ def process_timeline(text, sha, date):
         rendered = '<p>No timeline records at %s.</p>' % sha[:7]
     else:
         paths = subprocess.check_output(['git', 'ls-tree', '-r', '--name-only', sha], cwd=REPO, text=True).split('\n')
-        rendered = timeline.render(json.loads(records), read, paths, sha, date)
+        rendered = render(json.loads(records), read, paths, sha, date)
     return re.sub(r'(?s)(<div id="timeline">).*?(</div>)', lambda m: m.group(1) + rendered + m.group(2), text, count=1)
 
 
