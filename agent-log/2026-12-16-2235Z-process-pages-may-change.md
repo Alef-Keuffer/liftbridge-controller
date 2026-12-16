@@ -8,3 +8,4 @@
 - **Outcome:** accepted. `test_documentation_only_rebuild_changes_process_evidence_only` now compares every file of the two builds, requires `overview/index.html` and `process/index.html` to change, and fails on any other changed file outside `process/`. Its checks on the captured and process evidence blocks are unchanged. Checked by hand with a throwaway nested `build.py` that writes the revision: under `showcase/process/` the test passes, under `showcase/overview/` it fails naming the file; the probe was then deleted. No page folder changed. Nothing was copied from the airlock.
 - **Where it was wrong:** while probing, it ran `git checkout` on the test file it had just edited and lost the edit.
 - **Caught by:** the empty `git diff --stat` printed by the same command; the edit was applied again before any commit.
+- **Harness fix:** none; the standing guidance to protect uncommitted work before running git commands that touch the tree already covers it.
