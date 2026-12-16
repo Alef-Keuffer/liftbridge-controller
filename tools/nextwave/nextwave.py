@@ -2,6 +2,7 @@
 
     python3 tools/nextwave/nextwave.py [SELECTION ...] [--label TEXT] [--title TEXT]
                                  [--provider claude|codex] [--template TEXT]
+    python3 tools/nextwave/nextwave.py --apply CHILD:BLOCKER ...
 
 Decisions in docs/grilling/2026-12-16-wave-launcher.md (Q1, Q2, Q3b, Q4, Q5,
 Q5b, Q6, Q9, Q10, Q11, Q16, Q18). It reads GitHub through `gh`, fetches
@@ -24,7 +25,11 @@ Wave 1 is the ready tickets; wave N+1 is the tickets blocked only by earlier
 waves. Only wave 1 can be launched, so only its tickets get a prompt. A ticket
 blocked by one outside the plan is in no wave.
 
-Exit 0: listed. Exit 2: bad arguments, or gh or git failed.
+`--apply 365:364,368:367` lists and launches nothing: it adds each accepted
+blocker link (#365 blocked by #364) through GitHub's `blocked_by` dependencies
+API, and leaves a link that is already there alone (wave launcher, Q12).
+
+Exit 0: listed, or links applied. Exit 2: bad arguments, or gh or git failed.
 """
 
 import argparse
@@ -183,6 +188,31 @@ def check_template(template):
         )
 
 
+def parse_links(items):
+    """(child, blocker) pairs from `365:364,368:367`-style items; ValueError when malformed."""
+    links = []
+    for item in items:
+        for part in item.split(","):
+            child, colon, blocker = part.strip().partition(":")
+            if not (colon and child.isdigit() and blocker.isdigit() and child != blocker):
+                raise ValueError("bad link {!r}: use CHILD:BLOCKER, as in 365:364".format(part))
+            links.append((int(child), int(blocker)))
+    return links
+
+
+def apply_links(links):
+    """Add each blocker link that is not there yet, yielding one line per link as it is done."""
+    for child, blocker in links:
+        path = "repos/{{owner}}/{{repo}}/issues/{}/dependencies/blocked_by".format(child)
+        line = "#{} blocked by #{}: ".format(child, blocker)
+        if str(blocker) in gh("api", path, "--paginate", "--jq", ".[].number").split():
+            yield line + "already there"
+            continue
+        blocker_id = gh("api", "repos/{{owner}}/{{repo}}/issues/{}".format(blocker), "--jq", ".id").strip()
+        gh("api", path, "--method", "POST", "-F", "issue_id=" + blocker_id)
+        yield line + "added"
+
+
 def labels(issue):
     return [label["name"] for label in issue["labels"]["nodes"]]
 
@@ -298,11 +328,14 @@ def parser():
     p.add_argument("--title", help="keep tickets whose title contains this text")
     p.add_argument("--provider", choices=sorted(SKILL_PREFIX), default="claude")
     p.add_argument("--template", default=DEFAULT_TEMPLATE, help="prompt with {n}, {role}, {skill} and {title}")
+    p.add_argument("--apply", nargs="+", metavar="CHILD:BLOCKER", help="add these accepted blocker links, as in 365:364")
     return p
 
 
 def main(argv=None):
     args = parser().parse_args(argv)
+    if args.apply is not None:
+        return main_apply(args)
     try:
         selected = parse_selection(args.selection) if args.selection else None
         check_template(args.template)
@@ -316,6 +349,18 @@ def main(argv=None):
     print("\n".join(lines))
     for warning in warnings:
         print(warning, file=sys.stderr)
+    return 0
+
+
+def main_apply(args):
+    try:
+        if args.selection or args.label or args.title:
+            raise ValueError("--apply takes links only, no selection, --label or --title")
+        for line in apply_links(parse_links(args.apply)):
+            print(line, flush=True)
+    except (ValueError, ToolError) as error:
+        print("nextwave: {}".format(error), file=sys.stderr)
+        return 2
     return 0
 
 
