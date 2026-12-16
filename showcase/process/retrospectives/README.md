@@ -10,17 +10,19 @@ link such as `#diogo-ferreira` opens one account. Links to repository files
 open on GitHub at `main`.
 
 `render.js` writes the accounts into the page's `<section id="accounts">`
-with the vendored `marked`. Run it from the repository root after any change
-to RETROSPECTIVE.md:
+with the vendored `marked`. It is not a `build.py`, because the offline build
+runs only a section's own `build.py` (`showcase/process/build.py`), not a
+page's. Run it from the repository root after any change to RETROSPECTIVE.md:
 
 ```sh
 node showcase/process/retrospectives/render.js
 ```
 
-Below the accounts, "What remained difficult" is an editorial summary written
+Above the accounts, "What remained difficult" is an editorial summary written
 for this site, not part of the retrospective (Q36). Under review effort,
 different workflows, token limits, test duration and ambiguous requirements,
-it lists effects, changes and what is still open, each attributed and citing
+it lists effects, responses and what is still open, or "None recorded" where
+the retrospective gives none, each attributed and citing
 the one line of RETROSPECTIVE.md it rests on through `data-process` and
 `data-excerpt`, which the offline build turns into evidence controls at the
 selected process revision (ADR-0016).
@@ -35,6 +37,6 @@ node --test showcase/process/retrospectives/browser.test.js
 `render.test.js` fails when the page is stale against RETROSPECTIVE.md or
 when its text differs from the source with the Markdown syntax removed.
 `browser.test.js` builds the offline report and checks, with every external
-request blocked, that the four accounts and the 24 evidence excerpts are
+request blocked, that the four accounts and the 23 evidence excerpts are
 there, that Tab and Enter reach an account from the navigation with visible
 focus, and that a direct link to each account opens at it.

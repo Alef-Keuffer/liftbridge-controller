@@ -13,3 +13,4 @@
 .themes h3 { font-size: 1.35rem; border-bottom: 2px solid; padding-bottom: .2rem }
 .themes dt { font: bold .8rem var(--mono); text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin-top: .8rem }
 .themes dd { margin: .3rem 0 .5rem }
+.themes dd.none { color: var(--muted); font-style: italic }

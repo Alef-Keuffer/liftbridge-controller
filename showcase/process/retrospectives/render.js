@@ -11,6 +11,7 @@ const PAGE = path.join(__dirname, "index.html");
 const BLOB = "https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/";
 const SECTION = /<section id="accounts">[\s\S]*?<\/section>/;
 const PERSONAL = "Personal reflections";
+const TEAM = "the team";
 
 const team = fs.readFileSync(path.join(REPO, "AGENT_LOG.md"), "utf8")
   .split("\n").filter((line) => line.startsWith("### ")).map((line) => line.slice(4).trim());
@@ -21,16 +22,16 @@ const slug = (text) => text.toLowerCase().replace(/[^\p{L}\p{N} _-]/gu, "").repl
 /** The accounts section's HTML for markdown: the shared retrospective, then each student's
  * reflection, each an article under its own heading and author. Throws on a repeated anchor. */
 function accounts(markdown) {
-  let shift = 0;
+  let headingOffset = 0;
   const marked = new Marked({
     renderer: {
       heading({ tokens, depth, text }) {
-        return `<h${depth + shift} id="${slug(text)}">${this.parser.parseInline(tokens)}</h${depth + shift}>\n`;
+        return `<h${depth + headingOffset} id="${slug(text)}">${this.parser.parseInline(tokens)}</h${depth + headingOffset}>\n`;
       },
     },
   });
   const tokens = marked.lexer(markdown);
-  const groups = [{ author: "the team", tokens: [] }];
+  const groups = [{ author: TEAM, tokens: [] }];
   for (const token of tokens) {
     if (token.type === "heading" && token.text === PERSONAL) groups.push({ tokens: [] });
     else if (token.type === "heading" && team.includes(token.text)) groups.push({ author: token.text, tokens: [] });
@@ -38,7 +39,7 @@ function accounts(markdown) {
   }
   const html = groups.map(({ author, tokens: part }) => {
     const top = part[0];
-    shift = (author === "the team" || !author ? 2 : 3) - top.depth;
+    headingOffset = (author === TEAM || !author ? 2 : 3) - top.depth;
     part.links = tokens.links;
     const body = marked.parser(part).replace(/href="(?!https?:|#)/g, 'href="' + BLOB);
     if (!author) return body;

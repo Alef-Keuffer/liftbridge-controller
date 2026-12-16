@@ -38,7 +38,7 @@ test("Retrospectives reads offline, by keyboard and by direct link to each accou
   assert.match(await browser.evalOrNull("document.getElementById('diogo-ferreira').closest('article').innerText"),
     /By Diogo Ferreira\n+I owned the Java 21 implementation \(java\/\) and ran my sessions in Antigravity without external skills\./);
 
-  assert.equal(await browser.evalOrNull("document.querySelectorAll('#difficulties details.evidence').length"), 24);
+  assert.equal(await browser.evalOrNull("document.querySelectorAll('#difficulties details.evidence').length"), 23);
   assert.equal(await browser.evalOrNull("document.querySelectorAll('[data-excerpt]').length"), 0);
   assert.match(await browser.evalOrNull("document.querySelector('#difficulties details.evidence blockquote').textContent"),
     /^RETROSPECTIVE\.md:14 /);
