@@ -34,7 +34,7 @@ Scope: every claim with lane `Shared` in `showcase/process/claims.json`, `showca
   - `agent-log/2026-11-30-1757Z-oracle-s1-main-scenario.md:6` (testimony): "the issue, GLOSSARY.md, SPEC.md and TEST.md as left by #6, the grilling record, the previous agent-log entry, the airlock's `TEST.md` (sections 2 and 3), its `scenarios/s1_main.txt`, `s1_main.expected.txt` and `s2_stuck_closing.txt`, and `tracecheck/README.md`. No implementation folder was opened, the airlock's included."
   - `agent-log/2026-11-30-1757Z-oracle-s1-main-scenario.md:3` (testimony): "Alef Keuffer, oracles role"
 - **Finding:** "from SPEC.md alone" is the goal as the entry states it. The same entry's context shows the session also read TEST.md, the glossary, the grilling record and the airlock's example scenarios and expected log. None of these is code, so the oracle claim stands, but "alone" overstates. Narrow it to "from SPEC.md and TEST.md, with no implementation opened" (AGENTS.md:21's own wording).
-- **Resolution:** narrowed in `9a86208`: "from SPEC.md and TEST.md, with no implementation folder opened", each cited from the entry. Re-review in a fresh context for this scope: supported.
+- **Resolution:** narrowed in `9a86208`: "from SPEC.md and TEST.md, with no implementation folder opened", each cited from the entry. Re-review of `9a86208` in a fresh context for this scope: supported.
 
 ## timeline/shared-safety-checker
 
@@ -93,7 +93,7 @@ Scope: every claim with lane `Shared` in `showcase/process/claims.json`, `showca
   - `agent-log/2026-12-07-0651Z-rust-tickets-reformulated.md:5` (testimony): "Bring the Rust tickets (#24 to #32) in line with SPEC.md and TEST.md as frozen by ADR-0012"
   - git, first commit in each implementation folder: `rust/` `4e0a817` 2026-12-02 09:09Z; `ada/` `4abfa95` 2026-12-07 10:40Z; `java/` `1217544` 2026-12-07 16:37Z. Last pre-freeze changes: `model/` `7f9ac7f` 2026-12-06 14:27Z; `SPEC.md` `d99de2d` 2026-12-07 10:11Z (#136, runtime wording for Ada/SPARK).
 - **Finding:** The dates agree with the records. The only source is the team's retrospective. "the implementations were already under way" holds only for Rust: on 2026-12-06 neither `ada/` nor `java/` existed, and both started on 2026-12-07, during the second day of the freeze. Narrow it to "while the Rust implementation was already under way", and cite the commits or the #88 entry beside the retrospective.
-- **Resolution:** narrowed in `9a86208` to the Rust implementation, citing the retrospective's Rust skeleton. Re-review in a fresh context for this scope: supported. The `ada/` and `java/` commits of 2026-12-07 are not cited: a dated record of another day cannot be evidence for this claim's date.
+- **Resolution:** narrowed in `9a86208` to the Rust implementation, citing the retrospective's Rust skeleton. Re-review of `9a86208` in a fresh context for this scope: supported. The `ada/` and `java/` commits of 2026-12-07 are not cited: a dated record of another day cannot be evidence for this claim's date.
 
 ## timeline/showcase-frontend
 
@@ -120,7 +120,7 @@ Scope: every claim with lane `Shared` in `showcase/process/claims.json`, `showca
   - agent-log entries dated 2026-11-26 to 2026-12-06 whose Who line names Luís Arruda: 3 (`agent-log/2026-12-02-0803Z-agent-log-week-3.md`, `agent-log/2026-12-02-0817Z-e1-wording-fixed.md`, `agent-log/2026-12-02-0912Z-rust-skeleton.md`); naming Diogo Ferreira: 2, both as Alef Keuffer's coauthor (`agent-log/2026-12-03-1305Z-drop-clearance-time.md:3`, `agent-log/2026-12-03-1350Z-scenariocheck.md:3`).
   - GitHub reviews on pull requests merged before 2026-12-07 that change SPEC.md, TEST.md, GLOSSARY.md or `scenarios/`: diogo-febra-ferreira approved #15, #49, #54, #55, #58 and #64; Alef-Keuffer approved #2 (Diogo's) and #23 (Luís's).
 - **Finding:** Conflicting accounts. The retrospective says the three collaborated. The records show Alef Keuffer wrote nearly all of the oracle files. Diogo Ferreira took part through one oracle grilling, the coauthored scenariocheck, and six approving reviews. Luís Arruda made one SPEC.md and GLOSSARY.md wording change, in a session that named the controller role. Attribute it as the team's account, or narrow it to who did what.
-- **Resolution:** narrowed in `9a86208`: attributed as the team's account. Re-review in a fresh context for this scope: supported.
+- **Resolution:** narrowed in `9a86208`: attributed as the team's account. Re-review of `9a86208` in a fresh context for this scope: supported.
 
 ## people/specification-is-the-reference
 
@@ -139,7 +139,7 @@ Scope: every claim with lane `Shared` in `showcase/process/claims.json`, `showca
   - `AGENTS.md:32`: "The expected logs come from oracle sessions, approved in review by a member other than their author."
   - https://github.com/Alef-Keuffer/liftbridge-controller/pull/78, /pull/80, /pull/112 and /pull/113 (the expected logs for the road's minimum open time, for `SignalRed`, and S16–S21), all merged after ADR-0007 (2026-12-02): no GitHub review, merged by their author Alef-Keuffer; comments on #112 and #113 are only by Alef-Keuffer. #58 (expected logs without the clearance time) was approved by diogo-febra-ferreira. #17 (S1, 2026-11-30, under the earlier rule "approved by the oracles' owner") has no review and was merged by artmear.
 - **Finding:** The rule is quoted correctly. In the People section, the present tense reads as practice, and the records contradict that practice for four of the five expected-log pull requests merged after the rule: no other member's review is on record. Present it as the plan, or say that it held for #58 and not for #78, #80, #112 and #113.
-- **Resolution:** narrowed in `9a86208` to ADR-0007's plan. The practice, a review by another member for #58 but not #78, #80, #112 or #113, is reported on the verification page. Re-review in a fresh context for this scope: supported.
+- **Resolution:** narrowed in `9a86208` to ADR-0007's plan. The practice, a review by another member for #58 but not #78, #80, #112 or #113, is reported on the verification page. Re-review of `9a86208` in a fresh context for this scope: supported.
 
 ## people/oracles-never-see-code
 
@@ -150,7 +150,7 @@ Scope: every claim with lane `Shared` in `showcase/process/claims.json`, `showca
   - `agent-log/2026-11-30-1757Z-oracle-s1-main-scenario.md:6` (testimony): "No implementation folder was opened, the airlock's included."
   - git: S1 merged in #17 on 2026-11-30; the first implementation commit is `4e0a817` on 2026-12-02.
 - **Finding:** "before any implementation existed" is established. "from SPEC.md alone" overstates for the reason given under `timeline/s1-oracle-session`: the session also read TEST.md, the grilling record and the airlock's example scenarios.
-- **Resolution:** narrowed in `9a86208`: "from SPEC.md and TEST.md", each cited from the entry. Re-review in a fresh context for this scope: supported.
+- **Resolution:** narrowed in `9a86208`: "from SPEC.md and TEST.md", each cited from the entry. Re-review of `9a86208` in a fresh context for this scope: supported.
 
 ## people/three-implementations-same-oracle
 
@@ -185,7 +185,7 @@ Scope: every claim with lane `Shared` in `showcase/process/claims.json`, `showca
   - `RETROSPECTIVE.md:3` (testimony, the team's introduction): "Running three implementations against one oracle also cross-checked the specification itself."
   - git: one SPEC.md change after the first `ada/` and `java/` commits: `d99de2d` (2026-12-07, "Align SPEC.md and TEST.md wording for Ada/SPARK Jorvik runtime (#136)").
 - **Finding:** The claim is rendered as a fact, but its only source is the team's account. At the revision, I found no record of a specification defect that comparing the implementations revealed. The one later SPEC.md change aligns runtime wording for Ada/SPARK. Attribute it as the team's view, or cite an instance.
-- **Resolution:** narrowed in `9a86208`: attributed as the team's view. Re-review in a fresh context for this scope: supported.
+- **Resolution:** narrowed in `9a86208`: attributed as the team's view. Re-review of `9a86208` in a fresh context for this scope: supported.
 
 ## people/plan-rotation-by-phase
 
@@ -244,7 +244,7 @@ Scope: every claim with lane `Shared` in `showcase/process/claims.json`, `showca
   - `agent-log/2026-12-03-1816Z-tla-pre-freeze-gate.md:7` (testimony): "Implement `#92` as oracles."
   - `agent-log/2026-12-03-1816Z-tla-pre-freeze-gate.md:8` (testimony): "Verified with TLC (`v1.7.4`, 5,400 distinct states, depth 45)"
 - **Finding:** Two sessions are merged into one. The grilling decided on the TLA+ gate (ADR-0012). A separate session for #92, also run by Alef Keuffer, built the model and checked it with TLC. Say that the grilling "decided on" the model, as `timeline/spec-hardening-grilling` and `timeline/tla-model-checked` already keep the two apart.
-- **Resolution:** corrected in `9a86208`: the grilling decided on the model; a later session of his built it and checked it with TLC. Re-review in a fresh context for this scope: supported.
+- **Resolution:** corrected in `9a86208`: the grilling decided on the model; a later session of his built it and checked it with TLC. Re-review of `9a86208` in a fresh context for this scope: supported.
 
 ## people/alef-grilling-loop
 
@@ -254,7 +254,7 @@ Scope: every claim with lane `Shared` in `showcase/process/claims.json`, `showca
   - `RETROSPECTIVE.md:52` (testimony): "Almost every piece of work went through the same loop, built on Matt Pocock's skills:"
   - count: at `92351a5` (2026-12-10 22:43Z), the commit that wrote the sentence, `agent-log/` holds 177 dated entries, and 140 of them have a Who line that starts with Alef Keuffer or "Alef,". Both numbers match.
 - **Finding:** The number is established. The loop is Alef Keuffer's own account, but the claim renders it as a fact. Attribute that half ("by his account, almost all through one loop"; grader experience Q42, `docs/grilling/2026-12-16-grader-experience.md:55`). Also, the 140 are entries, not sessions: the metrics page counts entries for the same reason.
-- **Resolution:** narrowed in `9a86208`: attributed as his account, in his wording ("ran most of the agent sessions"); the metrics page counts entries. Re-review in a fresh context for this scope: supported.
+- **Resolution:** narrowed in `9a86208`: attributed as his account, in his wording ("ran most of the agent sessions"); the metrics page counts entries. Re-review of `9a86208` in a fresh context for this scope: supported.
 
 ## people/alef-safety-checker-timing
 
@@ -275,7 +275,7 @@ Scope: every claim with lane `Shared` in `showcase/process/claims.json`, `showca
   - https://github.com/Alef-Keuffer/liftbridge-controller/pull/41: author Alef-Keuffer, opened 2026-12-02T20:13Z, closed unmerged 20:52Z; all three commits by Alef-Keuffer.
   - PR #41's own entry, never merged (head `36491630bc132c620324a8ed500a90a46e8fc7d4`, `agent-log/2026-12-02-2004Z-roles-as-fenced-subagents.md`, line 3, testimony): "Alef Keuffer, no role of the bridge: agent tooling"
 - **Finding:** Attribution of PR #41 is incomplete. Alef Keuffer did not only review the pull request: his own Claude Code session wrote it, for his issue #39, about an hour before he reviewed it in another tool. "he reviewed PR #41" lets a reader assume someone else proposed it. `corrections/pr-41-role-fencing` states it correctly ("opened by Alef Keuffer"). Say it here too.
-- **Resolution:** corrected in `9a86208`: his own agent session opened PR #41 for his issue #39, and he reviewed it in another tool. Re-review in a fresh context for this scope: supported. The authorship rests on GitHub, linked from `corrections/pr-41-role-fencing`; a People claim carries no links.
+- **Resolution:** corrected in `9a86208`: his own agent session opened PR #41 for his issue #39, and he reviewed it in another tool. Re-review of `9a86208` in a fresh context for this scope: supported. The authorship rests on GitHub, linked from `corrections/pr-41-role-fencing`; a People claim carries no links.
 
 ## people/alef-account-prose-authority
 
@@ -421,7 +421,7 @@ The give-up page's "Reviewed history" passages have no claim ids, so a finding c
   - `agent-log/2026-12-07-1518Z-ada-s3-s20-t19-cutover.md:25` (testimony): "35/35 active transitions and all sneak paths conform 100% to `SPEC.md` §3.3 and `model/LiftBridge.tla` with zero discrepancies."
   - `agent-log/2026-12-07-1518Z-ada-s3-s20-t19-cutover.md:12` (testimony): "(live `T19` race path hit in alternative 3)"
 - **Finding:** The prompt asked the same delegated sub-agent that wrote T19 to perform the "design review". The review is a self-audit, not an independent one, and the entry names no review of it by another context. Under the heading "Reviews that shaped the two outcomes", say so, so that it is not read beside the Rust and Java panels as an independent review.
-- **Resolution:** corrected in `9a86208` and `add207d`: the panel says the design review is the sub-agent's own, not an independent one. Re-review in a fresh context for this scope: supported.
+- **Resolution:** corrected in `9a86208` and `add207d`: the panel says the design review is the sub-agent's own, not an independent one. Re-review of `9a86208` in a fresh context for this scope: supported.
 
 ## Counts
 

@@ -95,7 +95,7 @@ Scope: every claim with lane `Java` in `showcase/process/claims.json`,
   "PR #186 added T24's Request, then Release" is right; a reader may still
   take the review-fix session as the first fix. The claim's `note` field
   is accurate: `ef578bb` is not in the repository at the revision.
-- **Resolution:** corrected in `9a86208`: the resolution now says PR #186 had already set `confirmed` upstack, in a controller session before the review, and the review-fix session then closed the gap in PR #184. Re-review in a fresh context for this scope: supported.
+- **Resolution:** corrected in `9a86208`: the resolution now says PR #186 had already set `confirmed` upstack, in a controller session before the review, and the review-fix session then closed the gap in PR #184. Re-review of `9a86208` in a fresh context for this scope: supported.
 
 ## people/alef-reviewed-java
 
@@ -179,7 +179,7 @@ Scope: every claim with lane `Java` in `showcase/process/claims.json`,
   sessions name one agent role each" is too wide: four Java sessions
   (the plan, its two review fixes and the ticket creation) name no bridge
   role. Narrow to his implementation sessions.
-- **Resolution:** narrowed in `9a86208` to his implementation sessions. Re-review in a fresh context for this scope: supported.
+- **Resolution:** narrowed in `9a86208` to his implementation sessions. Re-review of `9a86208` in a fresh context for this scope: supported.
 
 ## people/diogo-review-found-desyncs
 
@@ -198,7 +198,7 @@ Scope: every claim with lane `Java` in `showcase/process/claims.json`,
   while every scenario was `PENDING` and `scenariocheck` was skipped"), so
   no scenario judged the driver. Attribute "passed its tests" to Diogo's
   reflection, or say no test covered the waiting-car order.
-- **Resolution:** narrowed in `9a86208`: attributed to his reflection, with "looked correct" from `RETROSPECTIVE.md:107` in place of "passed its tests". Re-review in a fresh context for this scope: supported.
+- **Resolution:** narrowed in `9a86208`: attributed to his reflection, with "looked correct" from `RETROSPECTIVE.md:107` in place of "passed its tests". Re-review of `9a86208` in a fresh context for this scope: supported.
 
 ## people/diogo-run-limit-and-t20
 
@@ -214,7 +214,7 @@ Scope: every claim with lane `Java` in `showcase/process/claims.json`,
   before the review, as found under `corrections/java-t20-confirmation`.
   Say that the T20 gap was found on #184 after a later PR of the stack
   had already closed it.
-- **Resolution:** corrected in `9a86208`: the review-fix session is credited with the run limit; the T20 gap had already been closed by a later pull request of the stack before PR #184 was fixed too. Re-review in a fresh context for this scope: supported.
+- **Resolution:** corrected in `9a86208`: the review-fix session is credited with the run limit; the T20 gap had already been closed by a later pull request of the stack before PR #184 was fixed too. Re-review of `9a86208` in a fresh context for this scope: supported.
 
 ## people/diogo-java-ci-path-filter
 
@@ -233,7 +233,7 @@ Scope: every claim with lane `Java` in `showcase/process/claims.json`,
   "review comments from `Alef-Keuffer` and `artmear`". Say the move
   followed the split of CI on `main` (#195), which artmear's review also
   asked for.
-- **Resolution:** corrected in `9a86208`: the move followed the split of CI on main (#195), which artmear's review also asked for; the cited line is now the rebase. Re-review in a fresh context for this scope: supported.
+- **Resolution:** corrected in `9a86208`: the move followed the split of CI on main (#195), which artmear's review also asked for; the cited line is now the rebase. Re-review of `9a86208` in a fresh context for this scope: supported.
 
 ## people/diogo-prs-reviewed
 
@@ -256,5 +256,5 @@ Scope: every claim with lane `Java` in `showcase/process/claims.json`,
 - **Finding:** Testimony, attributed as "In his reflection", but the
   source hedges ("It seems that") and the claim states it flat. Keep the
   hedge, since Q42 asks to preserve the wording of personal accounts.
-- **Resolution:** narrowed in `9a86208`: "it seems that" is kept from his reflection. Re-review in a fresh context for this scope: supported.
+- **Resolution:** narrowed in `9a86208`: "it seems that" is kept from his reflection. Re-review of `9a86208` in a fresh context for this scope: supported.
 

@@ -38,7 +38,7 @@ Passages to re-review after resolution: the claims marked `partly supported` bel
   - `docs/adr/0007-three-implementations-one-owner-each.md:9` at `da37ab0` (2026-12-02T19:47:52Z, the ADR as first recorded): "| `ada/` | Ada 2022 with SPARK, built with Alire and GNAT | Alef Keuffer | AUnit, `alr test` | GNAT warnings as errors (`-gnatwa -gnatwe`), and GNATprove on the decision functions, written in SPARK |"
   - `docs/adr/0014-ada-implementation-is-spark-throughout.md:3`: "This amends the Ada row of [ADR-0007](0007-three-implementations-one-owner-each.md), which kept the threads, queues and fake hardware in full Ada."
 - **Finding:** The ownership and AUnit hold from 2026-12-02. "GNATprove proving every unit" does not: on 2026-12-02, the claim's date, ADR-0007 asked for GNATprove on the decision functions only. Every unit came with ADR-0014 on 2026-12-06. The claim mixes two dates; either drop "GNATprove proving every unit" or say that ADR-0014 extended it on 2026-12-06.
-- **Resolution:** narrowed in `9a86208`: ADR-0014 is now said to have extended GNATprove to every unit later, with its line cited. Re-review in a fresh context for this scope: supported.
+- **Resolution:** narrowed in `9a86208`: ADR-0014 is now said to have extended GNATprove to every unit later, with its line cited. Re-review of `9a86208` in a fresh context for this scope: supported.
 
 ## people/alef-ada-scenarios
 
@@ -84,7 +84,7 @@ Passages to re-review after resolution: the claims marked `partly supported` bel
   - `agent-log/2026-12-07-1037Z-ada-crate-core-runtime.md:4`: "T3 Code with the Antigravity harness, Gemini 4 Neon (delegated from Orchestrator Neon)"
   - `agent-log/2026-12-07-1136Z-ada-s1-main.md:4`: "T3 Code with the Antigravity harness, Gemini 4 Neon (delegated from Orchestrator Neon)"
 - **Finding:** The account is attributed and quoted faithfully. The records support it for the implementation sessions (`people/alef-ada-role-sessions`), but two things conflict with it or leave it unproved. Three design sessions name both the controller and the test driver role; they wrote no code, yet AGENTS.md asks each session to work for one role only. On 2026-12-07 one orchestrator session delegated sub-agents in three roles (oracles for #136, test driver for #137 to #139, controller for #140 to #145), and no log entry records that orchestrator's role or what context it held. The author should decide whether the claim keeps the account alone or adds what the records show.
-- **Resolution:** published unchanged, as attributed testimony in his own wording. What the records add is a new claim beside it, `people/ada-orchestrator-roles` (`9a86208`): a design session of 2026-12-07 named both owner roles, and one orchestrator delegated sub-agents in three roles without recording its own. Re-review in a fresh context for this scope: supported. The records show one shared orchestrator name, not that it was literally one session.
+- **Resolution:** published unchanged, as attributed testimony in his own wording. What the records add is a new claim beside it, `people/ada-orchestrator-roles` (`9a86208`): a design session of 2026-12-07 named both owner roles, and sub-agents delegated from one orchestrator name worked in three roles, with no entry for the orchestrator's own role. The first re-review, of `9a86208`, found the claim said one orchestrator session where the records show one shared name; `d93265d` narrowed it, and the re-review of `d93265d`: supported.
 
 ## people/alef-spark-throughout
 
@@ -116,7 +116,7 @@ Passages to re-review after resolution: the claims marked `partly supported` bel
   - `agent-log/2026-12-10-2048Z-ada-log-writer-proof-steps.md:10`: "two ghost constants (`Old_Buf`, `Old_Rem`) and seven `pragma Assert`s, each proved by GNATprove … Zero `pragma Assume`, zero `pragma Annotate`, level 2."
   - `RETROSPECTIVE.md:87` (testimony, Alef Keuffer's personal reflection): "A second session added ghost constants and asserts, each proved, and the invariant then took one step. My question in that session was whether those asserts were cheating."
 - **Finding:** The accounts differ on the order. The retrospective says the asserts were added, then questioned. The session's prompt summary puts the question before the fixes ("Then: add the fixes that are not cheating"), so the asserts may only have been proposed when asked about. "the agent's proposed asserts" fits both. The rest (the unproved loop invariant, each assert proved, no assumption, PR #208) is supported.
-- **Resolution:** narrowed in `9a86208`: "the agent's proposed asserts", which fits both orders. Re-review in a fresh context for this scope: supported.
+- **Resolution:** narrowed in `9a86208`: "the agent's proposed asserts", which fits both orders. Re-review of `9a86208` in a fresh context for this scope: supported.
 
 ## people/alef-ada-stack
 
@@ -127,7 +127,7 @@ Passages to re-review after resolution: the claims marked `partly supported` bel
   - GitHub: #160 and #161 are issues, not pull requests; #151 does not exist.
   - GitHub, sizes: #150 adds 4670 lines and #152 adds 2118; #155 to #163 have no GitHub review.
 - **Finding:** "Deepest" and the count of 12 hold, but the range does not: the stack runs from #149 to #163, and #152 to #163 holds only 10 pull requests (#160 and #161 are issues). The same wrong range is in `RETROSPECTIVE.md:10`. "Each small enough for one review session" is testimony: no record shows one agent review session per pull request, and #150 (4670 lines added) is large; attribute it to the retrospective or drop it.
-- **Resolution:** narrowed in `9a86208`: the wrong range is dropped, and "small enough for one agent session to review" is the team's account. `RETROSPECTIVE.md:10` keeps its range, as the students wrote it. Re-review in a fresh context for this scope: supported.
+- **Resolution:** narrowed in `9a86208`: the wrong range is dropped, and "small enough for one agent session to review" is the team's account. `RETROSPECTIVE.md:10` keeps its range, as the students wrote it. Re-review of `9a86208` in a fresh context for this scope: supported.
 
 ## corrections/safety-checker-timing-helper
 
@@ -154,4 +154,4 @@ Passages to re-review after resolution: the claims marked `partly supported` bel
   - `agent-log/2026-12-10-2048Z-ada-log-writer-proof-steps.md:17`–`18`: "It reported the first push as fixing CI after checking only the one VC that had failed. The next CI run failed on another VC that was close to the limit." and "CI on PR `#208`, reported by the student; then a scan of every VC's proof attempts."
   - GitHub, PR #208: commits `4661fb7` (ghost steps), `dc85b55` and `52f0c3e` ("ci(ada): save the GNATprove cache when the proof fails") all at 2026-12-10T20:49:12Z, then `a4694d8` ("prove Format_Line's contract cases through one Line_Of") at 21:11:46Z.
 - **Finding:** The claim, proposal, defect and detection are supported. The resolution is not, in part: the cache saved on failure was pushed with the first fix, before the second CI failure, to speed up reruns; it does not resolve this defect. Only `Line_Of` and the scan of every VC's proof attempts answer it. Drop the cache from the resolution, or say it came in the same pull request for another reason.
-- **Resolution:** corrected in `9a86208`: the cache saved on failure is now a separate change of the same pull request that does not address this defect. Re-review in a fresh context for this scope: supported.
+- **Resolution:** corrected in `9a86208`: the cache saved on failure is now a separate change of the same pull request that does not address this defect. Re-review of `9a86208` in a fresh context for this scope: supported.
