@@ -16,9 +16,11 @@ Edit the "Label in our tracker" column to match whatever vocabulary you actually
 
 ## Follow-up ticket bar
 
-Open or accept a follow-up ticket only when it fixes:
+Until 2026-12-18, the bar covers only follow-ups that would change `SPEC.md`, `TEST.md`, `scenarios/`, `model/` or `safetycheck/`. Open or accept one of those only when it fixes:
 - a broken safety or liveness property,
 - a failing test, or
 - an ambiguity that actually blocks an implementation.
 
-Close cosmetic doc drift or speculative corner-case tickets as `wontfix` (ADR-0012).
+Close cosmetic doc drift or speculative corner-case tickets on those files as `wontfix`. Site, tooling, refactor and other docs tickets go through normal triage.
+
+The bar and the spec freeze end on 2026-12-18, after the presentation on 2026-12-17. From then on, a change to any file goes through normal triage and review. ADR-0012's design rules stay: TLC before a state-machine change, no timer for causality, and `safetycheck/` safety-only ([ADR-0012, amendment of 2026-12-16](../adr/0012-tla-model-and-safety-only-checker.md)).
