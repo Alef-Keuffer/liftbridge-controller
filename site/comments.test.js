@@ -76,7 +76,7 @@ const ROOT = path.join(__dirname, "..");
 const SHOWCASE = path.join(ROOT, "showcase");
 const PAGES = pageFolders(SHOWCASE).map((folder) => "showcase/" + folder);
 
-test("the page folders are found by their browser.test.js", () => {
+test("the page folders are found by a *browser.test.js file", () => {
   for (const page of ["overview", "simulation", "traceability", "compare", "verification", "specification", "process",
     "simulation/s3-race", "simulation/s5-wait"]) {
     assert.ok(PAGES.includes("showcase/" + page), page);
