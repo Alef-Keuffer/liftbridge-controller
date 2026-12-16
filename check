@@ -1,0 +1,18 @@
+#!/bin/sh
+set -e
+
+if [ "$(ruff --version 2>/dev/null)" = "ruff 0.8.6" ]; then
+    ruff check
+elif pipx run ruff==0.8.6 --version >/dev/null; then
+    pipx run ruff==0.8.6 check
+else
+    echo 'Install pipx or run "python3 -m pip install ruff==0.8.6" in a virtual environment.' >&2
+    exit 1
+fi
+
+python3 -m py_compile tracecheck/tracecheck.py
+for suite in safetycheck scenariocheck finishsession site pages; do
+    python3 -m unittest discover "$suite"
+done
+node --test 'site/*.test.js'
+node --test pages/browser.test.js
