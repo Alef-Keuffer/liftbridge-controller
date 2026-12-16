@@ -16,12 +16,12 @@ moved, pushes, opens the PR when there is none (assigned to the `gh` user, the
 other members as reviewers), and checks again after the push that the PR is
 still open and points at the pushed commit. When a branch with no PR targets
 `main` and only changes entries under `agent-log/` (excluding
-`agent-log/README.md`), it merges `origin/main` into the branch and pushes
-directly to `origin/main` instead of opening a PR. It never assumes: every
+`agent-log/README.md`), it opens the PR without reviewers and turns on
+auto-merge, so the PR merges itself once CI is green. It never assumes: every
 check reads git or GitHub.
 
-Exit 0: the branch is pushed and its PR is open at HEAD, or all of it is already
-on the base. Exit 1: something needs a person or the agent; the message says
+Exit 0: the branch is pushed and its PR is open at HEAD, or a new log-only PR
+has auto-merge on, or all of it is already on the base. Exit 1: something needs a person or the agent; the message says
 what. Exit 2: bad arguments, or git or gh failed.
 """
 
@@ -115,23 +115,17 @@ def changed_files(base):
     return [path for path in raw.split("\0") if path]
 
 
-def push_to_trunk(branch):
-    """Fast-forward origin/main to HEAD (caller has already merged origin/main into HEAD)."""
-    head = out("git", "rev-parse", "HEAD")
-    pushed = run("git", "push", "origin", "HEAD:refs/heads/" + TRUNK, check=False)
-    if pushed.returncode != 0:
-        raise Stop(
-            "Could not push {} to origin/{}: {}".format(
-                branch, TRUNK, pushed.stderr.strip()
-            )
-        )
-    if out("git", "rev-parse", "origin/" + TRUNK) != head:
-        raise Stop("origin/{} is not at HEAD after the push.".format(TRUNK))
-    print(
-        "finishsession: agent-log-only session; merged {} into origin/{} at {}.".format(
-            branch, TRUNK, head[:7]
-        )
-    )
+def open_log_pr(branch, args):
+    """Open the PR of an agent-log-only branch and let it merge itself (docs/grilling/2026-12-16-parallel-tickets.md, Q22)."""
+    body = ["--body-file", args.body_file] if args.body_file else [
+        "--body", "Agent-log entries only. It merges itself once CI is green (AGENTS.md, \"Agent log\")."]
+    url = out("gh", "pr", "create", "--base", TRUNK, "--head", branch,
+              "--title", args.title or "agent-log: " + branch, *body, "--assignee", "@me")
+    merging = run("gh", "pr", "merge", url, "--auto", "--merge", check=False)
+    if merging.returncode != 0:
+        raise Stop("Opened {} but could not turn on auto-merge: {}. Run `gh pr merge --auto "
+                   "--merge {}`.".format(url, merging.stderr.strip(), url))
+    print("finishsession: agent-log-only session; {} merges itself once CI is green.".format(url))
 
 
 def prs_for(branch):
@@ -242,14 +236,13 @@ def finish(args):
         return
 
     ensure_base_merged(base)
-    if pr is None and base == TRUNK and is_agent_log_only(changed_files(TRUNK)):
-        push_to_trunk(branch)
-        return
-
     run("git", "push", "-u", "origin", branch)
     head = out("git", "rev-parse", "HEAD")
     if out("git", "rev-parse", "origin/" + branch) != head:
         raise Stop("origin/{} is not at HEAD after the push.".format(branch))
+    if pr is None and base == TRUNK and is_agent_log_only(changed_files(TRUNK)):
+        open_log_pr(branch, args)
+        return
 
     if pr is None:
         if not (args.title and args.body_file):

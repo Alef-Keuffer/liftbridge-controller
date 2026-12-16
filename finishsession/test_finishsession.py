@@ -22,6 +22,9 @@ from finishsession import (
 )
 
 
+PR_URL = "https://github.com/o/r/pull/7"
+
+
 def pr(number, state, head="a" * 40):
     return {"number": number, "state": state, "baseRefName": "main", "headRefOid": head, "url": ""}
 
@@ -204,33 +207,58 @@ class AutoMergeAgentLog(unittest.TestCase):
         self.git("add", relpath, cwd=repo)
         self.git("commit", "-q", "-m", relpath, cwd=repo)
 
+    merge_fails = False
+
+    def fake_gh(self, real_run):
+        self.gh_calls = []
+
+        def run(*args, check=True):
+            if args[0] != "gh":
+                return real_run(*args, check=check)
+            self.gh_calls.append(args)
+            if args[1:3] == ("pr", "create"):
+                return subprocess.CompletedProcess(args, 0, PR_URL + "\n", "")
+            if self.merge_fails:
+                return subprocess.CompletedProcess(args, 1, "", "Auto merge is not allowed for this repository")
+            return subprocess.CompletedProcess(args, 0, "", "")
+
+        return run
+
     def finish(self, base=None):
         args = argparse.Namespace(base=base, title=None, body_file=None, hook=False)
-        with mock.patch.object(finishsession, "prs_for", return_value=[]):
+        with mock.patch.object(finishsession, "prs_for", return_value=[]), \
+                mock.patch.object(finishsession, "run", self.fake_gh(finishsession.run)):
             with redirect_stdout(StringIO()) as stdout, redirect_stderr(StringIO()) as stderr:
                 finishsession.finish(args)
         self.assertEqual(stderr.getvalue(), "")
         return stdout.getvalue()
 
-    def test_agent_log_only_merges_and_pushes_to_main(self):
+    def test_agent_log_only_opens_a_pr_that_merges_itself(self):
         self.git("checkout", "-q", "-b", "chore/log-only")
         self.commit(self.work, "agent-log/2026-12-07-0800Z-example.md", "# Example\n")
-        # Advance origin/main from another clone to verify merge + push.
         self.commit(self.other, "other.txt", "concurrent\n")
         self.git("push", "-q", "origin", "main", cwd=self.other)
+        main_before = self.git("rev-parse", "refs/heads/main", cwd=self.remote)
 
         output = self.finish()
-        self.assertIn("merged chore/log-only into origin/main", output)
 
         head = self.git("rev-parse", "HEAD")
-        remote_main = self.git("rev-parse", "refs/heads/main", cwd=self.remote)
-        self.assertEqual(remote_main, head)
-        self.assertEqual(self.git("rev-parse", "origin/main"), head)
-        # Session branch was not pushed separately.
-        self.assertEqual(self.git("branch", "--list", "chore/log-only", cwd=self.remote), "")
+        self.assertEqual(self.git("rev-parse", "refs/heads/chore/log-only", cwd=self.remote), head)
+        self.assertEqual(self.git("rev-parse", "refs/heads/main", cwd=self.remote), main_before)
+        self.assertTrue(finishsession.is_ancestor(main_before, head))
+        create_call, merge_call = self.gh_calls
+        self.assertEqual(create_call[1:3], ("pr", "create"))
+        self.assertNotIn("--reviewer", create_call)
+        self.assertEqual(merge_call, ("gh", "pr", "merge", PR_URL, "--auto", "--merge"))
+        self.assertIn(PR_URL, output)
 
-        # Running finish() a second time is a no-op.
-        self.assertIn("HEAD is already on origin/main", self.finish())
+    def test_auto_merge_refused_stops(self):
+        self.git("checkout", "-q", "-b", "chore/no-auto")
+        self.commit(self.work, "agent-log/2026-12-07-0800Z-example.md", "# Example\n")
+        self.merge_fails = True
+
+        with self.assertRaisesRegex(Stop, "Auto merge is not allowed"):
+            self.finish()
 
     def test_non_agent_log_still_requires_pr(self):
         self.git("checkout", "-q", "-b", "feat/mixed")
@@ -265,16 +293,6 @@ class AutoMergeAgentLog(unittest.TestCase):
             self.finish(base="feat/base")
 
         self.assertEqual(self.git("rev-parse", "refs/heads/main", cwd=self.remote), before)
-
-    def test_push_to_trunk_stops_if_origin_main_raced(self):
-        self.git("checkout", "-q", "-b", "chore/race")
-        self.commit(self.work, "agent-log/2026-12-07-0800Z-race.md", "# Race\n")
-        self.commit(self.other, "race.txt", "raced\n")
-        self.git("push", "-q", "origin", "main", cwd=self.other)
-
-        with self.assertRaisesRegex(Stop, "Could not push"):
-            finishsession.push_to_trunk("chore/race")
-
 
 if __name__ == "__main__":
     unittest.main()
