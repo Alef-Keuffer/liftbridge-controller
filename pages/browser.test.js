@@ -126,7 +126,7 @@ const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/cs
   ".svg": "image/svg+xml", ".png": "image/png", ".ico": "image/x-icon" };
 
 function serveStatic(root) {
-  const server = http.createServer((req, res) => {
+  const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, "http://localhost");
     server.requests.push(req.method + " " + url.pathname);
     let rel;
@@ -141,6 +141,7 @@ function serveStatic(root) {
       res.writeHead(404).end("not found");
       return;
     }
+    if (rel === "runs/src/TEST.md") await server.testPlanReady;
     res.writeHead(200, { "Content-Type": (TYPES[path.extname(file)] || "text/plain") + "; charset=utf-8" });
     fs.createReadStream(file).pipe(res);
   });
@@ -226,6 +227,10 @@ const regexpOf = (text) => new RegExp(text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"
 
 async function replaysToEnd(browser, file) {
   await browser.evalOrNull(END);
+  await assertAtEnd(browser, file);
+}
+
+async function assertAtEnd(browser, file) {
   const lines = fs.readFileSync(path.join(SITE, "runs", file), "utf8").trim().split("\n");
   assert.equal(await browser.evalOrNull(STEPCOUNT), lines.length + " / " + lines.length);
   assert.match(await browser.evalOrNull(CURRENT), regexpOf(lines.at(-1).split(" # ")[0]));
@@ -281,10 +286,17 @@ test("the current site", { skip }, async (t) => {
     });
   }
 
-  await t.test("S1's capture replays to its last line", async () => {
+  // Verifies: S1
+  await t.test("S1 stays at its last line when the TEST.md link loads after End", async (t) => {
     server.requests = [];
+    const plan = Promise.withResolvers();
+    server.testPlanReady = plan.promise;
+    t.after(plan.resolve);
     await open(browser, base, "player.html?run=s1_main");
-    await replaysToEnd(browser, "s1_main.actual.txt");
+    await browser.evalOrNull(END);
+    plan.resolve();
+    await browser.until("document.getElementById('files').textContent.includes('TEST.md row')", "TEST.md link");
+    await assertAtEnd(browser, "s1_main.actual.txt");
     assert.deepEqual(server.requests.filter((r) => !r.startsWith("GET ")), []);
   });
 

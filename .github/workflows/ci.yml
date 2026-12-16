@@ -24,6 +24,8 @@ jobs:
         run: python -m unittest discover safetycheck
       - name: scenariocheck tests
         run: python -m unittest discover scenariocheck
+      - name: commentdiff tests
+        run: python -m unittest discover commentdiff
       - name: finishsession tests
         run: python -m unittest discover finishsession
       - name: Showcase capture tests

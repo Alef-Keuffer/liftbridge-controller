@@ -527,7 +527,7 @@ function verdict(text, pass, whole) {
 }
 
 let shownRun = 0;
-function loadRun(k) {
+function loadRun(k, start = 0) {
   stop();
   const run = data.runs[k];
   shownRun = k;
@@ -545,7 +545,7 @@ function loadRun(k) {
   for (const c of SourceCore.runVerdict(run, data.alternatives).checks) verdict(c.short, c.pass, c.long);
   const problems = run.tracecheck ? run.tracecheck.problems : [];
   $("problems").replaceChildren(...problems.concat(run.safetycheck).map((p) => el("li", "", p)));
-  go(0);
+  go(start);
 }
 
 function provenance() {
@@ -699,7 +699,7 @@ async function main(start) {
     history.replaceState(history.state, "", "?" + q + location.hash);
     loadRun(Number(runPick.value));
   });
-  loadRun(k);
+  loadRun(k, start || 0);
   loadMachines();
   const captured = SourceCore.capturedPaths(idIndex.ids);
   if (name !== "live") {
@@ -707,7 +707,6 @@ async function main(start) {
     await files(name);
   }
   drawer.persistInHash((tab) => captured.has(tab.path));
-  go(start || 0);
 }
 
 $("prev").addEventListener("click", () => { stop(); go(index - 1); });
