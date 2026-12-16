@@ -5,7 +5,7 @@
 
 Scope: every claim with lane `Shared` in `showcase/process/claims.json`, `showcase/process/people/claims.json` and `showcase/process/corrections/claims.json`, in that order; then the give-up page (`showcase/process/give-up/index.html`), whose passages have no claim ids; then the counts and the observations that belong to no single claim. Claims of the Ada/SPARK, Java and Rust lanes are left to their own reviews (#314–#316).
 
-`testimony` marks a first-person account: an agent-log entry's own summary of its session, a reflection in RETROSPECTIVE.md, or a decision a student reports in a grilling record. Git history, GitHub records and the content of files are established facts.
+`testimony` marks a first-person account: an agent-log entry's own summary of its session, a row of AGENT_LOG.md drafted from those entries, a reflection in RETROSPECTIVE.md, or a decision a student reports in a grilling record. Git history, GitHub records and the content of files are established facts.
 
 ## timeline/first-decisions-grilled
 
@@ -23,7 +23,7 @@ Scope: every claim with lane `Shared` in `showcase/process/claims.json`, `showca
 - **Sources:**
   - `agent-log/2026-11-26-1210Z-agents-md-and-log.md:5` (testimony): "Issue #4: one complete AGENTS.md for every tool, and the agent log in the LES two-layer convention."
   - `AGENTS.md:3`: "Every tool reads this one file: Copilot directly, Claude Code through `CLAUDE.md`."
-- **Finding:** None. AGENTS.md existed before #4 (see "Observations": earlier AGENTS.md); the claim's "was written" is accurate for the complete file.
+- **Finding:** None.
 - **Resolution:**
 
 ## timeline/s1-oracle-session
@@ -52,7 +52,7 @@ Scope: every claim with lane `Shared` in `showcase/process/claims.json`, `showca
 - **Sources:**
   - `AGENT_LOG.md:27` (testimony): "#12: Choose the implementation languages: Rust, Java and Ada/SPARK | corrected"
   - `docs/adr/0007-three-implementations-one-owner-each.md:1`: "# Three implementations, in Rust, Java and Ada/SPARK, one owner each"
-- **Finding:** None. On chronology, see "Observations": Rust began before this decision.
+- **Finding:** None.
 - **Resolution:**
 
 ## timeline/spec-hardening-grilling
@@ -81,7 +81,7 @@ Scope: every claim with lane `Shared` in `showcase/process/claims.json`, `showca
 - **Sources:**
   - `agent-log/2026-12-06-1344Z-scenarios-s16-to-s21.md:3` (testimony): "Alef Keuffer, oracles"
   - `agent-log/2026-12-06-1344Z-scenarios-s16-to-s21.md:5` (testimony): "Author the six additive pre-freeze coverage scenarios (`S16`–`S21`: `.txt` and gapless `.expected.txt`)"
-- **Finding:** None for the claim. Their pull request had no review by another member; see `people/oracles-shared-and-reviewed`.
+- **Finding:** None.
 - **Resolution:**
 
 ## timeline/pre-freeze-gate
@@ -194,7 +194,7 @@ Scope: every claim with lane `Shared` in `showcase/process/claims.json`, `showca
   - `docs/adr/0007-three-implementations-one-owner-each.md:13`: "The roles rotate once, by phase: every member worked as an oracle in the documentation phase (weeks 1 to 3), and then works as controller and test driver of their own implementation."
   - `agent-log/2026-12-02-1947Z-languages-chosen.md:9` (testimony): "the first draft said owners never rotate, against the brief (\"rotate the roles at least once\")"
   - `docs/assignment/brief.md:104`: "Split the work between the oracles (properties, scenarios, expected logs), the controller and the test driver, and rotate the roles at least once."
-- **Finding:** None for the claim, which reports the plan. How far practice matched it is under "Observations": assignment alignment.
+- **Finding:** None.
 - **Resolution:**
 
 ## people/independence-from-sessions
@@ -212,7 +212,7 @@ Scope: every claim with lane `Shared` in `showcase/process/claims.json`, `showca
   - `RETROSPECTIVE.md:3` (testimony): "Each of us owned one implementation of the lift bridge controller"
   - `docs/grilling/2026-12-16-grader-experience.md:39` (testimony): "Each student kept their implementation. Alef reports no rotation between students and confirms separate agent roles for Ada/SPARK."
   - git, non-merge commits by author: `rust/` artmear 20, Alef Keuffer 1 (`2b34d7c`, CI workflows); `java/` Diogo Ferreira 64, Alef Keuffer 1 (same commit); `ada/` Alef Keuffer 22, no other author.
-- **Finding:** None. The commits establish the claim independently of the testimony. Alef Keuffer's one commit in `rust/` and `java/` is a CI workflow split, not implementation work.
+- **Finding:** None.
 - **Resolution:**
 
 ## people/luis-ada-owner-showcase-tickets
@@ -283,7 +283,7 @@ Scope: every claim with lane `Shared` in `showcase/process/claims.json`, `showca
 - **Sources:**
   - `RETROSPECTIVE.md:64` (testimony): "Writing code was fast; getting the specification right took most of the project."
   - `RETROSPECTIVE.md:68` (testimony): "If I did this again, I would not make a prose document the authority."
-- **Finding:** None. The claim attributes the account ("In his reflection").
+- **Finding:** None.
 - **Resolution:**
 
 ## people/diogo-clearance-time-grilling
@@ -310,7 +310,7 @@ Scope: every claim with lane `Shared` in `showcase/process/claims.json`, `showca
 - **Sources:**
   - `agent-log/2026-12-02-0817Z-e1-wording-fixed.md:8` (testimony): "accepted, pending the oracles' owner's approval in the pull request. [SPEC.md](../SPEC.md): E1 and D16 now separate the give-up's two outcomes"
   - git: `918ce69` (artmear, 2026-12-02) "Say that a boat passing the signal at a give-up still passes (E1, D16)". https://github.com/Alef-Keuffer/liftbridge-controller/pull/23 was approved by Alef-Keuffer.
-- **Finding:** None. On the role the session named, see "Observations".
+- **Finding:** None.
 - **Resolution:**
 
 ## people/luis-agent-log-overview
@@ -327,7 +327,7 @@ Scope: every claim with lane `Shared` in `showcase/process/claims.json`, `showca
 - **Sources:**
   - `docs/grilling/2026-12-16-grader-experience.md:40` (testimony): "Alef reports the group's agreement that if a single canonical implementation is required, it is Ada/SPARK."
   - `docs/grilling/2026-12-16-grader-experience.md:51`: "Present the implementations equally and select Ada/SPARK by default for demonstrations."
-- **Finding:** None. The agreement has only Alef Keuffer's report as a source, and the claim says so.
+- **Finding:** None.
 - **Resolution:**
 
 ## corrections/safety-checker-timing-helper
@@ -354,7 +354,7 @@ Scope: every claim with lane `Shared` in `showcase/process/claims.json`, `showca
   - `agent-log/2026-12-02-2053Z-role-fencing-rejected.md:4` (testimony): "T3 Code with Antigravity (Gemini 4 Neon, Medium)"
   - `docs/adr/0007-three-implementations-one-owner-each.md:17`: "We also rejected enforcing roles via a parent Claude Code session"
   - https://github.com/Alef-Keuffer/liftbridge-controller/pull/41 (author Alef-Keuffer, closed unmerged) and /issues/39 (closed, state reason NOT_PLANNED).
-- **Finding:** None. The session that wrote PR #41 is recorded only on its unmerged branch (see `people/alef-rejected-role-fencing`). Linking that entry at its commit would show the proposal in the authoring session's own words.
+- **Finding:** None.
 - **Resolution:**
 
 ## Give-up page passages
@@ -365,7 +365,7 @@ The give-up page's "Reviewed history" passages have no claim ids, so a finding c
 
 - **Verdict:** supported
 - **Sources:**
-  - `SPEC.md` at `1432fe9`, line 47: "The river controller turns the boat signal red, then waits the channel clearance time, `CHANNEL_CLEARANCE`, in case a boat was passing the signal as it turned red (AS6) … The boat has lost its turn"
+  - `SPEC.md` at `1432fe9`, line 47 (the superseded draft the passage is about, so not at the revision; `…` marks elided text): "The river controller turns the boat signal red, then waits the channel clearance time, `CHANNEL_CLEARANCE`, in case a boat was passing the signal as it turned red (AS6) … The boat has lost its turn"
   - `docs/grilling/2026-11-30-boat-give-up.md:3`: "after the first draft of issue #8 (commit `1432fe9`), because \"a boat loses its turn\" was unclear."
   - `docs/grilling/2026-11-30-boat-give-up.md:12`: "A boat still at the approach when an opening ends at the give-up time gets the next opening"
   - `docs/grilling/2026-11-30-boat-give-up.md:16`: "The channel clearance time stays: `CHANNEL_CLEARANCE` = 5 s after a give-up's red"
@@ -409,7 +409,7 @@ The give-up page's "Reviewed history" passages have no claim ids, so a finding c
   - `agent-log/2026-12-09-2250Z-pr184-java-s2-review-fixes.md:15` (testimony): "PR review by Alef-Keuffer (and artmear)."
   - https://github.com/Alef-Keuffer/liftbridge-controller/pull/184, comments by Alef-Keuffer (2026-12-09T07:37Z): "This PR dropped `SignalRed` instead: same state, no outputs, `confirmed` stays false." and by artmear (19:30Z): "T20's `confirmed = true` is not applied"
   - `agent-log/2026-12-08-2148Z-java-s3-s20-cutover.md:15` (testimony): "alternative 1: 0, alternative 2: 10, alternative 3: 0, alternative 4: 0"
-- **Finding:** None. The reviews are pull request comments, not GitHub reviews with an approval state. The page's "Review on the pull request" is accurate.
+- **Finding:** None.
 - **Resolution:**
 
 ### give-up: Reviews, Ada/SPARK
@@ -437,6 +437,7 @@ These findings belong to no single claim. The author may add claims for them or 
 - **Earlier AGENTS.md (attribution).** AGENTS.md existed from `be6d98b` (2026-11-12, Alef Keuffer, agent skills). On 2026-11-26 at 11:38:29Z, Diogo Ferreira added a one-line summary of its intended content (`dde01dc`, "update agents.md"), and 9 seconds later the SPEC.md, TEST.md and RETROSPECTIVE.md templates (`ecbf18f`). These are Diogo Ferreira's first commits, and no Process claim mentions them.
 - **Rust before the language decision (chronology and overlap).** The Rust skeleton (`4e0a817`, 2026-12-02 09:09Z) was committed ten hours before ADR-0007 chose the languages and owners (`agent-log/2026-12-02-1947Z-languages-chosen.md`, 19:47Z). Its context names "the issue and its comment (Rust by Luís Arruda, #24)" (`agent-log/2026-12-02-1947Z-languages-chosen.md:6`, testimony), so Rust was claimed before it was decided. The timeline shows the skeleton preceding the freeze, but not preceding the decision.
 - **Assignment alignment, roles.** The brief asks to "rotate the roles at least once" (`docs/assignment/brief.md:104`). ADR-0007 counts the change of phase, oracles then implementation, as that rotation, and the grader experience record asks the site not to claim formal student rotation (`docs/grilling/2026-12-16-grader-experience.md:40`). The records give that phase change thin support for two members. Up to 2026-12-06, Luís Arruda's only oracle-file change was made in a session that named the controller role (`agent-log/2026-12-02-0817Z-e1-wording-fixed.md:3`, testimony: "Luís Arruda, controller role (a wording fix to SPEC.md and GLOSSARY.md, for the oracles' owner to approve"). Diogo Ferreira's oracle work is one grilling as coauthor and six reviews. One cross-owner role is on record: Luís Arruda worked the Ada owner's test-driver tickets for the site (#255). A reader comparing the brief with Process sees no statement of how the team reads its rotation requirement. That statement belongs to #318's "How we verified this account" or to the People section's plan-against-practice passage.
+- **PR #41's authoring session.** Its agent-log entry exists only on the unmerged branch (`36491630bc132c620324a8ed500a90a46e8fc7d4`, `agent-log/2026-12-02-2004Z-roles-as-fenced-subagents.md`). Linking it at that commit would show the proposal in the authoring session's own words.
 - **Assignment alignment, review.** The brief asks for pull requests "reviewed by another member" (`docs/assignment/brief.md:104`). Several oracle pull requests were merged without such a review (`people/oracles-shared-and-reviewed`), as was PR #35 (the shared safety checker). No Process claim says this.
 
 ## Handed to the author
@@ -445,6 +446,6 @@ For resolution in #318. Each of these claims or passages needs a change, and a f
 
 - partly supported: `timeline/s1-oracle-session`, `timeline/pre-freeze-gate`, `people/shared-documentation-phase`, `people/oracles-shared-and-reviewed`, `people/oracles-never-see-code`, `people/three-implementations-cross-check`, `people/alef-tla-gate`, `people/alef-grilling-loop`, `people/alef-rejected-role-fencing`, and the give-up page's Ada/SPARK review panel;
 - the give-up page's passages, which need claim ids before `metrics/reviewed.json` can record a review of them;
-- the four observations, if the author turns any of them into a claim.
+- the observations, if the author turns any of them into a claim.
 
 No claim was found contradicted or unverifiable. The supported claims need no re-review unless a cited line changes (`metrics/README.md`, "Changed evidence"). The claims are not recorded in `metrics/reviewed.json` here: that file is shared by the four parallel reviews, so #318 records them once their resolution is settled.
