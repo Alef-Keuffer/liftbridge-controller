@@ -46,7 +46,7 @@ here or in the tests.
 python3 -m unittest discover showcase/build
 python3 -m unittest discover showcase/process
 node --test 'site/*.test.js' showcase/traceability/trace-core.test.js
-node --test 'showcase/*/browser.test.js'
+node --test 'showcase/*/*browser.test.js'
 ```
 
 The Python tests compare two builds byte for byte and inspect the complete
