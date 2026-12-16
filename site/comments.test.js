@@ -64,3 +64,11 @@ for (const [folder, required] of [["site", "source.js"], ["pages", "browser.test
     assert.deepEqual(found, []);
   });
 }
+
+test("no page's browser.test.js has a TODO-style or code-like comment line", () => {
+  const pages = ["overview", "simulation", "traceability", "compare", "verification", "specification", "process"];
+  const found = pages.flatMap((page) =>
+    offences(fs.readFileSync(path.join(__dirname, "..", page, "browser.test.js"), "utf8")).map((o) => `${page}/browser.test.js:${o}`)
+  );
+  assert.deepEqual(found, []);
+});

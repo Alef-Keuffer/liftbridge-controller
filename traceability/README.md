@@ -25,5 +25,5 @@ wide screens, focused on narrow ones; Close, Escape or Back return focus.
 "Ada, Java, Rust" opens the three implementations side by side. Classic
 trace bookmarks (`trace.html#src=T5:1:s&tab=0`) keep their hash here.
 
-    node --test 'traceability/*.test.js'
-    node --test --test-name-pattern=Traceability pages/browser.test.js
+    node --test traceability/trace-core.test.js
+    node --test --test-name-pattern=Traceability traceability/browser.test.js
