@@ -36,7 +36,6 @@ def slug(heading):
 
 
 class Render(unittest.TestCase):
-    # Verifies: ADR-0016
     def test_every_claim_fills_its_list_with_its_evidence_at_the_revision(self):
         records = claims()
         page = render(records)

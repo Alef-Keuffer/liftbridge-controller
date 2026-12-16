@@ -10,7 +10,6 @@ const { REPO, staticSite, skip, sendKey } = require("../../build/harness.js");
 
 const claims = JSON.parse(fs.readFileSync(path.join(__dirname, "claims.json"), "utf8"));
 
-// Verifies: ADR-0016
 test("People page walks the common path and cites every claim offline", { skip, timeout: 300000 }, async t => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "bridge-offline-"));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
