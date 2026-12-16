@@ -262,6 +262,7 @@ class IdIndex(unittest.TestCase):
         self.assertEqual(index['S1']['spec'], [['TEST.md', 1]])
         self.assertNotIn('P9', index)
 
+    # Site for grading, Q10
     def test_a_withdrawn_id_is_not_indexed_even_where_a_tag_names_it(self):
         index = self.index_of({
             'SPEC.md': '| P6 | safety | never |\n| P7 | — | Withdrawn ([ADR-0011](x.md)). | — |\n'

@@ -395,7 +395,7 @@
   // Each count also says, of the ids no line exercises, how many a unit test, a SPARK
   // proof or a TLA+ action verifies (`verified`), and why the kind has such ids (`reason`,
   // its source's text and link at the captured commit; null when every id is exercised).
-  // An Implements: tag does not verify.
+  // site coverage gaps, Q7
   const COUNTED_KINDS = ["T", "P", "D"];
   const TEST_MD = "TEST.md#";
   const CRITERIA = TEST_MD + "1-criteria";

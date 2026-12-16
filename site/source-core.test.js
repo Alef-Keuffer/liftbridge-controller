@@ -431,7 +431,7 @@ test("the captured files are every path ids.json cites", () => {
 
 const { verifiesGroups } = require("./source-core.js");
 
-// player traceability, Q4, Q15
+// Player traceability, Q4, Q15
 test("a scenario's ids are grouped by kind in SPEC.md's order, each from a range keeping its text", () => {
   const text = "J1, D13, P1 to P3, P9; T1 (in Open), T7 to T8.";
   const ids = ["J1", "D13", "P1", "P2", "P3", "P9", "T1", "T7", "T8"];
@@ -452,7 +452,7 @@ test("AS ids are assumptions, not alternative flows, and M ids state machines", 
   ]);
 });
 
-// player traceability, Q14
+// Player traceability, Q14
 const { labelSize } = require("./source-core.js");
 const view = { width: 640, height: 340 };
 
@@ -466,7 +466,7 @@ test("an unmeasured drawing keeps the default size", () => {
   assert.equal(labelSize({ width: 0, height: 0 }, view), 11);
 });
 
-// player traceability, Q6
+// Player traceability, Q6
 const { playDelay } = require("./source-core.js");
 
 test("a gap plays at the chosen speed", () => {

@@ -2,6 +2,10 @@
 """serve: the showcase's local live mode.
 
     python3 site/serve.py [port]
+
+Serves site/ on 127.0.0.1 only, never deployed. Its form runs the built
+ada/bin/bridge_main on the typed scenario and plays the actual log in the
+player, as the run `live`. A live run carries the safetycheck verdict only.
 """
 
 import datetime

@@ -3,6 +3,8 @@
 
     python site/capture_model.py
 
+Writes site/runs/model.json and copies the module into site/runs/model/src/.
+A model with uncommitted changes is refused.
 TLC v1.7.4 has no JSON export, so its text output is parsed.
 """
 
