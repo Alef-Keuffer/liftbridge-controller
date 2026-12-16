@@ -27,7 +27,11 @@ jobs:
       - name: Showcase capture tests
         run: python -m unittest discover site
       - name: Pages build tests
-        run: python -m unittest discover pages
+        # The container runs as another user than the checkout's owner, so git
+        # refuses the repository unless it is marked safe.
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          python -m unittest discover pages
 
   source-panel:
     # The showcase's source panel logic, with Node's built-in test runner and
