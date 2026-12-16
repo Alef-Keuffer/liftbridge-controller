@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # /run-waves
 
-The argument is a selection as `tools/nextwave/nextwave.py` takes it: issue numbers, comma lists and ranges (`318-324`). The decisions are in `docs/grilling/2026-12-16-run-waves.md` (Q1, Q4, Q7, Q8, Q9, Q11, Q12, Q13, Q16). It reuses `nextwave.py` and the launch step of `.claude/skills/launch-wave/SKILL.md`.
+The argument is a selection as `tools/nextwave/nextwave.py` takes it: issue numbers, comma lists and ranges (`318-324`), and optionally `--provider claude|codex`. Alef may also name a model or an effort for the launched threads. The decisions are in `docs/grilling/2026-12-16-run-waves.md` (Q1, Q4, Q6, Q7, Q8, Q9, Q10, Q11, Q12, Q13, Q16). It reuses `nextwave.py` and the launch step of `.claude/skills/launch-wave/SKILL.md`.
 
 Claude Code reads this skill from `.claude/skills/run-waves/` and Codex (`$run-waves`) from `.agents/skills/run-waves/`, a symlink to it. Run every command from the repo root.
 
@@ -38,17 +38,16 @@ A preparation blocked by another open preparation is a stop (step 7). The select
 ## 2. Read the state
 
 ```sh
-python3 tools/nextwave/nextwave.py <selection> --template '{skill}implement #{n} as {role}, then {skill}pr. Follow .claude/skills/run-waves/ticket-thread.md.'
-gh pr list --state open --json number,title,headRefName,closingIssuesReferences
+python3 tools/nextwave/nextwave.py <selection> [--provider <provider>] --template '{skill}implement #{n} as {role}, then {skill}pr. Follow .claude/skills/run-waves/ticket-thread.md.'
 ```
 
 Sort each open issue of the selection into one of:
 
 - **ready**: in the `Ready:` section, with its `prompt:` line;
-- **in flight**: labelled `in-progress`, or listed in an open PR's `closingIssuesReferences`;
-- **waiting**: blocked, or held by an overlap, as `nextwave.py` says.
+- **in flight**: `in flight (label in-progress)` or `in flight (PR #M)` under `Skipped:`;
+- **waiting**: any other reason under `Skipped:`, such as blocked or held by an overlap.
 
-Find the thread of each ticket in flight with `t3_thread_list`, by its title `#N <title>`. A closed issue of the selection is done.
+A ticket's thread is the newest thread titled `#N <title>` in `t3_thread_list`: after `blocked_on_prep` the ticket gets a fresh thread with the same title, and the older one is done with. A closed issue of the selection is done.
 
 ## 3. Replan the stale tickets of the batch
 
@@ -62,13 +61,13 @@ Read only its short return, the links and tickets it added; apply nothing yourse
 
 ## 4. Launch
 
-For each ready ticket, one `t3_thread_launch` call, as `/launch-wave` step 4:
+For each ready ticket, check its thread first. When the newest `#N <title>` thread has submitted no output yet, a launch was cut off before its label: add the label below and count the ticket in flight instead of launching it again. Otherwise, one `t3_thread_launch` call, as `/launch-wave` step 4:
 
 - `title`: `#N <title>`
 - `message`: the ticket's `prompt:` text, verbatim
 - `workspaceStrategy`: `{"type": "worktree", "baseRef": "origin/main", "startFromOrigin": true}`
 - `clientRequestId`: `run-waves-<N>-<run start time>`, reused only when this run retries a call that failed or lost its reply
-- `modelSelection`: omitted, so the thread inherits this one's, unless Alef named a model or an effort
+- `modelSelection`: as `/launch-wave` step 4: omitted when the provider is this thread's own and Alef named no model or effort, else from `orchestrator_capabilities`
 - `outputSchema`, fixed here and in `ticket-thread.md`:
 
 ```json
@@ -93,10 +92,10 @@ A failed launch is reported in the step 7 summary; the ticket stays ready for th
 
 ## 5. Read the results
 
-For each thread in flight, wait with `t3_thread_wait` and `untilOutput: true`. When the wait times out with a `next`, follow it and end the turn; the wake-up resumes this step. Read only the submitted output:
+Wait on the threads in flight in turn, each with `t3_thread_wait`, `untilOutput: true` and a short `timeoutMs` (5000), so that a result from any of them is seen within one round and no thread holds back the others. When a whole round brings nothing and a wait returns a `next`, follow it and end the turn; the wake-up resumes this step. Read only the submitted output:
 
 - `pr_opened`: hand the PR to the merge rules in `.claude/skills/run-waves/merge.md`.
-- `blocked_on_prep`: the issues in `prep_issues` join the selection; go to step 2, which launches them.
+- `blocked_on_prep`: the issues in `prep_issues` join the selection. Each one lacking `ready-for-agent` gets it (`gh issue edit <M> --add-label ready-for-agent`), since `nextwave.py` lists only labelled tickets as ready. Go to step 2, which launches them.
 - `needs_alef` or `failed`: a stop (step 7).
 
 A thread whose ticket already has an open PR, found in step 2, has its PR handed to `merge.md` as for `pr_opened`.
