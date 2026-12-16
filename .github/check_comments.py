@@ -1,5 +1,3 @@
-"""Check ERA001 with only traceability lines exempted in the two checkers."""
-
 import json
 from pathlib import Path
 import re
@@ -22,7 +20,7 @@ def main():
             "--output-format",
             "json",
             "--config",
-            'lint.task-tags=["TODO","FIXME","XXX"]',
+            "lint.task-tags=[]",
         ],
         stdout=subprocess.PIPE,
         text=True,
