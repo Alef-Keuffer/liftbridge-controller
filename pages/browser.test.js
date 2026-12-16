@@ -44,8 +44,9 @@ class Browser {
     this.next = 1;
     this.waiting = new Map();
     this.errors = [];
-    proc.once("exit", (code) => {
-      for (const { reject } of this.waiting.values()) reject(new Error("Chrome exited with " + code));
+    proc.once("exit", (code, signal) => {
+      this.exitError = new Error("Chrome exited with " + (signal || code));
+      for (const { reject } of this.waiting.values()) reject(this.exitError);
       this.waiting.clear();
     });
     let buffer = "";
@@ -60,6 +61,8 @@ class Browser {
           this.waiting.delete(msg.id);
           if (msg.error) reject(new Error(msg.error.message));
           else resolve(msg.result);
+        } else if (msg.method === "Emulation.virtualTimeBudgetExpired") {
+          this.budgetExpired = true;
         } else if (msg.method === "Fetch.requestPaused") {
           const { requestId, request } = msg.params;
           if (new URL(request.url).origin === this.allowedOrigin) {
@@ -76,6 +79,7 @@ class Browser {
   }
 
   send(method, params = {}, sessionId) {
+    if (this.exitError) return Promise.reject(this.exitError);
     const id = this.next++;
     return new Promise((resolve, reject) => {
       this.waiting.set(id, { resolve, reject });
@@ -94,10 +98,17 @@ class Browser {
     return r.exceptionDetails ? null : r.result.value;
   }
 
+  async advancePastNextFrame() {
+    const PLAYBACK_BUDGET_MS = require("../site/source-core.js").playDelay(Infinity, 1).wait + 1;
+    this.budgetExpired = false;
+    await this.send("Emulation.setVirtualTimePolicy", { policy: "advance", budget: PLAYBACK_BUDGET_MS }, this.session);
+    await this.until(() => this.budgetExpired, "Chrome to advance past the next replay frame");
+  }
+
   async until(expr, what, wait = WAIT_MS) {
     const end = Date.now() + wait;
     for (;;) {
-      const v = await this.evalOrNull(expr);
+      const v = typeof expr === "function" ? expr() : await this.evalOrNull(expr);
       if (v) return v;
       if (Date.now() > end) throw new Error("timed out waiting for " + (what || expr));
       await new Promise((r) => setTimeout(r, POLL_MS));
@@ -528,13 +539,22 @@ test("Simulation pauses for source inspection on a narrow screen with reduced mo
   await key("Enter", 13);
   const event = "document.querySelector('#event').textContent";
   assert.equal(await browser.evalOrNull(event), "In(Road, BarriersDown)");
-  await browser.evalOrNull("document.querySelector('#play').click(); document.querySelector('#inspect')?.focus()");
+  await browser.evalOrNull(`(() => {
+    const inspect = document.getElementById('inspect');
+    inspect.focus();
+    inspect.addEventListener('keydown', () => {
+      const play = document.getElementById('play');
+      play.click();
+      window.playBeforeInspect = play.textContent;
+    }, { once: true });
+  })()`);
   assert.equal(await browser.evalOrNull("document.activeElement.id"), "inspect");
   await key("Enter", 13);
+  assert.equal(await browser.evalOrNull("window.playBeforeInspect"), "Pause");
   await browser.until("document.querySelector('.src-drawer:not([hidden]) .src-text')", "source inspector open");
   assert.equal(await browser.evalOrNull("document.querySelector('#play').textContent"), "Play");
   assert.equal(await browser.evalOrNull("document.getAnimations().length"), 0);
-  assert.match(await browser.evalOrNull("document.querySelector('.src-where').textContent"), /^scenarios\/s5_car_stays\.expected\.txt:(17|18)$/);
+  assert.equal(await browser.evalOrNull("document.querySelector('.src-where').textContent"), "scenarios/s5_car_stays.expected.txt:17");
   assert.ok(await browser.evalOrNull("document.querySelector('.src-drawer .src-text').textContent.includes(" + event + ")"));
   assert.ok(await browser.evalOrNull("(() => { const r = document.querySelector('.src-drawer').getBoundingClientRect(); return r.left === 0 && r.width === innerWidth && r.height === innerHeight; })()"), "focused small-screen view");
   assert.ok(await browser.evalOrNull("document.documentElement.scrollWidth <= innerWidth"));
@@ -543,14 +563,15 @@ test("Simulation pauses for source inspection on a narrow screen with reduced mo
   await browser.until("document.querySelector('.src-drawer')?.hidden === true", "return to replay");
   assert.equal(await browser.evalOrNull("document.activeElement.id"), "inspect");
   assert.equal(await browser.evalOrNull(event), inspected);
-  await new Promise((r) => setTimeout(r, 400));
+  await browser.advancePastNextFrame();
   assert.equal(await browser.evalOrNull("document.getElementById('play').textContent"), "Play", "deliberate resume");
   assert.equal(await browser.evalOrNull(event), inspected, "step stays paused after closing");
   await browser.evalOrNull("document.querySelector('#log button:nth-child(8)').click()");
   for (const [width, height] of [[360,740], [740,360]]) {
     await browser.send("Emulation.setDeviceMetricsOverride",
       { width, height, deviceScaleFactor: 1, mobile: false }, browser.session);
-    await browser.evalOrNull("scrollTo(0, document.documentElement.scrollHeight)");
+    await browser.evalOrNull("scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }), true");
+    await browser.until("scrollY + innerHeight >= document.documentElement.scrollHeight", "bottom of the replay");
     assert.ok(await browser.evalOrNull(`["event", "step", "inspect", "log"].every(id => {
       const box = document.getElementById(id).getBoundingClientRect();
       return box.top >= 0 && box.bottom <= innerHeight;
@@ -561,6 +582,31 @@ test("Simulation pauses for source inspection on a narrow screen with reduced mo
   assert.match(await browser.evalOrNull("document.querySelector('#log [aria-current]').innerText"), /T5/);
   assert.deepEqual(browser.errors, []);
 });
+
+async function playUntil(browser, selector, text, action) {
+  const result = await browser.evalOrNull(`new Promise((resolve, reject) => {
+    const target = document.querySelector('${selector}');
+    const play = document.getElementById('play');
+    const observer = new MutationObserver(() => {
+      if (!target.textContent.includes(${JSON.stringify(text)})) return;
+      observer.disconnect();
+      clearTimeout(deadline);
+      try {
+        resolve(${action});
+      } catch (error) {
+        reject(error);
+      }
+    });
+    const deadline = setTimeout(() => {
+      observer.disconnect();
+      resolve(null);
+    }, ${WAIT_MS});
+    observer.observe(target, { childList: true, subtree: true, characterData: true });
+    play.click();
+  })`);
+  assert.notEqual(result, null, "waiting for " + text);
+  return result;
+}
 
 // Verifies: S5, D8, T14
 test("Simulation respects motion preference during a recorded raise", { skip }, async t => {
@@ -573,10 +619,9 @@ test("Simulation respects motion preference during a recorded raise", { skip }, 
     }, browser.session);
     await browser.evalOrNull("document.querySelector('#log button:nth-child(11)').click()");
     await browser.evalOrNull("new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))");
-    await browser.evalOrNull("document.querySelector('#play').click()");
-    await browser.until("document.querySelector('#indications').textContent.includes('Span rising')", "raise");
-    assert.equal(await browser.evalOrNull("document.querySelector('#span').getAnimations().length > 0"),
-      value === "no-preference");
+    const moving = await playUntil(browser, "#indications", "Span rising",
+      "document.querySelector('#span').getAnimations().length > 0");
+    assert.equal(moving, value === "no-preference");
     await browser.evalOrNull("document.querySelector('#reset').click()");
   }
 });
@@ -704,11 +749,9 @@ test("Simulation keeps bookmarked choices as the reader picks, steps, seeks and 
   await ready("S5 at Light(Green)");
   assert.match(await get("document.getElementById('expected').textContent"), /within 25\.0 s of t2: 19\.2 s ✓/);
   await get("(() => { const s = document.getElementById('speed'); s.value = '16'; s.dispatchEvent(new Event('change')); return true; })()");
-  await get("document.getElementById('play').click(), true");
-  await browser.until("document.getElementById('count').textContent === '36 / 37'", "play at 16×");
-  await get("document.getElementById('play').click(), true");
+  assert.equal(await playUntil(browser, "#count", "36 / 37", "(play.click(), target.textContent)"), "36 / 37");
   assert.equal(await get("document.getElementById('play').textContent"), "Play");
-  await new Promise((r) => setTimeout(r, 500));
+  await browser.advancePastNextFrame();
   assert.equal(await get("document.getElementById('count').textContent"), "36 / 37", "Pause holds the event");
   assert.deepEqual(browser.errors, []);
 });
@@ -804,7 +847,7 @@ test("Simulation inspects Markdown, diagrams and code on S3 Ada run 8 and S5 off
   assert.equal(await browser.evalOrNull("document.getElementById('scenarioPick').value"), "s5_car_stays");
   assert.equal(await browser.evalOrNull("document.getElementById('count').textContent"), "8 / 37");
   assert.equal(await browser.evalOrNull("document.activeElement.classList.contains('idchip-link') && document.activeElement.textContent"), "T5");
-  await new Promise((r) => setTimeout(r, 400));
+  await browser.advancePastNextFrame();
   assert.equal(await browser.evalOrNull("document.getElementById('play').textContent"), "Play", "stays paused after Back");
   assert.equal(await browser.evalOrNull("document.getElementById('count').textContent"), "8 / 37");
 
