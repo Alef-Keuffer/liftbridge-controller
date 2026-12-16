@@ -12,8 +12,8 @@ const REPO = path.resolve(__dirname, "..");
 const SITE = path.join(REPO, "site");
 const PREFIX = "/liftbridge-controller/";
 const BOOKMARKS = JSON.parse(fs.readFileSync(path.join(__dirname, "bookmarks.json"), "utf8"));
-const WAIT = 15000;
-const POLL = 50;
+const WAIT_MS = 15000;
+const POLL_MS = 50;
 // Navigation drops the page's context under an evaluation; any other CDP error is a failure.
 const CONTEXT_LOST = /Cannot find context|context was destroyed|navigated or closed/;
 
@@ -83,7 +83,7 @@ class Browser {
     });
   }
 
-  async eval(expr) {
+  async evalOrNull(expr) {
     let r;
     try {
       r = await this.send("Runtime.evaluate", { expression: expr, returnByValue: true, awaitPromise: true }, this.session);
@@ -94,13 +94,13 @@ class Browser {
     return r.exceptionDetails ? null : r.result.value;
   }
 
-  async until(expr, what, wait = WAIT) {
+  async until(expr, what, wait = WAIT_MS) {
     const end = Date.now() + wait;
     for (;;) {
-      const v = await this.eval(expr);
+      const v = await this.evalOrNull(expr);
       if (v) return v;
       if (Date.now() > end) throw new Error("timed out waiting for " + (what || expr));
-      await new Promise((r) => setTimeout(r, POLL));
+      await new Promise((r) => setTimeout(r, POLL_MS));
     }
   }
 
@@ -192,7 +192,7 @@ async function shown(browser, url) {
   if (page === "player" && step) await browser.until("/^(Step )?" + step[1] + " \\//.test(" + STEPCOUNT + ")", "step " + step[1] + " of " + url);
   if (url.includes("src="))await browser.until(DRAWER, "the drawer of " + url);
   await browser.until("!document.querySelector('.src-body .src-error')", "no loading source of " + url);
-  return browser.eval(SHOWN[page]);
+  return browser.evalOrNull(SHOWN[page]);
 }
 
 function addressOf(url) {
@@ -207,7 +207,7 @@ async function checkBookmarks(browser, base) {
       const got = await open(browser, base, b.url);
       if (process.env.RECORD) b.shows = got;
       assert.deepEqual(got, b.shows, "shows " + JSON.stringify(got));
-      const href = await browser.eval("location.href");
+      const href = await browser.evalOrNull("location.href");
       assert.deepEqual(addressOf(href), addressOf(base + b.url), "the address became " + href);
       assert.deepEqual(browser.errors, [], b.url + " threw");
     } catch (e) {
@@ -225,10 +225,10 @@ const pick = (id, which) => "(() => { const p = document.getElementById('" + id 
 const regexpOf = (text) => new RegExp(text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
 
 async function replaysToEnd(browser, file) {
-  await browser.eval(END);
+  await browser.evalOrNull(END);
   const lines = fs.readFileSync(path.join(SITE, "runs", file), "utf8").trim().split("\n");
-  assert.equal(await browser.eval(STEPCOUNT), lines.length + " / " + lines.length);
-  assert.match(await browser.eval(CURRENT), regexpOf(lines.at(-1).split(" # ")[0]));
+  assert.equal(await browser.evalOrNull(STEPCOUNT), lines.length + " / " + lines.length);
+  assert.match(await browser.evalOrNull(CURRENT), regexpOf(lines.at(-1).split(" # ")[0]));
 }
 
 async function staticSite(t, root) {
@@ -271,10 +271,10 @@ test("the current site", { skip }, async (t) => {
     await t.test("Back after " + how + " returns to " + url, async () => {
       const recorded = BOOKMARKS.bookmarks.find((b) => b.url === url).shows;
       await open(browser, base, url);
-      const there = await browser.eval("location.href");
-      await browser.eval(leave[how]);
+      const there = await browser.evalOrNull("location.href");
+      await browser.evalOrNull(leave[how]);
       await browser.until("location.href !== " + JSON.stringify(there) + " && document.readyState === 'complete'", "leaving " + url);
-      await browser.eval("history.back(), true");
+      await browser.evalOrNull("history.back(), true");
       await browser.until("location.href === " + JSON.stringify(there), "Back to " + there);
       assert.deepEqual(await shown(browser, url), recorded);
       assert.deepEqual(browser.errors, []);
@@ -291,7 +291,7 @@ test("the current site", { skip }, async (t) => {
   await t.test("S3's run 8, picked, replays alternative 3 and names its run in the address", async () => {
     server.requests = [];
     await open(browser, base, "player.html?run=s3_give_up_race");
-    await browser.eval(pick("runPick", "(o) => o.textContent === 'run8'"));
+    await browser.evalOrNull(pick("runPick", "(o) => o.textContent === 'run8'"));
     assert.match(await browser.until("location.search.includes('log=run8') && location.search"), /run=s3_give_up_race&log=run8/);
     assert.deepEqual((await shown(browser, "player.html")).verdicts, ["pass: tracecheck ✓ 3 of 4", "pass: safetycheck ✓"]);
     await replaysToEnd(browser, "s3_give_up_race.run8.actual.txt");
@@ -319,9 +319,9 @@ test("a broken route fails the bookmark check", { skip }, async (t) => {
 });
 
 const BRIDGE = process.env.BRIDGE || path.join(REPO, "ada", "bin", "bridge_main");
-const ADHOC = "boat 1 at 0\ncar 1 at 2000\n";
-const LIVE_WAIT = 120000;
-const LIVE_SETUP = 30000;
+const UNLISTED_SCENARIO = "boat 1 at 0\ncar 1 at 2000\n";
+const LIVE_WAIT_MS = 120000;
+const LIVE_SETUP_MS = 30000;
 
 function serveLive() {
   const code = "import sys, serve\ns = serve.make_server(0, sys.argv[1])\nprint(s.server_address[1], flush=True)\ns.serve_forever()";
@@ -339,28 +339,28 @@ function serveLive() {
 const liveSkip = skip || (fs.existsSync(BRIDGE) ? false : "no " + BRIDGE + ": run `alr build` in ada/ to smoke-test live mode");
 
 // Verifies: D8, D10
-test("the live form plays an ad-hoc scenario with its safetycheck verdict only", { skip: liveSkip, timeout: LIVE_WAIT + LIVE_SETUP }, async (t) => {
+test("the live form plays an ad-hoc scenario with its safetycheck verdict only", { skip: liveSkip, timeout: LIVE_WAIT_MS + LIVE_SETUP_MS }, async (t) => {
   const live = await serveLive();
   t.after(() => live.proc.kill());
   const browser = await Browser.launch(CHROME);
   t.after(() => browser.close());
-  assert.equal(execFileSync("python3", ["-c", "import serve; print(serve.HOST)"], { cwd: SITE }).toString().trim(), "127.0.0.1");
+  assert.equal(execFileSync("python3", ["-c", "import serve; print(serve.LOOPBACK_ONLY_HOST)"], { cwd: SITE }).toString().trim(), "127.0.0.1");
 
   const base = "http://127.0.0.1:" + live.port + "/";
   await browser.go(base + "live");
   await browser.until("document.getElementById('scenario')", "the live form");
-  await browser.eval("document.getElementById('scenario').value = " + JSON.stringify(ADHOC) + "; document.querySelector('form button').click(), true");
-  await browser.until("location.href === " + JSON.stringify(base + "player.html?run=live") + " && " + READY.player, "the live run", LIVE_WAIT);
+  await browser.evalOrNull("document.getElementById('scenario').value = " + JSON.stringify(UNLISTED_SCENARIO) + "; document.querySelector('form button').click(), true");
+  await browser.until("location.href === " + JSON.stringify(base + "player.html?run=live") + " && " + READY.player, "the live run", LIVE_WAIT_MS);
 
   const got = await shown(browser, "player.html?run=live");
   assert.equal(got.scenario, "live");
   assert.deepEqual(got.verdicts, ["pass: safetycheck ✓"]);
-  assert.equal(await browser.eval("document.getElementById('files').hidden && document.getElementById('compareLink').hidden"), true);
-  assert.equal(await browser.eval("/expected line/.test(document.getElementById('log').textContent)"), false);
-  const steps = await browser.eval("document.querySelectorAll('#log [data-i]').length");
+  assert.equal(await browser.evalOrNull("document.getElementById('files').hidden && document.getElementById('compareLink').hidden"), true);
+  assert.equal(await browser.evalOrNull("/expected line/.test(document.getElementById('log').textContent)"), false);
+  const steps = await browser.evalOrNull("document.querySelectorAll('#log [data-i]').length");
   for (let i = 1; i < steps; i++) {
-    await browser.eval("document.getElementById('next').click(), true");
-    assert.equal(await browser.eval("document.querySelectorAll('#idChips > *').length"), 0, "ids at step " + i);
+    await browser.evalOrNull("document.getElementById('next').click(), true");
+    assert.equal(await browser.evalOrNull("document.querySelectorAll('#idChips > *').length"), 0, "ids at step " + i);
   }
   assert.deepEqual(browser.errors, []);
 });
@@ -376,18 +376,18 @@ test("Overview distinguishes scenarios, repeated runs and revisions", { skip }, 
     features: [{ name: "prefers-reduced-motion", value: "no-preference" }],
   }, browser.session);
   await openOverview(browser, base);
-  const results = await browser.eval("Array.from(document.querySelectorAll('.intro tr'), row => row.innerText)");
+  const results = await browser.evalOrNull("Array.from(document.querySelectorAll('.intro tr'), row => row.innerText)");
   assert.match(results[0] || "", /tracecheck.*safetycheck/);
   assert.deepEqual(results.slice(1).map(row => row.split(/\s+/)), [
     ["Ada/SPARK", "19/19", "19/19"], ["Java", "19/19", "19/19"], ["Rust", "19/19", "19/19"],
   ]);
-  const facts = await browser.eval("document.querySelector('#facts')?.innerText");
+  const facts = await browser.evalOrNull("document.querySelector('#facts')?.innerText");
   assert.match(facts, /3\s+implementations/i);
   assert.match(facts, /19\s+distinct scenarios/i);
   assert.match(facts, /84\s+captured runs/i);
   for (const language of ["Ada/SPARK", "Java", "Rust"]) assert.ok(facts.includes(language + " 28"));
   assert.match(facts, /2026-12-11.*66a6c80/);
-  const links = await browser.eval("Array.from(document.querySelectorAll('main a'), a => a.href)");
+  const links = await browser.evalOrNull("Array.from(document.querySelectorAll('main a'), a => a.href)");
   assert.ok(links.some(link => link.includes("/blob/66a6c80") && link.endsWith("/SPEC.md")));
   assert.ok(links.some(link => link.includes("/blob/f0df2e7") && link.endsWith("/RETROSPECTIVE.md")));
   assert.ok(links.includes(base + "site/player.html?run=s1_main"));
@@ -401,14 +401,14 @@ test("Overview holds S1 still under reduced motion and steps through both journe
     features: [{ name: "prefers-reduced-motion", value: "reduce" }],
   }, browser.session);
   await openOverview(browser, base);
-  assert.equal(await browser.eval("document.querySelector('#play').textContent"), "Play");
-  assert.match(await browser.eval("document.querySelector('#event').textContent"), /In\(Span, Raised\)/);
-  await browser.eval("document.querySelector('input[type=range]').focus()");
+  assert.equal(await browser.evalOrNull("document.querySelector('#play').textContent"), "Play");
+  assert.match(await browser.evalOrNull("document.querySelector('#event').textContent"), /In\(Span, Raised\)/);
+  await browser.evalOrNull("document.querySelector('input[type=range]').focus()");
   for (const type of ["keyDown", "keyUp"]) {
     await browser.send("Input.dispatchKeyEvent", { type, key: "ArrowLeft", windowsVirtualKeyCode: 37 }, browser.session);
   }
-  assert.match(await browser.eval("document.querySelector('#event').textContent"), /Out\(Span, StartTimer/);
-  const step = async n => browser.eval(`(() => {
+  assert.match(await browser.evalOrNull("document.querySelector('#event').textContent"), /Out\(Span, StartTimer/);
+  const step = async n => browser.evalOrNull(`(() => {
     const slider = document.querySelector('input[type=range]');
     slider.value = ${n};
     slider.dispatchEvent(new Event('input'));
@@ -431,19 +431,19 @@ test("Overview fits phones and projectors and remembers a theme override", { ski
   }, browser.session);
   await openOverview(browser, base);
   const theme = "getComputedStyle(document.documentElement).colorScheme";
-  assert.equal(await browser.eval(theme), "dark");
+  assert.equal(await browser.evalOrNull(theme), "dark");
   await chooseTheme(browser, "light");
   await openOverview(browser, base);
-  assert.equal(await browser.eval(theme), "light");
+  assert.equal(await browser.evalOrNull(theme), "light");
   for (const [width, height, deviceScaleFactor = 1] of [
     [360,740], [390,844], [1366,650], [1366,768], [1440,900],
     [1920,1080], [2560,1600], [1728,1117,2],
   ]) {
     await browser.send("Emulation.setDeviceMetricsOverride",
       { width, height, deviceScaleFactor, mobile: false }, browser.session);
-    assert.ok(await browser.eval("document.documentElement.scrollWidth <= innerWidth"), "overflow at " + width);
+    assert.ok(await browser.evalOrNull("document.documentElement.scrollWidth <= innerWidth"), "overflow at " + width);
     if (width >= 1366) {
-      assert.ok(await browser.eval("document.querySelector('#event').getBoundingClientRect().bottom <= innerHeight"),
+      assert.ok(await browser.evalOrNull("document.querySelector('#event').getBoundingClientRect().bottom <= innerHeight"),
         "event below fold at " + height);
     }
   }
@@ -459,8 +459,8 @@ test("Simulation holds Step steady while the S5 log and diagram follow", { skip 
       { width, height, deviceScaleFactor: 1, mobile: false }, browser.session);
     for (const theme of ["light", "dark"]) {
       await chooseTheme(browser, theme);
-      assert.equal(await browser.eval("getComputedStyle(document.documentElement).colorScheme"), theme);
-      const positions = await browser.eval(`(() => {
+      assert.equal(await browser.evalOrNull("getComputedStyle(document.documentElement).colorScheme"), theme);
+      const positions = await browser.evalOrNull(`(() => {
         const get = id => document.getElementById(id);
         get('reset').click();
         const rect = el => el.getBoundingClientRect();
@@ -511,42 +511,42 @@ test("Simulation pauses for source inspection on a narrow screen with reduced mo
   };
   await browser.go(base + "simulation/index.html");
   await browser.until("document.querySelector('#step')?.disabled === false", "S5 ready");
-  assert.equal(await browser.eval("document.querySelector('#event').textContent"), "At rest");
-  await browser.eval("document.querySelector('#log button:nth-child(7)').click(); document.querySelector('#step').focus()");
+  assert.equal(await browser.evalOrNull("document.querySelector('#event').textContent"), "At rest");
+  await browser.evalOrNull("document.querySelector('#log button:nth-child(7)').click(); document.querySelector('#step').focus()");
   await key("Enter", 13);
   const event = "document.querySelector('#event').textContent";
-  assert.equal(await browser.eval(event), "In(Road, BarriersDown)");
-  await browser.eval("document.querySelector('#play').click(); document.querySelector('#inspect')?.focus()");
-  assert.equal(await browser.eval("document.activeElement.id"), "inspect");
+  assert.equal(await browser.evalOrNull(event), "In(Road, BarriersDown)");
+  await browser.evalOrNull("document.querySelector('#play').click(); document.querySelector('#inspect')?.focus()");
+  assert.equal(await browser.evalOrNull("document.activeElement.id"), "inspect");
   await key("Enter", 13);
   await browser.until("document.querySelector('.src-drawer:not([hidden]) .src-text')", "source inspector open");
-  assert.equal(await browser.eval("document.querySelector('#play').textContent"), "Play");
-  assert.equal(await browser.eval("document.getAnimations().length"), 0);
-  assert.match(await browser.eval("document.querySelector('.src-where').textContent"), /^scenarios\/s5_car_stays\.expected\.txt:(17|18)$/);
-  assert.ok(await browser.eval("document.querySelector('.src-drawer .src-text').textContent.includes(" + event + ")"));
-  assert.ok(await browser.eval("(() => { const r = document.querySelector('.src-drawer').getBoundingClientRect(); return r.left === 0 && r.width === innerWidth && r.height === innerHeight; })()"), "focused small-screen view");
-  assert.ok(await browser.eval("document.documentElement.scrollWidth <= innerWidth"));
-  const inspected = await browser.eval(event);
+  assert.equal(await browser.evalOrNull("document.querySelector('#play').textContent"), "Play");
+  assert.equal(await browser.evalOrNull("document.getAnimations().length"), 0);
+  assert.match(await browser.evalOrNull("document.querySelector('.src-where').textContent"), /^scenarios\/s5_car_stays\.expected\.txt:(17|18)$/);
+  assert.ok(await browser.evalOrNull("document.querySelector('.src-drawer .src-text').textContent.includes(" + event + ")"));
+  assert.ok(await browser.evalOrNull("(() => { const r = document.querySelector('.src-drawer').getBoundingClientRect(); return r.left === 0 && r.width === innerWidth && r.height === innerHeight; })()"), "focused small-screen view");
+  assert.ok(await browser.evalOrNull("document.documentElement.scrollWidth <= innerWidth"));
+  const inspected = await browser.evalOrNull(event);
   await key("Escape", 27);
   await browser.until("document.querySelector('.src-drawer')?.hidden === true", "return to replay");
-  assert.equal(await browser.eval("document.activeElement.id"), "inspect");
-  assert.equal(await browser.eval(event), inspected);
+  assert.equal(await browser.evalOrNull("document.activeElement.id"), "inspect");
+  assert.equal(await browser.evalOrNull(event), inspected);
   await new Promise((r) => setTimeout(r, 400));
-  assert.equal(await browser.eval("document.getElementById('play').textContent"), "Play", "deliberate resume");
-  assert.equal(await browser.eval(event), inspected, "step stays paused after closing");
-  await browser.eval("document.querySelector('#log button:nth-child(8)').click()");
+  assert.equal(await browser.evalOrNull("document.getElementById('play').textContent"), "Play", "deliberate resume");
+  assert.equal(await browser.evalOrNull(event), inspected, "step stays paused after closing");
+  await browser.evalOrNull("document.querySelector('#log button:nth-child(8)').click()");
   for (const [width, height] of [[360,740], [740,360]]) {
     await browser.send("Emulation.setDeviceMetricsOverride",
       { width, height, deviceScaleFactor: 1, mobile: false }, browser.session);
-    await browser.eval("scrollTo(0, document.documentElement.scrollHeight)");
-    assert.ok(await browser.eval(`["event", "step", "inspect", "log"].every(id => {
+    await browser.evalOrNull("scrollTo(0, document.documentElement.scrollHeight)");
+    assert.ok(await browser.evalOrNull(`["event", "step", "inspect", "log"].every(id => {
       const box = document.getElementById(id).getBoundingClientRect();
       return box.top >= 0 && box.bottom <= innerHeight;
     }) && document.querySelector('#inspect').getBoundingClientRect().bottom <=
       document.querySelector('#log').getBoundingClientRect().top`), "controls and log at " + width);
   }
-  assert.match(await browser.eval("document.querySelector('.current').innerText"), /T5/);
-  assert.match(await browser.eval("document.querySelector('#log [aria-current]').innerText"), /T5/);
+  assert.match(await browser.evalOrNull("document.querySelector('.current').innerText"), /T5/);
+  assert.match(await browser.evalOrNull("document.querySelector('#log [aria-current]').innerText"), /T5/);
   assert.deepEqual(browser.errors, []);
 });
 
@@ -559,13 +559,13 @@ test("Simulation respects motion preference during a recorded raise", { skip }, 
     await browser.send("Emulation.setEmulatedMedia", {
       features: [{ name: "prefers-reduced-motion", value }],
     }, browser.session);
-    await browser.eval("document.querySelector('#log button:nth-child(11)').click()");
-    await browser.eval("new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))");
-    await browser.eval("document.querySelector('#play').click()");
+    await browser.evalOrNull("document.querySelector('#log button:nth-child(11)').click()");
+    await browser.evalOrNull("new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))");
+    await browser.evalOrNull("document.querySelector('#play').click()");
     await browser.until("document.querySelector('#indications').textContent.includes('Span rising')", "raise");
-    assert.equal(await browser.eval("document.querySelector('#span').getAnimations().length > 0"),
+    assert.equal(await browser.evalOrNull("document.querySelector('#span').getAnimations().length > 0"),
       value === "no-preference");
-    await browser.eval("document.querySelector('#reset').click()");
+    await browser.evalOrNull("document.querySelector('#reset').click()");
   }
 });
 
@@ -615,7 +615,7 @@ test("Simulation replays every captured run offline from commands and sensor rep
           const url = "simulation/index.html?run=" + data.name + "&impl=" + impl.name + (log ? "&log=" + log : "");
           await browser.go(base + url);
           await browser.until("document.querySelector('#play:enabled')", url);
-          const got = await browser.eval(SIMULATED);
+          const got = await browser.evalOrNull(SIMULATED);
           const states = Bridge.snapshots(run.lines);
           const where = url + " at " + width + "×" + height;
           assert.deepEqual(got.seen, states.map(indicationsOf), where);
@@ -642,7 +642,7 @@ test("Simulation replays every captured run offline from commands and sensor rep
 // Verifies: S3, S5, D8
 test("Simulation keeps bookmarked choices as the reader picks, steps, seeks and plays", { skip }, async t => {
   const { browser, base } = await staticSite(t, REPO);
-  const get = (expr) => browser.eval(expr);
+  const get = (expr) => browser.evalOrNull(expr);
   const ready = (what) => browser.until("document.querySelector('#play:enabled')", what);
   const key = async (key, windowsVirtualKeyCode) => {
     for (const type of ["keyDown", "keyUp"]) {
@@ -705,7 +705,7 @@ test("Simulation names a run that was not captured", { skip }, async t => {
   const { browser, base } = await staticSite(t, REPO);
   await browser.go(base + "simulation/index.html?run=live");
   await browser.until("/No run named/.test(document.getElementById('event').textContent)", "no live run");
-  assert.equal(await browser.eval("document.getElementById('play').disabled"), true);
+  assert.equal(await browser.evalOrNull("document.getElementById('play').disabled"), true);
   assert.deepEqual(browser.errors, []);
 });
 
@@ -730,19 +730,19 @@ test("Simulation inspects Markdown, diagrams and code on S3 Ada run 8 and S5 off
   await browser.go(base + "simulation/index.html?run=s3_give_up_race&log=run8#step=20&src=SPEC.md:400:r;ada/src/system/river_controller.adb:68:c&tab=1");
   await ready("S3 Ada run 8 deep link");
   await browser.until("document.querySelector('.src-drawer:not([hidden]) .src-text .hljs-keyword')", "highlighted Ada code");
-  assert.equal(await browser.eval("document.getElementById('scenarioPick').value"), "s3_give_up_race");
-  assert.equal(await browser.eval("document.getElementById('implPick').value"), "ada");
-  assert.equal(await browser.eval("document.getElementById('runPick').selectedOptions[0].textContent"), "run8");
-  assert.equal(await browser.eval("document.getElementById('count').textContent"), "20 / 35");
-  assert.equal(await browser.eval("document.getElementById('event').textContent"), "In(River, ChannelOccupied)");
-  assert.equal(await browser.eval("document.getElementById('play').textContent"), "Play");
-  assert.equal(await browser.eval("document.querySelector('.src-where').textContent"), "ada/src/system/river_controller.adb:68");
-  assert.equal(await browser.eval("document.querySelector('.src-rev').textContent"), "Capture 2026-12-11 · 66a6c80");
-  assert.match(await browser.eval("document.querySelector('.src-github').href"),
+  assert.equal(await browser.evalOrNull("document.getElementById('scenarioPick').value"), "s3_give_up_race");
+  assert.equal(await browser.evalOrNull("document.getElementById('implPick').value"), "ada");
+  assert.equal(await browser.evalOrNull("document.getElementById('runPick').selectedOptions[0].textContent"), "run8");
+  assert.equal(await browser.evalOrNull("document.getElementById('count').textContent"), "20 / 35");
+  assert.equal(await browser.evalOrNull("document.getElementById('event').textContent"), "In(River, ChannelOccupied)");
+  assert.equal(await browser.evalOrNull("document.getElementById('play').textContent"), "Play");
+  assert.equal(await browser.evalOrNull("document.querySelector('.src-where').textContent"), "ada/src/system/river_controller.adb:68");
+  assert.equal(await browser.evalOrNull("document.querySelector('.src-rev').textContent"), "Capture 2026-12-11 · 66a6c80");
+  assert.match(await browser.evalOrNull("document.querySelector('.src-github').href"),
     /\/blob\/66a6c80c9ef1fcd2043d3103434eb1a8ab281a86\/ada\/src\/system\/river_controller\.adb#L68$/);
-  assert.match(await browser.eval("getComputedStyle(document.querySelector('.src-github'), '::after').content"), /internet/i);
-  assert.doesNotMatch(await browser.eval("getComputedStyle(document.querySelector('#expected a'), '::after').content"), /internet/i);
-  assert.ok(await browser.eval(`(() => {
+  assert.match(await browser.evalOrNull("getComputedStyle(document.querySelector('.src-github'), '::after').content"), /internet/i);
+  assert.doesNotMatch(await browser.evalOrNull("getComputedStyle(document.querySelector('#expected a'), '::after').content"), /internet/i);
+  assert.ok(await browser.evalOrNull(`(() => {
     const ev = document.getElementById('event').getBoundingClientRect();
     const dr = document.querySelector('.src-drawer').getBoundingClientRect();
     const line = document.querySelector('.src-line').getBoundingClientRect();
@@ -751,24 +751,24 @@ test("Simulation inspects Markdown, diagrams and code on S3 Ada run 8 and S5 off
       line.top >= body.top && line.bottom <= body.bottom &&
       document.documentElement.scrollWidth <= innerWidth;
   })()`), "side-by-side layout and readable current line");
-  await browser.eval("document.querySelectorAll('.src-pick')[0].click(), true");
+  await browser.evalOrNull("document.querySelectorAll('.src-pick')[0].click(), true");
   await browser.until("document.querySelector('.src-md .src-on') && document.querySelector('.src-md pre.mermaid svg')?.getBoundingClientRect().width > 0",
     "SPEC.md rendered with Mermaid diagram");
-  assert.equal(await browser.eval("document.querySelector('.src-where').textContent"), "SPEC.md:400");
-  await browser.eval("[...document.querySelectorAll('.src-view')].find(b => b.textContent === 'Code').click(), true");
+  assert.equal(await browser.evalOrNull("document.querySelector('.src-where').textContent"), "SPEC.md:400");
+  await browser.evalOrNull("[...document.querySelectorAll('.src-view')].find(b => b.textContent === 'Code').click(), true");
   await browser.until("document.querySelector('.src-code .src-line')", "SPEC.md code view");
-  await browser.eval("document.querySelector('#expected a').click(), true");
+  await browser.evalOrNull("document.querySelector('#expected a').click(), true");
   await browser.until("document.querySelector('.src-where').textContent === 'scenarios/s3_give_up_race.expected.txt:107'", "expected log tab");
-  assert.equal(await browser.eval("document.querySelectorAll('.src-tab').length"), 3);
-  await browser.eval("document.querySelector('.src-close').click(), true");
+  assert.equal(await browser.evalOrNull("document.querySelectorAll('.src-tab').length"), 3);
+  await browser.evalOrNull("document.querySelector('.src-close').click(), true");
   await browser.until("document.querySelector('.src-drawer').hidden === true", "closed via Close button");
-  assert.equal(await browser.eval("location.hash"), "#step=20");
-  assert.equal(await browser.eval("document.getElementById('runPick').selectedOptions[0].textContent"), "run8");
-  assert.equal(await browser.eval("document.getElementById('count').textContent"), "20 / 35");
+  assert.equal(await browser.evalOrNull("location.hash"), "#step=20");
+  assert.equal(await browser.evalOrNull("document.getElementById('runPick').selectedOptions[0].textContent"), "run8");
+  assert.equal(await browser.evalOrNull("document.getElementById('count').textContent"), "20 / 35");
 
   await browser.go(base + "simulation/index.html?run=s5_car_stays#step=8");
   await ready("S5 at step 8");
-  assert.equal(await browser.eval(`(() => {
+  assert.equal(await browser.evalOrNull(`(() => {
     document.getElementById('play').click();
     const playing = document.getElementById('play').textContent;
     const chip = document.querySelector('#ids .idchip-link');
@@ -777,43 +777,43 @@ test("Simulation inspects Markdown, diagrams and code on S3 Ada run 8 and S5 off
     return playing;
   })()`), "Pause");
   await browser.until("document.querySelector('.src-drawer:not([hidden]) .src-md .src-on')", "T5 in SPEC.md");
-  assert.equal(await browser.eval("document.getElementById('play').textContent"), "Play", "opening source pauses playback");
-  assert.equal(await browser.eval("document.querySelector('.src-where').textContent"), "SPEC.md:350");
-  await browser.eval("document.querySelector('#ids .idchip-more').click(), true");
-  await browser.eval("[...document.querySelectorAll('.idpop a')].find(a => a.textContent === 'ada/src/system/road_controller.adb:92').click(), true");
+  assert.equal(await browser.evalOrNull("document.getElementById('play').textContent"), "Play", "opening source pauses playback");
+  assert.equal(await browser.evalOrNull("document.querySelector('.src-where').textContent"), "SPEC.md:350");
+  await browser.evalOrNull("document.querySelector('#ids .idchip-more').click(), true");
+  await browser.evalOrNull("[...document.querySelectorAll('.idpop a')].find(a => a.textContent === 'ada/src/system/road_controller.adb:92').click(), true");
   await browser.until("document.querySelector('.src-where').textContent === 'ada/src/system/road_controller.adb:92'", "Ada T5 tab");
-  assert.equal(await browser.eval("document.querySelectorAll('.src-tab').length"), 2);
-  await browser.eval("document.querySelector('#ids .idchip-more').click(), true");
-  await browser.eval("document.querySelector('.idpop .idpop-side').click(), true");
+  assert.equal(await browser.evalOrNull("document.querySelectorAll('.src-tab').length"), 2);
+  await browser.evalOrNull("document.querySelector('#ids .idchip-more').click(), true");
+  await browser.evalOrNull("document.querySelector('.idpop .idpop-side').click(), true");
   await browser.until("document.querySelectorAll('.src-pane').length === 3", "3-language side-by-side tab");
-  await browser.eval("history.back(), true");
+  await browser.evalOrNull("history.back(), true");
   await browser.until("document.querySelector('.src-drawer').hidden === true", "closed by Browser Back");
-  assert.equal(await browser.eval("location.hash"), "#step=8");
-  assert.equal(await browser.eval("document.getElementById('scenarioPick').value"), "s5_car_stays");
-  assert.equal(await browser.eval("document.getElementById('count').textContent"), "8 / 37");
-  assert.equal(await browser.eval("document.activeElement.classList.contains('idchip-link') && document.activeElement.textContent"), "T5");
+  assert.equal(await browser.evalOrNull("location.hash"), "#step=8");
+  assert.equal(await browser.evalOrNull("document.getElementById('scenarioPick').value"), "s5_car_stays");
+  assert.equal(await browser.evalOrNull("document.getElementById('count').textContent"), "8 / 37");
+  assert.equal(await browser.evalOrNull("document.activeElement.classList.contains('idchip-link') && document.activeElement.textContent"), "T5");
   await new Promise((r) => setTimeout(r, 400));
-  assert.equal(await browser.eval("document.getElementById('play').textContent"), "Play", "stays paused after Back");
-  assert.equal(await browser.eval("document.getElementById('count').textContent"), "8 / 37");
+  assert.equal(await browser.evalOrNull("document.getElementById('play').textContent"), "Play", "stays paused after Back");
+  assert.equal(await browser.evalOrNull("document.getElementById('count').textContent"), "8 / 37");
 
   await browser.send("Emulation.setDeviceMetricsOverride",
     { width: 360, height: 740, deviceScaleFactor: 1, mobile: false }, browser.session);
-  await browser.eval("document.getElementById('inspect').focus(); document.getElementById('inspect').click(), true");
+  await browser.evalOrNull("document.getElementById('inspect').focus(); document.getElementById('inspect').click(), true");
   await browser.until("document.querySelector('.src-drawer:not([hidden]) .src-text')", "narrow inspect open");
-  assert.ok(await browser.eval(`(() => {
+  assert.ok(await browser.evalOrNull(`(() => {
     const dr = document.querySelector('.src-drawer').getBoundingClientRect();
     return dr.left === 0 && dr.width === innerWidth && dr.height === innerHeight &&
       document.documentElement.scrollWidth <= innerWidth;
   })()`), "focused view on narrow screen");
   await key("Escape", 27);
   await browser.until("document.querySelector('.src-drawer').hidden === true", "closed by Escape");
-  assert.equal(await browser.eval("document.activeElement.id"), "inspect");
-  assert.equal(await browser.eval("document.getElementById('count').textContent"), "8 / 37");
-  await browser.eval("document.getElementById('inspect').click(), true");
+  assert.equal(await browser.evalOrNull("document.activeElement.id"), "inspect");
+  assert.equal(await browser.evalOrNull("document.getElementById('count').textContent"), "8 / 37");
+  await browser.evalOrNull("document.getElementById('inspect').click(), true");
   await browser.until("document.querySelector('.src-drawer:not([hidden]) .src-x')", "reopen to close via tab ×");
-  await browser.eval("document.querySelector('.src-x').click(), true");
+  await browser.evalOrNull("document.querySelector('.src-x').click(), true");
   await browser.until("document.querySelector('.src-drawer').hidden === true", "closed via tab ×");
-  assert.equal(await browser.eval("document.activeElement.id"), "inspect");
+  assert.equal(await browser.evalOrNull("document.activeElement.id"), "inspect");
 
   assert.deepEqual(browser.errors, []);
   assert.deepEqual(browser.blocked, []);
@@ -826,7 +826,7 @@ test("Overview and Simulation share report destinations, tools and original docu
   for (const page of ["overview", "simulation"]) {
     await browser.go(base + page + "/index.html");
     await browser.until("!!document.querySelector('header nav')", "report navigation");
-    const links = await browser.eval("Array.from(document.querySelectorAll('header nav a'), a => [a.textContent, a.href])");
+    const links = await browser.evalOrNull("Array.from(document.querySelectorAll('header nav a'), a => [a.textContent, a.href])");
     assert.deepEqual(links.map(([name]) => name), REPORT_SECTIONS);
     for (const [name, href] of links) {
       await browser.go(href);
@@ -835,7 +835,7 @@ test("Overview and Simulation share report destinations, tools and original docu
     }
     await browser.go(base + page + "/index.html");
     await browser.until("!!document.querySelector('header nav')", "report navigation");
-    const footer = await browser.eval("Array.from(document.querySelectorAll('footer a'), a => a.href)");
+    const footer = await browser.evalOrNull("Array.from(document.querySelectorAll('footer a'), a => a.href)");
     for (const file of ["player.html", "compare.html", "trace.html", "model.html", "runs/src/SPEC.md", "runs/src/TEST.md"]) {
       assert.ok(footer.includes(base + "site/" + file), file);
       assert.equal((await fetch(base + "site/" + file)).status, 200);
@@ -845,7 +845,7 @@ test("Overview and Simulation share report destinations, tools and original docu
 });
 
 async function chooseTheme(browser, value) {
-  await browser.eval(`document.querySelector('#theme').value = '${value}';
+  await browser.evalOrNull(`document.querySelector('#theme').value = '${value}';
     document.querySelector('#theme').dispatchEvent(new Event('change'))`);
 }
 
@@ -858,17 +858,17 @@ test("Overview and Simulation follow the system and share a keyboard-accessible 
   ] }, browser.session);
   await prefer("light");
   await openOverview(browser, base);
-  assert.equal(await browser.eval(scheme), "light");
+  assert.equal(await browser.evalOrNull(scheme), "light");
   await prefer("dark");
   await browser.until(scheme + " === 'dark'", "system theme change");
   await chooseTheme(browser, "light");
-  assert.equal(await browser.eval(scheme), "light");
+  assert.equal(await browser.evalOrNull(scheme), "light");
   for (const [page, width] of [["simulation", 1366], ["overview", 360]]) {
     await browser.send("Emulation.setDeviceMetricsOverride",
       { width, height: 768, deviceScaleFactor: 1, mobile: false }, browser.session);
     await browser.go(base + page + "/index.html");
     await browser.until("!!document.querySelector('#play:enabled')", page);
-    assert.equal(await browser.eval(scheme), "light");
+    assert.equal(await browser.evalOrNull(scheme), "light");
     const controls = page === "simulation"
       ? ["Scenario", "Implementation", "Reset", "Play", "Step", "Seek"]
       : ["Scenarios passed per check ↓", "Replay S1 →", "Process ↓", "Play", "S1 event"];
@@ -876,7 +876,7 @@ test("Overview and Simulation follow the system and share a keyboard-accessible 
       for (const type of ["keyDown", "keyUp"]) {
         await browser.send("Input.dispatchKeyEvent", { type, key: "Tab", windowsVirtualKeyCode: 9 }, browser.session);
       }
-      assert.equal(await browser.eval(`(() => {
+      assert.equal(await browser.evalOrNull(`(() => {
         const el = document.activeElement;
         const rect = el.getBoundingClientRect();
         if (getComputedStyle(el).outlineStyle === 'none' || rect.top < 0 || rect.bottom > innerHeight) return null;
@@ -885,7 +885,7 @@ test("Overview and Simulation follow the system and share a keyboard-accessible 
       })()`), label);
     }
     await chooseTheme(browser, "system");
-    assert.equal(await browser.eval(scheme), "dark");
+    assert.equal(await browser.evalOrNull(scheme), "dark");
     await chooseTheme(browser, "light");
   }
 });
@@ -896,10 +896,10 @@ test("Overview and Simulation keep text and diagram cues distinct in both themes
   for (const page of ["overview", "simulation"]) {
     await browser.go(base + page + "/index.html");
     await browser.until("!!document.querySelector('#play:enabled')", page);
-    if (page === "simulation") await browser.eval("document.querySelector('#log button:nth-child(8)').click()");
+    if (page === "simulation") await browser.evalOrNull("document.querySelector('#log button:nth-child(8)').click()");
     for (const theme of ["light", "dark"]) {
       await chooseTheme(browser, theme);
-      const ratios = await browser.eval(`(() => {
+      const ratios = await browser.evalOrNull(`(() => {
         const ctx = document.createElement('canvas').getContext('2d');
         function luminance(color) {
           ctx.fillStyle = color;
@@ -950,9 +950,9 @@ test("Overview follows the system and allows changes when storage is denied", { 
   }, browser.session);
   await openOverview(browser, base);
   const scheme = "getComputedStyle(document.documentElement).colorScheme";
-  assert.equal(await browser.eval(scheme), "dark");
+  assert.equal(await browser.evalOrNull(scheme), "dark");
   await chooseTheme(browser, "light");
-  assert.equal(await browser.eval(scheme), "light");
+  assert.equal(await browser.evalOrNull(scheme), "light");
 });
 
 // Verifies: S1, D8
@@ -966,31 +966,31 @@ test("offline report renders captured Ada, SPEC diagrams and S1 without external
   await browser.send("Fetch.enable", {}, browser.session);
   await browser.go(base + "overview/index.html");
   await browser.until("document.querySelector('#revision')?.href");
-  assert.match(await browser.eval("getComputedStyle(document.querySelector('#revision'), '::after').content"), /internet/i);
+  assert.match(await browser.evalOrNull("getComputedStyle(document.querySelector('#revision'), '::after').content"), /internet/i);
   await browser.until("document.fonts.ready.then(() => [...document.fonts].some(f => f.status === 'loaded'))");
   assert.deepEqual(browser.errors, []);
-  await browser.eval("document.querySelector('nav a[href$=\"#process\"]').click(), true");
+  await browser.evalOrNull("document.querySelector('nav a[href$=\"#process\"]').click(), true");
   await browser.until("location.hash === '#process'", "Process destination");
   const evidence = "[...document.querySelectorAll('details.evidence')].find(d => /arrival order/.test(d.textContent))";
-  assert.equal(await browser.eval(evidence + ".checkVisibility()"), true);
-  assert.equal(await browser.eval(evidence + ".querySelector('blockquote').checkVisibility()"), false);
-  await browser.eval(evidence + ".querySelector('summary').click(), true");
-  assert.match(await browser.eval(evidence + ".querySelector('blockquote').innerText"), /^RETROSPECTIVE\.md:41\n.*waiting-car arrival order/);
-  assert.equal(await browser.eval(evidence + ".querySelector('blockquote').checkVisibility()"), true);
+  assert.equal(await browser.evalOrNull(evidence + ".checkVisibility()"), true);
+  assert.equal(await browser.evalOrNull(evidence + ".querySelector('blockquote').checkVisibility()"), false);
+  await browser.evalOrNull(evidence + ".querySelector('summary').click(), true");
+  assert.match(await browser.evalOrNull(evidence + ".querySelector('blockquote').innerText"), /^RETROSPECTIVE\.md:41\n.*waiting-car arrival order/);
+  assert.equal(await browser.evalOrNull(evidence + ".querySelector('blockquote').checkVisibility()"), true);
   const head = execFileSync("git", ["rev-parse", "HEAD"], { cwd: REPO, encoding: "utf8" }).trim();
-  assert.match(await browser.eval(evidence + ".querySelector('a').href"), new RegExp("/blob/" + head + "/RETROSPECTIVE\\.md\\?plain=1#L41$"));
-  assert.match(await browser.eval("getComputedStyle(" + evidence + ".querySelector('a'), '::after').content"), /internet/i);
-  assert.match(await browser.eval(evidence + ".querySelector('small').innerText"), new RegExp("^Process \\d{4}-\\d\\d-\\d\\d / " + head.slice(0, 7) + "$"));
+  assert.match(await browser.evalOrNull(evidence + ".querySelector('a').href"), new RegExp("/blob/" + head + "/RETROSPECTIVE\\.md\\?plain=1#L41$"));
+  assert.match(await browser.evalOrNull("getComputedStyle(" + evidence + ".querySelector('a'), '::after').content"), /internet/i);
+  assert.match(await browser.evalOrNull(evidence + ".querySelector('small').innerText"), new RegExp("^Process \\d{4}-\\d\\d-\\d\\d / " + head.slice(0, 7) + "$"));
   const p1 = "[...document.querySelectorAll('details.evidence')].find(d => /P1/.test(d.textContent))";
-  assert.equal(await browser.eval(p1 + ".querySelector('small').innerText"), "Capture 2026-12-11 / 66a6c80");
+  assert.equal(await browser.evalOrNull(p1 + ".querySelector('small').innerText"), "Capture 2026-12-11 / 66a6c80");
   assert.deepEqual(browser.blocked, []);
   const player = base + "site/";
   await open(browser, player, "player.html?run=s1_main#step=5&src=SPEC.md:61:r;ada/src/system/road_controller.adb:92:c&tab=1");
   assert.deepEqual(browser.blocked, []);
   await browser.until("document.querySelector('.src-text .hljs-keyword')?.innerText", "highlighted Ada");
-  assert.doesNotMatch(await browser.eval("getComputedStyle(document.querySelector('#files a'), '::after').content"), /internet/i);
-  assert.match(await browser.eval("getComputedStyle(document.querySelector('.src-github'), '::after').content"), /internet/i);
-  await browser.eval("document.querySelector('.src-pick').click()");
+  assert.doesNotMatch(await browser.evalOrNull("getComputedStyle(document.querySelector('#files a'), '::after').content"), /internet/i);
+  assert.match(await browser.evalOrNull("getComputedStyle(document.querySelector('.src-github'), '::after').content"), /internet/i);
+  await browser.evalOrNull("document.querySelector('.src-pick').click()");
   await browser.until("document.querySelector('.src-md pre.mermaid svg')?.getBoundingClientRect().width > 0", "SPEC diagram");
   await replaysToEnd(browser, "s1_main.actual.txt");
   assert.deepEqual(browser.errors, []);

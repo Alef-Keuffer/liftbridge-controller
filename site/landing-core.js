@@ -54,7 +54,7 @@
     const missing = "Not captured yet.";
     const coverage = ids ? SourceCore.coverageCounts(ids) : [];
     const listed = ids ? SourceCore.traceIds(ids) : [];
-    const total = (kind) => listed.filter((id) => SourceCore.kindOf(id) === kind).length;
+    const listedOfKind = (kind) => listed.filter((id) => SourceCore.kindOf(id) === kind).length;
     const rows = summary ? summary.implementations : null;
     const facts = {};
 
@@ -64,10 +64,10 @@
       ? "S1, the main opening, is " + count(lines.length, "logged message", "logged messages") + " over "
         + SourceCore.seconds(lines[lines.length - 1][0]) + " in the captured " + name(language) + " run." : missing;
     facts.requirements = ids
-      ? count(total("J"), "journey", "journeys") + ", " + total("A") + " alternative and " + total("E")
-        + " exception flows, and " + count(total("P"), "temporal property", "temporal properties") + "." : missing;
+      ? count(listedOfKind("J"), "journey", "journeys") + ", " + listedOfKind("A") + " alternative and " + listedOfKind("E")
+        + " exception flows, and " + count(listedOfKind("P"), "temporal property", "temporal properties") + "." : missing;
     facts.design = ids && rows
-      ? count(total("T"), "numbered transition", "numbered transitions") + ", decided in "
+      ? count(listedOfKind("T"), "numbered transition", "numbered transitions") + ", decided in "
         + rows.map((r, i) => r.decision_lines.total + (i ? " of " : " lines of ") + name(r.name))
           .join(", ").replace(/, ([^,]*)$/, " and $1") + "." : missing;
     const transitions = coverage.find((c) => c.kind === "T");

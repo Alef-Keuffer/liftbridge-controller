@@ -79,6 +79,12 @@ def local_page(text, section):
     return text.replace('</head>', assets + '</head>')
 
 
+def localize_source_js(text, version):
+    text = CDN.sub(r'../vendor/\1?v=' + version, text)
+    hook = 'function link(a, path, line) {'
+    return text.replace(hook, hook + '\n      a.classList.add("local-capture");')
+
+
 def generate(out, process):
     sha, date = revision(process)
     version = revision('HEAD')[0][:12]
@@ -98,9 +104,7 @@ def generate(out, process):
             if source.suffix == '.html':
                 text = local_page(text, section)
             if source.name == 'source.js':
-                text = CDN.sub(r'../vendor/\1?v=' + version, text)
-                hook = 'function link(a, path, line) {'
-                text = text.replace(hook, hook + '\n      a.classList.add("local-capture");')
+                text = localize_source_js(text, version)
             if section == 'overview' and source.name == 'index.html':
                 text = cite_evidence(text, sha, date)
             (folder / source.name).write_text(text, encoding='utf-8')

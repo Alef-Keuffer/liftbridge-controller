@@ -16,6 +16,7 @@ import sys
 from pathlib import Path
 
 import capture
+from capture_run import uncommitted
 
 ROOT = Path(__file__).resolve().parent.parent
 MODEL = 'model/LiftBridge.tla'
@@ -102,7 +103,7 @@ def sources(root):
 
 
 def main():
-    if capture.uncommitted([MODEL, CONFIG]):
+    if uncommitted([MODEL, CONFIG]):
         print(f'ERROR {MODEL}: uncommitted changes; the permalinks would not match', file=sys.stderr)
         return 2
     try:

@@ -14,7 +14,7 @@ ONTO = 'In(Road, SpanOccupied)  # 0 ms\n'
 LANGUAGE = {language.name: language for language in capture.LANGUAGES}
 
 
-def git_repo(root, files):
+def committed_repo_sha(root, files):
     for args in (['init', '-q'], ['config', 'user.email', 't@t'], ['config', 'user.name', 't']):
         subprocess.run(['git', '-C', str(root), *args], check=True)
     for name, text in files.items():
@@ -42,7 +42,7 @@ class RunLanguage(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
-        self.sha = git_repo(self.root, {'java/pom.xml': 'x\n', 'scenarios/s1.expected.txt': CROSSING})
+        self.sha = committed_repo_sha(self.root, {'java/pom.xml': 'x\n', 'scenarios/s1.expected.txt': CROSSING})
 
     def language(self, *commands):
         return LANGUAGE['java']._replace(commands=commands)
@@ -130,7 +130,7 @@ class Uncommitted(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
-        git_repo(self.root, {'cited.md': 'x\n', 'other.md': 'x\n'})
+        committed_repo_sha(self.root, {'cited.md': 'x\n', 'other.md': 'x\n'})
 
     def test_a_changed_path_is_reported_and_a_clean_one_is_not(self):
         (self.root / 'cited.md').write_text('y\n', encoding='utf-8')

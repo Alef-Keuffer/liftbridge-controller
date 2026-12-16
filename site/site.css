@@ -284,9 +284,8 @@ body.src-open { padding-right: calc(var(--src-width) + 20px); }
 .src-md pre.mermaid { background: transparent; text-align: center; }
 .src-md code { font-family: var(--font-mono); font-size: 12px; }
 
-/* player.html repeats this 700px to keep its bottom bar under the drawer: change both together. */
 @media (max-width: 700px) {
-  :root { --src-width: 100vw; }
+  :root { --src-width: 100vw; --src-beside: 0px; }
   body.src-open { padding-right: 20px; }
-  .src-drawer { border-left: 0; }
+  .src-drawer { border-left: 0; bottom: var(--bar-h, 0px); }
 }

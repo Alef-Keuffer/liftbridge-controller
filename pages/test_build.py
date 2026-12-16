@@ -145,8 +145,8 @@ def get(url):
 
 
 REVIEWED = 'f0df2e7b74ff65101dde701c1064a1b792080685'
-EARLIER = '96f683b7d41b40b9dd5be14ef4a53befe93cb620'
-UNWRITTEN = '92351a5e5ab9b338c33e64cb2dc7c4e1d11decff'
+ARRIVAL_EXCERPT_MOVED = '96f683b7d41b40b9dd5be14ef4a53befe93cb620'
+BEFORE_ARRIVAL_EXCERPT = '92351a5e5ab9b338c33e64cb2dc7c4e1d11decff'
 CAPTURE = '66a6c80c9ef1fcd2043d3103434eb1a8ab281a86'
 EVIDENCE = re.compile(r'<details class="evidence">.*?</details>', re.S)
 
@@ -179,7 +179,7 @@ class Offline(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             reviewed, earlier = Path(tmp) / 'reviewed', Path(tmp) / 'earlier'
             self.assertEqual(offline(reviewed, REVIEWED).stderr, '')
-            result = offline(earlier, EARLIER)
+            result = offline(earlier, ARRIVAL_EXCERPT_MOVED)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn('Review', result.stderr)
             self.assertIn('RETROSPECTIVE.md:39', result.stderr)
@@ -192,7 +192,7 @@ class Offline(unittest.TestCase):
         self.assertEqual(len(captured[0]), 2)
         self.assertEqual(captured[0], captured[1])
         arrival = next(b for b in pages[1] if 'arrival order' in b)
-        self.assertIn('blob/%s/RETROSPECTIVE.md?plain=1#L39"' % EARLIER, arrival)
+        self.assertIn('blob/%s/RETROSPECTIVE.md?plain=1#L39"' % ARRIVAL_EXCERPT_MOVED, arrival)
         self.assertIn('Process 2026-12-10 / 96f683b', arrival)
 
     def test_missing_cited_file_stops_the_build(self):
@@ -202,7 +202,7 @@ class Offline(unittest.TestCase):
 
     def test_missing_reference_stops_the_build(self):
         with tempfile.TemporaryDirectory() as tmp:
-            result = offline(tmp, UNWRITTEN)
+            result = offline(tmp, BEFORE_ARRIVAL_EXCERPT)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn('RETROSPECTIVE.md at 92351a5', result.stderr)
         self.assertIn('waiting-car arrival order', result.stderr)

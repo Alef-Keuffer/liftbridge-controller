@@ -12,7 +12,8 @@
 //   drawer.state()            // { tabs: [{ path, line, view }], active }, active -1 when closed
 //   drawer.persist(key, keep)   // restores the state from the hash, else localStorage[key],
 //                               // keeping the tabs keep(tab) accepts, then saves every
-//                               // change; key null: the hash only
+//                               // change
+//   drawer.persistInHash(keep)  // the same, with the hash only
 //   SourceDrawer.mermaid()    // mermaid, loaded once from cdnjs and set up (a Promise)
 //
 // It makes its elements with Page.el (page.js), which every page loads before it.
@@ -90,7 +91,7 @@
     hljs.registerLanguage("expected", expected);
   }
 
-  function colour(lines, lang) {
+  function highlightedHtml(lines, lang) {
     return core.segments(lines, lang).map((s) => {
       const text = lines.slice(s.start - 1, s.end).join("\n");
       return hljs && s.lang && hljs.getLanguage(s.lang)
@@ -102,7 +103,7 @@
   function codeView(tab, body) {
     const lines = tab.text.split("\n");
     if (lines.length > 1 && lines[lines.length - 1] === "") lines.pop();
-    if (tab.html === undefined) tab.html = colour(lines, core.language(tab.path));
+    if (tab.highlightedHtml === undefined) tab.highlightedHtml = highlightedHtml(lines, core.language(tab.path));
     const line = Math.max(1, Math.min(lines.length, tab.line));
     const [a, b] = core.blockAt(lines, line);
     const code = el("div", "src-code");
@@ -113,7 +114,7 @@
     code.appendChild(el("div", "src-band src-line"));
     code.appendChild(el("pre", "src-gutter", lines.map((_, i) => i + 1).join("\n")));
     const pre = el("pre", "src-text hljs");
-    pre.innerHTML = tab.html;
+    pre.innerHTML = tab.highlightedHtml;
     code.appendChild(pre);
     body.replaceChildren(code);
     const lh = parseFloat(getComputedStyle(pre).lineHeight);
@@ -137,7 +138,7 @@
 
   // Source panel, Q12
   let md = null;
-  function markdown() {
+  function safeMarkdown() {
     md = md || new root.marked.Marked({
       gfm: true,
       renderer: {
@@ -176,14 +177,14 @@
       return;
     }
     if (tab.md === undefined) {
-      const tokens = markdown().lexer(tab.text);
+      const tokens = safeMarkdown().lexer(tab.text);
       const ranges = core.tokenRanges(tokens.map((t) => t.raw));
       const page = el("div", "src-md");
       const blocks = tokens.map((t, i) => {
         if (!ranges[i]) return null;
         const b = el("div", "src-blk");
         b.dataset.lines = ranges[i][0] + "-" + ranges[i][1];
-        b.innerHTML = markdown().parser([t]);
+        b.innerHTML = safeMarkdown().parser([t]);
         page.appendChild(b);
         return b;
       });
@@ -287,6 +288,15 @@
 
   const views = { c: fileView(codeView), r: fileView(renderedView), s: sideView };
 
+  const isSideBySide = (view) => view === "s";
+
+  // Step scroll, Q9
+  function scrollTabIntoStrip(strip, tab) {
+    const r = tab.getBoundingClientRect(), b = strip.getBoundingClientRect();
+    if (r.left < b.left) strip.scrollLeft += r.left - b.left;
+    else if (r.right > b.right) strip.scrollLeft += r.right - b.right;
+  }
+
   function create(options) {
     const tabs = [];
     let active = -1;
@@ -331,11 +341,7 @@
       if (persistCalled) save(key, state());
       if (options.onChange) options.onChange(state());
       if (active < 0) return;
-      {  // Step scroll, Q9
-        const r = strip.children[active].getBoundingClientRect(), b = strip.getBoundingClientRect();
-        if (r.left < b.left) strip.scrollLeft += r.left - b.left;
-        else if (r.right > b.right) strip.scrollLeft += r.right - b.right;
-      }
+      scrollTabIntoStrip(strip, strip.children[active]);
       viewSlot.replaceChildren();
       const tab = tabs[active];
       views[tab.view].draw(tab, { body, where, github, viewSlot, permalink: options.permalink, redraw: draw });
@@ -349,13 +355,12 @@
     }
 
     function open(path, line, view) {
-      const side = view === "s";
-      let i = tabs.findIndex((t) => t.path === path && Boolean(t.panes) === side);
+      let i = tabs.findIndex((t) => t.path === path && isSideBySide(t.view) === isSideBySide(view));
       if (i < 0) {
         const tab = { path, line, view: core.initialView(path, view) };
         tabs.push(tab);
         i = tabs.length - 1;
-        if (!side) fetchInto(path, tab, tab);
+        if (!isSideBySide(view)) fetchInto(path, tab, tab);
         else {
           tab.panes = (options.panes ? options.panes(path) : []).map((p) => Object.assign({}, p));
           for (const p of tab.panes) if (p.path) fetchInto(p.path, p, tab);
@@ -381,9 +386,8 @@
         for (const t of kept.tabs) open(t.path, t.line, t.view);
         const a = kept.tabs[kept.active];
         open(a.path, a.line, a.view);
-      } else {
-        save(key, state());
       }
+      save(key, state());
     }
 
     function link(a, path, line) {
@@ -396,7 +400,9 @@
 
     const sideBySide = (id) => open(id, 1, "s");
 
-    return { open, close, state, persist, link, sideBySide };
+    const persistInHash = (keep) => persist(null, keep);
+
+    return { open, close, state, persist, persistInHash, link, sideBySide };
   }
 
   // localStorage can throw (blocked, private mode, quota).

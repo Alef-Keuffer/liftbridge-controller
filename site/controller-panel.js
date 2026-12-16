@@ -13,6 +13,7 @@
   const core = root.SourceCore;
   const ORDER = core.CONTROLLERS;
   const el = root.Page.el;
+  const MIN_DIAGRAM_SCALE = 0.75;
 
   function create(host, { draw }) {
     let pinned = null, actor = null, current = null;
@@ -97,26 +98,30 @@
         if (!box) return;
         body.appendChild(box);
         const s = box.querySelector("svg");
-        s.style.width = Math.max(box.clientWidth, 0.75 * Number(s.dataset.width)) + "px";
+        s.style.width = Math.max(box.clientWidth, MIN_DIAGRAM_SCALE * Number(s.dataset.width)) + "px";
         for (const e of s.querySelectorAll(".tn, .lit")) e.classList.remove("tn", "lit");
         const states = (name) => s.querySelectorAll("g.node[data-state='" + CSS.escape(name) + "']");
         for (const g of states(view.lit || "")) g.classList.add("lit");
         for (const i of view.edges) for (const e of s.querySelectorAll("[data-edge='" + i + "']")) e.classList.add("tn");
         for (const name of view.boxes) for (const g of states(name)) g.classList.add("tn");
-        const around = (els) => els.map((e) => e.getBoundingClientRect()).reduce((a, b) => ({
-          left: Math.min(a.left, b.left), top: Math.min(a.top, b.top),
-          right: Math.max(a.right, b.right), bottom: Math.max(a.bottom, b.bottom),
-        }));
         const lit = [...s.querySelectorAll("g.node.lit")];
-        const focus = [...s.querySelectorAll("path.tn, g.node.tn")].concat(lit);
-        if (!focus.length) return;
-        const b = box.getBoundingClientRect();
-        let r = around(focus);
-        if (lit.length && (r.right - r.left > b.width || r.bottom - r.top > b.height)) r = around(lit);
-        box.scrollLeft += (r.left + r.right) / 2 - (b.left + b.right) / 2;
-        box.scrollTop += (r.top + r.bottom) / 2 - (b.top + b.bottom) / 2;
+        scrollBoxTo(box, [...s.querySelectorAll("path.tn, g.node.tn")].concat(lit), lit);
       },
     };
+  }
+
+  const around = (els) => els.map((e) => e.getBoundingClientRect()).reduce((a, b) => ({
+    left: Math.min(a.left, b.left), top: Math.min(a.top, b.top),
+    right: Math.max(a.right, b.right), bottom: Math.max(a.bottom, b.bottom),
+  }));
+
+  function scrollBoxTo(box, focus, lit) {
+    if (!focus.length) return;
+    const b = box.getBoundingClientRect();
+    let r = around(focus);
+    if (lit.length && (r.right - r.left > b.width || r.bottom - r.top > b.height)) r = around(lit);
+    box.scrollLeft += (r.left + r.right) / 2 - (b.left + b.right) / 2;
+    box.scrollTop += (r.top + r.bottom) / 2 - (b.top + b.bottom) / 2;
   }
 
   root.ControllerPanel = { create, diagrams };

@@ -41,7 +41,7 @@ class ScenarioFile(unittest.TestCase):
             serve.write_scenario('boat 1 at 0\x00\n', self.folder)
 
 
-FAKE_BRIDGE = '''#!{python}
+UNSAFE_FAKE_BRIDGE = '''#!{python}
 import sys
 scenario, output, speed = (sys.stdin.readline().strip() for _ in range(3))
 if speed != '10' or not open(scenario).read().startswith('boat'):
@@ -57,7 +57,7 @@ class FakeBridge(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.folder = Path(tmp.name)
         self.bridge = self.folder / 'bridge_main'
-        self.bridge.write_text(FAKE_BRIDGE.format(python=sys.executable), encoding='utf-8')
+        self.bridge.write_text(UNSAFE_FAKE_BRIDGE.format(python=sys.executable), encoding='utf-8')
         self.bridge.chmod(0o755)
 
 
