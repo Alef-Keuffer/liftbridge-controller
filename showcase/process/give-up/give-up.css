@@ -1,0 +1,34 @@
+#giveup { padding-bottom: 2rem }
+#giveup .lead { padding: 1.5rem 0 1rem; max-width: 62rem }
+#giveup .lead h1 { font-size: 2.4rem; margin: .3rem 0 .8rem }
+#giveup section { margin-top: 1.8rem }
+#giveup h2 { font-size: 1.7rem; margin-bottom: .4rem }
+#giveup h3 { font-size: 1.15rem; margin: 1rem 0 .4rem }
+#giveup section > p, #giveup .lead p { max-width: 62rem; margin-bottom: .7rem }
+#giveup .note { font-size: .88rem; color: var(--muted) }
+
+#giveup .kind { font: bold .72rem/1.4 var(--mono); text-transform: uppercase; letter-spacing: .06em; padding: .05rem .4rem; border: 1px solid; margin-right: .3rem }
+#giveup .kind.history { border-style: dashed }
+
+#giveup .steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; max-width: 62rem }
+#giveup .superseded { border-left: 3px dashed var(--rule); padding-left: 1rem }
+#giveup .decided { border-left: 3px solid var(--ink); padding-left: 1rem }
+#giveup .superseded > p:not(.label) { color: var(--muted) }
+#giveup .authoritative .rows { border-left: 3px solid var(--ink); padding-left: 1rem }
+#giveup .rows { list-style: none; margin: 0 0 1rem; padding: 0; max-width: 62rem }
+#giveup .rows li { margin-bottom: .3rem }
+
+#giveup .reviews, #giveup .outcomes { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)) }
+#giveup article { border-top: 3px solid var(--ink); padding-top: .5rem; min-width: 0 }
+#giveup .reviews article { border-top-style: dashed }
+#giveup article p { font-size: .92rem; margin-bottom: .5rem }
+#giveup .joins { font-weight: 550 }
+#giveup article:target { box-shadow: 0 0 0 3px var(--accent); outline-offset: 4px }
+
+#giveup .event a { display: flex; flex-wrap: wrap; align-items: baseline; gap: .1rem .5rem; padding: .3rem .45rem; border-top: 1px solid var(--rule); text-decoration: none; font-size: .85rem }
+#giveup .event a:hover { box-shadow: inset 3px 0 var(--accent) }
+#giveup .event .run { flex-basis: 100%; font-weight: 650 }
+#giveup .event .t { color: var(--muted); font: .8rem var(--mono); font-variant-numeric: tabular-nums }
+#giveup .event code { overflow-wrap: anywhere }
+#giveup .event .id { font: bold .75rem var(--mono); color: var(--accent) }
+#giveup .event .count { display: block; margin-top: .4rem; color: var(--muted) }
