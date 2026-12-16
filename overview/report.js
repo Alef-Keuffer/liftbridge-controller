@@ -10,7 +10,7 @@ document.querySelector("header").innerHTML = `
     <a href="../specification/index.html">Specification</a>
     <a href="../simulation/index.html">Simulation</a>
     <a href="${report}#verification">Verification</a>
-    <a href="${report}#process">Process</a>
+    <a href="../process/index.html">Process</a>
     <a href="${report}#demonstration">Demonstration</a>
   </nav>
   <select id="theme" aria-label="Theme">

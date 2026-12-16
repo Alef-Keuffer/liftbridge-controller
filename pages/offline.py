@@ -10,11 +10,11 @@ import sys
 from pathlib import Path
 
 from build import REPO, stamp
+from timeline import excerpt_html, lines_holding, render
 
 VENDOR = Path(__file__).resolve().parent / 'vendor'
 CDN = re.compile(r'https://cdnjs.cloudflare.com/ajax/libs/[\w./-]+/([\w.-]+)')
 CITED = re.compile(r'<a data-(capture|process)="([^"]+)" data-excerpt="([^"]+)">([^<]+)</a>')
-GITHUB = 'https://github.com/Alef-Keuffer/liftbridge-controller'
 
 
 def revision(ref):
@@ -25,11 +25,6 @@ def revision(ref):
 
 def shown(commit, path):
     return subprocess.check_output(['git', 'show', commit + ':' + path], cwd=REPO, encoding='utf-8')
-
-
-def lines_holding(document, cited):
-    """[(number, line)] of each line of document that holds cited."""
-    return [(n, line) for n, line in enumerate(document.splitlines(), 1) if cited in line]
 
 
 def cite_evidence(text, sha, date):
@@ -56,19 +51,31 @@ def cite_evidence(text, sha, date):
         if kind == 'process' and [quote for _, quote in lines_holding(shown(reviewed, path), cited)] != [line]:
             print('Review "%s": %s:%d at %s differs from %s' % (cited, path, number, commit[:7], reviewed[:7]),
                   file=sys.stderr)
-        return ('<details class="evidence">'
-                '<summary>%s <small>%s %s / %s</small></summary>'
-                '<blockquote><code>%s:%d</code> %s</blockquote>'
-                '<a href="%s/blob/%s/%s?plain=1#L%d">Line %d on GitHub ↗</a></details>') % (
-            claim, label, day, commit[:7], path, number,
-            html.escape(line.strip()).replace(html.escape(cited), '<mark>%s</mark>' % html.escape(cited), 1),
-            GITHUB, commit, path, number, number)
+        return excerpt_html(claim, label, day, commit, path, number, line, cited)
 
     text = CITED.sub(cite, text)
     if 'data-excerpt=' in text:
         raise SystemExit('Cited link not in the form <a data-capture|data-process="..." data-excerpt="...">')
     text = text.replace(reviewed, sha)
     return re.sub(r'(?<=data-process="RETROSPECTIVE.md">)[^<]+', date + ' / ' + sha[:7], text)
+
+
+def process_timeline(text, sha, date):
+    """ADR-0016. Fill the Process page's timeline from the records at the process revision sha."""
+    def read(path):
+        try:
+            return subprocess.check_output(['git', 'show', sha + ':' + path], cwd=REPO, encoding='utf-8',
+                                           stderr=subprocess.DEVNULL)
+        except subprocess.CalledProcessError:
+            return None
+
+    records = read('process/timeline.json')
+    if records is None:
+        rendered = '<p>No timeline records at %s.</p>' % sha[:7]
+    else:
+        paths = subprocess.check_output(['git', 'ls-tree', '-r', '--name-only', sha], cwd=REPO, text=True).split('\n')
+        rendered = render(json.loads(records), read, paths, sha, date)
+    return re.sub(r'(?s)(<div id="timeline">).*?(</div>)', lambda m: m.group(1) + rendered + m.group(2), text, count=1)
 
 
 def local_page(text, section):
@@ -94,7 +101,8 @@ def generate(out, process):
     shutil.copytree(VENDOR, out / 'vendor')
     css = (REPO / 'pages/offline.css').read_text(encoding='utf-8')
     (out / 'offline.css').write_text(css.replace('.woff2"', '.woff2?v=%s"' % version), encoding='utf-8')
-    for section in ('overview', 'simulation', 'compare', 'verification', 'specification', 'traceability', 'site'):
+    for section in ('overview', 'simulation', 'compare', 'verification', 'specification', 'traceability', 'site',
+                    'process'):
         folder = out / section
         folder.mkdir()
         for source in (REPO / section).iterdir():
@@ -107,6 +115,8 @@ def generate(out, process):
                 text = localize_source_js(text, version)
             if section == 'overview' and source.name == 'index.html':
                 text = cite_evidence(text, sha, date)
+            if section == 'process' and source.name == 'index.html':
+                text = process_timeline(text, sha, date)
             (folder / source.name).write_text(text, encoding='utf-8')
         stamp(folder, version)
     shutil.copytree(REPO / 'site/runs', out / 'site/runs')
