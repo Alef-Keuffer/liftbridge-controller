@@ -54,8 +54,8 @@ process/timeline.json shows no timeline.
 
 ```sh
 python3 -m unittest discover pages
-node --test 'site/*.test.js' 'traceability/*.test.js'
-node --test pages/browser.test.js
+node --test 'site/*.test.js' traceability/trace-core.test.js
+node --test pages/browser.test.js '*/browser.test.js'
 ```
 
 The Python tests compare two builds byte for byte and inspect the complete
