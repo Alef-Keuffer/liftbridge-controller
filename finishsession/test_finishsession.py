@@ -169,7 +169,7 @@ class AgentLogOnly(unittest.TestCase):
 
 
 class AutoMergeAgentLog(unittest.TestCase):
-    """Runs finish() against a real local bare origin in a scratch directory, with gh faked."""
+    """Runs finish() against a real local bare origin in a scratch directory."""
 
     def setUp(self):
         self.old = os.getcwd()
@@ -210,7 +210,6 @@ class AutoMergeAgentLog(unittest.TestCase):
     merge_fails = False
 
     def fake_gh(self, real_run):
-        """git runs for real; gh answers as GitHub would and records each call."""
         self.gh_calls = []
 
         def run(*args, check=True):
@@ -247,10 +246,10 @@ class AutoMergeAgentLog(unittest.TestCase):
         self.assertEqual(self.git("rev-parse", "refs/heads/chore/log-only", cwd=self.remote), head)
         self.assertEqual(self.git("rev-parse", "refs/heads/main", cwd=self.remote), main_before)
         self.assertTrue(finishsession.is_ancestor(main_before, head))
-        create, merge = self.gh_calls
-        self.assertEqual(create[1:3], ("pr", "create"))
-        self.assertNotIn("--reviewer", create)
-        self.assertEqual(merge, ("gh", "pr", "merge", PR_URL, "--auto", "--merge"))
+        create_call, merge_call = self.gh_calls
+        self.assertEqual(create_call[1:3], ("pr", "create"))
+        self.assertNotIn("--reviewer", create_call)
+        self.assertEqual(merge_call, ("gh", "pr", "merge", PR_URL, "--auto", "--merge"))
         self.assertIn(PR_URL, output)
 
     def test_auto_merge_refused_stops(self):

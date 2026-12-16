@@ -20,8 +20,8 @@ still open and points at the pushed commit. When a branch with no PR targets
 auto-merge, so the PR merges itself once CI is green. It never assumes: every
 check reads git or GitHub.
 
-Exit 0: the branch is pushed and its PR is open at HEAD, or all of it is already
-on the base. Exit 1: something needs a person or the agent; the message says
+Exit 0: the branch is pushed and its PR is open at HEAD, or a new log-only PR
+has auto-merge on, or all of it is already on the base. Exit 1: something needs a person or the agent; the message says
 what. Exit 2: bad arguments, or git or gh failed.
 """
 
@@ -116,7 +116,7 @@ def changed_files(base):
 
 
 def open_log_pr(branch, args):
-    """Open the PR of an agent-log-only branch and let it merge itself (grilling Q22)."""
+    """Open the PR of an agent-log-only branch and let it merge itself (docs/grilling/2026-12-16-parallel-tickets.md, Q22)."""
     body = ["--body-file", args.body_file] if args.body_file else [
         "--body", "Agent-log entries only. It merges itself once CI is green (AGENTS.md, \"Agent log\")."]
     url = out("gh", "pr", "create", "--base", TRUNK, "--head", branch,
