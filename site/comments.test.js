@@ -9,7 +9,6 @@ const path = require("node:path");
 const MARKER = /\b(TODO|FIXME|XXX|HACK)\b/;
 const CODE_LIKE = /[;{}]$/;
 
-// Each comment line of `source` that breaks the rule, as "<line>: <text>".
 function offences(source) {
   const found = [];
   let inBlock = false;
@@ -24,6 +23,8 @@ function offences(source) {
     } else if (text.startsWith("/*")) {
       comment = text.slice(2).replace(/\*\/.*$/, "");
       inBlock = !text.includes("*/");
+    } else if (MARKER.test(text.split(/\s\/\/\s/).slice(1).join(" "))) {
+      found.push(`${i + 1}: ${text}`);
     }
     if (comment === null) return;
     comment = comment.trim();
@@ -35,6 +36,7 @@ function offences(source) {
 test("a TODO, FIXME, XXX or HACK comment is an offence", () => {
   for (const marker of ["TODO", "FIXME", "XXX", "HACK"]) {
     assert.deepEqual(offences(`const a = 1;\n// ${marker} later\n`), [`2: // ${marker} later`]);
+    assert.deepEqual(offences(`run(); // ${marker} later\n`), [`1: run(); // ${marker} later`]);
   }
   assert.deepEqual(offences("/**\n * TODO later\n */\n"), ["2: * TODO later"]);
 });
@@ -49,7 +51,7 @@ test("a comment line ending in ; { or } looks like code and is an offence", () =
 });
 
 test("prose comments and code are not offences", () => {
-  assert.deepEqual(offences('// The drawer opens a tab.\nconst s = "// TODO;";\nf({});\n'), []);
+  assert.deepEqual(offences('// The drawer opens a tab.\nconst s = "http://x/TODO;";\nf({});\n'), []);
 });
 
 test("no site/*.js file has a TODO-style or code-like comment line", () => {
