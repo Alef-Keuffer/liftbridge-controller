@@ -26,7 +26,7 @@ jobs:
         run: python -m unittest discover finishsession
       - name: Showcase capture tests
         run: python -m unittest discover site
-      - name: Pages build tests
+      - name: Pages isolation and deterministic offline build tests
         # The container runs as another user than the checkout's owner, so git
         # refuses the repository unless it is marked safe.
         run: |
@@ -49,5 +49,5 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Site compatibility check
+      - name: Current site compatibility and offline report in fresh Chrome
         run: node --test pages/browser.test.js
