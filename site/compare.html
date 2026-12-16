@@ -26,8 +26,6 @@
   select:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
   .message { margin: 1.5rem 0 0; }
   .alternatives { max-width: 60rem; margin: 12px 0 0; font-size: 15px; }
-  /* The columns: the expected line, then Ada, Java and Rust; the header sticks to the
-     window's top so that a long log keeps its languages named (Site for grading, Q15). */
   .compare { width: 100%; border-collapse: collapse; margin: 14px 0 0; font-size: 14px; }
   .compare th, .compare td { padding: 3px 10px 3px 0; text-align: left; vertical-align: top; border-top: 1px solid var(--border); }
   .compare thead th { position: sticky; top: 0; z-index: 1; background: var(--background); padding-top: 8px; padding-bottom: 6px; border-top: 0; border-bottom: 2px solid var(--border); }
@@ -39,7 +37,6 @@
   .compare .line .label { margin-left: 6px; color: var(--foreground); font-weight: 600; }
   .compare td.log { font-family: var(--font-mono); overflow-wrap: anywhere; }
   .compare td.log .t { display: inline-block; min-width: 4.2em; margin-right: 8px; text-align: right; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
-  /* A `...` gap's rows: their lines are not related across the columns. */
   .compare tr.gap td { background: color-mix(in srgb, var(--muted) 45%, transparent); }
   .compare tr.gap:not(.first) th, .compare tr.gap:not(.first) td { border-top-color: transparent; }
   .compare tr.unaligned th { padding-top: 14px; font-family: var(--font-sans); white-space: normal; color: var(--destructive); }
@@ -76,9 +73,6 @@
   // Back from the browser's cache would show this page with its picker where the reader left it,
   // on another run; a reload reads the run from the address again (#292).
   addEventListener("pageshow", (e) => { if (e.persisted) location.reload(); });
-  // Built from runs/index.json (the scenarios), runs/summary.json (each language's
-  // folder) and each language's runs/<dir><scenario>.json (Site for grading, Q6, Q15).
-  // It rechecks nothing: the rows are the matches capture.py recorded.
   const $ = (id) => document.getElementById(id);
   const el = Page.el;
   function say(text) {
@@ -87,8 +81,6 @@
     $("table").hidden = true;
   }
 
-  // A column's header: the language, linked to the player at this run, and the run's
-  // file with its captured verdicts and matched alternative; or why the column is empty.
   function header({ impl, data, why }, name, run) {
     const th = el("th");
     if (!run) {
@@ -111,8 +103,6 @@
     return td;
   }
 
-  // The table for run `log` of every column ({ impl, data, why }, data null for a
-  // language with no capture), and the note when the runs matched different alternatives.
   function draw(name, columns, log) {
     const runs = columns.map(({ data }) => (data ? data.runs[SourceCore.runIndex(data.runs.map((r) => r.file), name, log)] : null));
     const note = CompareCore.alternativesNote(columns.map((c, i) => ({ title: c.impl.title, run: runs[i] })));
@@ -164,7 +154,7 @@
     const names = catalog.scenarios.map((s) => s.name);
     const name = SourceCore.runOf(names, asked);
     const pick = $("scenarioPick");
-    if (name === null) {  // an unknown run= selects no scenario (Site for grading, Q14)
+    if (name === null) {
       const none = el("option", "", "Pick a scenario");
       none.value = "";
       none.disabled = none.selected = true;
@@ -191,7 +181,6 @@
     } catch (err) {
       console.warn("Compare: no summary.json, so each language's folder is the capture's own", err);
     }
-    // One column per language: its captured runs of this scenario, or why it has none.
     const columns = await Promise.all(SourceCore.implementations(summary).map(async (impl) => {
       if (impl.dir === null) return { impl, data: null, why: "Not in this capture: no " + impl.title + " run was captured." };
       try {
@@ -202,7 +191,6 @@
       }
     }));
 
-    // log= names the run of a scenario with several, the same label in every column.
     const captured = columns.find((c) => c.data);
     const files = captured ? captured.data.runs.map((r) => r.file) : [];
     const runPick = $("runPick");

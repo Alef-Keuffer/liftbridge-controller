@@ -1,0 +1,11 @@
+# Narration comments swept out of site/ and pages/
+
+- **Who:** Alef Keuffer; no bridge role (the Showcase site)
+- **Tools:** T3 Code, Claude Code, Opus 5.5; `implement`, `pr` and `code-review` (user skills in `~/.claude/skills`); four `pstack:comment-sicko` subagents (pstack plugin), each given the keep list amended by the record instead of its own
+- **Goal:** #338, the second layer of the comment standard stack
+- **Context given:** issue #338, the [comment standard grilling record](../docs/grilling/2026-12-16-comment-standard.md) (Q1, Q2, Q3, Q8), the **Comments** subsection of `AGENTS.md`
+- **Prompt (summary):** `/implement #338`, then push and open the pull request
+- **Outcome:** 36 files in `site/` and `pages/` lose about 900 comment lines. What remains is shebangs, behaviour forced by browsers, marked, mermaid, TLC and Chrome's DevTools protocol, the contracts of exported functions and scripts, bare `Verifies:` ids, and bare pointers to grilling records and ADRs. Nothing was copied from the airlock. Code is unchanged: with comments and docstrings stripped, every file matches `main` (Python by AST, the rest by a comment stripper). The 47 `MUST KILL` items, 13 still in the code and 34 deleted with the code still to reshape, are [posted on #339](https://github.com/Alef-Keuffer/liftbridge-controller/issues/339#issuecomment-7776096511). Every existing test, ruff 0.8.6 and the comment check pass unchanged.
+- **Where it was wrong:** the subagents differed on prose `Verifies:` lines that cited a grilling question but no specification id. One deleted all of them in `site/source-core.test.js`; the others cut them to a bare pointer. They also deleted the contracts of `site/serve.py` (it serves on 127.0.0.1 only) and `site/capture_model.py` (it refuses a model with uncommitted changes), a few pointers, and cited "Player traceability" in lower case. A reviewer also reported a lost `Verifies: D8, D10` in `pages/browser.test.js`, but the line was still there.
+- **Caught by:** a diff of the four reports for the `Verifies:` split; the `code-review` Standards and Spec passes for the rest
+- **Harness fix:** none; the pointers were cut to bare form, and the contracts were restored in a second commit

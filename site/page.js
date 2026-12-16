@@ -1,7 +1,3 @@
-// The pages' shared helpers (Site for grading, #255): one way to make an element and one
-// way to read a captured JSON file, for every page. `node --test 'site/*.test.js'` tests
-// `json` (page.test.js).
-//
 //   Page.el(tag, cls, text);   // a new element, its class and text optional
 //   Page.json(path, missing);  // the parsed file; rejects with `missing`, or its status, when absent
 //   Page.reason(reason);       // a coverage reason's nodes: its text, then its source linked
@@ -22,8 +18,7 @@
     return res.json();
   }
 
-  // A kind's coverage reason ({ text, source, href }, as SourceCore.coverageCounts gives
-  // it), for the landing page and the trace page alike (site coverage gaps, Q4, Q5).
+  // A kind's coverage reason ({ text, source, href }, as SourceCore.coverageCounts gives it).
   function reason(r) {
     const a = el("a", "", r.source);
     a.href = r.href;

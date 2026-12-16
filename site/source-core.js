@@ -1,32 +1,25 @@
-// The source panel's pure part: block ranges, line to block, the language of a
-// file and of each Markdown fence (ADR-0015, source panel amendment; grilling
-// record, Source panel Q6, Q7, Q21, Q22). No DOM: source.js draws, and
-// `node --test 'site/*.test.js'` tests this file (source-core.test.js).
 // Lines are numbered from 1, as in the citations of ids.json; a range is [first, last].
 (function (root) {
   "use strict";
 
-  // ---- The three implementations, listed once (Site for grading, Q6, Q15, Q23), in the
+  // The three implementations, in the
   // columns' and panes' order: `key` is the folder and the language the capture names
-  // (summary.json's `name`, impl=), `name` the name every page gives it (Ada is
-  // "Ada/SPARK", as the pages' prose calls it), `dir` the folder of its runs under runs/
-  // (capture.py's Language.out): Ada's runs stay at the top, where the player reads them.
+  // (summary.json's `name`, impl=), `name` the name every page gives it, `dir` the folder of its runs under runs/
+  // (capture.py's Language.out).
   const IMPLEMENTATIONS = [
     { key: "ada", name: "Ada/SPARK", dir: "" },
     { key: "java", name: "Java", dir: "java/" },
     { key: "rust", name: "Rust", dir: "rust/" },
   ];
 
-  // The three controllers, in the controller panel's order (Site for grading, Q16), said
-  // once: the log's In(X, …) and Out(X, …) and SPEC.md's "state XController {" name them.
+  // The three controllers, in the controller panel's order,
+  // as the log's In(X, …) and Out(X, …) and SPEC.md's "state XController {" name them.
   const CONTROLLERS = ["Road", "Span", "River"];
   const WHO = CONTROLLERS.join("|");
 
   const OPEN = /^ {0,3}(`{3,}|~{3,})\s*([^\s`]*)/;
   const CLOSE = /^ {0,3}(`{3,}|~{3,})\s*$/;
 
-  // The fence opened on line i (0-based) as { end, closed, lang }, end being the closing
-  // line (0-based, or the last line when it is never closed); null if none opens there.
   function fenceAt(lines, i) {
     const open = OPEN.exec(lines[i]);
     if (!open) return null;
@@ -71,7 +64,7 @@
     for (let i = 0; i < lines.length; i++) {
       const fence = fenceAt(lines, i);
       if (!fence) continue;
-      const bodyEnd = fence.closed ? fence.end : fence.end + 1;  // 1-based last body line
+      const bodyEnd = fence.closed ? fence.end : fence.end + 1;
       out.push({ lang: "markdown", start, end: i + 1 });
       if (bodyEnd > i + 1) out.push({ lang: fence.lang, start: i + 2, end: bodyEnd });
       start = bodyEnd + 1;
@@ -84,14 +77,14 @@
   const EXTENSIONS = { ads: "ada", adb: "ada", java: "java", rs: "rust", md: "markdown", tla: "tla" };
 
   function language(path) {
-    if (path.endsWith(".expected.txt")) return "expected";  // the site's grammar (player traceability, Q10)
+    if (path.endsWith(".expected.txt")) return "expected";
     const dot = path.lastIndexOf(".");
     return dot < 0 ? "" : EXTENSIONS[path.slice(dot + 1).toLowerCase()] || "";
   }
 
   // The drawer's state, { tabs: [{ path, line, view }], active }, as kept in the hash
   // (view "s" being the trace page's side-by-side tab of the id in `path`, line 1)
-  // and in localStorage: "src=<path>:<line>:<r|c|s>;…&tab=<i>" (Source panel Q14, Q19).
+  // and in localStorage: "src=<path>:<line>:<r|c|s>;…&tab=<i>".
   // A path is percent-encoded but for "/", so ":", ";" and "&" in it cannot split it.
   function encodeState(state) {
     if (!state.tabs.length) return "";
@@ -99,19 +92,17 @@
     return "src=" + state.tabs.map(tab).join(";") + "&tab=" + state.active;
   }
 
-  // One "<path>:<line>:<r|c|s>" entry as a tab, or null when it is malformed.
   function decodeTab(text) {
     const m = /^([^:]+):([1-9]\d*):([rcs])$/.exec(text);
     if (!m) return null;
     try {
       return { path: decodeURIComponent(m[1]), line: Number(m[2]), view: m[3] };
     } catch (e) {
-      if (e instanceof URIError) return null;  // a bad %-escape is a malformed entry
+      if (e instanceof URIError) return null;
       throw e;
     }
   }
 
-  // The hash's "key=value&…" fields, in order, as a Map; an empty field is dropped.
   function hashFields(text) {
     return new Map(text.split("&").filter((f) => f !== "").map((f) => {
       const eq = f.indexOf("=");
@@ -119,14 +110,12 @@
     }));
   }
 
-  // The player's step in the hash ("step=<n>", player traceability Q5), or null.
+  // The player's step in the hash ("step=<n>"), or null.
   function stepOf(text) {
     const step = hashFields(text).get("step");
     return /^\d+$/.test(step) ? Number(step) : null;
   }
 
-  // The hash text with its fields set to `updates`, the others kept in place; a null
-  // value removes its field.
   function withFields(text, updates) {
     const fields = hashFields(text);
     for (const [k, v] of Object.entries(updates)) {
@@ -155,7 +144,7 @@
   }
 
   // The state with only the tabs `keep` accepts; the active tab stays active if kept,
-  // otherwise the first tab is. Null when no tab is left (Source panel Q18).
+  // otherwise the first tab is. Null when no tab is left.
   function keepTabs(state, keep) {
     const tabs = [];
     let active = 0;
@@ -167,20 +156,20 @@
     return tabs.length ? { tabs, active } : null;
   }
 
-  // The localStorage key of a page (Source panel Q18): "model" or "trace"; the player
-  // saves none (Site for grading, Q13).
+  // The localStorage key of a page: "model" or "trace"; the player
+  // saves none.
   const storageKey = (page) => "src:" + page;
 
   // The drawer's state on load: the hash's when it holds a tab, so a shared link reopens
-  // its panel (Q14, Q18, Q19), else the saved text's; a page that saves nothing (saved
-  // null: the player, Site for grading Q13) opens it from the hash only. Only the tabs
+  // its panel, else the saved text's; a page that saves nothing (saved
+  // null: the player) opens it from the hash only. Only the tabs
   // keep(tab) accepts; null when none is left.
   function startState(hash, saved, keep) {
     const state = decodeState(hash) || (saved === null ? null : decodeState(saved));
     return state && keepTabs(state, keep);
   }
 
-  // The rendered view (Source panel Q5, Q11, Q20). marked's lexer splits a file into
+  // marked's lexer splits a file into
   // top-level tokens whose raw texts, joined, are the file; each token's source range
   // is the lines its raw text covers, trailing blank lines left out. A token of blank
   // lines only (a "space") gets null.
@@ -212,7 +201,7 @@
 
   // A new tab's view: the one asked for if the file has it ("r" exists for Markdown
   // only; "s", an id side by side, is asked for only by the trace page), else rendered
-  // for SPEC.md and TEST.md and code for the rest (Q5).
+  // for SPEC.md and TEST.md and code for the rest.
   function initialView(path, view) {
     const md = language(path) === "markdown";
     if (view === "c" || view === "s" || (view === "r" && md)) return view;
@@ -220,7 +209,7 @@
   }
 
   // The line of TEST.md's scenario table that holds scenario `name` (s1_main is row
-  // "| S1 |"), or null (player traceability, Q10).
+  // "| S1 |"), or null.
   function testRow(lines, name) {
     const m = /^s(\d+)_/.exec(name);
     const i = m ? lines.findIndex((l) => l.startsWith("| S" + m[1] + " |")) : -1;
@@ -228,7 +217,7 @@
   }
 
   // Whether the model capture ships `path` in runs/model/src/: the module and the demo
-  // modules, as site/capture_model.py's sources() lists them (issue #223).
+  // modules, as site/capture_model.py's sources() lists them.
   const modelShips = (path) => path === "model/LiftBridge.tla" || /^model\/demos\/[^/]+\.tla$/.test(path);
 
   // Why a tab's file did not load, given the page's location.protocol: from file://
@@ -239,8 +228,8 @@
       : "The capture does not include this file.");
   }
 
-  // An id's locations in ids.json (`where`), ranked for its chip (player traceability,
-  // Q8, Q11, Q12; site for grading, Q8), by ids.json's `kinds` ({key, label, language},
+  // An id's locations in ids.json (`where`), ranked for its chip,
+  // by ids.json's `kinds` ({key, label, language},
   // in order: SPEC.md, the model, then Ada's, Java's and Rust's tags, as site/capture.py's
   // KINDS lists them): `groups` as [label, [[path, line], …], unit], language by
   // language, each language's precise locations grouped by kind (a SPEC.md row being
@@ -265,8 +254,8 @@
     return { first: precise ? precise[1][0] : firstUnit, groups };
   }
 
-  // An id's code in the three implementations, side by side in the drawer (Site for
-  // grading, Q6 "their code per transition", Q15): one pane per language, Ada, Java then
+  // An id's code in the three implementations, side by side in the drawer:
+  // one pane per language, Ada, Java then
   // Rust, at its code (ids.json's kind keyed by the language, ada, java or rust), precise
   // before unit-level; only a language with no code location opens its proof or tests,
   // idLocations' `first` among its other kinds. `name` is the language's name on the
@@ -301,8 +290,7 @@
   // scenario `name`'s run files, as capture.py names them.
   const runLabel = (name, file) => file.slice(name.length + 1).replace(/\.?actual\.txt$/, "");
 
-  // The implementation the player plays when impl= names none: Ada's, the player's own
-  // (Site for grading, Q15).
+  // The implementation the player plays when impl= names none: Ada's, the player's own.
   const DEFAULT_IMPLEMENTATION = IMPLEMENTATIONS[0].key;
 
   // The three implementations in the columns' order, each with the folder of its runs
@@ -317,10 +305,10 @@
   }
 
   // The player at scenario `name`, the run logged in `file`, and step n, the log's
-  // line n (player traceability, Q3, Q5), no step when n is null; log= names a run only
+  // line n, no step when n is null; log= names a run only
   // when there are several, and none when `file` is null (the page opens the first, as
   // the pickers want). `impl` ("java" or "rust") names the implementation whose run it
-  // is with impl=; Ada's, the default, goes without it (Site for grading, Q14, Q15).
+  // is with impl=; Ada's, the default, goes without it.
   function playerHref(name, file, n, impl) {
     const log = file ? runLabel(name, file) : "";
     return "player.html?run=" + encodeURIComponent(name) +
@@ -329,27 +317,25 @@
   }
 
   // The compare page at scenario `name`, at the run logged in `file` when there are
-  // several, the player's "Compare languages" (Site for grading, Q15).
+  // several, the player's "Compare languages".
   function compareHref(name, file) {
     const log = runLabel(name, file);
     return "compare.html?run=" + encodeURIComponent(name) + (log ? "&log=" + encodeURIComponent(log) : "");
   }
 
-  // The name a query parameter asks for among the captured `names`: `otherwise` when it
-  // is missing or empty, null when it names none of them (Site for grading, Q14).
   const askedOf = (names, asked, otherwise) => (asked ? (names.includes(asked) ? asked : null) : otherwise);
 
   // The scenario the player shows for run=`asked` among the captured `names`: the first
-  // when run= is missing or empty, null when it names none of them (Site for grading, Q14).
+  // when run= is missing or empty, null when it names none of them.
   const runOf = (names, asked) => askedOf(names, asked, names[0] || null);
 
   // The implementation the player plays for impl=`asked` among the captured `names`:
   // the default, Ada's, when impl= is missing or empty, null when it names none of
-  // them, as an unknown run= (Site for grading, Q14, Q15).
+  // them, as an unknown run=.
   const implOf = (names, asked) => askedOf(names, asked, DEFAULT_IMPLEMENTATION);
 
   // The step of run `to` that the implementation picker keeps for step n of run `from`,
-  // two languages' runs of one scenario (Site for grading, Q15): the rest stays the
+  // two languages' runs of one scenario: the rest stays the
   // rest; a line that matched an expected line goes to the line of `to` that matched the same
   // one, as the compare page lines them up; any other line (in a ... gap, an expected
   // line `to` never matched, as when the runs matched different alternatives, or a run
@@ -367,7 +353,7 @@
   // The ids of the trace page's rows: every indexed id, and any id only a scenario line names.
   const traceIds = (index) => [...new Set(Object.keys(index.ids).concat(Object.keys(index.lines)))];
 
-  // The trace page's rows (player traceability, Q3): every id of ids.json, in its order,
+  // The trace page's rows: every id of ids.json, in its order,
   // then any id only a scenario line exercises; each with a location cell per kind, as
   // ids.json's `kinds` names and orders them (SPEC.md, TLA+, then Ada's, Java's and
   // Rust's), every location kept with its level, and its scenario lines. The page judges
@@ -381,14 +367,13 @@
   }
 
   // A scenario's `Verifies:` ids, as capture.py expanded them (`verifies_ids`), grouped
-  // by kind in SPEC.md's order for the run header's chips (player traceability, Q4,
-  // Q15); `range` is the text of the range ("P1 to P5") in the list as written that an id came
+  // by kind in SPEC.md's order for the run header's chips; `range` is the text of the range ("P1 to P5") in the list as written that an id came
   // from, else null. The page expands nothing: it only finds each range's text.
   const ID_KINDS = [["J", "Journeys"], ["A", "Alternative flows"], ["E", "Exception flows"], ["P", "Properties"],
     ["C", "Constraints"], ["AS", "Assumptions"], ["X", "Exclusions"], ["T", "Transitions"], ["D", "Decisions"],
     ["S", "Scenarios"], ["M", "State machines"]];
   // An id's kind, its letters before the number: "AS" for AS2, "T" for T12, so the run
-  // header's groups, the coverage counts and the landing page's totals sort ids alike (Q10).
+  // header's groups, the coverage counts and the landing page's totals sort ids alike.
   const kindOf = (id) => /^(AS|[A-Z])/.exec(id)[1];
   function verifiesGroups(text, ids) {
     const ranges = new Map();
@@ -400,8 +385,8 @@
   }
 
   // How many ids of each kind a captured scenario line exercises, out of all its ids:
-  // [{ kind, label, exercised, total }], a kind with no id left out (Site for grading, Q10:
-  // "Transitions: 33 of 35 exercised by a scenario line"). Only the kinds a scenario line
+  // [{ kind, label, exercised, total }], a kind with no id left out
+  // ("Transitions: 33 of 35 exercised by a scenario line"). Only the kinds a scenario line
   // can carry are counted, transitions, properties and decisions, in that order; the
   // others stay listed on the trace page, uncounted. The ids are those of the trace page's
   // rows (traceIds, as traceRows), so the landing page and the trace page, which both
@@ -409,9 +394,8 @@
   //
   // Each count also says, of the ids no line exercises, how many a unit test, a SPARK
   // proof or a TLA+ action verifies (`verified`), and why the kind has such ids (`reason`,
-  // its source's text and link at the captured commit; null when every id is exercised)
-  // (site coverage gaps, Q3 to Q7). An Implements: tag does not verify: citing an id does
-  // not check it (Q7).
+  // its source's text and link at the captured commit; null when every id is exercised).
+  // site coverage gaps, Q7
   const COUNTED_KINDS = ["T", "P", "D"];
   const TEST_MD = "TEST.md#";
   const CRITERIA = TEST_MD + "1-criteria";
@@ -421,8 +405,6 @@
       path: TEST_MD + "32-safety-over-the-whole-log-formal-model-checking-and-the-one-checking-step" },
     D: { text: "Most decisions are design choices that no log line shows", source: "TEST.md, criterion 4's design-conformance review", path: CRITERIA },
   };
-  // The location kinds of ids.json that verify an id: TLA+ actions, SPARK proofs and the
-  // unit tests of the three languages (Q7).
   const VERIFYING = ["tla", "proof", "aunit", "junit", "rust_test"];
   const isVerified = (index, id) => VERIFYING.some((key) => (((index.ids[id] || {})[key]) || []).length);
   function coverageCounts(index) {
@@ -440,13 +422,11 @@
   }
 
   // An id's verifying locations, as the trace page points to them for an id no line
-  // exercises (site coverage gaps, Q6): [label, locations] per verifying kind, in ids.json's
+  // exercises: [label, locations] per verifying kind, in ids.json's
   // order, the empty ones left out.
   const verifiedBy = (index, id) => index.kinds.filter(({ key }) => VERIFYING.includes(key))
     .map(({ key, label }) => [label, ((index.ids[id] || {})[key]) || []]).filter(([, list]) => list.length);
 
-  // The second count of a kind's coverage (site coverage gaps, Q6): "" when every id is
-  // exercised.
   function verifiedPart({ exercised, total, verified }) {
     const other = total - exercised, by = " verified by a unit test, a proof or the TLA+ model";
     if (!other) return "";
@@ -457,14 +437,13 @@
 
   // A kind's coverage as one sentence ({ label, exercised, total, verified }, as
   // coverageCounts gives it), for the landing page's Tests stop and coverage list and the
-  // trace page's counts alike (Site for grading, Q10; site coverage gaps, Q5, Q6); its
+  // trace page's counts alike; its
   // parts are the label, the count and the rest, so the trace page can set the count apart.
   const coverageParts = (c) => [c.label + ": ", c.exercised + " of " + c.total, " exercised by a scenario line" + verifiedPart(c)];
   const coverageLine = (c) => coverageParts(c).join("");
 
   // The size, in the drawing's units, of a label that renders at px pixels when the
-  // drawing's viewBox (view) is drawn in its rendered box, scaled to fit as SVG does
-  // (player traceability, Q14); px itself while the drawing is not laid out.
+  // drawing's viewBox (view) is drawn in its rendered box, scaled to fit as SVG does; px itself while the drawing is not laid out.
   function labelSize(box, view, px = 11) {
     const scale = Math.min(box.width / view.width, box.height / view.height);
     return scale > 0 ? px / scale : px;
@@ -472,8 +451,7 @@
 
   // How long Play waits for a gap of gapMs between two captured lines at speed (1, 4 or
   // 16): the gap at that speed, but at most 3 s, labelled "+N s" with the run time the
-  // shortening skips, rounded, but at least 1 so that a shortened gap never says "+0 s", else ""
-  // (player traceability, Q6).
+  // shortening skips, rounded, but at least 1 so that a shortened gap never says "+0 s", else "".
   const MAX_WAIT_MS = 3000;
   function playDelay(gapMs, speed) {
     const wait = gapMs / speed;
@@ -482,8 +460,8 @@
   }
 
   // Each controller's running timer at every step of a run (step 0 is the rest, then one
-  // step per captured [ms, line]), derived from the log lines only (player traceability,
-  // Q7; SPEC.md D15): from Out(X, StartTimer(n)), which replaces any running one, to
+  // step per captured [ms, line]), derived from the log lines only:
+  // from Out(X, StartTimer(n)), which replaces any running one, to
   // Out(X, StopTimer) or the expiry line In(X, Timeout). A step maps each controller with
   // a timer to { length, left }, left being the time to its deadline from the captured ms
   // (never below 0); the step that ends it adds ended: "stopped" or "expired".
@@ -508,13 +486,13 @@
   // An expected line's narration (its comment) as the scene's sentence, or null when it
   // says nothing: only ids (capture.py's ID), constants (BARRIER_TIME), times ("71 s")
   // and punctuation. The player then says the generated sentence, the ids still shown
-  // as chips (Site for grading, Q12). Its id kinds repeat site/capture.py's `ID`:
+  // as chips. Its id kinds repeat site/capture.py's `ID`:
   // change both together.
   const SILENT = /\b(?:(?:AS|[JAEPCXTDSM])\d+|[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+|\d+(?:\.\d+)?\s*m?s)\b|[\s;:,.()]/g;
   const narration = (text) => (text && text.replace(SILENT, "") ? text : null);
 
   // A captured line's time from its run's start, in seconds to the tenth ("10.1 s"), as
-  // the player's clock and the compare page show it (Site for grading, Q15, Q17); bounds
+  // the player's clock and the compare page show it; bounds
   // and measured times are said in it too.
   const seconds = (ms) => (ms / 1000).toFixed(1) + " s";
 
@@ -522,7 +500,7 @@
   const boundText = (b) => b.kind + " " + seconds(b.ms) + " of " + b.of;
 
   // The short marker of a log row's expected line (capture.py's matched_lines entry),
-  // shown in line on every row but the current one (Site for grading, Q21): "gap" for a
+  // shown in line on every row but the current one: "gap" for a
   // line in a `...` gap, else its label, then each bound with a ✓. An entry exists only
   // when tracecheck matched the run, so every bound held: the ✓ is the capture's
   // verdict, not a recheck. Each part is { kind: "label" | "bound" | "gap", text }.
@@ -535,11 +513,11 @@
   }
 
   // A run's verdicts as capture.py recorded them ({ tracecheck: { matched }, safetycheck:
-  // [violation] }), said once for both pages. `text` is the compare page's column header
-  // (Site for grading, Q6, Q15): "passes", or "fails" and the checks it fails; then, when
+  // [violation] }), said once for both pages. `text` is the compare page's column header:
+  // "passes", or "fails" and the checks it fails; then, when
   // the run matched one of the expected log's several `alternatives`, "alternative n of N".
   // `checks` are the player's pills, one per check: `short` so that its header stays one
-  // line (Q17, Q18), `long` its tooltip. A run with no tracecheck verdict (a live run has
+  // line, `long` its tooltip. A run with no tracecheck verdict (a live run has
   // no expected log) is judged by safetycheck alone.
   function runVerdict(run, alternatives) {
     const violations = run.safetycheck.length, safe = !violations;
@@ -559,10 +537,6 @@
     const which = traced && alternatives > 1 ? " · alternative " + run.tracecheck.matched + " of " + alternatives : "";
     return { pass: !failed.length, text: (failed.length ? "fails " + failed.join(" and ") : "passes") + which, checks };
   }
-
-  // ---- The controller panel (Site for grading, Q3, Q11, Q16): SPEC.md's state machines
-  // M1 to M3 as its Mermaid source says them, and which edge or state a line's Tn lights.
-  // A display rule read from SPEC.md's edges: the player still decides nothing.
 
   // SPEC.md's three controller diagrams, { Road, River, Span }, each the Mermaid source
   // of the fence that holds "state <X>Controller {", exactly as written.
@@ -586,11 +560,8 @@
   const ARROW = /^\s*(\S+)\s*-->\s*([^\s:]+)\s*(?::\s*(.*))?$/;
   const INSIDE = /^\s*(\w+)\s+:\s*(.*)$/;
   const CHOICE = /^\s*state (\S+) <<choice>>/;
-  // A label that starts with a transition's id. SPEC.md, section 3.3: an arrow into a
-  // choice carries the event instead, and the arrows out of it carry the ids.
   const carriesId = (label) => label !== undefined && /^T\d+(\s|$)/.test(label);
 
-  // A diagram's arrows, { edge, from, to, label }, edge the arrow's index in the source.
   function arrows(source) {
     const out = [];
     for (const line of source.split("\n")) {
@@ -624,7 +595,7 @@
   }
 
   // What each diagram shows at every step of a run (step 0 the rest, then one per
-  // captured line; Site for grading, Q11, Q16): `actor`, the controller the line is In or
+  // captured line): `actor`, the controller the line is In or
   // Out of, and per controller { lit, choice, edges, boxes, labels, said }. A line's Tn,
   // in the diagram that has it, highlights its edge (edges, as transitionOf numbers
   // them) and, when the edge leaves a choice, the arrow that carries the event into that
@@ -635,18 +606,17 @@
   // state is a choice (T12 or T20 into boatWaits), choice lists the ways on that SPEC.md's
   // arrows out of it give ("T24 [waiting]"); otherwise it is null. said is the step of the
   // controller's last line, 0 before its first. `machines` is stateMachines' result, `ids`
-  // each line's ids (capture.py's). The player still decides nothing.
+  // each line's ids (capture.py's).
   function machineSteps(machines, lines, ids) {
     return litSteps(machines, lines.map(([, line], i) => ({ actor: actorOf(line), ids: ids[i] || [] })));
   }
 
-  // The same views for a TLA+ trace (Site for grading, Q22): step 0 its Init, then one per
+  // The same views for a TLA+ trace: step 0 its Init, then one per
   // action, its Tn and its controller read from the action's name (actionIds, actionActor).
   function modelSteps(machines, steps) {
     return litSteps(machines, steps.slice(1).map(({ action }) => ({ actor: actionActor(machines, action), ids: actionIds(action) })));
   }
 
-  // machineSteps' views for `moves`, one { actor, ids } per step after the rest.
   function litSteps(machines, moves) {
     const names = Object.keys(machines);
     const drawn = {}, lit = {}, said = {};
@@ -697,7 +667,7 @@
     return steps;
   }
 
-  // ---- A TLA+ trace in the same panel (Site for grading, Q22). model/LiftBridge.tla names
+  // model/LiftBridge.tla names
   // each controller action after its transitions, "T<n>[a-z]_…" ("T12_T24_…" for
   // both; T31a to T31c are SPEC.md's one T31): those prefixes are its Tn.
   function actionIds(action) {
@@ -719,7 +689,7 @@
     return CONTROLLERS.find((who) => String(action).startsWith(who)) || null;
   }
 
-  // Each tab's model variables (Q22): `own`, the controller's as model/LiftBridge.tla's
+  // Each tab's model variables: `own`, the controller's as model/LiftBridge.tla's
   // roadVars, spanVars and riverVars list them, its state first; `hardware`, the fake
   // hardware it alone commands, split out of hwVars. The environment's (envVars, the cars
   // and boats) show in the drawing and the scene's line, as the hardware's positions do
@@ -730,7 +700,6 @@
     River: { own: ["riverCtrl", "waiting", "confirmed", "riverTimer", "riverInbox"], hardware: ["hwBoatSignal", "hwRiverInbox"] },
   };
 
-  // A value of tlctrace.py's JSON as TLA+ writes it: "Open" quoted, TRUE, <<"Request">>.
   const tlaValue = (x) => (Array.isArray(x) ? "<<" + x.map(tlaValue).join(", ") + ">>"
     : typeof x === "boolean" ? (x ? "TRUE" : "FALSE") : typeof x === "string" ? JSON.stringify(x) : String(x));
 
@@ -745,7 +714,7 @@
   }
 
   // What a tab says when the model's own state variable (MODEL_VARS' first) is not the state
-  // SPEC.md's diagram lights at step i (Q11: the last Tn's target), as a mutant's broken
+  // SPEC.md's diagram lights at step i (the last Tn's target), as a mutant's broken
   // action makes it; null while they agree. `views` is modelSteps' result, `states` the
   // trace's states, a step named as the player shows it, from 1.
   function offMachine(who, views, states, i) {
@@ -757,12 +726,11 @@
     return "model: " + states[i][name] + " — " + (since === i ? "this step leaves SPEC.md's machine" : "off SPEC.md's machine since step " + (since + 1));
   }
 
-  // The panel's tab (Site for grading, Q16): the pinned one while a click pins it, else the
+  // The panel's tab: the pinned one while a click pins it, else the
   // acting controller's, else the tab shown, the road controller's at first.
   const panelTab = (pinned, actor, shown) => pinned || actor || shown || "Road";
 
-  // An implementation's name on the pages, from IMPLEMENTATIONS (Site for grading,
-  // Q23); a key not in the list is shown as captured.
+  // An implementation's name on the pages, from IMPLEMENTATIONS; a key not in the list is shown as captured.
   const languageName = (key) => (IMPLEMENTATIONS.find((i) => i.key === key) || { name: key }).name;
 
   const api = {

@@ -1,8 +1,3 @@
-// The compare page's pure part: the captured runs of one scenario by Ada, Java and
-// Rust, lined up by the expected line `tracecheck.align` matched each log line to
-// (Site for grading, Q6, Q15). No DOM: compare.html draws, and
-// `node --test 'site/*.test.js'` tests this file (compare-core.test.js). The page
-// rechecks nothing: it reads the match capture.py recorded with each line.
 (function (root) {
   "use strict";
 

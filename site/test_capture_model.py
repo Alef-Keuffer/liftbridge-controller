@@ -1,8 +1,3 @@
-"""Tests of capture_model: a hand-made cfg, module and TLC output give the
-statistics and definition lines the "About the model" page shows (ADR-0015, Q15).
-Run: python3 -m unittest discover site
-"""
-
 import tempfile
 import unittest
 from pathlib import Path
@@ -108,9 +103,6 @@ class TlcVersion(unittest.TestCase):
 
 
 class CitedSources(unittest.TestCase):
-    """Source panel, Q8, Q17: the model capture ships the files its links and the
-    TLC traces' action links cite: the module and the demo modules (issue #223)."""
-
     def test_the_model_capture_copies_the_module_and_the_demo_modules_and_removes_stale_files(self):
         with tempfile.TemporaryDirectory() as tmp:
             root, out = Path(tmp) / 'repo', Path(tmp) / 'runs' / 'model' / 'src'

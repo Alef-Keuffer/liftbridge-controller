@@ -1,8 +1,3 @@
-"""Tests of tlctrace: TLC's text output for a violated invariant gives the steps
-the player's model mode reads.
-Run: python3 -m unittest discover site
-"""
-
 import json
 import unittest
 from unittest import mock
@@ -59,8 +54,6 @@ class Parse(unittest.TestCase):
             tlctrace.parse('Model checking completed. No error has been found.\n')
 
 
-# Where the model defines two of the trace's actions; the mutant's own action is
-# defined in its demo module, not in the model.
 MODEL = '''---- MODULE LiftBridge ----
 Init ==
     /\\ roadCtrl = "Open"
@@ -79,9 +72,6 @@ T3_BrokenRevokeOpen ==
 
 
 class ActionLines(unittest.TestCase):
-    """The source drawer in the player's model mode opens each step's action at
-    its definition (ADR-0015, source panel amendment; issue #223)."""
-
     def test_each_action_gets_the_file_and_line_of_its_definition(self):
         modules = [('model/LiftBridge.tla', MODEL), ('model/demos/BrokenBarriers.tla', MUTANT)]
         steps = tlctrace.action_lines(tlctrace.parse(VIOLATED), modules)['steps']
@@ -120,7 +110,6 @@ class Unlisted(unittest.TestCase):
 
 class Main(unittest.TestCase):
     def test_uncommitted_sources_are_refused_before_tlc_runs(self):
-        """The traces pin HEAD and ship copies of the model sources, which must be the committed files."""
         with mock.patch('capture.uncommitted', return_value=' M model/LiftBridge.tla') as dirty, \
                 mock.patch('tlctrace.run_tlc', side_effect=AssertionError('TLC ran')):
             self.assertEqual(tlctrace.main(['tlctrace.py']), 2)

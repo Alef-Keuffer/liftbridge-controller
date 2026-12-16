@@ -1,9 +1,3 @@
-"""Tests of build, the Pages artifact: the current site at its root and Classic,
-the site as it was at the classic-baseline tag, at classic/ (grader experience,
-Q15, Q52a). They read the repository's git history, so they need a full clone.
-Run: python3 -m unittest discover pages
-"""
-
 import functools
 import http.server
 import re
@@ -19,7 +13,7 @@ from pathlib import Path
 import build
 import offline as report
 
-BASELINE = '557a95fd29340d97494022704c0d8649a7b2194c'  # grader experience, Q15
+BASELINE = '557a95fd29340d97494022704c0d8649a7b2194c'
 VERSION = 'abc123def456'
 
 
@@ -29,7 +23,6 @@ def git(*args):
 
 
 def tracked(ref):
-    """{path below site/: bytes} of every file of site/ at ref."""
     names = git('ls-tree', '-r', '--name-only', ref, '--', 'site').decode().splitlines()
     return {n[len('site/'):]: git('show', ref + ':' + n) for n in names}
 
@@ -96,7 +89,7 @@ class Built(unittest.TestCase):
             self.assertIn('<html lang="en" data-version="%s">' % VERSION, text, page.name)
             for ref in re.findall(r'(?:href|src)="([^"]*)"', text):
                 if re.match(r'[a-z]+:|#|\?', ref):
-                    continue  # another site, or this page itself
+                    continue
                 path = ref.split('#')[0].split('?')[0]
                 self.assertFalse(path.startswith('/') or '..' in path.split('/'), page.name + ': ' + ref)
                 self.assertTrue((classic / path).is_file(), page.name + ': ' + ref)
@@ -104,7 +97,6 @@ class Built(unittest.TestCase):
                     self.assertTrue(ref.endswith('?v=' + VERSION), page.name + ': ' + ref)
 
     def test_classic_checks_its_own_version(self):
-        # fresh.js asks for version.json relative to the page, so Classic reads classic/version.json.
         self.assertIn('fetch("version.json"', (self.out / 'classic' / 'fresh.js').read_text(encoding='utf-8'))
         self.assertTrue((self.out / 'classic' / 'version.json').is_file())
 
@@ -118,7 +110,6 @@ class Built(unittest.TestCase):
             self.assertEqual(unstamped(name, data), head[name], name)
 
     def test_s1_deep_link_replays_from_classic_alone(self):
-        # Only classic/ is served, at its address on Pages: no root file, redesigned or not.
         with tempfile.TemporaryDirectory() as tmp:
             shutil.copytree(str(self.out / 'classic'), str(Path(tmp) / 'liftbridge-controller' / 'classic'))
             handler = functools.partial(Quiet, directory=tmp)
@@ -133,7 +124,6 @@ class Built(unittest.TestCase):
         base = 'http://127.0.0.1:%d/liftbridge-controller/classic/' % port
         page = get(base + 'player.html?run=s1_main#step=5').decode('utf-8')
         refs = [r for r in re.findall(r'(?:href|src)="([^"]*)"', page) if not re.match(r'[a-z]+:|#|\?', r)]
-        # What the player fetches to replay S1 (site/player.html, site/fresh.js).
         refs += ['version.json', 'runs/index.json', 'runs/s1_main.json', 'runs/ids.json',
                  'runs/summary.json', 'runs/src/SPEC.md', 'runs/src/TEST.md',
                  'runs/src/scenarios/s1_main.txt', 'runs/src/scenarios/s1_main.expected.txt']
@@ -154,10 +144,10 @@ def get(url):
         return res.read()
 
 
-REVIEWED = 'f0df2e7b74ff65101dde701c1064a1b792080685'  # the process revision Overview cites
-EARLIER = '96f683b7d41b40b9dd5be14ef4a53befe93cb620'  # its arrival-order excerpt reads differently, two lines up
-UNWRITTEN = '92351a5e5ab9b338c33e64cb2dc7c4e1d11decff'  # before the arrival-order excerpt was written
-CAPTURE = '66a6c80c9ef1fcd2043d3103434eb1a8ab281a86'  # site/runs/summary.json
+REVIEWED = 'f0df2e7b74ff65101dde701c1064a1b792080685'
+EARLIER = '96f683b7d41b40b9dd5be14ef4a53befe93cb620'
+UNWRITTEN = '92351a5e5ab9b338c33e64cb2dc7c4e1d11decff'
+CAPTURE = '66a6c80c9ef1fcd2043d3103434eb1a8ab281a86'
 EVIDENCE = re.compile(r'<details class="evidence">.*?</details>', re.S)
 
 
@@ -167,7 +157,6 @@ def offline(out, process):
 
 
 class Offline(unittest.TestCase):
-    # Grader experience Q13, Q45: each claim beside its excerpt, at its own revision.
     def test_each_claim_cites_its_excerpt_at_its_own_revision(self):
         with tempfile.TemporaryDirectory() as tmp:
             self.assertEqual(offline(tmp, REVIEWED).returncode, 0)
@@ -185,7 +174,7 @@ class Offline(unittest.TestCase):
         self.assertIn('Process 2026-12-16 / f0df2e7', arrival)
         self.assertIn('RETROSPECTIVE.md:41', arrival)
 
-    # Verifies: D8, D10. Grader experience Q43: a documentation-only rebuild leaves execution evidence alone.
+    # Verifies: D8, D10
     def test_documentation_only_rebuild_changes_process_evidence_only(self):
         with tempfile.TemporaryDirectory() as tmp:
             reviewed, earlier = Path(tmp) / 'reviewed', Path(tmp) / 'earlier'

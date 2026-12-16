@@ -1,10 +1,3 @@
-// The landing page's pure part: the summary table's rows (Site for grading, Q23) and the
-// guided path's headline facts (Q9), each read from the capture (runs/summary.json,
-// runs/ids.json, runs/index.json, runs/model.json, runs/s1_main.json). No DOM: index.html
-// draws, and `node --test 'site/*.test.js'` tests this file (landing-core.test.js).
-// The coverage counts and their sentence come from SourceCore (coverageCounts,
-// coverageLine); the trace page counts with the same functions (#262) (Q10). An
-// implementation's name is SourceCore.languageName's.
 (function (root) {
   "use strict";
   const SourceCore = typeof module === "object" && module.exports ? require("./source-core.js") : root.SourceCore;
@@ -12,8 +5,6 @@
   const name = (language) => SourceCore.languageName(language);
   const of = (n, total) => n + " of " + total;
 
-  // Ada's controllers are a spec (.ads), where its SPARK contracts are, and a body (.adb):
-  // Q23 counts both, so the row says how they split. A language with one kind of file has no parts.
   const PARTS = { adb: "bodies (.adb)", ads: "specs with SPARK contracts (.ads)" };
   function decisionParts(files) {
     const lines = {};
@@ -26,7 +17,7 @@
     return exts.sort().map((ext) => ({ label: PARTS[ext] || "." + ext, lines: lines[ext] }));
   }
 
-  // One row per language, in the capture's order (Q23).
+  // One row per language, in the capture's order.
   function summaryRows(summary) {
     return ((summary && summary.implementations) || []).map((row) => ({
       language: name(row.name),
@@ -57,12 +48,11 @@
     return (file && (file.implementation || (root && root.name))) || null;
   }
 
-  // The headline fact of each stop of the guided path, in the brief's order (Q9), from the
+  // The headline fact of each stop of the guided path, in the brief's order, from the
   // capture: "Not captured yet." for a stop whose data is missing.
   function headlineFacts({ summary, ids, index, model, s1 }) {
     const missing = "Not captured yet.";
     const coverage = ids ? SourceCore.coverageCounts(ids) : [];
-    // How many ids of a kind the trace page lists, counted or not by coverageCounts (Q10).
     const listed = ids ? SourceCore.traceIds(ids) : [];
     const total = (kind) => listed.filter((id) => SourceCore.kindOf(id) === kind).length;
     const rows = summary ? summary.implementations : null;
@@ -86,7 +76,6 @@
     facts.solution = rows
       ? "Scenarios passing scenariocheck: "
         + rows.map((r) => name(r.name) + " " + of(r.scenarios.passed, r.scenarios.total)).join(", ") + "." : missing;
-    // The language with SPARK proof tags, as summary.json counts them (Ada's).
     const spark = rows && rows.find((r) => "proof" in r.tags.kinds);
     facts.verification = model && spark
       ? "TLC: " + model.invariants.length + " invariants and " + model.properties.length + " properties "

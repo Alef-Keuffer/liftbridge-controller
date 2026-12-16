@@ -10,15 +10,7 @@
 <link rel="stylesheet" href="bridge.css">
 <script src="fresh.js"></script>
 <style>
-  /* Laid out for a 1366×768 projector first, then 1920×1080, then a phone (Site for
-     grading, Q17). The controls are a bar stuck to the bottom of the window at every
-     width; --bar-h, its height, is set from the bar as it renders. */
   body { padding: 12px 20px calc(var(--bar-h, 56px) + 12px); }
-  /* One column (a phone: header, sentence, drawing, controllers, log); from about 1100 px,
-     a one-line header above two columns filling the window's height: the sentence, id
-     chips and drawing on the left; on the right the controllers above the log, which
-     fills the rest. A container query, so that the open drawer, which narrows the page,
-     also brings back one column. */
   .player { max-width: 880px; container-type: inline-size; }
   /* The two-column breakpoint, in three places that change together (a custom property
      cannot stand in a media or container query): this @media's 1100px of window, and
@@ -28,13 +20,12 @@
   .frame { display: flex; flex-direction: column; gap: 12px; }
   .stage, .side { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
   @container (min-width: 1060px) {
-    /* 24px: the body's 12px top padding and the 12px it keeps above the bar. */
     .frame { height: calc(100dvh - 24px - var(--bar-h, 56px)); }
     .frame .sheet { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 34rem; }
     .stage #scene { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
     #scene svg.bridge { flex: 1 1 0; min-height: 0; height: 100%; }
     .side .logcard { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
-    .side .log { flex: 1 1 auto; max-height: none; min-height: 6rem; }  /* still a log on a short window */
+    .side .log { flex: 1 1 auto; max-height: none; min-height: 6rem; }
     .head { flex-wrap: nowrap; }
   }
   button, input, select { font: inherit; color: inherit; }
@@ -62,19 +53,13 @@
     border-radius: var(--radius);
     padding: 16px;
   }
-  /* The header, one line on a wide window (Site for grading, Q17, Q18): the home link,
-     the pickers, the verdicts, the commit and the three file buttons, then "Verifies",
-     whose list drops over the page. The pickers: scenario, run, implementation (Q15),
-     then "Compare languages". */
   .head { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; padding: 8px 10px; font-size: 13px; }
   .head .home { margin: 0; font-size: 14px; white-space: nowrap; }
   .head select, .head button { padding: 3px 4px; }
   .head .meta { margin: 0; white-space: nowrap; }
-  /* They wrap on a phone, where five no longer fit one line; never at 1366 px (Q17). */
   .pickers { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; white-space: nowrap; }
   .pickers label { display: flex; gap: 6px; align-items: center; }
   .pickers label[hidden], .pickers a[hidden] { display: none; }
-  /* Named for a screen reader only; the picked name says what it is. */
   .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .verdicts { display: flex; gap: 6px; white-space: nowrap; }
   .verdict { font-size: 12px; padding: 3px 8px; border-radius: var(--radius); color: var(--card); }
@@ -92,7 +77,6 @@
     text-transform: uppercase;
     color: var(--muted-foreground, var(--muted));
   }
-  /* Fixed heights, so that the drawing and the log below stay put between steps (Step scroll, Q2). */
   .sentence { margin: 8px 0 0; font-size: 16px; line-height: 1.4; min-height: 2.8em; }
   .meta {
     margin: 4px 0 0;
@@ -100,11 +84,6 @@
     font-size: 12px;
     color: var(--muted-foreground, var(--muted));
   }
-  /* The drawing's look is bridge.css's, shared with the landing page's opener (#263);
-     --label, set from the drawing's rendered size, keeps its labels at about 11 px (Q14). */
-  /* The state chips show only below 500 px of scene, where the drawing drops its labels
-     (Site for grading, Q19). One chip row is 24px (16px line-height + 2 * 4px padding),
-     rows 6px apart. */
   .chips { display: none; flex-wrap: wrap; gap: 6px; align-content: flex-start; margin-top: 8px; }
   .chip {
     font-size: 12px;
@@ -115,12 +94,11 @@
     background: var(--secondary);
     color: var(--secondary-foreground, var(--foreground));
   }
-  @container (width < 500px) {  /* where the drawing drops its labels (bridge.css); the chips carry the same facts */
+  @container (width < 500px) {
     .sentence { min-height: 4.2em; }
     .chips { display: flex; min-height: calc(4 * 24px + 3 * 6px); }
   }
   .chip strong { font-weight: 600; }
-  /* The controls, a bar stuck to the bottom of the window, beside the open drawer (Q17). */
   .bar {
     position: fixed;
     left: 0;
@@ -135,9 +113,6 @@
   }
   .bar[hidden] { display: none; }
   body.src-open .bar { right: var(--src-width); }
-  /* On a phone the open drawer takes the window's whole width (site.css's max-width:
-     700px rule, the same 700px): the bar keeps that width at the bottom, and the drawer
-     stops above it, so the controls still step the run while a file is open (Q17). */
   @media (max-width: 700px) {
     body.src-open .bar { right: 0; }
     body.src-open .src-drawer { bottom: var(--bar-h, 56px); }
@@ -146,9 +121,6 @@
   .controls input[type="range"] { flex: 1 1 140px; min-width: 120px; accent-color: var(--primary); }
   .skip { font-variant-numeric: tabular-nums; font-size: 13px; color: var(--muted-foreground); min-width: 3.5em; }
   .stepcount { font-variant-numeric: tabular-nums; font-size: 13px; min-width: 7.5em; }
-  /* The controller panel (Q3, Q11, Q16): tabs Road, Span and River, the acting one
-     marked with a dot; the body is the shown controller's state, its Tn, message and
-     timer, then its diagram from SPEC.md. */
   .ctl { padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; min-height: 0; }
   .ctl-tabs { display: flex; gap: 6px; align-items: center; }
   .ctl-tabs button { padding: 3px 12px; font-size: 13px; }
@@ -171,18 +143,13 @@
   .ctl-note { font-size: 12px; color: var(--muted-foreground, var(--muted)); margin: 0; }
   .ctl-info .choice { font-weight: 400; color: var(--muted-foreground, var(--muted)); }
   .ctl-info .msg.earlier { color: var(--muted-foreground, var(--muted)); font-style: italic; }
-  /* The model's own state, when a mutant's action leaves SPEC.md's machine (Q11, Q22). */
   .ctl-info .off { color: var(--destructive); font-weight: 600; }
-  /* The lit state is the target of the controller's last Tn; a line's Tn lights its edge,
-     or its state's box for an internal transition (Q11). A choice is a small diamond,
-     paths and no rect, drawn bolder so that its light shows. */
+  /* A choice is a small diamond, paths and no rect, drawn bolder so that its light shows. */
   .ctl-diagram g.node.lit rect, .ctl-diagram g.node.lit path { fill: color-mix(in srgb, var(--primary) 24%, var(--background)) !important; stroke: var(--primary) !important; stroke-width: 2px !important; }
   .ctl-diagram g.node.lit path { stroke-width: 3px !important; filter: drop-shadow(0 0 3px var(--primary)); }
   .ctl-diagram g.node.tn rect { stroke: var(--warning) !important; stroke-width: 3px !important; }
   .ctl-diagram path.tn { stroke: var(--warning) !important; stroke-width: 3.5px !important; }
   .ctl-diagram g.edgeLabel.tn .labelBkg, .ctl-diagram g.edgeLabel.tn span.edgeLabel { background: var(--warning) !important; color: #fff !important; }
-  /* A TLA+ trace's tab (Q22): the model's variables in two wrapped rows, the
-     controller's then its hardware's, above the diagram. */
   .ctl-model { display: flex; flex-direction: column; gap: 2px; font-family: var(--font-mono, ui-monospace, monospace); font-size: 11.5px; line-height: 1.45; }
   .ctl-model .vars { display: flex; flex-wrap: wrap; gap: 0 12px; }
   .ctl-model .group { color: var(--muted-foreground, var(--muted)); min-width: 5.5em; }
@@ -194,9 +161,6 @@
     border-radius: var(--radius);
     background: var(--code-background, var(--muted));
   }
-  /* A row is one line (Site for grading, Q21): its text cut short if it must, its
-     expected line's marker in line; only the current row shows its text whole, then its
-     expected line's full annotation. */
   .log button {
     display: grid;
     grid-template-columns: 2.2em 5.5em minmax(0, 1fr) auto;
@@ -224,7 +188,6 @@
   .foot { margin: 10px 0 0; font-size: 11px; line-height: 1.3; color: var(--muted-foreground, var(--muted)); }
   .foot code { font-family: var(--font-mono); }
   .log button .ids { margin-left: 8px; color: var(--primary); }
-  /* The expected line each row matched, under its text column (player traceability, Q2). */
   .log .exp {
     display: block;
     padding: 0 8px 4px calc(16px + 2.2em + 5.5em + 16px);
@@ -246,8 +209,6 @@
     color: var(--secondary-foreground, var(--foreground));
     text-decoration: none;
   }
-  /* A line's ids as chips under the sentence; a chip opens the id's first precise
-     location, its toggle a popover of every location (player traceability, Q8, Q12). */
   .idchips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; min-height: 24px; }
   .idchip { display: inline-flex; font-size: 12px; line-height: 16px; border: 1px solid var(--border); border-radius: var(--radius); }
   .idchip a, .idchip button { padding: 3px 6px; font: inherit; border: 0; background: none; color: var(--primary); }
@@ -269,10 +230,8 @@
   .idpop .kind { color: var(--muted-foreground, var(--muted)); margin-right: 6px; }
   .idpop a { font-family: var(--font-mono, ui-monospace, monospace); margin-right: 10px; }
   .idpop .also { font-size: 11px; color: var(--muted-foreground, var(--muted)); }
-  /* The run header's Verifies: list, its ids as chips grouped by kind (player traceability, Q15). */
   .verifies { position: relative; font-size: 12px; color: var(--muted-foreground, var(--muted)); white-space: nowrap; }
   .verifies summary { cursor: pointer; }
-  /* The open list drops over the page, so that the header stays one line (Q17). */
   .verifies .list {
     position: absolute;
     top: calc(100% + 8px);
@@ -334,7 +293,6 @@
   </section>
 </div>
 <div class="side">
-  <!-- The controller panel, above the log (Q16, Q17). -->
   <section class="card" id="panel" aria-label="Controllers"></section>
 
   <section class="card logcard">
@@ -356,7 +314,7 @@
     <span class="stepcount" id="stepcount">Rest</span>
   </div>
 </section>
-<!-- Source panel (ADR-0015): highlight.js 11.11.1 with its Ada grammar, then the drawer. -->
+<!-- ADR-0015 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/highlight.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/languages/ada.min.js"></script>
 <script src="page.js"></script>
@@ -373,52 +331,38 @@ const REPO = "https://github.com/Alef-Keuffer/liftbridge-controller";
 const NAMES = { Road: "Road controller", River: "River controller", Span: "Span controller" };
 const BAR = { up: "up", down: "down", "moving-down": "moving down", "moving-up": "moving up" };
 const $ = (id) => document.getElementById(id);
-// The drawing is bridge.js's, shared with the landing page's opener (#263).
 const { REST } = Bridge;
 $("drawing").outerHTML = Bridge.markup();
-// Sized from the drawing's rendered box, as the window or the drawer changes it (Q14).
 new ResizeObserver(([entry]) => {
   entry.target.style.setProperty("--label", SourceCore.labelSize(entry.contentRect, entry.target.viewBox.baseVal) + "px");
 }).observe(document.querySelector("svg.bridge"));
-// The page keeps room for the bottom bar, whatever its height (Q17).
 new ResizeObserver(([entry]) => {
   document.body.style.setProperty("--bar-h", entry.target.offsetHeight + "px");
 }).observe($("controls"));
 const scene = $("scene"), log = $("log"), scrub = $("scrub"), playBtn = $("play");
 let snaps = [REST], index = 0, playing = null, timers = [{}], data = null, lineIds = [], lineExpected = [], idIndex = { base: "", ids: {} };
-// SPEC.md's state machines as captured (Q3), what each diagram lights at every step (Q11),
-// and their drawings once mermaid has drawn them.
 let machines = null, machineViews = [], diagrams = null;
 
 const el = Page.el;
 
-// The controller panel (Q16): its tab follows the acting controller, a click pins it.
 const panel = ControllerPanel.create($("panel"), { draw: (who, body) => MODE.tab(who, body) });
 
-// The acting controller's message (said(index)), or its last one marked earlier, named by
-// where(step) (Q16): a run's line or a trace's step.
 function saidSpan(info, acting, view, said, where) {
   if (acting) info.appendChild(el("span", "msg", said(index)));
   else if (view && view.said) info.appendChild(el("span", "msg earlier", "earlier, " + where(view.said) + ": " + said(view.said)));
 }
 
-// A run's tab: the controller's lit state and this line's Tn in its diagram, its current
-// message, or its last one marked earlier when another controller acts, and its running
-// timer, then its diagram from SPEC.md (Q3, Q11, Q16). A lit choice is named with the
-// ways on that SPEC.md's arrows out of it give; the next Tn line says which one was taken.
 function runTab(who, body) {
   const s = snaps[index], view = (machineViews[index] || {})[who];
   const info = machineInfo(who, view);
   const says = (k) => (snaps[k].dir === "Out" ? "sends " : "receives ") + snaps[k].payload;
   saidSpan(info, s.actor === who, view, says, (k) => "line " + k);
-  const timer = (timers[index] || {})[who];  // its running timer, from the log lines only (Q7)
+  const timer = (timers[index] || {})[who];
   if (timer) info.appendChild(el("span", "timer", "timer " + timer.length + " ms: " + (timer.ended || (timer.left + " ms left"))));
   body.replaceChildren(info);
   placeDiagram(who, body, view);
 }
 
-// A tab's first line, in a run and in a TLA+ trace alike: the controller's lit state, a
-// lit choice named with its ways on, then this step's Tn.
 function machineInfo(who, view) {
   const info = el("div", "ctl-info");
   const state = el("span", "state", NAMES[who] + (view && view.lit ? ": " + view.lit : ""));
@@ -431,13 +375,11 @@ function machineInfo(who, view) {
   return info;
 }
 
-// The controller's diagram from SPEC.md, lit for the step, last in its tab.
 function placeDiagram(who, body, view) {
   if (diagrams && view) diagrams.place(who, body, view);
   else body.appendChild(el("p", "ctl-note", machines === null ? "Drawing SPEC.md's state machine…" : "SPEC.md's state machine could not be drawn."));
 }
 
-// SPEC.md as captured in runs/src/, its machines M1 to M3, drawn by the drawer's mermaid.
 async function loadMachines() {
   try {
     machines = SourceCore.stateMachines(await SourceDrawer.fetcher("runs/src/")("SPEC.md"));
@@ -452,10 +394,8 @@ async function loadMachines() {
 
 function render() {
   const s = snaps[index];
-  Bridge.show(scene, s);  // the span rises in place (Q20), the Alarm in the drawing (Q19)
+  Bridge.show(scene, s);
 
-  // The scene says the expected line's narration, if any (Q2), unless it is only ids or a
-  // constant: then the generated sentence, the ids still chips (Site for grading, Q12).
   const expected = lineExpected[index - 1];
   const said = expected && !expected.gap && SourceCore.narration(expected.narration);
   $("sentence").textContent = said ? said
@@ -477,9 +417,8 @@ function render() {
   chip("Boat signal", s.boatSignal);
   chip("Span sensor", s.car);
   chip("Approach", s.approach);
-  chip("Channel", s.channel);  // the Alarm shows in the drawing (Q19)
+  chip("Channel", s.channel);
 
-  // The step's view names its controller: a run's line, a trace's action by its Tn (Q22).
   panel.show((machineViews[index] || {}).actor || null);
 
   $("idChips").replaceChildren(...(lineIds[index - 1] || []).map(idChip));
@@ -489,7 +428,7 @@ function render() {
   if (modelView) modelView(s);
   // Last, once the controllers above the log have their height (Q17).
   const current = log.querySelector(".current");
-  if (current) {  // scroll the log box only, never the window (Step scroll, Q1)
+  if (current) {
     const r = current.getBoundingClientRect(), b = log.getBoundingClientRect();
     if (r.top < b.top) log.scrollTop += r.top - b.top;
     else if (r.bottom > b.bottom) log.scrollTop += r.bottom - b.bottom;
@@ -499,7 +438,6 @@ function render() {
 function go(n) {
   index = Math.max(0, Math.min(snaps.length - 1, n));
   render();
-  // step=N (Q5): the log line in a run; the shown step number, from 1, in a trace.
   SourceDrawer.writeHash(SourceCore.withStep(location.hash.slice(1), index + (MODEL_MODE ? 1 : 0)));
 }
 
@@ -511,13 +449,7 @@ function stop() {
   playBtn.textContent = "Play";
 }
 
-// Where each id lives, as permalinks pinned to the captured commit (ids.json, from capture.py).
-// A plain click opens the captured copy (runs/src/) in the source drawer; a modified
-// click still follows the permalink. Model mode reads the model capture's copy
-// (runs/model/src/) instead, pinned to the trace's commit (traceSha).
 const MODEL_MODE = new URLSearchParams(location.search).has("model");
-// What differs by mode, chosen once: the views of what is shown once the machines are
-// read (the shown run's lines, or the trace's actions) and how a tab is drawn.
 let trace = null;
 const MODE = MODEL_MODE
   ? { views: (m) => (trace ? SourceCore.modelSteps(m, trace.steps) : []), tab: modelTab }
@@ -525,19 +457,14 @@ const MODE = MODEL_MODE
 let traceSha = null;
 const permalink = (path, n) => (MODEL_MODE ? REPO + "/blob/" + traceSha + "/" : idIndex.base) + path + "#L" + n;
 const drawer = SourceDrawer.create({ fetchText: SourceDrawer.fetcher(MODEL_MODE ? "runs/model/src/" : "runs/src/"), permalink });
-// A link to path at line n: the permalink, which a plain click opens in the drawer instead.
 function fileLink(text, path, n, cls) {
   const a = el("a", cls, text);
   a.href = permalink(path, n);
   drawer.link(a, path, n);
   return a;
 }
-// A scenario's file and its expected log, as copied into runs/src/ (Q10).
 const scenarioFile = (name) => "scenarios/" + name + ".txt";
 const expectedLog = (name) => "scenarios/" + name + ".expected.txt";
-// An id as a chip: the id opens its first precise location in the drawer, and ▾ opens a
-// popover of every location, language by language, precise ones grouped by kind, then a
-// smaller row of the language's unit-level ones (Q8, Q11, Q12; site for grading, Q8).
 let popovers = 0;
 function idChip(id) {
   const { first, groups } = SourceCore.idLocations(idIndex.ids[id], idIndex.kinds);
@@ -566,8 +493,6 @@ function idChip(id) {
   return chip;
 }
 
-// The expected line a row matched: its line, label, narration and bounds with the
-// measured time, or a gap marker; a click opens the expected log at that line (Q2, Q10).
 function annotation(e) {
   const a = fileLink(undefined, expectedLog(data.name), e.line, "exp");
   a.appendChild(document.createTextNode("expected line " + e.line + (e.gap ? ": in the … gap" : "")));
@@ -577,8 +502,6 @@ function annotation(e) {
   return a;
 }
 
-// A log row: one line, its expected line's short marker in line, and the full annotation
-// that only the current row shows (Site for grading, Q21).
 function row(i, ms, line) {
   const b = el("button");
   b.type = "button";
@@ -599,61 +522,53 @@ function row(i, ms, line) {
   return entry;
 }
 
-// A verdict: short, so that the header stays one line (Q17), said whole in its tooltip.
 function verdict(text, pass, whole) {
   const v = $("verdicts").appendChild(el("span", "verdict " + (pass ? "pass" : "fail"), text));
   if (whole) v.title = whole;
 }
 
-let shownRun = 0;  // the run loadRun shows, an index in data.runs
+let shownRun = 0;
 function loadRun(k) {
   stop();
   const run = data.runs[k];
   shownRun = k;
-  $("compareLink").href = SourceCore.compareHref(data.name, run.file);  // log= follows the run (Q15)
+  $("compareLink").href = SourceCore.compareHref(data.name, run.file);
   snaps = Bridge.snapshots(run.lines);
   timers = SourceCore.runningTimers(run.lines);
   lineIds = run.ids || [];
   machineViews = machines ? MODE.views(machines) : [];
-  lineExpected = run.expected || [];  // a live run has no expected log
+  lineExpected = run.expected || [];
   log.replaceChildren(row(0, 0, "at rest: span down, road open, boat signal red"));
   run.lines.forEach(([ms, line], i) => log.appendChild(row(i + 1, ms, line)));
   scrub.max = String(run.lines.length);
 
   $("verdicts").replaceChildren();
   for (const c of SourceCore.runVerdict(run, data.alternatives).checks) verdict(c.short, c.pass, c.long);
-  const problems = run.tracecheck ? run.tracecheck.problems : [];  // a live run (site/serve.py) has no expected log
+  const problems = run.tracecheck ? run.tracecheck.problems : [];
   $("problems").replaceChildren(...problems.concat(run.safetycheck).map((p) => el("li", "", p)));
   go(0);
 }
 
 function provenance() {
   const p = $("provenance");
-  // Short enough to share the verdicts' row with the implementation picker and "Compare
-  // languages" (Site for grading, Q15, Q18): the commit, the capture's date (ADR-0015) and
-  // the run count in its tooltip; the run picker shows when there are several.
   const sha = data.sha.slice(0, 7);
   p.replaceChildren(document.createTextNode("commit "));
   const a = el("a", "", sha);
   a.href = REPO + "/commit/" + data.sha;
   p.append(a);
   p.title = "Captured " + data.date + " from commit " + sha + " · " + data.runs.length + (data.runs.length > 1 ? " runs" : " run");
-  // The scenario's Verifies: list in a details, closed at every width (Site for grading,
-  // Q18); its ids as chips grouped by kind, a chip from a range keeping the range in a
-  // tooltip (Q4, Q15).
-  // The list as written follows, since its notes ("in MinOpen") are not ids.
   const v = $("verifies");
   v.replaceChildren();
   v.hidden = !data.verifies;
   if (!data.verifies) return;
   const count = data.verifies_ids.length;
   v.appendChild(el("summary", "", "Verifies " + count + (count === 1 ? " id" : " ids")));
-  const list = v.appendChild(el("div", "list"));  // drops over the page (Q17)
+  const list = v.appendChild(el("div", "list"));
   for (const [label, ids] of SourceCore.verifiesGroups(data.verifies, data.verifies_ids)) {
     const chips = el("div");
     for (const { id, range } of ids) {
       const c = idChip(id);
-      if (range) c.firstChild.title = "From " + range;  // the id's link, not the popover inside the chip
+      if (range) c.firstChild.title = "From " + range;
       chips.appendChild(c);
     }
     const p = el("div", "kindrow");
@@ -664,7 +579,6 @@ function provenance() {
   v.open = false;
 }
 
-// The run header's three buttons: the scenario file, its expected log and its TEST.md row (Q10).
 async function files(name) {
   const box = $("files");
   box.append(fileLink("Scenario file", scenarioFile(name), 1), fileLink("Expected log", expectedLog(name), 1));
@@ -678,8 +592,6 @@ async function files(name) {
   box.appendChild(fileLink("TEST.md row", "TEST.md", n || 1));
 }
 
-// The implementations captured, each with its runs' folder under runs/ (summary.json's
-// `dir`, SourceCore.implementations), Ada's, the player's own, first.
 async function capturedImplementations() {
   const summary = await Page.json("runs/summary.json").catch((e) => {
     console.warn("Player: no summary.json, so each language's folder is the capture's own", e);
@@ -688,9 +600,6 @@ async function capturedImplementations() {
   return SourceCore.implementations(summary).filter((i) => i.dir !== null);
 }
 
-// The implementation picker (Site for grading, Q15): the same scenario and run in another
-// language, at the step SourceCore.stepIn keeps; the drawer's tabs stay in the hash.
-// Without that language's run, its page says so.
 async function switchImplementation(target, name) {
   stop();
   const from = data.runs[shownRun], label = SourceCore.runLabel(name, from.file);
@@ -706,8 +615,6 @@ async function switchImplementation(target, name) {
   location.href = href + (hash ? "#" + hash : "");
 }
 
-// Nothing to step through (Site for grading, Q14): the page says why, and the keys and
-// buttons do nothing.
 function nothingShown(title, sentence) {
   document.title = title + " · Scenario player";
   $("title").textContent = title;
@@ -716,9 +623,6 @@ function nothingShown(title, sentence) {
   $("controls").hidden = true;
 }
 
-// The implementation picker (Site for grading, Q15): each captured implementation, `impl`
-// selected; when impl= named none, "Pick an implementation" stands selected instead, as
-// an unknown run= selects no scenario (Q14).
 function implementationPicker(impls, impl) {
   const implPick = $("implPick");
   if (impl === null) {
@@ -740,18 +644,17 @@ async function main() {
   const start = SourceCore.stepOf(location.hash.slice(1));  // read before go(0) rewrites it
   const params = new URLSearchParams(location.search);
   const asked = params.get("run"), askedImpl = params.get("impl");
-  const live = asked === "live";  // a live run (site/serve.py) is Ada's, with no other language
+  const live = asked === "live";
   const impls = await capturedImplementations();
   const implName = live ? SourceCore.DEFAULT_IMPLEMENTATION : SourceCore.implOf(impls.map((i) => i.name), askedImpl);
   const impl = impls.find((i) => i.name === implName) || null;
   const implPick = implementationPicker(impls, impl);
   $("implLabel").hidden = live;
-  // The scenarios of the implementation shown, Ada's when impl= names none.
   const catalog = await Page.json("runs/" + (impl ? impl.dir : "") + "index.json");
   const pick = $("scenarioPick");
   if (live) catalog.scenarios.unshift({ name: asked, passed: true });
   const name = SourceCore.runOf(catalog.scenarios.map((s) => s.name), asked);
-  if (name === null) {  // an unknown run= selects no scenario (Site for grading, Q14)
+  if (name === null) {
     const none = el("option", "", "Pick a scenario");
     none.value = "";
     none.disabled = true;
@@ -764,8 +667,6 @@ async function main() {
     o.selected = s.name === name;
     pick.appendChild(o);
   }
-  // Scenario `run` in implementation `lang`, at its first run. href, not search: the hash
-  // holds this scenario's drawer and must not follow to the next.
   const there = (run, lang) => { location.href = SourceCore.playerHref(run, null, null, lang); };
   pick.addEventListener("change", () => there(pick.value, impl && impl.name));
   if (impl === null) {
@@ -796,7 +697,6 @@ async function main() {
     runPick.appendChild(o);
   });
   $("runLabel").hidden = data.runs.length < 2;
-  // log= names the run (player traceability, Q3), kept in the URL as the picker changes.
   const k = SourceCore.runIndex(data.runs.map((r) => r.file), name, params.get("log"));
   runPick.value = String(k);
   runPick.addEventListener("change", () => {
@@ -806,29 +706,25 @@ async function main() {
     loadRun(Number(runPick.value));
   });
   loadRun(k);
-  loadMachines();  // the panel draws its diagrams when they are ready
-  // runs/src/ also holds TEST.md and each scenario's two files (Q10).
+  loadMachines();
   const captured = SourceCore.capturedPaths(idIndex.ids);
   if (name !== "live") {
     for (const path of [scenarioFile(name), expectedLog(name), "TEST.md"]) captured.add(path);
     await files(name);
   }
-  // The drawer opens from the hash only, never from localStorage (Site for grading, Q13).
+  // Site for grading, Q13
   drawer.persist(null, (tab) => captured.has(tab.path));
   go(start || 0);
 }
 
 $("prev").addEventListener("click", () => { stop(); go(index - 1); });
 $("next").addEventListener("click", () => { stop(); go(index + 1); });
-// Play waits each captured gap at the chosen speed, a long one shortened and labelled (Q6);
-// the first gap is the first line's time from the start of the run.
 function playNext() {
   if (index >= snaps.length - 1) { stop(); return; }
   const delay = SourceCore.playDelay(snaps[index + 1].ms - (snaps[index].ms || 0), Number($("speed").value));
   $("skip").textContent = delay.label;
   playing = setTimeout(() => { go(index + 1); playNext(); }, delay.wait);
 }
-// A new speed applies to the gap being waited, from its start.
 $("speed").addEventListener("change", () => { if (playing) { clearTimeout(playing); playNext(); } });
 function togglePlay() {
   if (playing) { stop(); return; }
@@ -838,7 +734,6 @@ function togglePlay() {
   playNext();
 }
 playBtn.addEventListener("click", togglePlay);
-// Keys (Q8): ← → step, space plays or pauses, Home and End. A focused field keeps its own keys.
 document.addEventListener("keydown", (e) => {
   if ($("controls").hidden || e.altKey || e.ctrlKey || e.metaKey || e.target.closest("input, select, textarea, [contenteditable]")) return;
   const to = { ArrowLeft: index - 1, ArrowRight: index + 1, Home: 0, End: snaps.length - 1 }[e.key];
@@ -849,9 +744,6 @@ document.addEventListener("keydown", (e) => {
 });
 scrub.addEventListener("input", () => { stop(); go(Number(scrub.value)); });
 
-// ---- Model mode (?model=<demo>): steps through a TLC trace captured by site/tlctrace.py.
-// The model has no time, so it steps and never plays. The drawing reads the physical
-// variables only; the controllers' own variables show in the controller panel.
 let modelView = null;
 const PHYSICAL = {
   hwSpanPos: { Down: "down", Raising: "rising", Raised: "raised", Lowering: "lowering" },
@@ -868,16 +760,10 @@ function modelSnap(step, i) {
   });
 }
 
-// A trace's tab (Q22): the lit state and the action's Tn as in a run (machineInfo, from
-// SourceCore.modelSteps), the acting controller's action or its last one marked earlier,
-// then the model's variables of that controller and of the hardware it commands
-// (SourceCore.MODEL_VARS), those the action changed marked ▸, then SPEC.md's diagram.
 function modelTab(who, body) {
   const s = snaps[index], view = (machineViews[index] || {})[who];
   const info = machineInfo(who, view);
   saidSpan(info, view && view.said === index && index > 0, view, (k) => snaps[k].step.action, (k) => "step " + (k + 1));
-  // A mutant's broken action can leave SPEC.md's machine: the lit state stays its Tn's
-  // target (Q11), and the tab says the model's own state beside it.
   const off = SourceCore.offMachine(who, machineViews, snaps.map((x) => x.step.state), index);
   if (off) info.appendChild(el("span", "off", off));
   const rows = SourceCore.modelRows(who, s.step.state, index > 0 ? snaps[index - 1].step.state : null);
@@ -909,29 +795,25 @@ async function mainModel() {
     pick.appendChild(o);
   }
   pick.addEventListener("change", () => { location.href = "?model=" + encodeURIComponent(pick.value); });
-  $("implLabel").hidden = true;  // a trace is the model's, of no implementation
+  $("implLabel").hidden = true;
   $("modeLink").textContent = "Scenario runs";
   $("modeLink").href = "player.html";
 
   trace = await Page.json("runs/model/" + encodeURIComponent(name) + ".json", "no captured trace for " + name);
   traceSha = trace.sha;
-  drawer.persist(null, (tab) => SourceCore.modelShips(tab.path));  // from the hash only (Q13)
+  drawer.persist(null, (tab) => SourceCore.modelShips(tab.path));  // Site for grading, Q13
   document.title = name + " · TLA+ trace";
   $("title").textContent = name + " · " + trace.module + ".tla";
   playBtn.hidden = true;
   $("speedLabel").hidden = true;
   verdict(trace.kind + ": TLC finds " + trace.invariant + " violated", trace.kind === "witness");
   const p = $("provenance");
-  // The header stays one line (Q17): the trace's description, a whole sentence, is the
-  // tooltip of the picker and of the commit, and opens the foot below.
   p.replaceChildren(document.createTextNode("TLC, commit "));
   const a = el("a", "", trace.sha.slice(0, 7));
   a.href = REPO + "/commit/" + trace.sha;
   p.appendChild(a);
   p.title = trace.title;
   pick.title = trace.title;
-  // The diagrams come from the scenario capture's SPEC.md (runs/src/), whose commit is in
-  // its index, not from the trace's commit.
   let specSha = null;
   try {
     specSha = (await Page.json("runs/index.json")).sha || null;
@@ -952,7 +834,7 @@ async function mainModel() {
     "Each tab lists the model's variables of that controller and of the hardware it commands; a variable the action changed is marked ▸.");
 
   snaps = trace.steps.map(modelSnap);
-  loadMachines();  // SPEC.md's machines, as the scenario capture holds it (runs/src/)
+  loadMachines();
   log.replaceChildren();
   trace.steps.forEach((step, i) => {
     const b = el("button");
@@ -968,8 +850,6 @@ async function mainModel() {
 
   modelView = (s) => {
     const v = s.step.state;
-    // The action's name opens its definition in the drawer: in the model, or in
-    // the demo's own module for a mutant's action.
     const step = s.step, file = step.file || "model/LiftBridge.tla", action = el("a", "", step.action);
     action.href = permalink(file, step.line);
     drawer.link(action, file, step.line);

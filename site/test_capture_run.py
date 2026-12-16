@@ -1,8 +1,3 @@
-"""Tests of capture_run: a language's one command, run and stamped with the commit SHA
-it ran at, and the stamps read back at one SHA (Q7).
-Run: python3 -m unittest discover site
-"""
-
 import json
 import os
 import subprocess
@@ -20,7 +15,6 @@ LANGUAGE = {language.name: language for language in capture.LANGUAGES}
 
 
 def git_repo(root, files):
-    """A git repository at `root` holding `files`, committed; its HEAD's SHA."""
     for args in (['init', '-q'], ['config', 'user.email', 't@t'], ['config', 'user.name', 't']):
         subprocess.run(['git', '-C', str(root), *args], check=True)
     for name, text in files.items():
@@ -42,8 +36,7 @@ WRITE_LOG = python("import pathlib; p = pathlib.Path('target/scenarios'); p.mkdi
 
 
 class RunLanguage(unittest.TestCase):
-    """Q7: one run per implementation, stamped with the commit SHA it ran at, outside
-    every tracked file (the target/ folders are build output)."""
+    # Site for grading, Q7
 
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
@@ -62,7 +55,7 @@ class RunLanguage(unittest.TestCase):
         self.assertEqual((stamp['sha'], stamp['exit']), (self.sha, 0))
         self.assertEqual(stamp['command'], capture_run.command_text(self.language(WRITE_LOG)))
         self.assertLessEqual(stamp['started'], stamp['finished'])
-        self.assertEqual(capture_run.uncommitted(['.'], self.root), '')  # no tracked file changed
+        self.assertEqual(capture_run.uncommitted(['.'], self.root), '')
 
     def test_a_failing_command_is_stamped_with_its_exit_status_and_stops_the_rest(self):
         marker = python("open('ran', 'w').close()")
@@ -82,7 +75,7 @@ class RunLanguage(unittest.TestCase):
 
 
 class ReadStamps(unittest.TestCase):
-    """Q7: one capture at one commit SHA; each folder's logs come from its stamped run."""
+    # Site for grading, Q7
 
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
@@ -133,8 +126,6 @@ class ReadStamps(unittest.TestCase):
 
 
 class Uncommitted(unittest.TestCase):
-    """A capture copies files at the captured SHA, so it refuses changes not committed."""
-
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)

@@ -3,14 +3,8 @@
 
     python site/tlctrace.py [path/to/tla2tools.jar]   (default: $TLA2TOOLS, else the cache of the version tlc.yml pins)
 
-Each demo must fail with its named invariant (ADR-0015, Showcase Q16, Q17):
-a trap over the unchanged model gives a witness trace, and the mutant model
-gives a counterexample. The script exits 1 if any demo fails otherwise or
-passes, so tlc.yml runs it as the demo guard. Each trace is written to
-site/runs/model/<demo>.json, with site/runs/model/index.json listing them,
-for the player's model mode. Each step carries the file and line of its
-action's definition, in model/LiftBridge.tla or the demo's module, copied into
-site/runs/model/src/ for the source drawer. Only the Python standard library is used.
+Each demo must fail with its named invariant. The script exits 1 if any demo fails otherwise or
+passes.
 """
 
 import json
@@ -27,7 +21,6 @@ import capture_model
 
 ROOT = Path(__file__).resolve().parent.parent
 
-# (demo = its .cfg, module, the invariant it must violate, kind, what the trace shows)
 DEMOS = [
     ('BoatPasses', 'Traps', 'Trap_NoBoatPasses', 'witness',
      'A boat asks for the span, the road closes, the span rises and the boat passes.'),
@@ -155,7 +148,7 @@ def main(argv):
     out = ROOT / 'site' / 'runs' / 'model'
     out.mkdir(parents=True, exist_ok=True)
     sources = capture_model.sources(ROOT)
-    if capture.uncommitted(sources):  # the copies must be the files at the pinned SHA
+    if capture.uncommitted(sources):
         print('ERROR model sources have uncommitted changes; commit them first', file=sys.stderr)
         return 2
     sha = capture.head_sha()
@@ -180,7 +173,7 @@ def main(argv):
         return 1
     text = json.dumps({'sha': sha, 'demos': index}, indent=1) + '\n'
     (out / 'index.json').write_text(text, encoding='utf-8')
-    capture.copy_sources(ROOT, sources, out / 'src')  # the modules the action lines cite
+    capture.copy_sources(ROOT, sources, out / 'src')
     return 0
 
 

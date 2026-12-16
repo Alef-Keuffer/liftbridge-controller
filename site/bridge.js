@@ -1,10 +1,3 @@
-// bridge: the drawing of the bridge, shared by the pages that show a captured run (Site for
-// grading, Q24). Its pure part says what each captured line says about the bridge (SAYS,
-// REST, apply, snapshots) and how the landing page's S1 opener plays (stillStep,
-// nextFrame); markup() is the drawing's SVG and show() sets a scene to a state, its look in bridge.css.
-// It follows the captured lines only: it does not decide, and it rechecks nothing.
-// `node --test 'site/*.test.js'` tests it (bridge.test.js).
-// The player (player.html) and the landing page's opener (index.html) both draw with it.
 (function (root) {
   "use strict";
   const SourceCore = typeof module === "object" && module.exports ? require("./source-core.js") : root.SourceCore;
@@ -39,14 +32,14 @@
     return out;
   }
 
-  // The step the opener shows still, under prefers-reduced-motion (Q24): the first with the
+  // The step the opener shows still, under prefers-reduced-motion: the first with the
   // span raised, else the rest.
   function stillStep(snaps) {
     const i = snaps.findIndex((s) => s.span === "raised");
     return i < 0 ? 0 : i;
   }
 
-  // The opener's next step from step i at speed (Q24): the next line after its captured gap,
+  // The opener's next step from step i at speed: the next line after its captured gap,
   // as the player's Play waits it (playDelay); after the last line, the rest again after the
   // longest wait, so that it loops.
   function nextFrame(snaps, i, speed) {
@@ -54,7 +47,6 @@
     return Object.assign({ to: i + 1 }, SourceCore.playDelay(snaps[i + 1].ms - (snaps[i].ms || 0), speed));
   }
 
-  // The drawing: a top view, cars from the left, boats from below.
   const BOAT = '<path class="boat-hull" d="M28 4 L48 16 L44 28 L12 28 L8 16 Z"/>';
   function markup() {
     return '<svg class="bridge" viewBox="0 0 640 340" role="img" aria-labelledby="bridgeTitle">'
@@ -107,7 +99,7 @@
     scene.dataset.road = s.roadLight;
     scene.dataset.signal = s.boatSignal;
     scene.dataset.alarm = s.alarm ? "raised" : "off";
-    scene.querySelector("#spanWord").textContent = s.span === "down" ? "" : s.span;  // the span rises in place
+    scene.querySelector("#spanWord").textContent = s.span === "down" ? "" : s.span;
     scene.querySelector("#barrierArm").setAttribute("transform", "rotate(" + BARRIER_ANGLE[s.barriers] + ")");
   }
 

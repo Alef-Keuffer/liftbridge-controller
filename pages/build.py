@@ -18,7 +18,7 @@ import tarfile
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
-CLASSIC = 'classic-baseline'  # an annotated tag on the baseline commit (grader experience, Q15)
+CLASSIC = 'classic-baseline'
 OWN_FILE = re.compile(r'(href|src)="((?!//)[\w./-]+\.(css|js))"')
 
 
@@ -26,7 +26,7 @@ def extract(ref, out):
     """Write the files of site/ at ref into out."""
     done = subprocess.run(['git', '-C', str(REPO), 'archive', '--format=tar', ref, 'site'],
                           capture_output=True)
-    if done.returncode != 0:  # say why: a shallow clone lacks the tag
+    if done.returncode != 0:
         raise SystemExit('git archive %s: %s' % (ref, done.stderr.decode('utf-8', 'replace').strip()))
     tar = done.stdout
     with tarfile.open(fileobj=io.BytesIO(tar)) as archive:
@@ -38,7 +38,6 @@ def extract(ref, out):
 
 
 def stamp(folder, version):
-    """Each page reads version.json relative to its own directory (fresh.js)."""
     pages = list(folder.rglob('*.html'))
     for parent in {folder, *(page.parent for page in pages)}:
         (parent / 'version.json').write_text('{"version": "%s"}\n' % version, encoding='utf-8')

@@ -1,15 +1,3 @@
-"""capture_run: runs a language's one command and stamps the run, for capture.py (Q7).
-
-`run_language` runs the one command (TEST.md, section 3.2) in the language's folder
-and stamps the run in `<language>/target/showcase-run.json`, build output no tracked
-file holds: the commit SHA it ran at, the command, its exit status, and its start and
-end times. `read_stamps` gives the one commit SHA of the stamped runs, and refuses a
-language with no stamp, a mix of commit SHAs, and an actual log written outside its
-stamped run. `unchanged_since` refuses runs at a SHA that is neither HEAD nor an
-ancestor of it, or before which their inputs (`run_inputs`) or the cited sources
-changed, committed or not. Only the Python standard library is used.
-"""
-
 import json
 import subprocess
 import time
@@ -17,9 +5,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 ACTUAL = '.actual.txt'
-STAMP = 'showcase-run.json'  # a run's stamp, in <language>/target/
+STAMP = 'showcase-run.json'
 CLOCK_SLACK = 1.0  # seconds: a file's time may lag the clock the stamp reads
-RERUN = 'python3 site/capture.py --run'  # what to run when a stamp is refused, with or without a language
+RERUN = 'python3 site/capture.py --run'
 
 
 class CaptureError(Exception):

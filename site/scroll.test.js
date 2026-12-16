@@ -1,6 +1,4 @@
-// Step never moves the page (grilling record, Step scroll, Q1, Q4, Q9): no site file
-// may call scrollIntoView, which scrolls the window as well as the box it is in.
-// Run with `node --test 'site/*.test.js'`.
+// scrollIntoView scrolls the window as well as the box it is in (Step scroll, Q1, Q4, Q9).
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert/strict");

@@ -3,16 +3,9 @@
 
     python site/capture_model.py
 
-Runs TLC the way .github/workflows/tlc.yml does, with the tla2tools.jar of the
-version it pins (from ~/.cache/tla2tools/<version>/, or the path in $TLA2TOOLS),
-and writes site/runs/model.json for the "About the model" page (ADR-0015, Q15):
-every INVARIANT and PROPERTY of model/LiftBridge.cfg, each with a GitHub
-permalink to its definition in model/LiftBridge.tla, and the run's distinct-state
-count and date, and copies the module into site/runs/model/src/ for the
-source panel. TLC v1.7.4 has no JSON export, so its text output is parsed.
-The permalinks pin the last commit that changed the model, which must be the
-model checked: a model with uncommitted changes is refused.
-Only the Python standard library is used.
+Writes site/runs/model.json and copies the module into site/runs/model/src/.
+A model with uncommitted changes is refused.
+TLC v1.7.4 has no JSON export, so its text output is parsed.
 """
 
 import json
@@ -40,7 +33,7 @@ def parse_cfg(text):
     section = None
     for line in text.splitlines():
         words = line.split('\\*')[0].split()
-        if words and (words[0] in KEYWORDS or words[0] in SECTIONS):  # a keyword starts a section
+        if words and (words[0] in KEYWORDS or words[0] in SECTIONS):
             section = SECTIONS.get(words[0])
             words = words[1:]
         if section:
@@ -136,7 +129,7 @@ def main():
     out = Path(__file__).resolve().parent / 'runs' / 'model.json'
     out.parent.mkdir(exist_ok=True)
     out.write_text(json.dumps(snap, indent=1) + '\n', encoding='utf-8')
-    capture.copy_sources(ROOT, sources(ROOT), out.parent / 'model' / 'src')  # the same set tlctrace.py ships
+    capture.copy_sources(ROOT, sources(ROOT), out.parent / 'model' / 'src')
     print(f'captured TLC {snap["version"]}: {snap["distinct"]} distinct states ({snap["date"]}) into {out}')
     return 0
 

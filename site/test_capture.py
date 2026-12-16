@@ -1,8 +1,3 @@
-"""Tests of capture: hand-made expected and actual logs, captured into a folder of
-runs, give the JSON files the player reads.
-Run: python3 -m unittest discover site
-"""
-
 import datetime
 import json
 import os
@@ -19,10 +14,8 @@ from test_capture_run import git_repo
 
 CROSSING = 'In(Road, SpanOccupied)\nIn(Road, SpanClear)\n'
 CROSSED = 'In(Road, SpanOccupied)  # 0 ms\nIn(Road, SpanClear)  # 5000 ms\n'
-# Two alternatives: the car crosses, or it only drives onto the span.
 EITHER = 'In(Road, SpanOccupied)\nIn(Road, SpanClear)\nor\nIn(Road, SpanOccupied)\n'
 ONTO = 'In(Road, SpanOccupied)  # 0 ms\n'
-# Unsafe: the road light turns green while the barriers are not confirmed up (P14).
 GREEN_EARLY = 'Out(Road, Barriers(Down))  # 0 ms\nOut(Road, Light(Green))  # 100 ms\n'
 LANGUAGE = {language.name: language for language in capture.LANGUAGES}
 
@@ -87,7 +80,6 @@ class Capture(unittest.TestCase):
         self.assertTrue(any(v.startswith('P14') for v in run['safetycheck']), run['safetycheck'])
 
     def test_a_java_or_rust_capture_names_its_implementation(self):
-        # Q7: Java and Rust write the same actual-log format, captured the same way.
         self.write(self.scenarios, 's1.expected.txt', CROSSING)
         self.write(self.actuals, 's1.actual.txt', CROSSED)
         for implementation in ('java', 'rust'):
@@ -97,7 +89,6 @@ class Capture(unittest.TestCase):
             self.assertEqual(index['scenarios'][0]['passed'], True)
 
     def test_a_log_can_pass_tracecheck_and_fail_safetycheck(self):
-        # Q23: the summary table counts the two verdicts apart.
         self.write(self.scenarios, 's3.expected.txt', '...\n')
         self.write(self.actuals, 's3.actual.txt', GREEN_EARLY)
         (entry,) = self.run_capture('rust')['scenarios']
@@ -130,20 +121,17 @@ class Capture(unittest.TestCase):
         s4 = self.read('s4')
         self.assertEqual(s4['verifies'], 'J1, P1 to P3; T1, T2.')
         self.assertEqual(s4['verifies_ids'], ['J1', 'P1', 'P2', 'P3', 'T1', 'T2'])
-        # run1: a "..." gap, a commented match, a comment with no id, an uncommented match;
-        # run2 matches the second alternative; run3 matches none, so no line has ids.
         self.assertEqual([r['ids'] for r in s4['runs']],
                          [[[], ['T1', 'P13'], [], []], [['T5']], [[], []]])
 
     def test_each_id_lists_every_scenario_line_that_exercises_it(self):
-        # Q3: the reverse index, [scenario, run file, step], step 1 being the log's first line.
         self.write(self.scenarios, 's2_a.expected.txt', 'In(Road, SpanOccupied)  # T1; P13\n...\n'
                                                         'In(Road, SpanClear)  # T2, T1\n')
         self.write(self.actuals, 's2_a.actual.txt', 'In(Road, SpanOccupied)  # 0 ms\n'
                                                     'Out(Road, Light(Red))  # 5 ms\nIn(Road, SpanClear)  # 10 ms\n')
         self.write(self.scenarios, 's10_b.expected.txt', EITHER.replace('SpanClear)', 'SpanClear)  # T1'))
         self.write(self.actuals, 's10_b.run1.actual.txt', CROSSED)
-        self.write(self.actuals, 's10_b.run2.actual.txt', GREEN_EARLY)  # matches nothing: no line is listed
+        self.write(self.actuals, 's10_b.run2.actual.txt', GREEN_EARLY)
         index, lines = capture.capture(self.scenarios, self.actuals, self.out, 'abc123', '2026-12-09', LANGUAGE['ada'])
         self.assertEqual(index, json.loads((self.out / 'index.json').read_text(encoding='utf-8'))['scenarios'])
         self.assertEqual(lines, {'T1': [['s2_a', 's2_a.actual.txt', 1], ['s2_a', 's2_a.actual.txt', 3],
@@ -178,14 +166,12 @@ class Capture(unittest.TestCase):
             {'line': 7, 'narration': '', 'label': None, 'gap': False,
              'bounds': [{'kind': 'after', 'ms': 1000, 'of': 't1', 'measured': 26000},
                         {'kind': 'within', 'ms': 40000, 'of': 't1', 'measured': 26000}]},
-            {'line': 8, 'narration': '', 'label': None, 'bounds': [], 'gap': True},  # a gap at the end
+            {'line': 8, 'narration': '', 'label': None, 'bounds': [], 'gap': True},
         ])
-        self.assertEqual(unmatched['expected'], [None])  # no alternative matched: nothing to show
+        self.assertEqual(unmatched['expected'], [None])
 
 
 class CodeLines(unittest.TestCase):
-    """Q23: decision-function lines, the non-blank, non-comment lines of a controller."""
-
     def lines_of(self, language, text):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / 'controller'
@@ -210,8 +196,6 @@ class CodeLines(unittest.TestCase):
 
 
 class Languages(unittest.TestCase):
-    """Q7, Q23: the three implementations, their one command and their controllers."""
-
     def test_each_one_command_is_the_one_test_md_names(self):
         section = capture.ROOT.joinpath('TEST.md').read_text(encoding='utf-8').split('### 3.2', 1)[1].split('### 3.3')[0]
         self.assertEqual([lang.name for lang in capture.LANGUAGES], ['ada', 'java', 'rust'])
@@ -221,9 +205,8 @@ class Languages(unittest.TestCase):
             self.assertIn(f'| `{lang.name}/` | `{capture_run.command_text(lang)}`', section)
 
     def test_each_check_is_named_in_its_test_md_row_or_the_text_every_row_shares(self):
-        # What the summary table says a one command checks is what TEST.md says, not more.
         section = capture.ROOT.joinpath('TEST.md').read_text(encoding='utf-8').split('### 3.2', 1)[1].split('### 3.3')[0]
-        shared = section.split('| Folder |', 1)[0].rsplit('\n\n', 2)[-2]  # the paragraph the table closes
+        shared = section.split('| Folder |', 1)[0].rsplit('\n\n', 2)[-2]
         self.assertIn('runs scenariocheck as its last test', shared)
         for lang in capture.LANGUAGES:
             row = next(line for line in section.splitlines() if line.startswith(f'| `{lang.name}/` |'))
@@ -246,7 +229,7 @@ class Languages(unittest.TestCase):
             capture.chosen(['cobol'])
 
 
-NO_JAVA_OR_RUST = {'java': [], 'junit': [], 'rust': [], 'rust_test': []}  # an id with Ada locations only
+NO_JAVA_OR_RUST = {'java': [], 'junit': [], 'rust': [], 'rust_test': []}
 
 
 class IdIndex(unittest.TestCase):
@@ -277,11 +260,9 @@ class IdIndex(unittest.TestCase):
                                        'ada': [[road, 1, 'precise'], [road, 4, 'precise']], 'proof': [], 'aunit': [], **NO_JAVA_OR_RUST})
         self.assertEqual(index['D3']['ada'], [[road, 1, 'precise']])
         self.assertEqual(index['S1']['spec'], [['TEST.md', 1]])
-        self.assertNotIn('P9', index)  # an id inside a tag's parentheses is a note, not a tag
+        self.assertNotIn('P9', index)
 
-    # Verifies: Site for grading, Q10: a withdrawn id is no id of the specification, so no
-    # page lists or counts it (SPEC.md: "P1 to P14, with P7 and P10 withdrawn"; TEST.md:
-    # "S4 and S6 withdrawn", "T21 is withdrawn").
+    # Site for grading, Q10
     def test_a_withdrawn_id_is_not_indexed_even_where_a_tag_names_it(self):
         index = self.index_of({
             'SPEC.md': '| P6 | safety | never |\n| P7 | — | Withdrawn ([ADR-0011](x.md)). | — |\n'
@@ -297,15 +278,14 @@ class IdIndex(unittest.TestCase):
         self.assertEqual(len([i for i in index if re.fullmatch(r'P\d+', i)]), 12)
 
     def test_a_tag_on_a_package_or_subprogram_is_unit_level_and_any_other_is_precise(self):
-        # Q12: classified by what the tag annotates, the next line of code after it.
         ads = 'ada/src/system/road_controller.ads'
         index = self.index_of({
-            ads: '--  Implements: P1, P2, P3, P4\npackage Road_Controller is\n'  # 1: package
-                  '   --  Implements: T1\n\n   --  more comment\n   function Step\n'  # 3: function
-                  '   --  Implements: T2,\n   --  T3\n   procedure Run;\n'  # 7: procedure, tag continued
-                  '   --  Implements: T4\n   generic\n   package Fifos is\n'  # 10: generic package
-                  '   --  Implements: T5\n   not overriding procedure Tear_Down;\n'  # 13
-                  '      --  Implements: T6\n      Event = Revoke =>\n',  # 15: a contract case
+            ads: '--  Implements: P1, P2, P3, P4\npackage Road_Controller is\n'
+                  '   --  Implements: T1\n\n   --  more comment\n   function Step\n'
+                  '   --  Implements: T2,\n   --  T3\n   procedure Run;\n'
+                  '   --  Implements: T4\n   generic\n   package Fifos is\n'
+                  '   --  Implements: T5\n   not overriding procedure Tear_Down;\n'
+                  '      --  Implements: T6\n      Event = Revoke =>\n',
             'ada/src/system/road_controller.adb': '--  Implements: T7\npackage body Road_Controller is\n'
                                                   '   --  Implements: T8\n   if Ok then\n',
             'model/LiftBridge.tla': '\\* Implements: T9\nT9_Road ==\n',
@@ -317,7 +297,6 @@ class IdIndex(unittest.TestCase):
                                  'T9': ['precise']})
 
     def test_a_verifies_tag_in_ada_src_is_a_spark_proof_not_an_aunit_test(self):
-        # Q11: a proved contract case verifies its ids; AUnit stays for ada/tests/src/.
         ads, test = 'ada/src/system/span_controller.ads', 'ada/tests/src/span_tests.adb'
         index = self.index_of({
             ads: '   --  Implements: T10\n   function Step\n     with Contract_Cases =>\n'
@@ -329,17 +308,15 @@ class IdIndex(unittest.TestCase):
         self.assertEqual(index['P1']['proof'], [[ads, 4, 'precise']])
 
     def test_java_line_and_javadoc_tags_index_as_java_code_and_junit_tests(self):
-        # Q8: `// Implements:` and javadoc `* <p>Verifies:` tags, continued over ` * ` lines,
-        # ranges written "S1–S3", notes in parentheses; a class or method is unit-level.
         road, test = 'java/src/main/java/liftbridge/RoadController.java', 'java/src/test/java/liftbridge/RoadTest.java'
         index = self.index_of({
-            road: '/**\n * Road.\n *\n * <p>Implements: J1, P1,\n * T1, T2\n */\npublic final class RoadController {\n'  # 4
-                  '    /**\n     * <p>Implements: T3\n     */\n    public static Decision onInput(State s) {\n'  # 9
-                  '        // Implements: T4, P14 (E2: P9 is a note)\n        case Idle -> new Decision(\n'  # 12
-                  '        // Implements: T5\n        return new Decision(s, List.of());\n',  # 14
-            test: '/**\n * <p>Verifies: D8, S1–S3, S5\n */\nclass RoadTest {\n'  # 2
-                  '    // Verifies: T1\n    @Test\n    void t1() {\n'  # 5
-                  '        // Verifies: AS1\n        RunContext context = new RunContext();\n',  # 8
+            road: '/**\n * Road.\n *\n * <p>Implements: J1, P1,\n * T1, T2\n */\npublic final class RoadController {\n'
+                  '    /**\n     * <p>Implements: T3\n     */\n    public static Decision onInput(State s) {\n'
+                  '        // Implements: T4, P14 (E2: P9 is a note)\n        case Idle -> new Decision(\n'
+                  '        // Implements: T5\n        return new Decision(s, List.of());\n',
+            test: '/**\n * <p>Verifies: D8, S1–S3, S5\n */\nclass RoadTest {\n'
+                  '    // Verifies: T1\n    @Test\n    void t1() {\n'
+                  '        // Verifies: AS1\n        RunContext context = new RunContext();\n',
         })
         self.assertEqual(index['T1']['java'], [[road, 4, 'unit']])
         self.assertEqual(index['T2']['java'], [[road, 4, 'unit']])
@@ -354,17 +331,16 @@ class IdIndex(unittest.TestCase):
         self.assertEqual((index['T1']['ada'], index['T1']['proof'], index['T1']['aunit']), ([], [], []))
 
     def test_rust_tags_index_as_rust_code_and_rust_tests_in_src_and_tests(self):
-        # Q8: a match arm is precise; an item (fn, impl, struct), past its attributes, is unit-level.
         road, bridge = 'rust/src/road_controller.rs', 'rust/tests/bridge_test.rs'
         index = self.index_of({
-            road: '// Implements: D14\npub fn run(\n'  # 1
-                  '    // Implements: T1, J1\n    (Open, In::SpanOccupied) => {\n'  # 3
-                  '    // Implements: T2 (internal, in every state M1 draws it in)\n'  # 5
+            road: '// Implements: D14\npub fn run(\n'
+                  '    // Implements: T1, J1\n    (Open, In::SpanOccupied) => {\n'
+                  '    // Implements: T2 (internal, in every state M1 draws it in)\n'
                   '    (_, In::SpanClear) if self.clear => self.close(),\n'
-                  '// Implements: C1\n#[derive(Debug)]\npub struct Road {\n'  # 7
-                  '// Implements: D8\nimpl fmt::Display for Entry {\n'  # 10
-                  '#[cfg(test)]\nmod tests {\n    // Verifies: T1, T2\n    #[test]\n    fn t1() {\n'  # 14
-                  '        // Verifies: P14\n        let mut road = Road::new();\n',  # 17
+                  '// Implements: C1\n#[derive(Debug)]\npub struct Road {\n'
+                  '// Implements: D8\nimpl fmt::Display for Entry {\n'
+                  '#[cfg(test)]\nmod tests {\n    // Verifies: T1, T2\n    #[test]\n    fn t1() {\n'
+                  '        // Verifies: P14\n        let mut road = Road::new();\n',
             bridge: '// Verifies: S1\n#[test]\nfn s1() {\n',
         })
         self.assertEqual(index['D14']['rust'], [[road, 1, 'unit']])
@@ -381,10 +357,10 @@ class IdIndex(unittest.TestCase):
         index = capture.id_index(capture.ROOT)
         transitions = [i for i, entry in index.items() if i.startswith('T') and entry['spec']]
         self.assertEqual([t for t in transitions if not (index[t]['java'] and index[t]['rust'])], [])
-        self.assertTrue(index['S2']['junit'])  # BridgeTest.java's `Verifies: ..., S1–S3, ...`
+        self.assertTrue(index['S2']['junit'])
 
     def test_the_repository_lists_its_step_cases_as_precise_spark_proofs(self):
-        # #234 tagged 38 `Step` cases (35 transition cases and 3 `others`), not the 29 Q11 counted.
+        # #234
         proofs = [spot for entry in capture.id_index(capture.ROOT).values() for spot in entry['proof']]
         specs = {f'ada/src/system/{unit}_controller.ads' for unit in ('road', 'river', 'span')}
         self.assertEqual(len({(path, n) for path, n, _ in proofs}), 38)
@@ -392,8 +368,6 @@ class IdIndex(unittest.TestCase):
 
 
 class IdsJson(unittest.TestCase):
-    """Q8: ids.json names its kinds, in the popover's order, so the pages need no list of their own."""
-
     def test_ids_json_lists_each_kind_with_its_label_and_language_then_the_ids_and_lines(self):
         index, lines = {'T1': {'spec': [['SPEC.md', 300]]}}, {'T1': [['s1_main', 's1_main.actual.txt', 1]]}
         document = capture.ids_json('abc123', index, lines)
@@ -411,8 +385,6 @@ class IdsJson(unittest.TestCase):
 
 
 class CopySources(unittest.TestCase):
-    """Source panel, Q1, Q17: a capture ships the files its links cite."""
-
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
@@ -432,7 +404,6 @@ class CopySources(unittest.TestCase):
             self.assertEqual((self.out / name).read_bytes(), data)
 
     def test_each_scenario_file_its_expected_log_and_test_md_are_copied(self):
-        # Q10: the drawer opens the scenario, its expected log and its TEST.md row.
         for name in ('TEST.md', 'scenarios/s10_b.txt', 'scenarios/s10_b.expected.txt',
                      'scenarios/s2_a.txt', 'scenarios/s2_a.expected.txt', 'scenarios/README.md'):
             (self.root / name).parent.mkdir(parents=True, exist_ok=True)
@@ -459,8 +430,6 @@ OTHERS_RAN = datetime.datetime(2026, 12, 10, 12, tzinfo=datetime.timezone.utc).t
 
 
 class CaptureAll(unittest.TestCase):
-    """Q7, Q23: Ada, Java and Rust captured at one SHA, with the summary table's numbers."""
-
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
@@ -469,7 +438,6 @@ class CaptureAll(unittest.TestCase):
                  'ada/road.adb': '--  Implements: T1\npackage body Road is\nend Road;\n',
                  'java/Road.java': '/** Road. */\nfinal class Road {\n}\n',
                  'rust/road.rs': '//! Road.\npub struct Road;\n#[cfg(test)]\nmod tests {}\n',
-                 # Tags to count (Q23): one tag on two lines counts once; ada/road.adb is outside ada/src/.
                  'ada/src/road.adb': '--  Implements: T1,\n--  T2\n   --  Verifies: T1\n',
                  'ada/tests/src/road_tests.adb': '--  Verifies: T1\n',
                  'java/src/main/java/Road.java': '// Implements: T1\n// Implements: T2\n',
@@ -480,12 +448,12 @@ class CaptureAll(unittest.TestCase):
             (self.root / name).write_text(text, encoding='utf-8')
         logs = {'ada': {'s1.actual.txt': CROSSED, 's2.actual.txt': ONTO},
                 'java': {'s1.actual.txt': CROSSED, 's2.actual.txt': ONTO},
-                'rust': {'s1.actual.txt': ONTO, 's2.actual.txt': GREEN_EARLY}}  # s1 unmatched, s2 unsafe
+                'rust': {'s1.actual.txt': ONTO, 's2.actual.txt': GREEN_EARLY}}
         self.languages = []
         for lang in capture.LANGUAGES:
             path = {'ada': 'ada/road.adb', 'java': 'java/Road.java', 'rust': 'rust/road.rs'}[lang.name]
             self.languages.append(lang._replace(controllers=(path,)))
-            ran = ADA_RAN if lang.name == 'ada' else OTHERS_RAN  # a language may run on another day
+            ran = ADA_RAN if lang.name == 'ada' else OTHERS_RAN
             folder = self.root / lang.name / 'target'
             (folder / 'scenarios').mkdir(parents=True)
             for name, text in logs[lang.name].items():
@@ -510,13 +478,13 @@ class CaptureAll(unittest.TestCase):
                          ['ada', 'java', 'rust'])
         self.assertEqual(self.read('rust/s2.json')['implementation'], 'rust')
         self.assertTrue((self.out / 'rust' / 's2.actual.txt').exists())
-        self.assertFalse((self.out / 'java' / 's9_gone.json').exists())  # a stale run does not survive
-        self.assertTrue((self.out / 'model.json').exists() and (self.out / 'model').is_dir())  # the model's capture
+        self.assertFalse((self.out / 'java' / 's9_gone.json').exists())
+        self.assertTrue((self.out / 'model.json').exists() and (self.out / 'model').is_dir())
 
     def test_the_summary_gives_each_language_its_command_verdict_counts_controller_lines_and_tag_counts(self):
         _, _, summary = capture.capture_all(self.root, self.languages, self.out)
         self.assertEqual(summary, self.read('summary.json'))
-        self.assertEqual((summary['sha'], summary['date']), ('abc123', '2026-12-10'))  # the newest run's
+        self.assertEqual((summary['sha'], summary['date']), ('abc123', '2026-12-10'))
         ada, java, rust = summary['implementations']
         self.assertEqual(ada, {
             'name': 'ada', 'dir': '', 'date': '2026-12-09',
@@ -532,7 +500,7 @@ class CaptureAll(unittest.TestCase):
         self.assertEqual(java['decision_lines'], {'total': 2, 'files': [['java/Road.java', 2]]})
         self.assertEqual((rust['dir'], rust['command']['exit']), ('rust/', 1))
         self.assertEqual(rust['scenarios'], {'total': 2, 'tracecheck': 1, 'safetycheck': 1, 'passed': 0})
-        self.assertEqual(rust['decision_lines']['total'], 1)  # its inline test module is not counted
+        self.assertEqual(rust['decision_lines']['total'], 1)
 
     def test_a_mix_of_commit_shas_writes_nothing(self):
         stamp = self.root / 'java' / 'target' / capture_run.STAMP
@@ -548,7 +516,6 @@ class CaptureAll(unittest.TestCase):
         self.assertFalse(self.out.exists())
 
     def commit(self, message, files=()):
-        """Commit `files` ({path: text}) in the repository at self.root; its new HEAD."""
         for name, text in dict(files).items():
             (self.root / name).parent.mkdir(parents=True, exist_ok=True)
             (self.root / name).write_text(text, encoding='utf-8')
@@ -557,27 +524,23 @@ class CaptureAll(unittest.TestCase):
         return capture_run.head_sha(self.root)
 
     def stamp_all(self, sha):
-        """Stamp every language's run with `sha`, keeping its times."""
         for lang in self.languages:
             path = self.root / lang.name / 'target' / capture_run.STAMP
             path.write_text(json.dumps({**json.loads(path.read_text(encoding='utf-8')), 'sha': sha}), encoding='utf-8')
 
     def ran_at_an_older_commit(self, change):
-        """Runs stamped at a first commit, then `change` committed on top: the runs' SHA."""
         ran = git_repo(self.root, {'SPEC.md': '| P1 | safety |\n', 'site/capture.py': 'v1\n'})
         self.stamp_all(ran)
         self.commit('later', change)
         return ran
 
     def test_runs_at_an_older_commit_with_unchanged_inputs_are_captured_at_the_runs_sha(self):
-        # Q7: a later commit outside the runs' inputs (a capture change in site/) cannot change their logs.
         ran = self.ran_at_an_older_commit({'site/capture.py': 'v2\n', 'README.md': 'x\n'})
         sha, _, summary = capture.capture_all(self.root, self.languages, self.out, cited=['SPEC.md'])
         self.assertEqual((sha, summary['sha'], self.read('index.json')['sha'], self.read('rust/s1.json')['sha']),
                          (ran, ran, ran, ran))
 
     def test_runs_at_an_older_commit_with_a_changed_input_write_nothing(self):
-        # A run input (an implementation's folder or a shared one) or a cited source changed since the runs.
         for path in ('rust/road.rs', 'scenarios/s1.expected.txt', 'tracecheck/tracecheck.py', 'SPEC.md'):
             with self.subTest(path=path):
                 shutil.rmtree(self.root / '.git', ignore_errors=True)
@@ -599,7 +562,7 @@ class CaptureAll(unittest.TestCase):
         subprocess.run(['git', '-C', str(self.root), 'checkout', '-qb', 'aside'], check=True)
         aside = self.commit('aside', {'site/capture.py': 'aside\n'})
         subprocess.run(['git', '-C', str(self.root), 'checkout', '-q', base], check=True)
-        for sha in (aside, 'abc123'):  # a commit off HEAD's history, and no commit at all
+        for sha in (aside, 'abc123'):
             with self.subTest(sha=sha):
                 self.stamp_all(sha)
                 with self.assertRaisesRegex(capture.CaptureError, rf'{sha}.*not HEAD or an ancestor of it'):

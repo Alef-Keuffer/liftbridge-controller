@@ -1,9 +1,3 @@
-"""Tests of serve, the local live mode: the scenario file a form writes, the
-stdin it gives bridge_main, and the run the player reads. A fake bridge_main
-stands in for the Ada build, so the tests need no Ada.
-Run: python3 -m unittest discover site
-"""
-
 import http.client
 import json
 import sys
@@ -47,8 +41,6 @@ class ScenarioFile(unittest.TestCase):
             serve.write_scenario('boat 1 at 0\x00\n', self.folder)
 
 
-# A fake bridge_main: reads the three stdin lines and writes a fixed actual log,
-# unsafe because the road light turns green while the barriers are down (P14).
 FAKE_BRIDGE = '''#!{python}
 import sys
 scenario, output, speed = (sys.stdin.readline().strip() for _ in range(3))
