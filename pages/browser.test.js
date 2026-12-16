@@ -501,23 +501,23 @@ test("Simulation holds Step steady while the S5 log and diagram follow", { skip 
           const active = get('log').querySelector('[aria-current]');
           const row = rect(active);
           const step = rect(get('step'));
-          return [start.x === step.x && start.y === step.y && step.bottom <= innerHeight &&
+          return { steady: start.x === step.x && start.y === step.y && step.bottom <= innerHeight &&
             row.top >= log.top && row.bottom <= log.bottom && !scrollY &&
             ['event','diagram','scene'].every(id => rect(get(id)).bottom <= innerHeight),
-            active.textContent.includes(get('event').textContent), get('diagram').innerText,
-            get('indications').textContent];
+            matches: active.textContent.includes(get('event').textContent), diagram: get('diagram').innerText,
+            indications: get('indications').textContent };
         });
       })()`);
-      positions.forEach(([steady, matches], i) => assert.ok(steady && matches, [height, theme, i+1].join(" ")));
-      assert.match(positions[7][2], /T5.*WaitingClear/);
-      assert.match(positions[9][2], /T6.*Closed/);
-      assert.match(positions[7][3], /Barrier down · Span down · Boat signal red · Car on span/);
-      assert.match(positions[11][3], /Span rising/);
-      assert.match(positions[13][3], /Span raised · Boat signal red/);
-      assert.match(positions[16][3], /Boat signal green/);
-      assert.match(positions[25][3], /Span lowering/);
-      assert.match(positions[32][3], /Road red · Barrier up · Span down/);
-      assert.match(positions[34][3], /Road green/);
+      positions.forEach(({ steady, matches }, i) => assert.ok(steady && matches, [height, theme, i+1].join(" ")));
+      assert.match(positions[7].diagram, /T5.*WaitingClear/);
+      assert.match(positions[9].diagram, /T6.*Closed/);
+      assert.match(positions[7].indications, /Barrier down · Span down · Boat signal red · Car on span/);
+      assert.match(positions[11].indications, /Span rising/);
+      assert.match(positions[13].indications, /Span raised · Boat signal red/);
+      assert.match(positions[16].indications, /Boat signal green/);
+      assert.match(positions[25].indications, /Span lowering/);
+      assert.match(positions[32].indications, /Road red · Barrier up · Span down/);
+      assert.match(positions[34].indications, /Road green/);
     }
   }
   assert.deepEqual(browser.errors, []);
@@ -557,4 +557,23 @@ test("Simulation pauses for source inspection on a narrow screen with reduced mo
   assert.equal(await browser.eval("document.activeElement.id"), "inspect");
   assert.equal(await browser.eval(event), inspected);
   assert.deepEqual(browser.errors, []);
+});
+
+// Verifies: S5, D8, T14. Play across the command, before the Raised report.
+test("Simulation respects motion preference during a recorded raise", { skip }, async t => {
+  const { browser, base } = await staticSite(t, REPO);
+  await browser.go(base + "simulation/index.html");
+  await browser.until("document.querySelector('#step')?.disabled === false", "S5 ready");
+  for (const value of ["reduce", "no-preference"]) {
+    await browser.send("Emulation.setEmulatedMedia", {
+      features: [{ name: "prefers-reduced-motion", value }],
+    }, browser.session);
+    await browser.eval("document.querySelector('#log button:nth-child(11)').click()");
+    await browser.eval("new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))");
+    await browser.eval("document.querySelector('#play').click()");
+    await browser.until("document.querySelector('#indications').textContent.includes('Span rising')", "raise");
+    assert.equal(await browser.eval("document.querySelector('#span').getAnimations().length > 0"),
+      value === "no-preference");
+    await browser.eval("document.querySelector('#reset').click()");
+  }
 });

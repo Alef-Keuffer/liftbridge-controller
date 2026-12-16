@@ -63,3 +63,4 @@ mark { background: var(--ink); color: var(--paper); font-weight: bold }
   dialog { width: 94vw; margin: auto }
   .tools { margin-bottom: 1rem }
 }
+#log button:is([aria-current], :hover):focus-visible { outline-color: currentColor }
