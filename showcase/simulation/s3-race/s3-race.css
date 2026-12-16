@@ -1,0 +1,44 @@
+#race { padding-bottom: 2rem }
+#race .lead { padding: 1.5rem 0 1rem; max-width: 62rem }
+#race .lead h1 { font-size: 2.4rem; margin: .3rem 0 .8rem }
+#race section { margin-top: 1.8rem }
+#race h2 { font-size: 1.7rem; margin-bottom: .4rem }
+#race h3 { font-size: 1.15rem; margin: .2rem 0 .4rem }
+#race section > p { max-width: 62rem; margin-bottom: .7rem }
+.note { font-size: .88rem; color: var(--muted); margin-bottom: .7rem }
+
+.orders, .examples { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)) }
+.examples { grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)) }
+.order, .example { border-top: 3px solid var(--ink); padding-top: .5rem; min-width: 0 }
+.order.unobserved { border-top-style: dashed; border-color: var(--rule) }
+.order .heading { font-size: .85rem; color: var(--muted) }
+.order .count { font-weight: 650; margin: .4rem 0 }
+.order.unobserved .count { color: var(--accent) }
+.race { margin: 0; padding-left: 2.6rem; font-size: .8rem }
+.race li::marker { font: .75rem var(--mono); color: var(--muted) }
+.race code { display: block; overflow-wrap: anywhere }
+.race .comment { display: block; color: var(--muted); margin-bottom: .2rem }
+
+.ids { display: grid; gap: .5rem 1rem; grid-template-columns: max-content minmax(0, 62rem); margin-top: 1.2rem }
+.ids div { display: contents }
+.ids dt { font: bold .88rem/1.6 var(--mono); color: var(--accent) }
+.ids dd { margin: 0; font-size: .92rem }
+
+#tally { border-collapse: collapse; font-size: .9rem; margin-bottom: .6rem }
+#tally th, #tally td { padding: .3rem .9rem .3rem 0; text-align: left; border-top: 1px solid var(--rule); font-variant-numeric: tabular-nums }
+#tally thead th { border-top: 0; border-bottom: 2px solid }
+#tally tfoot th, #tally tfoot td { border-top: 2px solid; font-weight: 650 }
+#tally .unobserved { color: var(--accent) }
+#observed { font-weight: 550 }
+
+.events { list-style: none; margin: 0; padding: 0; font-size: .82rem }
+.events a { display: flex; flex-wrap: wrap; align-items: baseline; gap: .1rem .5rem; padding: .2rem .45rem; border-top: 1px solid var(--rule); text-decoration: none }
+.events a:hover { box-shadow: inset 3px 0 var(--accent) }
+.events .t { min-width: 5.6em; color: var(--muted); font: .8rem var(--mono); font-variant-numeric: tabular-nums }
+.events code { overflow-wrap: anywhere }
+.events .id { font: bold .75rem var(--mono); color: var(--accent) }
+
+@media (max-width: 700px) {
+  .ids { grid-template-columns: minmax(0, 1fr) }
+  .ids dd { margin-bottom: .4rem }
+}
