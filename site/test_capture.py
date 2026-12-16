@@ -12,6 +12,12 @@ import capture
 import capture_run
 from test_capture_run import committed_repo_sha
 
+
+def line_of(text, fragment):
+    return text[:text.index(fragment)].count('\n') + 1
+
+
+
 CROSSING = 'In(Road, SpanOccupied)\nIn(Road, SpanClear)\n'
 CROSSED = 'In(Road, SpanOccupied)  # 0 ms\nIn(Road, SpanClear)  # 5000 ms\n'
 EITHER = 'In(Road, SpanOccupied)\nIn(Road, SpanClear)\nor\nIn(Road, SpanOccupied)\n'
@@ -311,22 +317,21 @@ class IdIndex(unittest.TestCase):
 
     def test_java_line_and_javadoc_tags_index_as_java_code_and_junit_tests(self):
         road, test = 'java/src/main/java/liftbridge/RoadController.java', 'java/src/test/java/liftbridge/RoadTest.java'
-        index = self.index_of({
-            road: '/**\n * Road.\n *\n * <p>Implements: J1, P1,\n * T1, T2\n */\npublic final class RoadController {\n'
-                  '    /**\n     * <p>Implements: T3\n     */\n    public static Decision onInput(State s) {\n'
-                  '        // Implements: T4, P14 (E2: P9 is a note)\n        case Idle -> new Decision(\n'
-                  '        // Implements: T5\n        return new Decision(s, List.of());\n',
-            test: '/**\n * <p>Verifies: D8, S1–S3, S5\n */\nclass RoadTest {\n'
-                  '    // Verifies: T1\n    @Test\n    void t1() {\n'
-                  '        // Verifies: AS1\n        RunContext context = new RunContext();\n',
-        })
-        self.assertEqual(index['T1']['java'], [[road, 4, 'unit']])
-        self.assertEqual(index['T2']['java'], [[road, 4, 'unit']])
-        self.assertEqual(index['T3']['java'], [[road, 9, 'unit']])
-        self.assertEqual(index['T4']['java'], [[road, 12, 'precise']])
-        self.assertEqual(index['T5']['java'], [[road, 14, 'precise']])
-        self.assertEqual(index['T1']['junit'], [[test, 5, 'unit']])
-        self.assertEqual(index['AS1']['junit'], [[test, 8, 'precise']])
+        road_text = ('/**\n * Road.\n *\n * <p>Implements: J1, P1,\n * T1, T2\n */\npublic final class RoadController {\n'
+                     '    /**\n     * <p>Implements: T3\n     */\n    public static Decision onInput(State s) {\n'
+                     '        // Implements: T4, P14 (E2: P9 is a note)\n        case Idle -> new Decision(\n'
+                     '        // Implements: T5\n        return new Decision(s, List.of());\n')
+        test_text = ('/**\n * <p>Verifies: D8, S1–S3, S5\n */\nclass RoadTest {\n'
+                     '    // Verifies: T1\n    @Test\n    void t1() {\n'
+                     '        // Verifies: AS1\n        RunContext context = new RunContext();\n')
+        index = self.index_of({road: road_text, test: test_text})
+        self.assertEqual(index['T1']['java'], [[road, line_of(road_text, 'J1, P1'), 'unit']])
+        self.assertEqual(index['T2']['java'], [[road, line_of(road_text, 'J1, P1'), 'unit']])
+        self.assertEqual(index['T3']['java'], [[road, line_of(road_text, 'Implements: T3'), 'unit']])
+        self.assertEqual(index['T4']['java'], [[road, line_of(road_text, 'Implements: T4'), 'precise']])
+        self.assertEqual(index['T5']['java'], [[road, line_of(road_text, 'Implements: T5'), 'precise']])
+        self.assertEqual(index['T1']['junit'], [[test, line_of(test_text, 'Verifies: T1'), 'unit']])
+        self.assertEqual(index['AS1']['junit'], [[test, line_of(test_text, 'Verifies: AS1'), 'precise']])
         self.assertEqual([i for i in ('S1', 'S2', 'S3', 'S4', 'S5') if index.get(i, {}).get('junit')],
                          ['S1', 'S2', 'S3', 'S5'])
         self.assertNotIn('P9', index)
@@ -334,24 +339,26 @@ class IdIndex(unittest.TestCase):
 
     def test_rust_tags_index_as_rust_code_and_rust_tests_in_src_and_tests(self):
         road, bridge = 'rust/src/road_controller.rs', 'rust/tests/bridge_test.rs'
-        index = self.index_of({
-            road: '// Implements: D14\npub fn run(\n'
-                  '    // Implements: T1, J1\n    (Open, In::SpanOccupied) => {\n'
-                  '    // Implements: T2 (internal, in every state M1 draws it in)\n'
-                  '    (_, In::SpanClear) if self.clear => self.close(),\n'
-                  '// Implements: C1\n#[derive(Debug)]\npub struct Road {\n'
-                  '// Implements: D8\nimpl fmt::Display for Entry {\n'
-                  '#[cfg(test)]\nmod tests {\n    // Verifies: T1, T2\n    #[test]\n    fn t1() {\n'
-                  '        // Verifies: P14\n        let mut road = Road::new();\n',
-            bridge: '// Verifies: S1\n#[test]\nfn s1() {\n',
-        })
-        self.assertEqual(index['D14']['rust'], [[road, 1, 'unit']])
-        self.assertEqual(index['T1']['rust'], [[road, 3, 'precise']])
-        self.assertEqual(index['T2']['rust'], [[road, 5, 'precise']])
+        road_text = ('// Implements: D14\npub fn run(\n'
+                     '    // Implements: T1, J1\n    (Open, In::SpanOccupied) => {\n'
+                     '    // Implements: T2 (internal, in every state M1 draws it in)\n'
+                     '    (_, In::SpanClear) if self.clear => self.close(),\n'
+                     '// Implements: C1\n#[derive(Debug)]\npub struct Road {\n'
+                     '// Implements: D8\nimpl fmt::Display for Entry {\n'
+                     '#[cfg(test)]\nmod tests {\n    // Verifies: T1, T2\n    #[test]\n    fn t1() {\n'
+                     '        // Verifies: P14\n        let mut road = Road::new();\n')
+        index = self.index_of({road: road_text, bridge: '// Verifies: S1\n#[test]\nfn s1() {\n'})
+        def at(fragment):
+            return line_of(road_text, fragment)
+
+        self.assertEqual(index['D14']['rust'], [[road, at('Implements: D14'), 'unit']])
+        self.assertEqual(index['T1']['rust'], [[road, at('Implements: T1'), 'precise']])
+        self.assertEqual(index['T2']['rust'], [[road, at('Implements: T2'), 'precise']])
         self.assertNotIn('M1', index)
-        self.assertEqual((index['C1']['rust'], index['D8']['rust']), ([[road, 7, 'unit']], [[road, 10, 'unit']]))
-        self.assertEqual(index['T1']['rust_test'], [[road, 14, 'unit']])
-        self.assertEqual(index['P14']['rust_test'], [[road, 17, 'precise']])
+        self.assertEqual((index['C1']['rust'], index['D8']['rust']),
+                         ([[road, at('Implements: C1'), 'unit']], [[road, at('Implements: D8'), 'unit']]))
+        self.assertEqual(index['T1']['rust_test'], [[road, at('Verifies: T1'), 'unit']])
+        self.assertEqual(index['P14']['rust_test'], [[road, at('Verifies: P14'), 'precise']])
         self.assertEqual(index['S1']['rust_test'], [[bridge, 1, 'unit']])
         self.assertEqual((index['T1']['java'], index['T1']['junit']), ([], []))
 

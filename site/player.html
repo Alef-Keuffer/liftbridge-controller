@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="bridge.css">
 <script src="fresh.js"></script>
 <style>
-  body { --pad-top: 12px; --bar-gap: 12px; padding: var(--pad-top) 20px calc(var(--bar-h, 56px) + var(--bar-gap)); }
+  body { --bar-h: 56px; --pad-top: 12px; --bar-gap: 12px; padding: var(--pad-top) 20px calc(var(--bar-h) + var(--bar-gap)); }
   .player { max-width: 880px; container-type: inline-size; }
   /* The two-column breakpoint is 1100px of window, written in three queries here because
      a custom property cannot stand in a media or container query. */
@@ -18,7 +18,7 @@
   .frame { display: flex; flex-direction: column; gap: 12px; }
   .stage, .side { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
   @container (min-width: calc(1100px - 2 * 20px)) {
-    .frame { height: calc(100dvh - var(--pad-top) - var(--bar-gap) - var(--bar-h, 56px)); }
+    .frame { height: calc(100dvh - var(--pad-top) - var(--bar-gap) - var(--bar-h)); }
     .frame .sheet { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 34rem; }
     .stage #scene { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
     #scene svg.bridge { flex: 1 1 0; min-height: 0; height: 100%; }

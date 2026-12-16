@@ -232,7 +232,7 @@ body.src-open { padding-right: calc(var(--src-width) + 20px); }
   box-shadow: inset 3px 0 0 var(--warning);
 }
 
-@media (min-width: calc(1100px / 0.62)) {
+@media (min-width: 1775px) {
   body.src-open:has(.src-side-body) { --src-width: min(75rem, 62vw); }
 }
 .src-body.src-side-body { overflow: hidden; display: flex; }

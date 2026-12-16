@@ -22,6 +22,7 @@ import capture_model
 
 ROOT = Path(__file__).resolve().parent.parent
 
+
 class Demo(NamedTuple):
     name: str
     module: str
@@ -141,7 +142,7 @@ def run_tlc(jar, demo, module):
 
 def unlisted(names):
     """Demo configs the guard would skip: every .cfg in model/demos/ must be in DEMOS."""
-    listed = {demo for demo, *_ in DEMOS}
+    listed = {d.name for d in DEMOS}
     return sorted(name for name in names if name not in listed)
 
 
