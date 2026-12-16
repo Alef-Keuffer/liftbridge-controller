@@ -47,6 +47,9 @@ module.exports = function replayEveryRun(language) {
     const summary = JSON.parse(fs.readFileSync(path.join(SITE, "runs/summary.json"), "utf8"));
     const impl = summary.implementations.find((i) => i.name === language);
     assert.ok(impl, language + " in site/runs/summary.json");
+    for (const { name } of summary.implementations) {
+      assert.ok(fs.existsSync(path.join(__dirname, "replay-" + name + ".browser.test.js")), name + " has a replay test file");
+    }
     const SIZES = [[1366, 768], [360, 740], [1440, 900]];
     let played = 0;
     for (const [width, height] of SIZES) {

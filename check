@@ -17,6 +17,7 @@ python3 -m py_compile tracecheck/tracecheck.py
 
 out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT
+trap 'trap "" TERM; kill 0; exit 130' INT TERM
 suites=
 run() {
     name=$1
