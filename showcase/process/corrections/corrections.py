@@ -38,8 +38,11 @@ def check(records, read, paths):
             continue
         if record['kind'] not in KINDS:
             problems.append('Record %d: unknown kind %r' % (n, record['kind']))
-        problems += ['Record %d: link %r is not on the repository\'s GitHub' % (n, link.get('url'))
-                     for link in record['links'] if not str(link.get('url')).startswith(GITHUB) or not link.get('label')]
+        for link in record['links']:
+            if not str(link.get('url')).startswith(GITHUB):
+                problems.append('Record %d: link %r is not on the repository\'s GitHub' % (n, link.get('url')))
+            if not link.get('label'):
+                problems.append('Record %d: link %r has no label' % (n, link.get('url')))
     return problems
 
 
@@ -51,7 +54,7 @@ def article(record):
         for e in record['evidence'])
     links = ' · '.join('<a href="%s">%s ↗</a>' % (html.escape(link['url']), html.escape(link['label']))
                        for link in record['links'])
-    ids = ''.join(' · <code>%s</code>' % html.escape(id) for id in record.get('ids', []))
+    ids = ''.join(' · <code>%s</code>' % html.escape(spec_id) for spec_id in record.get('ids', []))
     return ('<article id="%s"><h3>%s</h3><p class="who"><time datetime="%s">%s</time> · %s%s</p>'
             '<dl>%s<dt>Evidence</dt><dd><ul class="cited">%s</ul><p class="links">%s</p></dd></dl></article>\n') % (
         record['id'].split('/', 1)[1], html.escape(record['claim']), record['date'],
@@ -62,9 +65,9 @@ def anchor(student):
     return unicodedata.normalize('NFKD', student.split()[0].lower()).encode('ascii', 'ignore').decode()
 
 
-def section(anchor, heading, records):
+def section(heading_id, heading, records):
     return '<section aria-labelledby="%s"><h2 id="%s">%s</h2>\n%s</section>\n' % (
-        anchor, anchor, html.escape(heading), ''.join(article(record) for record in records))
+        heading_id, heading_id, html.escape(heading), ''.join(article(record) for record in records))
 
 
 def page(records, reviewed):

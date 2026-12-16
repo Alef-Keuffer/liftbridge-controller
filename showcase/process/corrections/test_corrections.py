@@ -37,6 +37,14 @@ class Records(unittest.TestCase):
             self.assertGreaterEqual(corrected.count(student), 2, student)
         self.assertEqual([r['id'] for r in RECORDS if r['kind'] == 'rejection'], ['corrections/pr-41-role-fencing'])
 
+    def test_every_linked_commit_is_in_the_history_not_a_rebased_copy(self):
+        commits = [link['url'].rsplit('/', 1)[1] for record in RECORDS for link in record['links'] if '/commit/' in link['url']]
+        self.assertTrue(commits)
+        for commit in commits:
+            with self.subTest(commit=commit):
+                self.assertEqual(subprocess.call(['git', 'merge-base', '--is-ancestor', commit, 'HEAD'],
+                                                 cwd=corrections.REPO, stderr=subprocess.DEVNULL), 0)
+
     def test_an_absent_correction_field_is_rejected(self):
         for field in ('proposal', 'defect', 'detection', 'detected_by', 'resolution', 'links'):
             with self.subTest(field=field):
@@ -48,6 +56,10 @@ class Records(unittest.TestCase):
     def test_a_link_outside_the_repository_on_github_is_rejected(self):
         self.assertEqual(problems(lambda r: r.update(links=[{'label': 'PR', 'url': 'https://example.com/pull/35'}])),
                          ["Record 1: link 'https://example.com/pull/35' is not on the repository's GitHub"])
+
+    def test_a_link_without_a_label_is_rejected(self):
+        url = 'https://github.com/Alef-Keuffer/liftbridge-controller/pull/35'
+        self.assertEqual(problems(lambda r: r.update(links=[{'url': url}])), ["Record 1: link %r has no label" % url])
 
     def test_a_citation_that_resolves_nowhere_is_rejected(self):
         self.assertEqual(problems(lambda r: r['evidence'].append({'path': 'AGENT_LOG.md', 'excerpt': 'no such line'})),

@@ -18,7 +18,7 @@
    "proposal": "Claude Code added proof steps for the loop invariant of Format_Bridge_Ms in log_writer.adb and reported that the push fixed the failing ada-prove job.",
    "defect": "It had checked only the verification condition that had failed. Format_Line's contract case was also close to the prover time limit, so the next CI run failed on it.",
    "detection": "The ada-prove job in CI on PR #208, then a scan of the proof attempts of every verification condition.",
-   "detected_by": "CI, reported to the agent by Alef Keuffer; the scan ran in the same session at the student's request.",
+   "detected_by": "CI, reported to the agent by Alef Keuffer; then a scan of every verification condition's proof attempts in the same session.",
    "resolution": "A Line_Of expression function made each contract case a match of two identical calls, the GNATprove cache is now saved when the proof fails, and the proof still uses no pragma Assume.",
    "evidence": [
      {"path": "agent-log/2026-12-10-2048Z-ada-log-writer-proof-steps.md", "excerpt": "It reported the first push as fixing CI after checking only the one VC that had failed."},
@@ -41,8 +41,8 @@
      {"path": "agent-log/2026-12-09-2058Z-pr181-java-driver-review-fixes.md", "excerpt": "`stoppedCarsKeepArrivalOrderAcrossMultipleInFlightEnters`"}],
    "links": [{"label": "Alef's review", "url": "https://github.com/Alef-Keuffer/liftbridge-controller/pull/181#issuecomment-7543951751"},
              {"label": "artmear's review", "url": "https://github.com/Alef-Keuffer/liftbridge-controller/pull/181#issuecomment-7563306296"},
-             {"label": "Fix dd65cd7", "url": "https://github.com/Alef-Keuffer/liftbridge-controller/commit/dd65cd7"},
-             {"label": "Tests f7a80fd", "url": "https://github.com/Alef-Keuffer/liftbridge-controller/commit/f7a80fd"}]},
+             {"label": "Fix 8b481f4", "url": "https://github.com/Alef-Keuffer/liftbridge-controller/commit/8b481f4"},
+             {"label": "Tests af8e6ff", "url": "https://github.com/Alef-Keuffer/liftbridge-controller/commit/af8e6ff"}]},
 
   {"id": "corrections/java-t20-confirmation", "kind": "correction", "date": "2026-12-09", "lane": "Java", "who": ["Diogo Ferreira"], "ids": ["T20", "T24", "D14", "E1"],
    "claim": "The Java river controller of PR #184 ignored SignalRed in Confirming while a boat waited, so T20 never set confirmed on that path.",
@@ -51,7 +51,7 @@
    "detection": "Spec review of PR #184 against SPEC.md, section 3.3 (Figure 5), and D14.",
    "detected_by": "Alef Keuffer's review, with artmear's reviews of the same PR.",
    "resolution": "T20 now sets confirmed in every case and enters one boatWaits choice shared with T12; PR #186 added T24's Request, then Release, when a boat waits.",
-   "note": "The entry names commit ef578bb, which was rewritten when the stack was rebased; the merged change is commit 746a84d.",
+   "note": "The entry names commit ef578bb, which was rewritten when the stack was rebased; the merged change is commit 746a84d, and T24 merged as eb7d7ac.",
    "evidence": [
      {"path": "agent-log/2026-12-09-2250Z-pr184-java-s2-review-fixes.md", "excerpt": "dropped `confirmed = true` on `Confirming` + `SignalRed` when `waiting == true`"},
      {"path": "agent-log/2026-12-09-2250Z-pr184-java-s2-review-fixes.md", "excerpt": "PR review by Alef-Keuffer (and artmear)."},
@@ -59,13 +59,13 @@
      {"path": "AGENT_LOG.md", "excerpt": "PR #184 Java S2 boat give-up review fixes (#174) | corrected"}],
    "links": [{"label": "Alef's review", "url": "https://github.com/Alef-Keuffer/liftbridge-controller/pull/184#issuecomment-7543946277"},
              {"label": "Fix 746a84d", "url": "https://github.com/Alef-Keuffer/liftbridge-controller/commit/746a84d"},
-             {"label": "T24 in 46451c0", "url": "https://github.com/Alef-Keuffer/liftbridge-controller/commit/46451c0"}]},
+             {"label": "T24 in eb7d7ac", "url": "https://github.com/Alef-Keuffer/liftbridge-controller/commit/eb7d7ac"}]},
 
   {"id": "corrections/rust-span-occupancy", "kind": "correction", "date": "2026-12-07", "lane": "Rust", "who": ["Luís Arruda"], "ids": ["T1", "T2", "S16"],
    "claim": "The Rust road controller first tracked whether the span is clear in Open only.",
    "proposal": "In Luís's controller session for #26, Claude Code wrote the Rust road controller's decision function for the main scenario.",
-   "defect": "It kept T1 and T2, which set clear from the span's car sensor, in Open only, while M1 draws them in every road state, so a car entering or leaving the span while the road closed was lost.",
-   "detection": "A comparison of each transition with M1 and model/LiftBridge.tla, before review.",
+   "defect": "It kept T1 and T2, which set clear from the span's car sensor, in Open only, while M1 draws them in five states.",
+   "detection": "The session's own conformance check against the M1 diagram, before review.",
    "detected_by": "Luís Arruda's session itself; its code-review sub-agents then found overclaimed Implements tags and a weak T35 test.",
    "resolution": "T1 and T2 apply in every state M1 draws them in; with them S16 passes as well as S1 (PR #126).",
    "evidence": [
@@ -90,10 +90,10 @@
 
   {"id": "corrections/pr-41-role-fencing", "kind": "rejection", "date": "2026-12-02", "lane": "Shared", "who": ["Alef Keuffer"], "ids": ["ADR-0007"],
    "claim": "PR #41's hook-based role fencing was rejected as a tooling decision and closed unmerged.",
-   "proposal": "PR #41, for issue #39, ran each role as a fenced subagent of one parent Claude Code session, with a PreToolUse hook checking every tool call.",
+   "proposal": "PR #41, opened by Alef Keuffer for issue #39, ran each role as a fenced subagent of one parent Claude Code session, with a PreToolUse hook checking every tool call.",
    "defect": "Hard isolation is not possible where controller and test driver compile and run the same code; the hook ran only in Claude Code in a team using several tools, and it guessed file ownership from file names.",
    "detection": "A two-axis code review of PR #41, then a grilling session on whether to salvage, redo or drop it.",
-   "detected_by": "Alef Keuffer, with Antigravity (Gemini 4 Neon) in T3 Code.",
+   "detected_by": "Alef Keuffer, who had opened the pull request, reviewing it with Antigravity (Gemini 4 Neon) in T3 Code.",
    "resolution": "PR #41 closed unmerged and #39 closed as not planned. Only the tool-agnostic Role line of tickets was kept, and ADR-0007 records the rejected alternative.",
    "evidence": [
      {"path": "docs/grilling/2026-12-02-role-fencing.md", "excerpt": "Hard isolation is not possible in a shared repo"},
