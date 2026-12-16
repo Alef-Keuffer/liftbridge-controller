@@ -53,7 +53,7 @@
         <a data-capture="SPEC.md" data-excerpt="| P1 | safety |">Read property P1</a></li>
       <li><h3>Implementation</h3>
         <p>Each implementation uses separate road, river and span controllers. Follow <code>Revoke</code> from the span controller to the road controller in all three logs.</p>
-        <a href="../site/compare.html?run=s1_main">Compare S1 logs →</a></li>
+        <a href="../compare/index.html?run=s1_main">Compare S1 logs →</a></li>
       <li id="verification"><h3>Verification</h3>
         <p><code>tracecheck</code> matches events and timing bounds against an expected log. Independently, <code>safetycheck</code> checks the entire actual log, including gaps in the expected log. TLC checks the formal model; <a href="../verification/model.html?demo=BrokenBarriers">step through the counterexample a broken barrier rule produces</a>.</p>
         <a data-capture="TEST.md" data-excerpt="Every actual log is checked whole against the safety properties">Inspect the test criteria</a></li>

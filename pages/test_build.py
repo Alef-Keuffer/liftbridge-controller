@@ -218,7 +218,7 @@ class Offline(unittest.TestCase):
             self.assertIn('2026-12-16 / 557a95f', overview)
             self.assertEqual(files(first), files(second))
             version = git('rev-parse', 'HEAD').decode().strip()[:12]
-            for section in ('overview', 'simulation', 'site'):
+            for section in ('overview', 'simulation', 'compare', 'site'):
                 page = (first / section / 'index.html').read_text(encoding='utf-8')
                 self.assertIn('data-version="%s"' % version, page)
                 self.assertEqual((first / section / 'version.json').read_text(encoding='utf-8'),

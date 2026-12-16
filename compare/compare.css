@@ -1,0 +1,58 @@
+body { width: min(94%, 90rem) }
+header { position: static; padding: .5rem 0 }
+main { padding-bottom: 1.5rem }
+.title { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; padding: .9rem 0 .4rem }
+h1 { font-size: 1.85rem }
+.title label, .run label, .summary label { display: flex; align-items: center; gap: .4rem; font-size: .88rem }
+.title select, .run select { padding: .3rem .4rem; font-size: .85rem; min-width: 0 }
+.lede { max-width: 62rem; font-size: .95rem; color: var(--muted) }
+#runs { display: grid; grid-template-columns: 9rem repeat(3, minmax(0, 1fr)); gap: 0 1rem; margin-top: 1rem; border-top: 2px solid }
+#runs::before { content: "" }
+.run { padding: .6rem 0; min-width: 0 }
+.run h2 { font-size: 1.3rem; margin-bottom: .35rem }
+.run .file, .run .why { font: .8rem var(--mono); color: var(--muted); overflow-wrap: anywhere; margin: .35rem 0 }
+.verdicts { display: flex; flex-wrap: wrap; gap: .4rem }
+.verdict { font: .78rem var(--mono); padding: .15rem .45rem; border: 1px solid }
+.verdict.fail { color: var(--accent); font-weight: bold }
+.summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: .4rem 1.5rem; padding: .6rem 0; border-block: 1px solid var(--rule); font-size: .88rem }
+#alternatives { flex-basis: 100%; font-weight: 550 }
+#message { margin: 1.5rem 0 }
+table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: .85rem }
+th, td { padding: .25rem .6rem .25rem 0; text-align: left; vertical-align: top; border-top: 1px solid var(--rule) }
+thead th { position: sticky; top: 0; z-index: 1; background: var(--paper); font: 600 .88rem system-ui, sans-serif; border-top: 0; border-bottom: 2px solid }
+th.line { width: 9rem; font: .85rem var(--mono); color: var(--muted) }
+thead th.line { font: 600 .88rem system-ui, sans-serif; color: inherit }
+.line-open { font-weight: bold; color: var(--ink) }
+.label-name { margin-left: .4rem; color: var(--accent); font-weight: bold }
+.ids { display: inline-flex; flex-wrap: wrap; gap: .2rem; margin-left: .4rem; vertical-align: top }
+td.log { font-family: var(--mono); overflow-wrap: anywhere }
+td.log a { display: block; text-decoration: none; padding-left: .45rem }
+td.log a:hover { box-shadow: inset 3px 0 var(--accent) }
+td.log .t { display: inline-block; min-width: 5.6em; margin-right: .5rem; color: var(--muted); font-variant-numeric: tabular-nums }
+td.log .bound { display: block; padding-left: .45rem; color: var(--muted) }
+td.log .none { padding-left: .45rem; color: var(--muted) }
+tr.gap td { background: color-mix(in srgb, var(--rule) 22%, var(--paper)) }
+tr.gap:not(.first) > * { border-top-color: transparent }
+tr.differs td { box-shadow: inset 3px 0 var(--accent) }
+tr.differs td.log a:hover { box-shadow: inset 6px 0 var(--accent) }
+tr.unaligned th { padding-top: .9rem; font: 600 .88rem system-ui, sans-serif; color: var(--accent) }
+table.only-differs tbody tr:not(.differs) { display: none }
+.note { margin-top: .75rem; font-size: .85rem; color: var(--muted) }
+@media (max-width: 860px) {
+  #runs { grid-template-columns: 1fr }
+  #runs::before { display: none }
+  .run + .run { border-top: 1px solid var(--rule) }
+  thead { display: none }
+  table, tbody, tr, th, td { display: block; width: auto }
+  tr { border-top: 1px solid var(--rule); padding: .35rem 0 }
+  tr.gap:not(.first) { border-top-color: transparent }
+  th, td { border: 0; padding: .1rem 0 }
+  th.line { width: auto; display: flex; flex-wrap: wrap; gap: .2rem .5rem; align-items: baseline }
+  th.line:empty { display: none }
+  td.log { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr) }
+  td.log::before { content: attr(data-impl); font: 600 .8rem system-ui, sans-serif; color: var(--muted); padding-top: .1rem }
+  td.log > :not(:first-child) { grid-column: 2 }
+  td.log .t { min-width: 0; display: block }
+  tr.differs { box-shadow: inset 3px 0 var(--accent); padding-left: .5rem }
+  tr.differs td { box-shadow: none }
+}
