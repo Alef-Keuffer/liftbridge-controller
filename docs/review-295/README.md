@@ -7,6 +7,15 @@ exercise and both team decisions are pending. Keep the public site unchanged.
 phone viewport with a 1366×768 projector viewport. Read down for Overview,
 Simulation at S5 event 8 and the same event with source open.
 
+## Second review pass
+
+Alef found the first pass acceptable and requested another iteration. The
+first views are in commit f364ee8. The revised Overview puts the captured
+scenario totals for each checker next to the S1 replay. The shared elevation
+adds a grid, quay, tower footings and truss details. In Simulation, follow
+T5 from the event to the road controller’s path and the actual log. The
+phone screenshot shows the controls pinned while reading the log.
+
 ## Local observations and revisions
 
 - Overview called two different destinations “Simulation”. **Replay S1** now

@@ -7,14 +7,36 @@ async function capture(file) {
   return response.text();
 }
 
+// Implements: T5, T6. Draw the path supplied by SourceCore, including
+// choice points such as released. Internal transitions stay in one node.
 function diagram(view) {
   const rows = ["Road", "River", "Span"].map(name => {
     const row = document.createElement("div");
     const controller = document.createElement("strong");
     controller.textContent = name;
     const { labels, lit } = view[name];
+    row.append(controller);
     row.classList.toggle("transition", labels.length > 0);
-    row.append(controller, labels.join(" · ") || lit);
+    for (const label of labels.length ? labels : [lit]) {
+      const path = document.createElement("span");
+      path.className = "path";
+      const [id, route] = label.split(/: | inside /);
+      if (route) {
+        const tag = document.createElement("b");
+        tag.textContent = id;
+        path.append(tag);
+      }
+      const nodes = (route || lit).split(" → ");
+      nodes.forEach((state, index) => {
+        if (index) path.append(" → ");
+        const node = document.createElement("span");
+        node.textContent = state;
+        node.className = index === nodes.length - 1 ? "target" : "origin";
+        if (label.includes(" inside ")) node.prepend("↻ ");
+        path.append(node);
+      });
+      row.append(path);
+    }
     return row;
   });
   byId("diagram").replaceChildren(...rows);
@@ -53,11 +75,14 @@ function replay(data, spec, expected) {
   byId("revision").textContent = SourceCore.languageName(data.implementation) +
     " · " + data.date + " · " + data.sha.slice(0, 7) + " · Full player ↗";
   byId("speed").textContent = SPEED + "× replay · Long waits shortened";
+  const transitions = run.ids.map(ids => ids.filter(id => /^T\d+$/.test(id)).join(" · "));
   const rows = states.slice(1).map((state, i) => {
     const row = document.createElement("button");
     const time = document.createElement("span");
     time.textContent = seconds(state);
-    row.append(time, state.line);
+    const tag = document.createElement("b");
+    tag.textContent = transitions[i];
+    row.append(time, state.line, tag);
     row.onclick = () => show(i + 1);
     log.append(row);
     return row;
@@ -74,6 +99,7 @@ function replay(data, spec, expected) {
     log.scrollTop = active ? active.offsetTop - (log.clientHeight - active.offsetHeight) / 2 : 0;
     draw(state, playing && !reduced.matches);
     diagram(views[index]);
+    byId("transition").textContent = transitions[index - 1] || "";
     byId("time").textContent = index ? seconds(state) + " s" : "Start";
     byId("event").textContent = state.line || "At rest";
     byId("count").textContent = index + " / " + last;

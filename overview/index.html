@@ -28,7 +28,12 @@
     <div class="intro">
       <p class="label">Concurrent systems / Project report</p>
       <h1>One specification.<br>Three languages.</h1>
-      <p>Cars need the span down. Boats need it raised. We built the same lift bridge controller in Ada/SPARK, Java and Rust so we could test each solution against the same expected logs.</p>
+      <p>Cars need the span down. Boats need it raised. In each language, three controllers coordinate by message. We checked their timing and safety against one specification.</p>
+      <table>
+        <caption><a href="#verification">Scenarios passed per check ↓</a></caption>
+        <thead><tr><th>Language</th><th>tracecheck</th><th>safetycheck</th></tr></thead>
+        <tbody id="results"></tbody>
+      </table>
       <div class="actions"><a href="../site/player.html?run=s1_main">Replay S1 →</a><a href="#process">Process ↓</a></div>
     </div>
     <figure id="demonstration">
