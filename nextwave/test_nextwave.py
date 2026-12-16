@@ -19,24 +19,48 @@ def issue(number, issues):
     return next(i for i in issues if i["number"] == number)
 
 
-def run(*argv, issues=ISSUES, prs=PRS):
-    """Run main on recorded gh output; return (exit code, stdout, stderr)."""
+def copy_issues():
+    return json.loads(json.dumps(ISSUES))
+
+
+SHA = "1a2b3c4"
+TITLE_370 = "#370 nextwave.py: list ready tickets and their waves"
+
+
+def predicted(number, writes, sha=SHA, date="2026-12-16"):
+    issues = copy_issues()
+    issue(number, issues)["body"] += "\n\nPredicted by /plan-waves at {} on {}\r\nWrites: {}\r\n".format(sha, date, writes)
+    return issues
+
+
+def run(*argv, issues=ISSUES, prs=PRS, pr_files=None, main_changes=()):
+    """Run main on recorded gh output, with open PRs changing pr_files ({pr: [file]}) and
+    origin/main changed since SHA; return (exit code, stdout, stderr)."""
+    pr_files = pr_files or {}
+    prs = prs + [{"number": n, "closingIssuesReferences": []} for n in pr_files]
 
     def gh(*args):
         if args[:2] == ("api", "graphql"):
             return "".join(json.dumps(i) + "\n" for i in issues)
         if args[:2] == ("pr", "list"):
             return json.dumps(prs)
+        if args[:2] == ("pr", "diff") and args[3:] == ("--name-only",):
+            return "".join(f + "\n" for f in pr_files.get(int(args[2]), []))
         raise AssertionError("unexpected gh call: {}".format(args))
 
+    def git(*args):
+        if args[0] == "fetch":
+            return ""
+        if args == ("diff", "--name-only", SHA, "origin/main"):
+            return "".join(f + "\n" for f in main_changes)
+        raise AssertionError("unexpected git call: {}".format(args))
+
     out, err = StringIO(), StringIO()
-    with mock.patch.object(nextwave, "gh", gh), redirect_stdout(out), redirect_stderr(err):
+    with mock.patch.object(nextwave, "gh", gh), mock.patch.object(nextwave, "git", git), \
+            redirect_stdout(out), redirect_stderr(err):
         code = nextwave.main(list(argv))
     return code, out.getvalue(), err.getvalue()
 
-
-def copy_issues():
-    return json.loads(json.dumps(ISSUES))
 
 
 WAVES = (
@@ -63,7 +87,7 @@ class NoSelection(unittest.TestCase):
         ready = [line.split()[0] for line in lines if line.startswith("#")]
         self.assertEqual(ready, ["#201", "#203", "#217", "#349", "#362", "#364", "#366", "#370"])
         self.assertIn(WAVES, lines)
-        self.assertLess(lines.index("#370 nextwave.py: list ready tickets and their waves"), lines.index(WAVES))
+        self.assertLess(lines.index(TITLE_370 + " (stale: no prediction)"), lines.index(WAVES))
         self.assertNotIn("Skipped:", out)
 
 
@@ -75,11 +99,11 @@ class Selection(unittest.TestCase):
             out.splitlines(),
             [
                 "Ready:",
-                "#201 Ada/SPARK: gold contracts for Run_Context (ADR-0014)",
+                "#201 Ada/SPARK: gold contracts for Run_Context (ADR-0014) (stale: no prediction)",
                 "  prompt: /implement #201 as test driver, then /pr",
-                "#203 Ada/SPARK: gold contracts for Bridge_Main speed parsing (ADR-0014)",
+                "#203 Ada/SPARK: gold contracts for Bridge_Main speed parsing (ADR-0014) (stale: no prediction)",
                 "  prompt: /implement #203 as test driver, then /pr",
-                "#370 nextwave.py: list ready tickets and their waves",
+                "#370 nextwave.py: list ready tickets and their waves (stale: no prediction)",
                 "  prompt: /implement #370 as shared tooling (no bridge role), then /pr",
                 "Skipped:",
                 "#135 has sub-issues",
@@ -113,7 +137,7 @@ class Selection(unittest.TestCase):
         issues = copy_issues()
         issue(370, issues)["assignees"] = {"nodes": [{"login": "Alef-Keuffer"}]}
         _, out, _ = run("370", issues=issues)
-        self.assertIn("#370 nextwave.py: list ready tickets and their waves", out.splitlines())
+        self.assertIn("#370 nextwave.py: list ready tickets and their waves (stale: no prediction)", out.splitlines())
 
     def test_reversed_range_is_an_error(self):
         self.assertEqual(run("303-301")[0], 2)
@@ -181,3 +205,67 @@ class Prompts(unittest.TestCase):
         issue(201, issues)["blockedBy"]["nodes"] = [{"number": 202, "state": "OPEN"}]
         _, out, _ = run("201,202", issues=issues)
         self.assertIn("#201 is in no wave: blocked by a cycle", out.splitlines())
+
+
+class PredictionFormat(unittest.TestCase):
+    def test_parses_sha_date_and_writes_with_backticks_and_globs(self):
+        body = "text\n\nPredicted by /plan-waves at {} on 2026-12-16\nWrites: `nextwave/*.py`, docs/agents/\n".format(SHA)
+        self.assertEqual(nextwave.prediction(body), (SHA, "2026-12-16", ["nextwave/*.py", "docs/agents/"]))
+
+    def test_a_note_without_writes_is_no_prediction(self):
+        self.assertIsNone(nextwave.prediction("Predicted by /plan-waves at {} on 2026-12-16\n\nmore".format(SHA)))
+
+    def test_patterns_match_files_globs_and_folders(self):
+        writes = ["nextwave/*.py", "docs/agents/", "check"]
+        self.assertTrue(nextwave.written("nextwave/nextwave.py", writes))
+        self.assertTrue(nextwave.written("docs/agents/issue-tracker.md", writes))
+        self.assertTrue(nextwave.written("check", writes))
+        self.assertFalse(nextwave.written("checks/x", writes))
+        self.assertFalse(nextwave.written("docs/adr/0001.md", writes))
+
+
+class ConflictHold(unittest.TestCase):
+    def test_overlap_with_an_open_pr_holds_the_ticket(self):
+        issues = predicted(370, "`nextwave/*.py`")
+        _, out, _ = run(issues=issues, pr_files={380: ["agent-log/x.md", "nextwave/nextwave.py"]})
+        lines = out.splitlines()
+        self.assertNotIn(TITLE_370, lines)
+        self.assertIn("Held:", lines)
+        self.assertIn("#370 would conflict with PR #380 on nextwave/nextwave.py", lines)
+
+    def test_agent_log_alone_is_no_overlap(self):
+        issues = predicted(370, "`nextwave/`, `agent-log/`")
+        _, out, _ = run(issues=issues, pr_files={380: ["agent-log/x.md"]})
+        self.assertIn(TITLE_370, out.splitlines())
+        self.assertNotIn("Held:", out)
+
+
+class Staleness(unittest.TestCase):
+    def test_unrelated_merges_leave_a_prediction_fresh(self):
+        issues = predicted(370, "`nextwave/`")
+        _, out, _ = run(issues=issues, main_changes=["rust/src/main.rs", "agent-log/x.md"])
+        self.assertIn(TITLE_370, out.splitlines())
+
+    def test_stale_when_a_predicted_file_changed_on_main(self):
+        issues = predicted(370, "`nextwave/`")
+        _, out, _ = run(issues=issues, main_changes=["nextwave/test_nextwave.py"])
+        self.assertIn(TITLE_370 + " (stale since {})".format(SHA), out.splitlines())
+
+    def test_stale_when_a_blocker_closed_since(self):
+        issues = predicted(370, "`nextwave/`")
+        issue(370, issues)["blockedBy"]["nodes"] = [
+            {"number": 360, "state": "CLOSED", "closedAt": "2026-12-15T23:00:00Z"},
+            {"number": 369, "state": "CLOSED", "closedAt": "2026-12-16T09:00:00Z"},
+        ]
+        _, out, _ = run(issues=issues)
+        self.assertIn(TITLE_370 + " (stale since {})".format(SHA), out.splitlines())
+
+    def test_a_blocker_closed_before_leaves_it_fresh(self):
+        issues = predicted(370, "`nextwave/`")
+        issue(370, issues)["blockedBy"]["nodes"] = [{"number": 360, "state": "CLOSED", "closedAt": "2026-12-15T23:00:00Z"}]
+        _, out, _ = run(issues=issues)
+        self.assertIn(TITLE_370, out.splitlines())
+
+    def test_no_prediction_is_stale(self):
+        _, out, _ = run(issues=copy_issues())
+        self.assertIn(TITLE_370 + " (stale: no prediction)", out.splitlines())
