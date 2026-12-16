@@ -26,7 +26,7 @@ The `/plan-waves` skill (`.claude/skills/plan-waves/`, linked for Codex from `.a
 
 ## What `--lint` reports
 
-`nextwave.py --lint` changes nothing and always exits 0 once GitHub answers. `./check` does not run it, since it needs the network.
+`nextwave.py --lint` changes nothing and always exits 0 once GitHub and `git fetch` answer. `./check` does not run it, since it needs the network.
 
-- **Missing links** (Q3c): `#A and #B both write <entry>` for every pair of open `ready-for-agent` tickets whose writes overlap with no blocker link between them, in either direction. Writes overlap when an entry of one is covered by the other's: `tools/` and `tools/nextwave/x.py` overlap, but two entries that share files only through wildcards (`a/*.py` and `a/x*`, or `tools/` and `*.py`) do not.
-- **Prediction misses** (Q14): `PR #M (#N): <files>` for each merged PR whose tickets have a prediction, listing the files it changed outside their writes. A PR's first 100 files are read.
+- **Missing links** (Q3c): `#A and #B both write <entry>` for every pair of open `ready-for-agent` tickets whose writes overlap with no chain of open blocker links between them, in either direction. Writes overlap when an entry of one is covered by the other's (`tools/` and `tools/nextwave/x.py`), or when both cover a file on `origin/main` (`a/*.py` and `a/x*` overlap when `a/x.py` exists).
+- **Prediction misses** (Q14): `PR #M (#N): <files>` for each merged PR whose tickets have a prediction, listing the files it changed outside their writes. A PR that closes no ticket has nothing to compare with and is skipped.
