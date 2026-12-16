@@ -66,11 +66,11 @@ def cite_evidence(text, sha, date):
 
 
 def sections(root=SHOWCASE):
-    """The folders of root holding a page that loads overview/report.js."""
+    """The folders of root holding a page, at any depth, that loads overview/report.js."""
     report = (root / 'overview/report.js').resolve()
     return sorted(folder.name for folder in root.iterdir() if folder.is_dir() and any(
         (page.parent / src).resolve() == report
-        for page in folder.glob('*.html') for src in SCRIPT.findall(page.read_text(encoding='utf-8'))))
+        for page in folder.rglob('*.html') for src in SCRIPT.findall(page.read_text(encoding='utf-8'))))
 
 
 def local_page(text, up, fresh):
