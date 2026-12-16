@@ -32,18 +32,21 @@
   <section class="console" aria-label="Replay">
     <div id="scene"></div>
     <div id="indications"></div>
-    <div class="current" aria-live="polite">
-      <span class="label" id="time"></span>
-      <code id="event">Loading capture…</code>
+    <div class="transport">
+      <div class="current" aria-live="polite">
+        <span class="label" id="time"></span>
+        <strong id="transition"></strong>
+        <code id="event">Loading capture…</code>
+      </div>
+      <div class="controls">
+        <button id="reset" disabled>Reset</button>
+        <button id="play" disabled>Play</button>
+        <button id="back" disabled>Back</button>
+        <button id="step" disabled>Step</button>
+        <span id="count"></span>
+      </div>
+      <div class="tools"><small id="speed"></small><button id="inspect" disabled>Inspect source</button></div>
     </div>
-    <div class="controls">
-      <button id="reset" disabled>Reset</button>
-      <button id="play" disabled>Play</button>
-      <button id="back" disabled>Back</button>
-      <button id="step" disabled>Step</button>
-      <span id="count"></span>
-    </div>
-    <div class="tools"><small id="speed"></small><button id="inspect" disabled>Inspect source</button></div>
   </section>
   <section class="evidence" aria-label="Captured evidence">
     <h2 class="label">Controller transitions</h2>

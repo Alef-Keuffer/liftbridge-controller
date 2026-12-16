@@ -5,6 +5,19 @@ byId("scene").innerHTML = `
       <!-- Implements: J1, J2, C4. Elevation with one road entry on the left. -->
       <svg viewBox="0 0 760 340" role="img" aria-label="Lift bridge elevation" aria-describedby="indications">
         <defs>
+          <linearGradient id="horizon" x2="0" y2="1">
+            <stop stop-color="var(--sky)"/><stop offset="1" stop-color="#fff1cd"/>
+          </linearGradient>
+          <linearGradient id="canal" x2="0" y2="1">
+            <stop stop-color="#347f80"/><stop offset="1" stop-color="#144559"/>
+          </linearGradient>
+          <pattern id="grid" width="38" height="38" patternUnits="userSpaceOnUse">
+            <path d="M38 0H0V38" stroke="#326266" stroke-opacity=".2" fill="none"/>
+          </pattern>
+          <pattern id="quay" width="104" height="70" patternUnits="userSpaceOnUse">
+            <path d="M0 70V39L25 22V39L50 22V39H64V12H73V39H97V70" fill="#466f74"/>
+            <path d="M7 47h38m10 0h36" stroke="#f8dfa7" stroke-width="5" stroke-dasharray="5 4"/>
+          </pattern>
           <pattern id="bracing" width="36" height="42" patternUnits="userSpaceOnUse">
             <path d="M0 0L36 42M0 42L36 0" stroke="currentColor" stroke-width="3"/>
           </pattern>
@@ -20,6 +33,9 @@ byId("scene").innerHTML = `
             <path d="M-6 39h52v10H-6zM-6 111h52v6H-6zM-6 177h52v6H-6z"/>
             <rect x="-4" y="24" width="48" height="18" rx="3"/>
             <path d="M3 29h10m4 0h8m4 0h8" stroke="#93c9c4" stroke-width="5"/>
+            <path d="M-17 215H57V232H-17ZM-12 273H52V289H-12Z"/>
+            <path d="M0 235V268M9 235V268M18 235V268M27 235V268M36 235V268" stroke="#55737a" stroke-width="4"/>
+            <path d="M-12 222H51M-8 280H48" stroke="#91aaa8" stroke-dasharray="3 7" stroke-width="3"/>
             <circle cx="20" cy="21" r="13"/><circle cx="20" cy="21" r="7" fill="#809ca1"/>
           </g>
           <g id="boat">
@@ -29,10 +45,14 @@ byId("scene").innerHTML = `
             <path d="M-40 -14H42" stroke="#e46532" stroke-width="4"/>
           </g>
         </defs>
+        <path fill="url(#horizon)" d="M0 0H760V268H0Z"/>
+        <path fill="url(#grid)" d="M0 0H760V268H0Z"/>
         <circle cx="594" cy="92" r="55" fill="#f3ae54"/>
         <path d="M0 87L110 145L193 114L330 175L460 128L560 143L760 73V270H0" fill="#83a6a4" opacity=".45"/>
         <path d="M0 160L115 134L310 218L490 172L650 143L760 171V270H0" fill="#487b7e" opacity=".5"/>
-        <path d="M0 268H760V340H0" fill="#26727b"/>
+        <path d="M0 140H760V210H0Z" fill="url(#quay)" opacity=".55"/>
+        <path d="M0 268H760V340H0" fill="url(#canal)"/>
+        <path d="M555 276h77m-66 7h57m-75 7h52m-31 9h43m-24 8h19" stroke="#f3ae54" stroke-width="3" opacity=".8"/>
         <path d="M0 270H760V340H0" fill="url(#waves)"/>
         <g fill="currentColor">
           <path d="M0 215H220V235H0M540 215H760V235H540M80 230H102V273H80M658 230H680V273H658"/>
@@ -42,6 +62,7 @@ byId("scene").innerHTML = `
         <path d="M190 21L222 43V215M570 21L538 43V215" fill="none" stroke="currentColor" stroke-width="3"/>
         <g id="span">
           <path d="M210 216H550V247H210Z" fill="url(#truss)" stroke="#d95824" stroke-width="6"/>
+          <path d="M212 242H548" stroke="#ffb057" stroke-width="3" stroke-dasharray="3 9"/>
           <path d="M210 215H550" stroke="#fa8542" stroke-width="8"/>
         </g>
         <g id="car" visibility="hidden">

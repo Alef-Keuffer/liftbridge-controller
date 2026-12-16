@@ -30,37 +30,72 @@ button:disabled { opacity: .55; cursor: default }
 #diagram div, #log button { display: grid; grid-template-columns: 5rem 1fr; align-items: center; padding: 0 .65rem }
 #diagram div { height: 3.2rem; border-top: 1px solid var(--rule); font: .88rem/1.35 var(--mono) }
 #diagram strong { font-family: system-ui, sans-serif }
-.transition, #log [aria-current] { background: var(--ink); color: var(--paper); text-decoration: none }
+#log [aria-current] { text-decoration: none }
 .logTitle { border-top: 2px solid; padding: .75rem 0 }
 #log { position: relative; overflow: auto; flex: 1; border-block: 1px solid var(--rule); scrollbar-gutter: stable }
-#log button { width: 100%; text-align: left; border: 0; font: .89rem/1.45 var(--mono); min-height: 2rem; overflow-wrap: anywhere }
+#log button { grid-template-columns: 4.5rem 1fr 2.2rem; width: 100%; text-align: left; border: 0; font: .89rem/1.45 var(--mono); min-height: 2rem; overflow-wrap: anywhere }
 #log button:focus-visible { outline-offset: -3px }
 #log button:hover { box-shadow: inset 4px 0 var(--accent) }
 #log span { opacity: .85 }
 @media (max-width: 1120px), (max-height: 620px) {
-  main { height: auto; grid-template-columns: 1fr; grid-template-rows: auto; gap: 1rem }
-  .title, .current { flex-wrap: wrap; padding-bottom: 0 }
-  .console, .evidence { display: block }
+  main { display: block; height: auto; padding-bottom: 1rem }
+  .title { flex-wrap: wrap; padding-bottom: 0; margin-bottom: 1rem }
+  .current { display: grid }
+  .console { display: contents }
+  .evidence { display: block }
   svg { height: auto }
   .controls { flex-wrap: wrap }
   .controls button { width: 4.25rem; min-width: 0 }
-  #diagram div { min-height: 3.2rem; height: auto; overflow-wrap: anywhere }
-  #log { height: 17rem }
-  #log button { grid-template-columns: 4.5rem 1fr; padding-block: .4rem }
+  #diagram { min-height: 11.5rem }
+  #diagram div { min-height: 3.2rem; height: auto; overflow-wrap: anywhere; padding-block: .5rem; grid-template-columns: 3.7rem 1fr }
+  #log { height: 17rem; scroll-margin-top: 15rem }
+  #log button { grid-template-columns: 3.8rem 1fr 2rem; padding-block: .4rem }
   #indications { min-height: 5em }
-  #event { padding: .25rem 0; min-height: 3.6em }
+  #event { grid-area: 1 / 2 / 3; min-height: 4rem; padding: .25rem 0; align-content: center }
 }
 .tools { display: flex; justify-content: space-between; align-items: center; gap: .5rem }
 #speed { margin: 0 }
 #inspect { flex-shrink: 0 }
 dialog { width: min(45vw, 48rem); margin-right: 2vw; background: var(--paper); color: var(--ink); border: 2px solid; padding: 1.25rem }
 dialog::backdrop { background: #10232b55 }
-dialog form { float: right }
-#file { margin-top: .5rem; color: var(--muted); overflow-wrap: anywhere }
+dialog form { float: right; margin: 0 0 .75rem .75rem }
+#file { clear: right; margin-top: .5rem; color: var(--muted); overflow-wrap: anywhere }
 pre, #transitions { font: .9rem/1.6 var(--mono); white-space: pre-line; overflow-wrap: anywhere }
 mark { background: var(--ink); color: var(--paper); font-weight: bold }
 @media (max-width: 1120px) {
   dialog { width: 94vw; margin: auto }
-  .tools { margin-bottom: 1rem }
 }
 #log button:is([aria-current], :hover):focus-visible { outline-color: currentColor }
+
+.current, #log [aria-current], #diagram .transition {
+  background: color-mix(in srgb, var(--accent) 11%, var(--paper));
+  color: var(--ink);
+  box-shadow: inset 4px 0 var(--accent);
+}
+.current { padding-inline: .75rem; min-height: 3.3rem }
+#transition, .path b, #log b { font: bold .88rem var(--mono); color: var(--accent) }
+#log b { text-align: right }
+#log button:hover:not([aria-current]) b { color: inherit }
+.path { grid-column: 2; display: flex; align-items: center; gap: .35rem; flex-wrap: wrap }
+.path span { border: 1px solid var(--muted); border-radius: .35rem; padding: .18rem .35rem }
+.path .target { border-color: var(--ink); font-weight: bold }
+.transition .target { background: var(--ink); color: var(--paper) }
+@media (max-width: 1120px), (max-height: 620px) {
+  .transport { position: sticky; top: 0; z-index: 1; background: var(--paper); padding-bottom: .6rem }
+  .current { grid-template-columns: 5rem minmax(0, 1fr); gap: 0 .4rem; padding-block: .35rem }
+  #time { align-self: end; white-space: nowrap }
+  #transition { grid-area: 2 / 1; align-self: start; min-height: 1.25rem }
+}
+@media (max-height: 480px) {
+  #log { height: 40dvh }
+  .controls { margin-block: .35rem }
+  .transport { padding-bottom: .35rem }
+}
+@media (max-height: 480px) and (min-width: 600px) {
+  .transport { display: grid; grid-template-columns: 1fr auto; column-gap: 1rem }
+  .current { grid-column: 1 / -1; display: flex }
+  #time, #transition { align-self: center }
+  #event { min-height: 0 }
+  .tools { justify-content: end }
+  #speed { max-width: 8rem }
+}

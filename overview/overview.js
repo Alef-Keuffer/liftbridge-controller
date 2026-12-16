@@ -8,7 +8,18 @@ async function capture(file) {
   return response.json();
 }
 
-function showFacts({ sha, date }, indexes) {
+function showFacts({ sha, date, implementations }, indexes) {
+  // Implements: D10. The capture counts passing scenarios, including all their runs.
+  for (const { name, scenarios } of implementations) {
+    const row = byId("results").insertRow();
+    const language = document.createElement("th");
+    language.scope = "row";
+    language.textContent = SourceCore.languageName(name);
+    row.append(language);
+    for (const check of ["tracecheck", "safetycheck"]) {
+      row.insertCell().textContent = scenarios[check] + "/" + scenarios.total;
+    }
+  }
   const scenarios = new Set();
   let total = 0;
   const counts = indexes.map(index => {
