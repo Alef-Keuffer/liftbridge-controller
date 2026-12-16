@@ -24,7 +24,7 @@ test("S3 race page tallies the alternatives and opens Ada run 8's T19 in Simulat
   const { browser, base } = await offlineSite(t);
   const get = (expr) => browser.evalOrNull(expr);
   await browser.go(base + "simulation/s3-race/index.html");
-  await browser.until("document.querySelectorAll('.example').length === 2 && document.querySelector('a[data-cite][href]')", "the S3 race page");
+  await browser.until("document.querySelectorAll('.example').length === 2 && document.querySelector('a[data-cite]') && !document.querySelector('a[data-cite]:not([href])')", "the S3 race page");
   assert.equal(await get("document.querySelector('header [aria-current]').textContent"), "Simulation");
   assert.deepEqual(await get("[...document.querySelectorAll('.order')].map(o => [o.id, o.classList.contains('unobserved')])"),
     [["alternative-1", true], ["alternative-2", false], ["alternative-3", false], ["alternative-4", true]]);
