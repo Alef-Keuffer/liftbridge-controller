@@ -7,6 +7,10 @@
   no other review record (`ada.md`, `rust.md` and `shared.md` did not
   exist at the revision). Its log entry is
   `agent-log/2026-12-16-2304Z-java-claims-reviewed.md`.
+- **Re-review:** a changed wording of a claim marked `partly supported`
+  below needs re-review against the passages its section quotes. A change
+  to `RETROSPECTIVE.md:99–119` or to a cited agent-log entry needs
+  re-review of every claim that quotes it.
 
 Scope: every claim with lane `Java` in `showcase/process/claims.json`,
 `showcase/process/corrections/claims.json` and
@@ -36,19 +40,19 @@ Scope: every claim with lane `Java` in `showcase/process/claims.json`,
 
 ## timeline/java-driver-review-fixes
 
-- **Verdict:** partly supported
+- **Verdict:** supported
 - **Sources:**
   - `agent-log/2026-12-09-2058Z-pr181-java-driver-review-fixes.md:5`: "Apply the PR `#179` restack adaptations and all 10 review fixes from `Alef-Keuffer` on PR `#181`"
   - `AGENT_LOG.md:77`: "| 12-09 | Diogo Ferreira | Antigravity (Gemini 4 Neon) | none | #179: PR #181 Java test driver review fixes (#171) | corrected |"
   - PR #181 comment by artmear, 2026-12-09T19:31:16Z (https://github.com/Alef-Keuffer/liftbridge-controller/pull/181#issuecomment-7563255811): "**Speculative Generality, `BridgeTest.java:137-140`**: the `PYTHON` environment-variable override for the interpreter is not asked for by TEST.md section 3.2"
+  - `java/src/test/java/liftbridge/BridgeTest.java:125`: "String python = Optional.ofNullable(System.getenv("PYTHON"))"
   - PR #181 comment by diogo-febra-ferreira, 2026-12-09T21:35:05Z (https://github.com/Alef-Keuffer/liftbridge-controller/pull/181#issuecomment-7566567408): "Addressed all review feedback on PR #181"
-- **Finding:** The claim credits the fixes to Alef Keuffer alone, as the
-  agent-log entry does. artmear also reviewed PR #181 that day, before the
-  session, and the fixes cover at least one finding only artmear raised
-  (the `PYTHON` override, removed in commit `3c79622`). The author's PR
-  comment says "all review feedback". The entry and the PR comment
-  disagree on whose review was addressed; the PR comments establish that
-  both reviews preceded the session.
+- **Finding:** None. The claim credits the fixes to Alef Keuffer, as the
+  entry does. Note for the author: artmear's two reviews of PR #181 also
+  preceded the session, and Diogo's PR comment says "all review feedback",
+  but at least one finding only artmear raised was not applied: the
+  `PYTHON` override is still in `BridgeTest.java` at the revision. Do not
+  widen the claim to artmear's review.
 - **Resolution:**
 
 ## corrections/java-waiting-cars-and-run-limit
@@ -59,8 +63,8 @@ Scope: every claim with lane `Java` in `showcase/process/claims.json`,
   - `agent-log/2026-12-09-2058Z-pr181-java-driver-review-fixes.md:14`: "- **Caught by:** PR review by Alef-Keuffer on PR `#181`."
   - `agent-log/2026-12-08-1758Z-java-scenario-driver-harness.md:3–4`: "Diogo Ferreira (`diogo-febra-ferreira`), role: `test driver`" and "Antigravity, Gemini 4 Neon (Medium); skills: none"
   - `TEST.md:81`: "A run that has not ended `RUN_LIMIT` = 300 000 ms after the last time in its scenario file stops there and fails"
-  - PR #181 comment by Alef-Keuffer, 2026-12-09T07:37:39Z (issuecomment-7543951751): "`RUN_LIMIT` does not end the waiting-car path." and "A `Stopped` car loses its place. `handleRoadReply` does `waitingCars.addLast(car)`, so the next `Green` sends a later arrival first."
-  - PR #181 comment by artmear, 2026-12-09T19:33:11Z (issuecomment-7563306296): "On a road `Stopped`, the car goes to the back of `waitingCars` (`addLast`), behind cars that arrived after it." and "`RUN_LIMIT` is not enforced on the waiting-car path." and "_Automated review by Claude Code (code-review skill)._"
+  - PR #181 comment by Alef-Keuffer, 2026-12-09T07:37:39Z (https://github.com/Alef-Keuffer/liftbridge-controller/pull/181#issuecomment-7543951751): "`RUN_LIMIT` does not end the waiting-car path." and "A `Stopped` car loses its place. `handleRoadReply` does `waitingCars.addLast(car)`, so the next `Green` sends a later arrival first."
+  - PR #181 comment by artmear, 2026-12-09T19:33:11Z (https://github.com/Alef-Keuffer/liftbridge-controller/pull/181#issuecomment-7563306296): "On a road `Stopped`, the car goes to the back of `waitingCars` (`addLast`), behind cars that arrived after it." and "`RUN_LIMIT` is not enforced on the waiting-car path." and "_Automated review by Claude Code (code-review skill)._"
   - Commit `8b481f4` (on `main`), "fix(java): fix RUN_LIMIT waiting-car check, FIFO Stopped ordering, …", adds `PriorityQueue<CarTracker> waiting = new PriorityQueue<>(ARRIVAL_ORDER)`; commit `af8e6ff` (on `main`) adds `stoppedCarsKeepArrivalOrderAcrossMultipleInFlightEnters`.
 - **Finding:** None. The entry names commits `dd65cd7` and `f7a80fd`,
   which are not on `main`; the claim links their rebased copies
@@ -78,8 +82,8 @@ Scope: every claim with lane `Java` in `showcase/process/claims.json`,
   - `agent-log/2026-12-09-2250Z-pr184-java-s2-review-fixes.md:9`: "`T20` now applies `state.withConfirmed(true)` unconditionally before entering `boatWaits(...)`"
   - `SPEC.md:401–402`: "Confirming --> boatWaits: T20 SignalRed / confirmed = true" and "boatWaits --> Waiting: T24 [waiting] / Request, Release"
   - `SPEC.md:519`: "| D14 | Messages with no transition in the current state are ignored, and still logged."
-  - `scenarios/s2_give_up.txt`: one boat only ("boat 1 at 0 turns back at 10000"), so no boat waits.
-  - PR #184 comment by Alef-Keuffer, 2026-12-09T07:37:25Z (issuecomment-7543946277): "**(a) Partial, since fixed.** In this PR, `T20` when `waiting == true` was not implemented." and "Fixed in https://github.com/Alef-Keuffer/liftbridge-controller/pull/186, commit `46451c0`, `RiverController.java`." and "`S2` turns back first, so `waiting` is false and that scenario does not catch this."
+  - `scenarios/s2_give_up.txt:5`: "boat 1 at 0 turns back at 10000", the only boat, so no boat waits.
+  - PR #184 comment by Alef-Keuffer, 2026-12-09T07:37:25Z (https://github.com/Alef-Keuffer/liftbridge-controller/pull/184#issuecomment-7543946277): "**(a) Partial, since fixed.** In this PR, `T20` when `waiting == true` was not implemented." and "Fixed in https://github.com/Alef-Keuffer/liftbridge-controller/pull/186, commit `46451c0`, `RiverController.java`." and "`S2` turns back first, so `waiting` is false and that scenario does not catch this."
   - Commit `46451c0` (not on `main`), 2026-12-08T20:45:08Z, "feat(java): implement T22, T24, T30, T31, T32, and T34 for boat contention and MinOpen"; its rebased copy `eb7d7ac` is on `main`.
   - Commit `746a84d` (on `main`): `case Confirming -> boatWaits(state.withConfirmed(true));`
 - **Finding:** The defect, detection and fix match the sources, and S2
@@ -89,8 +93,8 @@ Scope: every claim with lane `Java` in `showcase/process/claims.json`,
   2026-12-08, before any review. The review-fix session of 2026-12-09 then
   set `confirmed` in #184 itself (`746a84d`). The resolution's wording
   "PR #186 added T24's Request, then Release" is right; a reader may still
-  take the review-fix session as the first fix. The `note` field is
-  accurate: `ef578bb` is not in the repository at the revision.
+  take the review-fix session as the first fix. The claim's `note` field
+  is accurate: `ef578bb` is not in the repository at the revision.
 - **Resolution:**
 
 ## people/alef-reviewed-java
@@ -179,18 +183,21 @@ Scope: every claim with lane `Java` in `showcase/process/claims.json`,
 
 ## people/diogo-review-found-desyncs
 
-- **Verdict:** supported
+- **Verdict:** partly supported
 - **Sources:**
   - `RETROSPECTIVE.md:112` (testimony, Diogo Ferreira): "Runtime and driver bugs hidden behind passing tests" … "and appended `Stopped` cars to the back of the waiting list instead of preserving arrival order."
   - `RETROSPECTIVE.md:107` (testimony, Diogo Ferreira): "Peer reviews on my stacked PRs caught what looked correct when I first checked but was in fact not agreeing with the specs."
   - `RETROSPECTIVE.md:41`: "broken waiting-car arrival order on `Stopped` replies; caught by PR reviews and fixed before merging"
-  - PR #181 comments by Alef-Keuffer (issuecomment-7543951751) and artmear (issuecomment-7563306296), quoted under `corrections/java-waiting-cars-and-run-limit`.
+  - PR #181 comments by Alef-Keuffer (https://github.com/Alef-Keuffer/liftbridge-controller/pull/181#issuecomment-7543951751) and artmear (https://github.com/Alef-Keuffer/liftbridge-controller/pull/181#issuecomment-7563306296), quoted under `corrections/java-waiting-cars-and-run-limit`.
   - Commit `8b481f4`, 2026-12-10T00:16:27Z, before PR #181 merged at 2026-12-10T10:58:36Z.
-- **Finding:** None. The waiting-car defect, its discovery by review and
-  its fix before the merge are established by the PR and the commits,
-  apart from the testimony. "Passed its tests" is testimony; at the PR's
-  head every scenario was still `PENDING` (Alef's standards review of
-  #181), so no scenario judged it.
+- **Finding:** The waiting-car defect, its discovery by review and its
+  fix before the merge are established by the PR and the commits, apart
+  from the testimony. "Passed its tests" is testimony only and overstates
+  the record: at the PR's head every scenario was still `PENDING` (Alef's
+  standards review of #181: "`BridgeTest` declared `Verifies: S1–S21`
+  while every scenario was `PENDING` and `scenariocheck` was skipped"), so
+  no scenario judged the driver. Attribute "passed its tests" to Diogo's
+  reflection, or say no test covered the waiting-car order.
 - **Resolution:**
 
 ## people/diogo-run-limit-and-t20
@@ -199,30 +206,33 @@ Scope: every claim with lane `Java` in `showcase/process/claims.json`,
 - **Sources:**
   - `agent-log/2026-12-09-2058Z-pr181-java-driver-review-fixes.md:13`: "allowing an infinite retry loop past `RUN_LIMIT`"
   - `agent-log/2026-12-09-2250Z-pr184-java-s2-review-fixes.md:14`: "dropped `confirmed = true` on `Confirming` + `SignalRed` when `waiting == true`"
-  - PR #181 comment by Alef-Keuffer (issuecomment-7543951751): "`RUN_LIMIT` does not end the waiting-car path."
-  - PR #184 comment by Alef-Keuffer (issuecomment-7543946277): "**(a) Partial, since fixed.**" and "Fixed in https://github.com/Alef-Keuffer/liftbridge-controller/pull/186, commit `46451c0`"
+  - PR #181 comment by Alef-Keuffer (https://github.com/Alef-Keuffer/liftbridge-controller/pull/181#issuecomment-7543951751): "`RUN_LIMIT` does not end the waiting-car path."
+  - PR #184 comment by Alef-Keuffer (https://github.com/Alef-Keuffer/liftbridge-controller/pull/184#issuecomment-7543946277): "**(a) Partial, since fixed.**" and "Fixed in https://github.com/Alef-Keuffer/liftbridge-controller/pull/186, commit `46451c0`"
 - **Finding:** Both findings and both reviewers are right. "Diogo
   Ferreira's review-fix sessions corrected both" holds for the run limit
-  (`8b481f4`). For T20, the review itself says the waiting path was
-  already fixed upstack by commit `46451c0` of PR #186 (Diogo's
-  contention session of 2026-12-08, not a review-fix session); the
-  review-fix session of 2026-12-09 moved `confirmed = true` into #184
-  (`746a84d`). Say that the T20 gap was found on #184 after a later PR of
-  the stack had already closed it.
+  (`8b481f4`). For T20, the first fix came from a controller session
+  before the review, as found under `corrections/java-t20-confirmation`.
+  Say that the T20 gap was found on #184 after a later PR of the stack
+  had already closed it.
 - **Resolution:**
 
 ## people/diogo-java-ci-path-filter
 
-- **Verdict:** supported
+- **Verdict:** partly supported
 - **Sources:**
   - `AGENT_LOG.md:78`: "PR #182 Java CI workflow migration to path-filtered java.yml (#172)"
-  - `agent-log/2026-12-09-2146Z-pr182-java-ci-workflow-split.md:5`: "Update PR `#182` … after rebasing Stack 180 onto `origin/main` (which includes PR `#196` / issue `#195` splitting CI into one path-filtered workflow per job group)"
+  - `agent-log/2026-12-09-2146Z-pr182-java-ci-workflow-split.md:5`: "Update PR `#182`" and "after rebasing Stack 180 onto `origin/main` (which includes PR `#196` / issue `#195` splitting CI into one path-filtered workflow per job group)"
   - `agent-log/2026-12-09-2146Z-pr182-java-ci-workflow-split.md:6`: "PR `#182` review comments from `Alef-Keuffer` and `artmear`"
-  - PR #182 comment by artmear, 2026-12-09T19:30:19Z (issuecomment-7563230427): "the `java` job goes into the unfiltered `ci.yml` (hard violation against `main`)"
-  - PR #182 comments by Alef-Keuffer, 2026-12-09T07:33:57Z and 07:35:07Z: "No findings." and "No documented-standard violations."
-- **Finding:** None. Only artmear's review asked for the move; Alef's
-  reviews of #182 raised nothing about it. The entry gives the rebase
-  onto `main` as the cause. The claim names no reviewer, so it stands.
+  - PR #182 comment by artmear, 2026-12-09T19:30:19Z (https://github.com/Alef-Keuffer/liftbridge-controller/pull/182#issuecomment-7563230427): "the `java` job goes into the unfiltered `ci.yml` (hard violation against `main`)"
+  - PR #182 comments by Alef-Keuffer, 2026-12-09T07:33:57Z (https://github.com/Alef-Keuffer/liftbridge-controller/pull/182#issuecomment-7543863822) and 07:35:07Z (https://github.com/Alef-Keuffer/liftbridge-controller/pull/182#issuecomment-7543890852): "No findings." and "No documented-standard violations."
+  - PR #182 comment by diogo-febra-ferreira, 2026-12-09T22:03:21Z (https://github.com/Alef-Keuffer/liftbridge-controller/pull/182#issuecomment-7567275921): "after rebasing Stack #180 onto `origin/main` (`79f34a2`, which includes PR #196 / issue #195 splitting CI into path-filtered workflows)"
+- **Finding:** The move happened after the reviews, and artmear's review
+  asked for it, but the sources give two causes. The entry and Diogo's PR
+  comment name the rebase onto `main`, whose split of CI forced the move;
+  Alef's reviews of #182 raised nothing about it, though the entry cites
+  "review comments from `Alef-Keuffer` and `artmear`". Say the move
+  followed the split of CI on `main` (#195), which artmear's review also
+  asked for.
 - **Resolution:**
 
 ## people/diogo-prs-reviewed
@@ -239,21 +249,12 @@ Scope: every claim with lane `Java` in `showcase/process/claims.json`,
 
 ## people/diogo-account-review-bottleneck
 
-- **Verdict:** supported
+- **Verdict:** partly supported
 - **Sources:**
   - `RETROSPECTIVE.md:107` (testimony, Diogo Ferreira): "It seems that human review is the real bottleneck rather than code generation."
   - `RETROSPECTIVE.md:103` (testimony, Diogo Ferreira): "Having to manage the Java implementation showed me how much faster and simpler agentic coding becomes once the documentation is well defined from the start."
-- **Finding:** None. Testimony, attributed as "In his reflection". The
-  source hedges ("It seems"); the claim states it flat. Keep the hedge if
-  the wording is quoted.
+- **Finding:** Testimony, attributed as "In his reflection", but the
+  source hedges ("It seems that") and the claim states it flat. Keep the
+  hedge, since Q42 asks to preserve the wording of personal accounts.
 - **Resolution:**
 
-## Passages to re-review after resolution
-
-A changed wording of `timeline/java-driver-review-fixes`,
-`corrections/java-t20-confirmation`,
-`people/diogo-antigravity-without-skills`,
-`people/diogo-java-role-sessions` and `people/diogo-run-limit-and-t20`
-needs re-review against the passages above. A change to
-`RETROSPECTIVE.md:99–119` or to the cited agent-log entries needs
-re-review of every claim that quotes them.
