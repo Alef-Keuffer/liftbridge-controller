@@ -9,12 +9,12 @@ const byId = id => document.getElementById(id);
 const methods = () => [...document.querySelectorAll(".method")];
 
 function lineHolding(lines, text, path) {
-  const at = lines.findIndex(line => line.includes(text));
-  if (at < 0) throw new Error(path + " at the capture holds no " + text);
-  return at + 1;
+  const found = lines.flatMap((line, i) => (line.includes(text) ? [i + 1] : []));
+  if (found.length !== 1) throw new Error(found.length + " lines of " + path + " at the capture hold " + text);
+  return found[0];
 }
 
-// Grader experience, Q11: SPEC.md stays authoritative, so its rows are quoted, never copied.
+// Grader experience, Q11
 function requirement(lines, id) {
   const cells = i => lines[i].slice(2, -2).split(" | ");
   const at = lines.findIndex(text => text.startsWith("| " + id + " |"));

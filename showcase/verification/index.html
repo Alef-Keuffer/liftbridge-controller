@@ -35,7 +35,7 @@
         <thead><tr><th scope="col">TEST.md criterion</th><th scope="col">Quoted from</th><th scope="col">Methods that serve it</th></tr></thead>
         <tbody>
           <tr data-criterion="1"><th scope="row">1 Coverage</th><td></td>
-            <td><button type="button" data-select="expected">Expected logs</button> <button type="button" data-select="unit">Unit tests</button> <button type="button" data-select="tlc">TLC</button></td></tr>
+            <td><button type="button" data-select="expected">Expected logs</button> <button type="button" data-select="unit">Unit tests</button> <button type="button" data-select="tlc">TLC</button> <button type="button" data-select="review">Human review</button></td></tr>
           <tr data-criterion="2"><th scope="row">2 Requirements verification</th><td></td>
             <td><button type="button" data-select="expected">Expected logs</button> <button type="button" data-select="safety">Whole-log safety</button></td></tr>
           <tr data-criterion="3"><th scope="row">3 Concurrency</th><td></td>
@@ -56,7 +56,7 @@
       <h3 id="expected-title">Expected logs and bounds <small>tracecheck · criteria 1–4</small></h3>
       <dl>
         <dt>Scope</dt><dd>Each actual log of 19 scenarios in all three implementations, against its expected log: every message in order, with <code>after</code> and <code>within</code> timing bounds. S3 checks each of its 10 runs against four allowed orders.</dd>
-        <dt>Assumptions</dt><dd>The expected logs are right. Oracle sessions that never saw code wrote them from SPEC.md, and another member approved them. Threads stay within <code>SLACK</code> = 500 ms of each bound.</dd>
+        <dt>Assumptions</dt><dd>The expected logs are right. Oracle sessions that never saw code wrote them from SPEC.md, and another member approved them. Threads are late by less than <code>SLACK</code> = 500 ms, which each <code>within</code> bound allows; an <code>after</code> bound allows nothing less.</dd>
         <dt>Limits</dt><dd>Only the scenarios that exist. A <code>...</code> gap accepts any lines. Each run shows one schedule of the threads, not every schedule.</dd>
         <dt>Result at capture</dt><dd data-result="expected">Loading…</dd>
         <dt>Evidence</dt><dd><ul>
@@ -72,7 +72,7 @@
       <dl>
         <dt>Scope</dt><dd>Every line of every actual log, including the lines inside a gap, against P1–P3, P9, P12, P13 and P14. One shared Python checker serves all three implementations (D10).</dd>
         <dt>Assumptions</dt><dd>The log holds every message each component sends or receives. Hand-made violation logs show that the checker names each property and line.</dd>
-        <dt>Limits</dt><dd>It checks invariants only. It checks no time bound, so bounded responses and P11 are not checked here (D22). It sees only the logs the scenarios produced.</dd>
+        <dt>Limits</dt><dd>It checks invariants only, P9's minimum road opening included. It checks no bounded response and not P11 (D22). It sees only the logs the scenarios produced.</dd>
         <dt>Result at capture</dt><dd data-result="safety">Loading…</dd>
         <dt>Evidence</dt><dd><ul>
           <li><a data-src="SPEC.md" data-find="| D10 |">SPEC.md, D10</a></li>
@@ -105,6 +105,7 @@
         <dt>Evidence</dt><dd><ul>
           <li><a href="model.html?demo=BrokenBarriers">The BrokenBarriers mutant and its counterexample →</a></li>
           <li><a href="model.html">Invariants, properties and witness traces →</a></li>
+          <li><a data-src="model/LiftBridge.tla" data-find="100% transition coverage">What TLC checks, in the model's header</a></li>
           <li><a data-src="model/LiftBridge.tla" data-find="Implements: T19">T19 in the model</a></li>
         </ul></dd>
       </dl>
@@ -113,9 +114,9 @@
     <article class="method" id="proof" data-criteria="4" tabindex="-1" aria-labelledby="proof-title">
       <h3 id="proof-title">Proof <small>GNATprove · criterion 4, Ada/SPARK only</small></h3>
       <dl>
-        <dt>Scope</dt><dd>Every SPARK unit of <code>ada/</code>: no run-time error, and each controller's <code>Contract_Cases</code>, one case per transition, for every input.</dd>
+        <dt>Scope</dt><dd>Every SPARK unit of <code>ada/</code>, the three controllers and the fake hardware included: no run-time error, each controller's <code>Contract_Cases</code> (one case per transition) and ghost invariants for every input, a FIFO bounded queue, and, under Jorvik, no data races.</dd>
         <dt>Assumptions</dt><dd>Each contract states its transition correctly. Three boundary bodies are outside SPARK and are trusted.</dd>
-        <dt>Limits</dt><dd>Ada/SPARK only. It proves each sequential step, not the schedule of the threads or the timing.</dd>
+        <dt>Limits</dt><dd>Ada/SPARK only. It proves no message order between the threads and no timing bound: those are left to the scenarios.</dd>
         <dt>Result at capture</dt><dd data-result="proof">Loading…</dd>
         <dt>Evidence</dt><dd><ul>
           <li><a data-src="ada/src/system/river_controller.ads" data-find="Verifies: T19">The proved T19 case</a></li>
@@ -124,8 +125,8 @@
       </dl>
     </article>
 
-    <article class="method" id="review" data-criteria="4" tabindex="-1" aria-labelledby="review-title">
-      <h3 id="review-title">Human design review <small>criterion 4</small></h3>
+    <article class="method" id="review" data-criteria="1 4" tabindex="-1" aria-labelledby="review-title">
+      <h3 id="review-title">Human design review <small>criteria 1 and 4</small></h3>
       <dl>
         <dt>Scope</dt><dd>Each decision function against its state machine and the TLA+ model: every transition with its guard, outputs in order and next state, nothing more, and every other message ignored.</dd>
         <dt>Assumptions</dt><dd>The reviewer reads line by line and repeats the review after each change to a state machine or its code.</dd>
@@ -133,9 +134,9 @@
         <dt>Result at capture</dt><dd data-result="review">Not rerun at the capture. The reviews are recorded in the session log entries below, on GitHub.</dd>
         <dt>Evidence</dt><dd><ul>
           <li><a data-src="TEST.md" data-find="4. **Design conformance.**">TEST.md, criterion 4</a></li>
-          <li><a class="process" href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/7fadd5efce89f50e0a72b30f931cc9a3e593fbeb/agent-log/2026-12-07-1518Z-ada-s3-s20-t19-cutover.md?plain=1#L21">Ada/SPARK review of all 35 transitions</a></li>
-          <li><a class="process" href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/7fadd5efce89f50e0a72b30f931cc9a3e593fbeb/agent-log/2026-12-08-1917Z-java-s1-main-t35.md?plain=1#L14">Java review</a></li>
-          <li><a class="process" href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/7fadd5efce89f50e0a72b30f931cc9a3e593fbeb/agent-log/2026-12-07-0743Z-rust-s1-passes.md?plain=1#L15">Rust review</a></li>
+          <li><a class="process" href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/7fadd5efce89f50e0a72b30f931cc9a3e593fbeb/agent-log/2026-12-07-1518Z-ada-s3-s20-t19-cutover.md?plain=1#L21">Ada/SPARK review of all 35 active transitions</a></li>
+          <li><a class="process" href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/7fadd5efce89f50e0a72b30f931cc9a3e593fbeb/agent-log/2026-12-08-1917Z-java-s1-main-t35.md?plain=1#L14">Java review of its first slice, S1</a></li>
+          <li><a class="process" href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/7fadd5efce89f50e0a72b30f931cc9a3e593fbeb/agent-log/2026-12-07-0743Z-rust-s1-passes.md?plain=1#L15">Rust review when S1 passed</a></li>
           <li><a class="process" href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/7fadd5efce89f50e0a72b30f931cc9a3e593fbeb/RETROSPECTIVE.md?plain=1#L113">Drift a review missed</a></li>
         </ul></dd>
       </dl>
@@ -145,7 +146,7 @@
   <section id="gaps" data-method="safety" aria-labelledby="gaps-title">
     <p class="label">03</p>
     <h2 id="gaps-title">Safety across gaps, bounds at stated lines</h2>
-    <p class="note">An expected log can skip lines with <code>...</code>. A violation in a skipped line would pass tracecheck, so safetycheck reads the whole log (D10). A bounded response, such as an alarm after <code>BARRIER_TIME</code> (P11), is checked only where an expected log states the line and its bound. safetycheck has no timing rules (D22).</p>
+    <p class="note">An expected log can skip lines with <code>...</code>. A violation in a skipped line would pass tracecheck, so safetycheck reads the whole log (D10). A bounded response, such as an alarm after <code>BARRIER_TIME</code> (P11), is checked only where an expected log states the line and its bound. safetycheck checks no bounded response (D22).</p>
     <div class="cards" data-ids="D10 D22 P11"></div>
   </section>
 
