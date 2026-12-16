@@ -6,7 +6,5 @@ extend-exclude = ["tracecheck", "reference"]
 # The mechanical cases of AGENTS.md's Comments rule (comment standard, Q6).
 extend-select = ["ERA001", "FIX001", "FIX002", "FIX003", "FIX004", "PGH004"]
 
-[lint.per-file-ignores]
-# ERA001 reads the `# Implements: P1` and `# Verifies: P1` traceability tags as annotated code.
-"safetycheck/*.py" = ["ERA001"]
-"scenariocheck/*.py" = ["ERA001"]
+# ERA001 treats traceability tags as Python annotations.
+task-tags = ["TODO", "FIXME", "XXX", "Implements", "Verifies"]
