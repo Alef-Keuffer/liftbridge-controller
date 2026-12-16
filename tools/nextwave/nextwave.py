@@ -345,6 +345,18 @@ def waves(candidates):
         left = [n for n in left if n not in placed]
 
 
+def on_cycle(number, candidates):
+    seen, todo = set(), open_blockers(candidates[number])
+    while todo:
+        blocker = todo.pop()
+        if blocker == number:
+            return True
+        if blocker in candidates and blocker not in seen:
+            seen.add(blocker)
+            todo += open_blockers(candidates[blocker])
+    return False
+
+
 def report(issues, prs, pr_files, selected, label, title, template, skill):
     closing = {ref["number"]: pr["number"] for pr in prs for ref in pr["closingIssuesReferences"]}
     by_number = {issue["number"]: issue for issue in issues}
@@ -399,13 +411,15 @@ def report(issues, prs, pr_files, selected, label, title, template, skill):
 
     lines.append(" · ".join("Wave {}: {}".format(i, ", ".join(map(str, w))) for i, w in enumerate(plan, 1)) or "No wave.")
     for number in unplaced:
-        outside = [b for b in open_blockers(candidates[number]) if b not in candidates]
-        lines.append(
-            "#{} is in no wave: blocked by {}".format(
-                number, ", ".join("#{}".format(b) for b in outside) or "a cycle"
-            )
-            + (", outside the plan" if outside else "")
-        )
+        blockers = open_blockers(candidates[number])
+        outside = [b for b in blockers if b not in candidates]
+        if outside:
+            reason = "{}, outside the plan".format(", ".join("#{}".format(b) for b in outside))
+        elif on_cycle(number, candidates):
+            reason = "a cycle"
+        else:
+            reason = "{}, in no wave".format(", ".join("#{}".format(b) for b in blockers))
+        lines.append("#{} is in no wave: blocked by {}".format(number, reason))
     warnings = [
         "warning: wave {} has {} tickets, more than {}".format(i, len(w), WAVE_WARNING)
         for i, w in enumerate(plan, 1)

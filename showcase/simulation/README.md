@@ -33,4 +33,4 @@ Replay starts paused in both motion settings.
 Run `node --test showcase/simulation/*browser.test.js` for the browser
 checks. `replay-ada`, `replay-java` and `replay-rust.browser.test.js` each
 play every captured run of one language from the offline build
-(`replay.test.js`). Live runs stay in the player, through site/serve.py.
+(`replay-suite.js`). Live runs stay in the player, through site/serve.py.
