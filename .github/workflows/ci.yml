@@ -8,8 +8,9 @@ on:
 jobs:
   safetycheck:
     runs-on: ubuntu-latest
-    # The oldest Python the checker supports (TEST.md, 3.2).
-    container: python:3.8
+    # The oldest Python the checker supports (TEST.md, 3.2). Docker Hub refuses
+    # or rate-limits pulls from shared runners; AWS mirrors its official images.
+    container: public.ecr.aws/docker/library/python:3.8
     steps:
       - uses: actions/checkout@v4
         with:

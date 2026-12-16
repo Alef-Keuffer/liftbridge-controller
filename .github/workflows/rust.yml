@@ -25,7 +25,7 @@ jobs:
     timeout-minutes: 30
     # The oldest Python scenariocheck supports (TEST.md, 3.2), as in the
     # safetycheck job.
-    container: python:3.8
+    container: public.ecr.aws/docker/library/python:3.8
     env:
       # The oldest Rust rust/README.md names, pinned, so that a new Clippy lint
       # fails the change that brings it, not an unrelated one.
