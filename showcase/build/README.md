@@ -37,8 +37,9 @@ pages, scripts and styles with their sub-folders to the folder of the
 same name at the root of its output, so `showcase/overview` is served at
 `/overview/`, and then runs the
 section's own `build.py FOLDER SHA DATE` on the copy when it has one,
-with the selected process commit and its date. A new page needs no change
-here or in the tests.
+with the selected process commit and its date. A nested page's own
+`build.py` runs the same way on its copied folder, after its parents'.
+A new page needs no change here or in the tests.
 
 ## Checks
 
