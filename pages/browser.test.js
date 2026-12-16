@@ -23,6 +23,9 @@ const SITE = path.join(REPO, "site");
 const PREFIX = "/liftbridge-controller/";  // the site's address on Pages
 const BOOKMARKS = JSON.parse(fs.readFileSync(path.join(__dirname, "bookmarks.json"), "utf8"));
 const WAIT = 15000;  // ms a page may take to show what a bookmark expects
+const POLL = 50;  // ms between two looks at the page while waiting
+// Navigation drops the page's context under an evaluation; any other CDP error is a failure.
+const CONTEXT_LOST = /Cannot find context|context was destroyed|navigated or closed/;
 
 function findChrome() {
   const candidates = [process.env.CHROME,
@@ -40,9 +43,8 @@ class Browser {
       "--no-default-browser-check", "--no-sandbox", "--disable-gpu", "--user-data-dir=" + profile, "about:blank"],
     { stdio: ["ignore", "ignore", "ignore", "pipe", "pipe"] });
     const b = new Browser(proc, profile);
-    const { targetInfos } = await b.send("Target.getTargets");
-    const page = targetInfos.find((t) => t.type === "page");
-    b.session = (await b.send("Target.attachToTarget", { targetId: page.targetId, flatten: true })).sessionId;
+    const { targetId } = await b.send("Target.createTarget", { url: "about:blank" });
+    b.session = (await b.send("Target.attachToTarget", { targetId, flatten: true })).sessionId;
     await b.send("Runtime.enable", {}, b.session);
     return b;
   }
@@ -53,6 +55,11 @@ class Browser {
     this.next = 1;
     this.waiting = new Map();
     this.errors = [];  // uncaught page errors since the last navigation
+    // A browser that dies fails every message still waiting for its answer.
+    proc.once("exit", (code) => {
+      for (const { reject } of this.waiting.values()) reject(new Error("Chrome exited with " + code));
+      this.waiting.clear();
+    });
     let buffer = "";
     proc.stdio[4].on("data", (chunk) => {
       buffer += chunk.toString("utf8");
@@ -80,15 +87,17 @@ class Browser {
     });
   }
 
-  // The value of `expr` in the page; null while the page is between documents.
+  // The value of `expr` in the page; null while the page is between documents, or when
+  // `expr` throws there because what it reads is not drawn yet.
   async eval(expr) {
+    let r;
     try {
-      const r = await this.send("Runtime.evaluate", { expression: expr, returnByValue: true, awaitPromise: true }, this.session);
-      if (r.exceptionDetails) return null;
-      return r.result.value;
+      r = await this.send("Runtime.evaluate", { expression: expr, returnByValue: true, awaitPromise: true }, this.session);
     } catch (e) {
-      return null;  // the context went away under a navigation
+      if (CONTEXT_LOST.test(e.message)) return null;
+      throw e;
     }
+    return r.exceptionDetails ? null : r.result.value;
   }
 
   // Waits at most `wait` ms until `expr` is truthy in the page, and returns its value.
@@ -98,7 +107,7 @@ class Browser {
       const v = await this.eval(expr);
       if (v) return v;
       if (Date.now() > end) throw new Error("timed out waiting for " + (what || expr));
-      await new Promise((r) => setTimeout(r, 50));
+      await new Promise((r) => setTimeout(r, POLL));
     }
   }
 
@@ -111,8 +120,11 @@ class Browser {
   }
 
   async close() {
-    this.proc.kill();
-    await new Promise((r) => this.proc.once("exit", r));
+    if (this.proc.exitCode === null && this.proc.signalCode === null) {
+      const exited = new Promise((r) => this.proc.once("exit", r));
+      this.proc.kill();
+      await exited;
+    }
     fs.rmSync(this.profile, { recursive: true, force: true, maxRetries: 5 });
   }
 }
@@ -126,9 +138,15 @@ function serveStatic(root) {
   const server = http.createServer((req, res) => {
     const url = new URL(req.url, "http://localhost");
     server.requests.push(req.method + " " + url.pathname);
-    const rel = decodeURIComponent(url.pathname).slice(PREFIX.length);
+    let rel;
+    try {
+      rel = decodeURIComponent(url.pathname).slice(PREFIX.length);
+    } catch (e) {
+      if (!(e instanceof URIError)) throw e;
+      rel = null;  // a bad %-escape names no file: 404
+    }
     const file = path.join(root, rel || "index.html");
-    if (!url.pathname.startsWith(PREFIX) || !file.startsWith(root + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
+    if (rel === null || !url.pathname.startsWith(PREFIX) || !file.startsWith(root + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
       res.writeHead(404).end("not found");
       return;
     }
@@ -213,15 +231,38 @@ async function checkBookmarks(browser, base) {
   return failures;
 }
 
+// ---- Actions on a page, and what it shows, as expressions evaluated in it.
+const END = "document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true })), true";
+const CURRENT = "document.querySelector('#log .current').textContent";
+const STEPCOUNT = "document.getElementById('stepcount').textContent";
+// Picker `id` set to the option `which` finds, as a reader picks it.
+const pick = (id, which) => "(() => { const p = document.getElementById('" + id + "');" +
+  " p.value = [...p.options].find(" + which + ").value; p.dispatchEvent(new Event('change')); return true; })()";
+const regexpOf = (text) => new RegExp(text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+
+// The player, at its last step, shows the last line of the captured log `file` (runs/).
+async function replaysToEnd(browser, file) {
+  await browser.eval(END);
+  const lines = fs.readFileSync(path.join(SITE, "runs", file), "utf8").trim().split("\n");
+  assert.equal(await browser.eval(STEPCOUNT), lines.length + " / " + lines.length);
+  assert.match(await browser.eval(CURRENT), regexpOf(lines.at(-1).split(" # ")[0]));
+}
+
+// Chrome on a static server of `root`, each closed after the test `t`.
+async function staticSite(t, root) {
+  const server = await serveStatic(root);
+  t.after(() => server.close());
+  const browser = await Browser.launch(CHROME);
+  t.after(() => browser.close());
+  return { server, browser, base: "http://127.0.0.1:" + server.address().port + PREFIX };
+}
+
 // ---- The tests.
 const CHROME = findChrome();
 const skip = CHROME ? false : (process.env.CI ? false : "no Chrome: set CHROME to run the site check");
 
 test("the current site", { skip }, async (t) => {
-  const browser = await Browser.launch(CHROME);
-  const server = await serveStatic(SITE);
-  const base = "http://127.0.0.1:" + server.address().port + PREFIX;
-  t.after(async () => { server.close(); await browser.close(); });
+  const { server, browser, base } = await staticSite(t, SITE);
 
   await t.test("every recorded bookmark shows its selection and evidence", async () => {
     const failures = await checkBookmarks(browser, base);
@@ -231,16 +272,20 @@ test("the current site", { skip }, async (t) => {
 
   // Leaving a bookmark by a picker or a link, then Back, shows the bookmark again.
   const leave = {
-    "a scenario picker": "(() => { const p = document.getElementById('scenarioPick');" +
-      " p.value = [...p.options].find((o) => o.value && !o.selected).value; p.dispatchEvent(new Event('change')); return true; })()",
+    "a scenario picker": pick("scenarioPick", "(o) => o.value && !o.selected"),
+    "an implementation picker": pick("implPick", "(o) => o.value && !o.selected"),
     "a scenario line's link": "(() => { document.querySelector('#rows a[href^=\"player.html\"]').click(); return true; })()",
+    "the home link": "(() => { document.querySelector('a.home').click(); return true; })()",
   };
   const BACK = [
     ["player.html?run=s1_main#step=5", "a scenario picker"],
+    ["player.html?run=s5_car_stays&impl=java#step=3", "an implementation picker"],
+    ["player.html?run=s3_give_up_race&log=run8#step=4", "a scenario picker"],
     ["player.html?run=s1_main#step=5&src=SPEC.md:61:r;ada/src/system/road_controller.adb:92:c&tab=1", "a scenario picker"],
     ["compare.html?run=s3_give_up_race&log=run8", "a scenario picker"],
-    ["player.html?model=BrokenBarriers#step=4", "a scenario picker"],
     ["trace.html#src=T5:1:s&tab=0", "a scenario line's link"],
+    ["player.html?model=BrokenBarriers#step=4", "a scenario picker"],
+    ["model.html", "the home link"],
   ];
   for (const [url, how] of BACK) {
     await t.test("Back after " + how + " returns to " + url, async () => {
@@ -249,63 +294,50 @@ test("the current site", { skip }, async (t) => {
       const there = await browser.eval("location.href");
       await browser.eval(leave[how]);
       await browser.until("location.href !== " + JSON.stringify(there) + " && document.readyState === 'complete'", "leaving " + url);
-      const away = await browser.eval("location.href");
-      await shown(browser, away.slice(base.length));
       await browser.eval("history.back(), true");
       await browser.until("location.href === " + JSON.stringify(there), "Back to " + there);
       assert.deepEqual(await shown(browser, url), recorded);
       assert.deepEqual(browser.errors, []);
     });
   }
-  // A captured run replays from its JSON alone: the static server runs nothing (ADR-0015).
+
+  // A captured run replays from its JSON alone: the static server is asked for files only (ADR-0015).
   await t.test("S1's capture replays to its last line", async () => {
     server.requests = [];
     await open(browser, base, "player.html?run=s1_main");
-    await browser.eval(END);
-    const lines = fs.readFileSync(path.join(SITE, "runs", "s1_main.actual.txt"), "utf8").trim().split("\n");
-    assert.equal(await browser.eval("document.getElementById('stepcount').textContent"), lines.length + " / " + lines.length);
-    assert.match(await browser.eval(CURRENT), new RegExp(escape(lines.at(-1).split(" # ")[0])));
+    await replaysToEnd(browser, "s1_main.actual.txt");
     assert.deepEqual(server.requests.filter((r) => !r.startsWith("GET ")), []);
   });
 
   await t.test("S3's run 8, picked, replays alternative 3 and names its run in the address", async () => {
+    server.requests = [];
     await open(browser, base, "player.html?run=s3_give_up_race");
-    await browser.eval("(() => { const p = document.getElementById('runPick');" +
-      " p.value = [...p.options].find((o) => o.textContent === 'run8').value; p.dispatchEvent(new Event('change')); return true; })()");
+    await browser.eval(pick("runPick", "(o) => o.textContent === 'run8'"));
     assert.match(await browser.until("location.search.includes('log=run8') && location.search"), /run=s3_give_up_race&log=run8/);
-    assert.deepEqual(await browser.eval(VERDICTS), ["pass: tracecheck ✓ 3 of 4", "pass: safetycheck ✓"]);
-    await browser.eval(END);
-    const lines = fs.readFileSync(path.join(SITE, "runs", "s3_give_up_race.run8.actual.txt"), "utf8").trim().split("\n");
-    assert.equal(await browser.eval("document.getElementById('stepcount').textContent"), lines.length + " / " + lines.length);
-    assert.match(await browser.eval(CURRENT), new RegExp(escape(lines.at(-1).split(" # ")[0])));
+    assert.deepEqual((await shown(browser, "player.html")).verdicts, ["pass: tracecheck ✓ 3 of 4", "pass: safetycheck ✓"]);
+    await replaysToEnd(browser, "s3_give_up_race.run8.actual.txt");
+    assert.deepEqual(server.requests.filter((r) => !r.startsWith("GET ")), []);
   });
 
-  await t.test("the static site has no live mode", async () => {
-    await browser.go(base + "live");
-    assert.equal(await browser.until("document.body && document.body.textContent"), "not found");
+  // Only site/serve.py makes the live run: on the static site run=live has nothing to play.
+  await t.test("the static site has no live run", async () => {
     await browser.go(base + "player.html?run=live");
     assert.equal(await browser.until("document.getElementById('title').textContent === 'Could not load the run' && 'shown'"), "shown");
   });
 });
 
-const END = "document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true })), true";
-const CURRENT = "document.querySelector('#log .current').textContent";
-const VERDICTS = "[...document.querySelectorAll('#verdicts .verdict')].map((v) => v.className.split(' ').pop() + ': ' + v.textContent)";
-const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
 // The check fails on a broken site: a copy of site/ without compare.html, and whose player
 // ignores log=, the run a bookmark names.
 test("a broken route fails the bookmark check", { skip }, async (t) => {
   const copy = fs.mkdtempSync(path.join(os.tmpdir(), "bridge-site-"));
+  t.after(() => fs.rmSync(copy, { recursive: true, force: true }));
   fs.cpSync(SITE, copy, { recursive: true });
   fs.rmSync(path.join(copy, "compare.html"));
   const player = path.join(copy, "player.html");
   fs.writeFileSync(player, fs.readFileSync(player, "utf8").replace('params.get("log")', "null"));
-  const browser = await Browser.launch(CHROME);
-  const server = await serveStatic(copy);
-  t.after(async () => { server.close(); await browser.close(); fs.rmSync(copy, { recursive: true, force: true }); });
+  const { browser, base } = await staticSite(t, copy);
 
-  const failures = await checkBookmarks(browser, "http://127.0.0.1:" + server.address().port + PREFIX);
+  const failures = await checkBookmarks(browser, base);
   assert.deepEqual(failures.map((f) => f.split(": ")[0]),
     ["player.html?run=s3_give_up_race&log=run8#step=4", "compare.html?run=s3_give_up_race&log=run8"]);
 });
@@ -316,22 +348,30 @@ test("a broken route fails the bookmark check", { skip }, async (t) => {
 const BRIDGE = process.env.BRIDGE || path.join(REPO, "ada", "bin", "bridge_main");
 const ADHOC = "boat 1 at 0\ncar 1 at 2000\n";  // in no file of scenarios/
 const LIVE_WAIT = 120000;  // ms: bridge_main plays the scenario's minute at speed 10
+const LIVE_SETUP = 30000;  // ms for Chrome and serve.py to start, beyond LIVE_WAIT
 
+// serve.py on a free port of 127.0.0.1, its port read from its first line.
 function serveLive() {
   const code = "import sys, serve\ns = serve.make_server(0, sys.argv[1])\nprint(s.server_address[1], flush=True)\ns.serve_forever()";
   const proc = spawn("python3", ["-c", code, BRIDGE], { cwd: SITE, stdio: ["ignore", "pipe", "inherit"] });
   return new Promise((resolve, reject) => {
-    proc.stdout.once("data", (d) => resolve({ proc, port: Number(String(d).trim()) }));
+    let out = "";
+    proc.stdout.on("data", (d) => {
+      out += d;
+      if (out.includes("\n")) resolve({ proc, port: Number(out.split("\n")[0]) });
+    });
     proc.once("exit", (c) => reject(new Error("serve.py exited with " + c)));
   });
 }
 
 const liveSkip = skip || (fs.existsSync(BRIDGE) ? false : "no " + BRIDGE + ": run `alr build` in ada/ to smoke-test live mode");
 
-test("the live form plays an ad-hoc scenario with its safetycheck verdict only", { skip: liveSkip, timeout: LIVE_WAIT + 30000 }, async (t) => {
-  const browser = await Browser.launch(CHROME);
+// Verifies: D8, D10
+test("the live form plays an ad-hoc scenario with its safetycheck verdict only", { skip: liveSkip, timeout: LIVE_WAIT + LIVE_SETUP }, async (t) => {
   const live = await serveLive();
-  t.after(async () => { live.proc.kill(); await browser.close(); });
+  t.after(() => live.proc.kill());
+  const browser = await Browser.launch(CHROME);
+  t.after(() => browser.close());
   assert.equal(execFileSync("python3", ["-c", "import serve; print(serve.HOST)"], { cwd: SITE }).toString().trim(), "127.0.0.1");
 
   const base = "http://127.0.0.1:" + live.port + "/";
@@ -340,8 +380,9 @@ test("the live form plays an ad-hoc scenario with its safetycheck verdict only",
   await browser.eval("document.getElementById('scenario').value = " + JSON.stringify(ADHOC) + "; document.querySelector('form button').click(), true");
   await browser.until("location.href === " + JSON.stringify(base + "player.html?run=live") + " && " + READY.player, "the live run", LIVE_WAIT);
 
-  assert.equal(await browser.eval("document.getElementById('scenarioPick').value"), "live");
-  assert.deepEqual(await browser.eval(VERDICTS), ["pass: safetycheck ✓"]);
+  const got = await shown(browser, "player.html?run=live");
+  assert.equal(got.scenario, "live");
+  assert.deepEqual(got.verdicts, ["pass: safetycheck ✓"]);
   assert.equal(await browser.eval("document.getElementById('files').hidden && document.getElementById('compareLink').hidden"), true);
   // No line matched an expected line, so none carries an id or an expected line.
   assert.equal(await browser.eval("/expected line/.test(document.getElementById('log').textContent)"), false);
