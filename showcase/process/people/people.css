@@ -1,0 +1,22 @@
+.lead > p:not(.label) { max-width: 46rem }
+.claims { list-style: none; padding: 0; margin: 0 0 .8rem }
+.claims li { padding: .5rem 0 .7rem; border-bottom: 1px solid var(--rule) }
+.claims time { font: .8rem var(--mono); color: var(--muted) }
+
+.path { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(10rem, 100%), 1fr)); gap: .6rem; margin: 1rem 0 }
+.path [role=tab] { display: flex; flex-direction: column; align-items: flex-start; gap: .2rem; text-align: left;
+  padding: .7rem .8rem; font-weight: bold }
+.path [role=tab] small { font: .75rem var(--mono); font-weight: normal; opacity: .85 }
+.path [role=tab]:not(:last-child)::after { content: "→"; align-self: flex-end; margin-top: -1.4rem }
+.path [aria-selected=true] { outline: 2px solid var(--accent); outline-offset: 2px }
+.stage { max-width: 52rem }
+.stage h3 { font-size: 1.3rem; margin: .4rem 0 .4rem }
+
+.columns, .owners { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr)); gap: 1rem 1.5rem }
+.columns h3 { font-size: 1.2rem; margin: .4rem 0 }
+.owner { min-width: 0; border-top: 3px solid var(--accent); padding-top: .6rem }
+.owner h3 { font-size: 1.45rem; margin: .1rem 0 .4rem }
+.owner h4 { font: bold .8rem var(--mono); text-transform: uppercase; letter-spacing: .07em; color: var(--accent);
+  margin: .9rem 0 .2rem }
+.accounts { display: flex; flex-wrap: wrap; gap: .3rem 1rem; font-size: .9rem }
+.evidence summary, .evidence blockquote { overflow-wrap: anywhere }

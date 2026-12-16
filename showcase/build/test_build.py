@@ -186,9 +186,12 @@ class Offline(unittest.TestCase):
             self.assertIn('RETROSPECTIVE.md:39', result.stderr)
             self.assertIn('waiting-car arrival order', result.stderr)
             before, after = files(reviewed), files(earlier)
-            changed = sorted(name for name in before if before[name] != after[name])
-            self.assertEqual(changed, ['overview/index.html', 'process/index.html'])
-            pages = [EVIDENCE.findall(d.decode('utf-8')) for d in (before[changed[0]], after[changed[0]])]
+            changed = sorted(name for name in before.keys() | after.keys() if before.get(name) != after.get(name))
+            overview = 'overview/index.html'
+            self.assertIn(overview, changed)
+            self.assertIn('process/index.html', changed)
+            self.assertEqual([name for name in changed if name != overview and not name.startswith('process/')], [])
+            pages = [EVIDENCE.findall(d.decode('utf-8')) for d in (before[overview], after[overview])]
         captured = [[b for b in blocks if 'Capture ' in b] for blocks in pages]
         self.assertEqual(len(captured[0]), 2)
         self.assertEqual(captured[0], captured[1])
@@ -233,6 +236,46 @@ class Offline(unittest.TestCase):
             self.assertIn('href="../../offline.css', nested)
             self.assertIn('src="../../site/fresh.js?v=' + VERSION, nested)
             self.assertIn('src="../vendor/marked.min.js', (out / 'demo/index.html').read_text(encoding='utf-8'))
+
+    def test_section_whose_report_pages_are_all_nested_is_discovered(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            pages = {'overview/index.html': '<script src="report.js"></script>',
+                     'overview/report.js': '',
+                     'nested/page/index.html': '<script src="../../overview/report.js"></script>',
+                     'deep/a/b/index.html': '<script src="../../../overview/report.js"></script>',
+                     'notes/page/index.html': '<script src="../../site/page.js"></script>'}
+            for name, text in pages.items():
+                (root / name).parent.mkdir(parents=True, exist_ok=True)
+                (root / name).write_text(text, encoding='utf-8')
+            self.assertEqual(report.sections(root), ['deep', 'nested', 'overview'])
+
+    def test_nested_page_builds_run_on_their_copies_parents_first(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root, out, ran = Path(tmp) / 'repo', Path(tmp) / 'out', Path(tmp) / 'ran.txt'
+            script = ('import pathlib, sys\n'
+                      'pathlib.Path(sys.argv[1], "built.txt").write_text(" ".join(sys.argv[2:]))\n'
+                      'with open(%r, "a") as ran:\n'
+                      '    ran.write(pathlib.Path(sys.argv[1]).name + "\\n")\n' % str(ran))
+            for name in ('demo/index.html', 'demo/a/index.html', 'demo/a/b/index.html', 'demo/ab/index.html'):
+                (root / name).parent.mkdir(parents=True, exist_ok=True)
+                (root / name).write_text('<html lang="en"><head></head></html>', encoding='utf-8')
+            for name in ('demo/build.py', 'demo/a/build.py', 'demo/a/b/build.py', 'demo/ab/build.py'):
+                (root / name).write_text(script, encoding='utf-8')
+            report.build_section(root / 'demo', out / 'demo', VERSION, REVIEWED, '2026-12-16')
+            self.assertEqual(ran.read_text(encoding='utf-8').split(), ['demo', 'a', 'b', 'ab'])
+            for folder in ('demo', 'demo/a', 'demo/a/b', 'demo/ab'):
+                self.assertEqual((out / folder / 'built.txt').read_text(encoding='utf-8'), REVIEWED + ' 2026-12-16')
+            self.assertFalse(list(out.rglob('*.py')))
+
+    def test_failing_nested_page_build_stops_the_build_naming_it(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root, out = Path(tmp) / 'repo', Path(tmp) / 'out'
+            (root / 'demo/a').mkdir(parents=True)
+            (root / 'demo/index.html').write_text('<html lang="en"><head></head></html>', encoding='utf-8')
+            (root / 'demo/a/build.py').write_text('raise SystemExit(1)\n', encoding='utf-8')
+            with self.assertRaisesRegex(SystemExit, re.escape(str(root / 'demo/a/build.py')) + ' failed'):
+                report.build_section(root / 'demo', out / 'demo', VERSION, REVIEWED, '2026-12-16')
 
     def test_missing_cited_file_stops_the_build(self):
         page = ('<p data-revision="%s"></p><a data-capture="NOTES.md" data-excerpt="P1">P1</a>' % REVIEWED)

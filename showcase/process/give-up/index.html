@@ -5,15 +5,155 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Lift bridge controller · The give-up decision</title>
   <link rel="stylesheet" href="../../overview/report.css">
+  <link rel="stylesheet" href="give-up.css">
+  <script defer src="../../site/page.js"></script>
+  <script defer src="../../site/source-core.js"></script>
   <script defer src="../../overview/report.js"></script>
+  <script defer src="give-up.js"></script>
 </head>
 <body data-section="Process">
 <header></header>
-<main>
+<main id="giveup">
   <section class="lead">
     <p class="label">Process / The give-up decision</p>
     <h1>The give-up decision</h1>
-    <p>Planned in #313.</p>
+    <p>When no boat enters the channel within the give-up time after the boat signal turns green, the opening
+      must end, or the road stays closed for ever. The shared specification says how it ends; each implementation
+      then built it in its own language, and review found where one missed a case.
+      This page follows that decision from an unclear phrase to the two outcomes the captured S3 runs show.</p>
+    <p class="source" data-revision="7fadd5efce89f50e0a72b30f931cc9a3e593fbeb">
+      <span class="kind history">Reviewed history</span> quotes the project's records at the process revision
+      <span id="process"></span>.
+      <span class="kind capture">Captured runs</span> and the specification they were checked against come from
+      the capture <span id="capture"></span>.</p>
+  </section>
+
+  <section aria-labelledby="wordingTitle">
+    <h2 id="wordingTitle">From an unclear phrase to a rule</h2>
+    <p class="note"><span class="kind history">Reviewed history</span> The wording of the first two steps is
+      superseded. ADR-0011 is the decision in force; the specification below is the only rule that holds.</p>
+    <ol class="steps">
+      <li class="superseded" id="lost-turn">
+        <p class="label">30 November · issue #8 · superseded</p>
+        <p>The first draft of E1 ended a give-up after a fixed wait and said the boat had lost its turn. A
+          grilling session asked what that meant. It decided that a boat still waiting gets the next opening, and
+          kept the wait: the river turned the boat signal red, then waited the channel clearance time, trusting
+          that a boat passing the signal would be seen by then.</p>
+        <a data-process="docs/grilling/2026-11-30-boat-give-up.md" data-excerpt="a boat loses its turn">Why it was grilled</a>
+        <a data-process="docs/grilling/2026-11-30-boat-give-up.md" data-excerpt="A boat still at the approach when an opening ends at the give-up time gets the next opening">Boat give-up, Q5</a>
+        <a data-process="docs/grilling/2026-11-30-boat-give-up.md" data-excerpt="The channel clearance time stays">Boat give-up, Q9</a>
+        <a class="old" href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/1432fe9/SPEC.md?plain=1#L47">E1 as first written, at 1432fe9 ↗</a>
+      </li>
+      <li class="superseded" id="no-boat-passing">
+        <p class="label">2 December · Luís Arruda · superseded</p>
+        <p>Explaining E1 showed that its wording said every give-up ends with no boat passing, while T19 lets a
+          boat seen after the red still pass. The fix separated the two outcomes a give-up can have.</p>
+        <a data-process="agent-log/2026-12-02-0817Z-e1-wording-fixed.md" data-excerpt="said that every give-up ends with no boat passing">The wording fix</a>
+      </li>
+      <li class="decided" id="slow-boat">
+        <p class="label">3 December · ADR-0011 · in force</p>
+        <p>A boat slower than the clearance time was still unseen when the river gave the span back, so the span
+          could lower on it. The channel now starts at the boat signal, and the river gives the span back on the
+          signal's own confirmation, <code>SignalRed</code>, with no timer. This reversed boat give-up, Q9.</p>
+        <a data-process="docs/grilling/2026-12-03-channel-starts-at-boat-signal.md" data-excerpt="A boat slower than that is not yet seen when the river gives the span back">The slow boat</a>
+        <a data-process="docs/grilling/2026-12-03-channel-starts-at-boat-signal.md" data-excerpt="After a give-up the river gives the span back on `SignalRed`, with no timer">Channel at signal, Q2</a>
+        <a data-process="docs/adr/0011-channel-starts-at-boat-signal.md" data-excerpt="This reverses boat give-up, Q9">ADR-0011</a>
+      </li>
+    </ol>
+  </section>
+
+  <section aria-labelledby="ruleTitle" class="authoritative">
+    <h2 id="ruleTitle">The rule today</h2>
+    <p class="note"><span class="kind capture">Specification</span> The rows of SPEC.md, as captured with the runs.
+      SPEC.md is frozen and authoritative.</p>
+    <ul class="rows">
+      <li><a data-capture="SPEC.md" data-excerpt="| E1 |">E1: the give-up</a></li>
+      <li><a data-capture="SPEC.md" data-excerpt="| P6 |">P6: the road reopens</a></li>
+      <li><a data-capture="SPEC.md" data-excerpt="| P13 |">P13: release only after SignalRed</a></li>
+      <li><a data-capture="SPEC.md" data-excerpt="| D16 |">D16: the decision</a></li>
+      <li><a data-capture="SPEC.md" data-excerpt="| AS11 |">AS11: one queue from the river hardware</a></li>
+    </ul>
+    <h3>Why SignalRed matters</h3>
+    <p>The give-up <code>Timeout</code> and the channel sensor come from different threads, so nothing orders
+      them. <code>SignalRed</code> comes from the river hardware, the same thread and the same queue as
+      <code>ChannelOccupied</code>. A boat that passed the signal before the red took effect is therefore reported
+      before the confirmation (AS11). Waiting for <code>SignalRed</code> in <code>Confirming</code> lets the river
+      trust a clear channel without assuming how long a boat or a message takes, and P13 makes every release wait
+      for it, on the normal path too.</p>
+    <h3>Where the model checks it</h3>
+    <p>TLC explores every order of these messages in <a href="../../verification/model.html">the TLA+ model</a>.
+      A boat's pass reports leaving the approach and entering the channel in one step, the river
+      leaves <code>Confirming</code> for <code>Passing</code> on it (T19) or releases on <code>SignalRed</code>
+      (T20), and an invariant fails any release without the confirmation.</p>
+    <ul class="rows">
+      <li><a data-capture="model/LiftBridge.tla" data-excerpt="Implements: AS2, D17, ADR-0011">A boat passes the signal</a></li>
+      <li><a data-capture="model/LiftBridge.tla" data-excerpt="Implements: T19 (Confirming">T19 in the model</a></li>
+      <li><a data-capture="model/LiftBridge.tla" data-excerpt="Implements: T20 + T24">T20 with T24 in the model</a></li>
+      <li><a data-capture="model/LiftBridge.tla" data-excerpt="Verifies: P13 (log-level, ADR-0011)">The P13 invariant</a></li>
+    </ul>
+  </section>
+
+  <section aria-labelledby="reviewsTitle">
+    <h2 id="reviewsTitle">Reviews that shaped the two outcomes</h2>
+    <p class="note"><span class="kind history">Reviewed history</span> Each implementation's own records. The
+      author of a change and whoever found its defect are named apart.</p>
+    <div class="reviews">
+      <article id="review-rust">
+        <p class="label">Rust · Luís Arruda</p>
+        <p>The first give-up left out T19 and T24. A boat seen after the red was ignored, so the next
+          <code>SignalRed</code> would give the span back with the boat in the channel; and a boat still waiting
+          at <code>SignalRed</code> left the river stuck. The review sub-agents found both, and the session added
+          them with their unit tests.</p>
+        <a data-process="agent-log/2026-12-07-0811Z-rust-give-up.md" data-excerpt="a reachable path to breaking P2">T19 left out</a>
+        <a data-process="agent-log/2026-12-07-0811Z-rust-give-up.md" data-excerpt="It also left T24 out">T24 left out</a>
+        <a data-process="agent-log/2026-12-07-0811Z-rust-give-up.md" data-excerpt="the Standards axis found the P2 path">Who found it</a>
+        <p class="joins">Now taken in <a href="#outcome-3">outcome 3</a> (T19) and <a href="#outcome-2">outcome 2</a> (T24).</p>
+      </article>
+      <article id="review-java">
+        <p class="label">Java · Diogo Ferreira</p>
+        <p>The river's <code>SignalRed</code> arm in <code>Confirming</code> dropped <code>confirmed = true</code>
+          when a boat was still waiting, the very path where the river asks for the next opening. Review on the
+          pull request found it; the session corrected the arm.</p>
+        <a data-process="agent-log/2026-12-09-2250Z-pr184-java-s2-review-fixes.md" data-excerpt="dropped `confirmed = true` on `Confirming` + `SignalRed` when `waiting == true`">The defect</a>
+        <a data-process="agent-log/2026-12-09-2250Z-pr184-java-s2-review-fixes.md" data-excerpt="PR review by Alef-Keuffer (and artmear)">Who found it</a>
+        <a data-process="agent-log/2026-12-08-2148Z-java-s3-s20-cutover.md" data-excerpt="alternative 1: 0, alternative 2: 10">Java's first S3 runs, 8 December</a>
+        <p class="joins">Now taken in <a href="#outcome-2">outcome 2</a> (T20, then T24).</p>
+      </article>
+      <article id="review-ada">
+        <p class="label">Ada/SPARK · Alef Keuffer</p>
+        <p>A delegated sub-agent wrote T19 last, with its mandatory unit test and its proof, and the session's
+          design review of every transition found no discrepancy: no correction to the give-up path is recorded.
+          Its own S3 runs reported the race path once: an earlier run, recorded in the log, not the capture shown
+          below.</p>
+        <a data-process="agent-log/2026-12-07-1518Z-ada-s3-s20-t19-cutover.md" data-excerpt="Gemini 4 Neon (delegated implementation sub-agent)">Who wrote it</a>
+        <a data-process="agent-log/2026-12-07-1518Z-ada-s3-s20-t19-cutover.md" data-excerpt="35/35 active transitions and all sneak paths conform">The design review</a>
+        <a data-process="agent-log/2026-12-07-1518Z-ada-s3-s20-t19-cutover.md" data-excerpt="live `T19` race path hit in alternative 3">The race path, reported</a>
+        <p class="joins">Now taken in <a href="#outcome-3">outcome 3</a> (T19).</p>
+      </article>
+    </div>
+  </section>
+
+  <section aria-labelledby="outcomesTitle">
+    <h2 id="outcomesTitle">The two outcomes in the captured runs</h2>
+    <p class="note"><span class="kind capture">Captured runs</span> In S3 the boat tries to pass just as the
+      give-up time ends. Each event opens Simulation at that step; Back returns here.
+      <a href="../../simulation/s3-race/index.html">All four legal orders of S3</a>.</p>
+    <div class="outcomes">
+      <article id="outcome-2" data-transition="T20" data-alternatives="2">
+        <p class="label">Outcome 2</p>
+        <h3>The boat sees red and stays</h3>
+        <p><code>SignalRed</code> reaches the river in <code>Confirming</code> with the channel clear (T20). The
+          boat still waits, so the river asks for the span again before it gives it back (T24).</p>
+        <p class="event" role="status">Loading capture…</p>
+      </article>
+      <article id="outcome-3" data-transition="T19" data-alternatives="3 4">
+        <p class="label">Outcome 3</p>
+        <h3>The boat passed before red took effect</h3>
+        <p><code>ChannelOccupied</code> reaches the river in <code>Confirming</code> before <code>SignalRed</code>
+          (T19), and the boat passes as in J2.</p>
+        <p class="event" role="status">Loading capture…</p>
+      </article>
+    </div>
   </section>
 </main>
 <footer></footer>

@@ -31,23 +31,30 @@ classic-baseline tag in a separate directory.
 
 ## Sections
 
-A section is a folder of `showcase/` holding a page that loads
-`../overview/report.js`. The generator finds each section, copies its
+A section is a folder of `showcase/` holding a page, at any depth, that
+loads `overview/report.js`. The generator finds each section, copies its
 pages, scripts and styles with their sub-folders to the folder of the
 same name at the root of its output, so `showcase/overview` is served at
 `/overview/`, and then runs the
 section's own `build.py FOLDER SHA DATE` on the copy when it has one,
-with the selected process commit and its date. A new page needs no change
-here or in the tests.
+with the selected process commit and its date. A nested page's own
+`build.py` runs the same way on its copied folder, after its parents'.
+A new page needs no change here or in the tests.
 
 ## Checks
 
+From the repository root, `./check` runs the linters and every test suite
+that `tools/tests/suites.py` finds by file name, at any depth. CI runs the
+same suites by kind:
+
 ```sh
-python3 -m unittest discover showcase/build
-python3 -m unittest discover showcase/process
-node --test 'site/*.test.js' showcase/traceability/trace-core.test.js
-node --test 'showcase/*/*browser.test.js'
+./check
+python3 tools/tests/suites.py --run python
+python3 tools/tests/suites.py --run node
+python3 tools/tests/suites.py --run browser
 ```
+
+`python3 tools/tests/suites.py` prints each suite with its command.
 
 The Python tests compare two builds byte for byte and inspect the complete
 Pages artifact against both Git trees. The offline Chrome test allows only
