@@ -6,8 +6,8 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
-const { REPO, SITE, READY, staticSite, skip, sendKey } = require("../build/harness.js");
-const Wait = require("./s5-wait/s5-wait-core.js");
+const { REPO, SITE, READY, staticSite, skip, sendKey } = require("../../build/harness.js");
+const Wait = require("./s5-wait-core.js");
 
 const capture = dir => JSON.parse(fs.readFileSync(path.join(SITE, "runs", dir, "s5_car_stays.json"), "utf8")).runs[0];
 

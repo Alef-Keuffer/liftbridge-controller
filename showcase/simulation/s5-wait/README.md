@@ -19,7 +19,6 @@ own tracecheck and safetycheck results. The last section measures the car's
 stay and the boat's wait from the shown capture and explains why AS4 lifts
 P4's bound while P1 still applies.
 
-`s5-wait-core.js` holds the page's logic; its tests and the offline browser
-test are in `../s5-wait.browser.test.js`, beside this folder, because the
-browser glob `showcase/*/*browser.test.js` does not reach sub-folders. Run
-`node --test showcase/simulation/s5-wait.browser.test.js`.
+`s5-wait-core.js` holds the page's logic; `browser.test.js` tests it and
+the page in offline Chrome. Run
+`node --test showcase/simulation/s5-wait/browser.test.js`.
