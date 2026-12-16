@@ -7,7 +7,7 @@ document.querySelector("header").innerHTML = `
   <a class="brand" href="${report}#overview">Lift bridge</a>
   <nav aria-label="Report">
     <a href="${report}#overview">Overview</a>
-    <a href="${report}#specification">Specification</a>
+    <a href="../specification/index.html">Specification</a>
     <a href="../simulation/index.html">Simulation</a>
     <a href="${report}#verification">Verification</a>
     <a href="${report}#process">Process</a>
