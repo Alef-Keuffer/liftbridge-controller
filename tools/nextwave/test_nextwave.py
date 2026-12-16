@@ -347,3 +347,85 @@ class Apply(unittest.TestCase):
         code, _, err, posts = apply("365:364", "--title", "nextwave")
         self.assertEqual((code, posts), (2, []))
         self.assertIn("--apply", err)
+
+
+MERGED = [json.loads(line) for line in (TESTDATA / "merged-prs.jsonl").read_text(encoding="utf-8").splitlines()]
+
+
+def with_writes(issues, writes):
+    """issues with a prediction appended to each body in writes ({number: Writes text})."""
+    issues = json.loads(json.dumps(issues))
+    for item in issues:
+        if item["number"] in writes:
+            item["body"] += "\n\nPredicted by /plan-waves at {} on 2026-12-16\nWrites: {}\n".format(SHA, writes[item["number"]])
+    return issues
+
+
+def lint(*argv, issues=ISSUES, merged=MERGED):
+    """Run main with --lint on recorded open issues and merged PRs; return (exit code, stdout, stderr)."""
+
+    def gh(*args):
+        if args[:2] == ("api", "graphql"):
+            query = next(a for a in args if a.startswith("query="))
+            nodes = merged if "pullRequests" in query else issues
+            return "".join(json.dumps(n) + "\n" for n in nodes)
+        raise AssertionError("unexpected gh call: {}".format(args))
+
+    out, err = StringIO(), StringIO()
+    with mock.patch.object(nextwave, "gh", gh), redirect_stdout(out), redirect_stderr(err):
+        try:
+            code = nextwave.main(["--lint", *argv])
+        except SystemExit as stop:
+            code = stop.code
+    return code, out.getvalue(), err.getvalue()
+
+
+def closing(pr, issue_writes):
+    """MERGED with the tickets closed by PR #pr given predictions ({number: Writes text})."""
+    merged = json.loads(json.dumps(MERGED))
+    refs = next(p for p in merged if p["number"] == pr)["closingIssuesReferences"]
+    refs["nodes"] = with_writes(refs["nodes"], issue_writes)
+    return merged
+
+
+class Lint(unittest.TestCase):
+    def test_nothing_found_still_exits_zero(self):
+        code, out, err = lint()
+        self.assertEqual((code, err), (0, ""))
+        self.assertEqual(out.splitlines(), ["Missing links:", "(none)", "Prediction misses:", "(none)"])
+
+    def test_overlapping_writes_without_a_link(self):
+        issues = with_writes(ISSUES, {364: "`showcase/`", 366: "`showcase/overview/browser.test.js`", 370: "`tools/nextwave/`"})
+        code, out, _ = lint(issues=issues)
+        self.assertEqual(code, 0)
+        self.assertIn("#364 and #366 both write showcase/overview/browser.test.js", out.splitlines())
+        self.assertEqual(out.count(" both write "), 1)
+
+    def test_linked_pairs_are_skipped_either_way(self):
+        issues = with_writes(ISSUES, {201: "`ada/`", 202: "`ada/src/`"})
+        self.assertNotIn(" both write ", lint(issues=issues)[1])
+        issue(202, issues)["blockedBy"]["nodes"] = []
+        issue(201, issues)["blockedBy"]["nodes"] = [{"number": 202, "state": "OPEN"}]
+        self.assertNotIn(" both write ", lint(issues=issues)[1])
+
+    def test_agent_log_and_unready_tickets_are_skipped(self):
+        issues = with_writes(ISSUES, {364: "`agent-log/`", 366: "`agent-log/`, `x.md`", 361: "`x.md`"})
+        self.assertNotIn(" both write ", lint(issues=issues)[1])
+
+    def test_files_changed_outside_the_prediction(self):
+        merged = closing(395, {372: "`.claude/skills/plan-waves/`, `tools/nextwave/*.py`"})
+        code, out, _ = lint(merged=merged)
+        self.assertEqual(code, 0)
+        self.assertIn(
+            "PR #395 (#372): .agents/skills/plan-waves, tools/nextwave/README.md", out.splitlines()
+        )
+        self.assertNotIn("agent-log", out)
+
+    def test_a_pr_inside_its_prediction_or_without_one_is_skipped(self):
+        merged = closing(394, {365: "`.github/`, `AGENTS.md`, `TEST.md`, `check`, `showcase/`"})
+        self.assertEqual(lint(merged=merged)[1].splitlines()[-2:], ["Prediction misses:", "(none)"])
+
+    def test_lint_takes_no_selection(self):
+        code, out, err = lint("370")
+        self.assertEqual((code, out), (2, ""))
+        self.assertIn("--lint", err)
