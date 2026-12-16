@@ -50,14 +50,26 @@ function applyTheme() {
   document.documentElement.dataset.theme = theme.value === "system" ? preferred : theme.value;
 }
 function restoreTheme() {
-  theme.value = localStorage.getItem("overview-theme") || "system";
+  try {
+    theme.value = localStorage.getItem("overview-theme") || "system";
+  } catch (error) {
+    if (!(error instanceof DOMException)) throw error;
+    theme.value = "system";
+  }
   applyTheme();
 }
 theme.onchange = () => {
-  if (theme.value === "system") localStorage.removeItem("overview-theme");
-  else localStorage.setItem("overview-theme", theme.value);
   applyTheme();
+  try {
+    if (theme.value === "system") localStorage.removeItem("overview-theme");
+    else localStorage.setItem("overview-theme", theme.value);
+  } catch (error) {
+    if (!(error instanceof DOMException)) throw error;
+    console.warn("Theme applies to this page only.", error);
+  }
 };
 system.addEventListener("change", applyTheme);
-window.addEventListener("pageshow", restoreTheme);
+window.addEventListener("pageshow", event => {
+  if (event.persisted) restoreTheme();
+});
 restoreTheme();

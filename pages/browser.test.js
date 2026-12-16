@@ -599,15 +599,16 @@ test("Simulation respects motion preference during a recorded raise", { skip }, 
   }
 });
 
+const REPORT_SECTIONS = ["Overview", "Specification", "Simulation", "Verification", "Process", "Demonstration"];
+
 // Grader experience Q8, Q16. Exercise the links served from the repository root.
 test("Overview and Simulation share report destinations, tools and original documents", { skip }, async t => {
   const { browser, base } = await staticSite(t, REPO);
-  const sections = ["Overview", "Specification", "Simulation", "Verification", "Process", "Demonstration"];
   for (const page of ["overview", "simulation"]) {
     await browser.go(base + page + "/index.html");
     await browser.until("!!document.querySelector('header nav')", "report navigation");
     const links = await browser.eval("Array.from(document.querySelectorAll('header nav a'), a => [a.textContent, a.href])");
-    assert.deepEqual(links.map(([name]) => name), sections);
+    assert.deepEqual(links.map(([name]) => name), REPORT_SECTIONS);
     for (const [name, href] of links) {
       await browser.go(href);
       const target = name === "Simulation" ? "#step:enabled" : "#" + name.toLowerCase();
@@ -649,7 +650,10 @@ test("Overview and Simulation follow the system and share a keyboard-accessible 
     await browser.go(base + page + "/index.html");
     await browser.until("!!document.querySelector('#play:enabled')", page);
     assert.equal(await browser.eval(scheme), "light");
-    for (const label of ["Lift bridge", "Overview", "Specification", "Simulation", "Verification", "Process", "Demonstration", "Theme"]) {
+    const controls = page === "simulation"
+      ? ["player.html?run=s5_car_stays", "Reset", "Play", "Step"]
+      : ["Scenarios passed per check ↓", "Replay S1 →", "Process ↓", "Play", "S1 event"];
+    for (const label of ["Lift bridge", ...REPORT_SECTIONS, "Theme", ...controls]) {
       for (const type of ["keyDown", "keyUp"]) {
         await browser.send("Input.dispatchKeyEvent", { type, key: "Tab", windowsVirtualKeyCode: 9 }, browser.session);
       }
@@ -657,6 +661,7 @@ test("Overview and Simulation follow the system and share a keyboard-accessible 
         const el = document.activeElement;
         const rect = el.getBoundingClientRect();
         if (getComputedStyle(el).outlineStyle === 'none' || rect.top < 0 || rect.bottom > innerHeight) return null;
+        if (el.id === 'revision') return el.href.split('/').pop();
         return el.getAttribute('aria-label') || el.textContent;
       })()`), label);
     }
@@ -711,4 +716,22 @@ test("Overview and Simulation keep text and diagram cues distinct in both themes
       }
     }
   }
+});
+
+test("Overview follows the system and allows changes when storage is denied", { skip }, async t => {
+  const { browser, base } = await staticSite(t, REPO);
+  await browser.send("Page.enable", {}, browser.session);
+  await browser.send("Page.addScriptToEvaluateOnNewDocument", {
+    source: `Object.defineProperty(window, 'localStorage', {
+      get() { throw new DOMException('Storage blocked', 'SecurityError'); }
+    })`,
+  }, browser.session);
+  await browser.send("Emulation.setEmulatedMedia", {
+    features: [{ name: "prefers-color-scheme", value: "dark" }],
+  }, browser.session);
+  await openOverview(browser, base);
+  const scheme = "getComputedStyle(document.documentElement).colorScheme";
+  assert.equal(await browser.eval(scheme), "dark");
+  await chooseTheme(browser, "light");
+  assert.equal(await browser.eval(scheme), "light");
 });
