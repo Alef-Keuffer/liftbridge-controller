@@ -484,9 +484,9 @@ test("Simulation holds Step steady while the S5 log and diagram follow", { skip 
   const { browser, base } = await staticSite(t, REPO);
   await browser.go(base + "simulation/index.html");
   await browser.until("document.querySelector('#step')?.disabled === false", "S5 ready");
-  for (const height of [650, 768]) {
+  for (const [width, height] of [[360,740], [390,844], [1366,650], [1366,768], [1440,900]]) {
     await browser.send("Emulation.setDeviceMetricsOverride",
-      { width: 1366, height, deviceScaleFactor: 1, mobile: false }, browser.session);
+      { width, height, deviceScaleFactor: 1, mobile: false }, browser.session);
     for (const theme of ["light", "dark"]) {
       await browser.eval(`if (document.documentElement.dataset.theme !== '${theme}') document.querySelector('#theme').click()`);
       assert.equal(await browser.eval("getComputedStyle(document.documentElement).colorScheme"), theme);
@@ -503,12 +503,14 @@ test("Simulation holds Step steady while the S5 log and diagram follow", { skip 
           const step = rect(get('step'));
           return { steady: start.x === step.x && start.y === step.y && step.bottom <= innerHeight &&
             row.top >= log.top && row.bottom <= log.bottom && !scrollY &&
-            ['event','diagram','scene'].every(id => rect(get(id)).bottom <= innerHeight),
+            rect(get('inspect')).bottom <= innerHeight &&
+            ['event','scene'].every(id => rect(get(id)).bottom <= innerHeight) &&
+            (innerWidth <= 1120 || rect(get('diagram')).bottom <= innerHeight),
             matches: active.textContent.includes(get('event').textContent), diagram: get('diagram').innerText,
             indications: get('indications').textContent };
         });
       })()`);
-      positions.forEach(({ steady, matches }, i) => assert.ok(steady && matches, [height, theme, i+1].join(" ")));
+      positions.forEach(({ steady, matches }, i) => assert.ok(steady && matches, [width, height, theme, i+1].join(" ")));
       assert.match(positions[7].diagram, /T5.*WaitingClear/);
       assert.match(positions[9].diagram, /T6.*Closed/);
       assert.match(positions[7].indications, /Barrier down · Span down · Boat signal red · Car on span/);

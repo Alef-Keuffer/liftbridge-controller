@@ -39,7 +39,8 @@ button:disabled { opacity: .55; cursor: default }
 #log span { opacity: .85 }
 @media (max-width: 1120px), (max-height: 620px) {
   main { height: auto; grid-template-columns: 1fr; grid-template-rows: auto; gap: 1rem }
-  .title, .current { flex-wrap: wrap; padding-bottom: 0 }
+  .title { flex-wrap: wrap; padding-bottom: 0 }
+  .current { display: grid; grid-template-columns: 5rem minmax(0, 1fr) }
   .console, .evidence { display: block }
   svg { height: auto }
   .controls { flex-wrap: wrap }
@@ -55,8 +56,8 @@ button:disabled { opacity: .55; cursor: default }
 #inspect { flex-shrink: 0 }
 dialog { width: min(45vw, 48rem); margin-right: 2vw; background: var(--paper); color: var(--ink); border: 2px solid; padding: 1.25rem }
 dialog::backdrop { background: #10232b55 }
-dialog form { float: right }
-#file { margin-top: .5rem; color: var(--muted); overflow-wrap: anywhere }
+dialog form { float: right; margin: 0 0 .75rem .75rem }
+#file { clear: right; margin-top: .5rem; color: var(--muted); overflow-wrap: anywhere }
 pre, #transitions { font: .9rem/1.6 var(--mono); white-space: pre-line; overflow-wrap: anywhere }
 mark { background: var(--ink); color: var(--paper); font-weight: bold }
 @media (max-width: 1120px) {
