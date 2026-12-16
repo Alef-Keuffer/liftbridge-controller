@@ -92,3 +92,19 @@ class CommentDiffTests(unittest.TestCase):
         self.assertEqual(result.returncode, 1, result.stderr)
         self.assertIn("literal.py", result.stdout)
         self.assertIn("template.js", result.stdout)
+
+    def test_comment_markers_and_significant_whitespace(self):
+        function = r"function f(x) { return /https?:\/\//.test(x) ? 1 : 0; }"
+        result = self.compare(
+            {
+                "match.js": (function, function.replace("1", "2")),
+                "url.css": (
+                    "p {background:url(/img/*1*/x.svg)}",
+                    "p {background:url(/img/*2*/x.svg)}",
+                ),
+                "text.html": ("<pre>a\n\nb</pre>", "<pre>a\nb</pre>"),
+            }
+        )
+        self.assertEqual(result.returncode, 1, result.stderr)
+        for name in ("match.js", "url.css", "text.html"):
+            self.assertIn(name, result.stdout)

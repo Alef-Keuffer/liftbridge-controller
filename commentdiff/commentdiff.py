@@ -31,11 +31,14 @@ def python_code(source):
 
 QUOTED = r"""(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')"""
 BLOCK = r"/\*.*?\*/"
-REGEX = r"(?<=[=(:,!;?\[])\s*/(?![*/])(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\\[\n])+/[a-z]*"
-JS = re.compile(REGEX + "|" + QUOTED + r"|`(?:\\.|[^`\\])*`|//[^\r\n]*|" + BLOCK, re.S)
-CSS = re.compile(QUOTED + "|" + BLOCK, re.S)
+JS_REGEX_LITERAL = r"(?:(?<=[=(:,!;?\[])|(?<=\breturn)|(?<=\bthrow)|(?<=\bcase)|(?<==>))\s*/(?![*/])(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\\[\n])+/[a-z]*"
+JS = re.compile(
+    JS_REGEX_LITERAL + "|" + QUOTED + r"|`(?:\\.|[^`\\])*`|//[^\r\n]*|" + BLOCK, re.S
+)
+CSS_URL = r"""\burl\(\s*(?:\\.|[^\s"'()\\])*\s*\)"""
+CSS = re.compile(CSS_URL + "|" + QUOTED + "|" + BLOCK, re.I | re.S)
 HTML = re.compile(
-    r"<!--.*?-->|(<(script|style)\b[^>]*>)(.*?)(</\2\s*>)|"
+    r"<!--.*?-->|(<(script|style|pre|textarea|title)\b[^>]*>)(.*?)(</\2\s*>)|"
     r"""<(?:[^<>"']|"[^"]*"|'[^']*')+>""",
     re.I | re.S,
 )
@@ -48,8 +51,13 @@ def web_code(source, pattern):
         token = match.group()
         if pattern is HTML:
             if match[1]:
-                syntax = JS if match[2].lower() == "script" else CSS
-                literals.append(web_code(match[3], syntax))
+                tag = match[2].lower()
+                if tag in ("script", "style"):
+                    literals.append(web_code(match[3], JS if tag == "script" else CSS))
+                elif tag == "pre":
+                    literals.append(re.sub(r"<!--.*?-->", "", match[3], flags=re.S))
+                else:
+                    literals.append(match[3])
                 return match[1] + match[4]
             return "" if token.startswith("<!--") else token
         if token.startswith(("//", "/*")):
@@ -63,10 +71,12 @@ def web_code(source, pattern):
     ), literals
 
 
-def code(path, data):
-    if path.suffix == ".py":
-        return python_code(data)
-    return web_code(data.decode(), {".js": JS, ".css": CSS, ".html": HTML}[path.suffix])
+READERS = {
+    ".py": python_code,
+    ".js": lambda data: web_code(data.decode(), JS),
+    ".css": lambda data: web_code(data.decode(), CSS),
+    ".html": lambda data: web_code(data.decode(), HTML),
+}
 
 
 def git(*args):
@@ -91,7 +101,8 @@ def main():
     checked = bad = 0
     for header, name in zip(fields, fields):
         path = Path(os.fsdecode(name))
-        if path.suffix not in (".py", ".js", ".css", ".html"):
+        read_code = READERS.get(path.suffix)
+        if read_code is None:
             continue
         checked += 1
         mode, new_mode, old, new, status = header[1:].split()
@@ -99,7 +110,7 @@ def main():
             before = git("cat-file", "blob", old)
             after = git("cat-file", "blob", new) if args.head else path.read_bytes()
             try:
-                if code(path, before) == code(path, after):
+                if read_code(before) == read_code(after):
                     continue
             except (SyntaxError, ValueError, tokenize.TokenError) as error:
                 print(f"{path}: {error}", file=sys.stderr)
