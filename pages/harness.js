@@ -8,18 +8,12 @@ const path = require("node:path");
 const { spawn } = require("node:child_process");
 
 const REPO = path.resolve(__dirname, "..");
-
 const SITE = path.join(REPO, "site");
-
 const PREFIX = "/liftbridge-controller/";
-
 const BOOKMARKS = JSON.parse(fs.readFileSync(path.join(__dirname, "bookmarks.json"), "utf8"));
-
 const WAIT_MS = 15000;
-
 const POLL_MS = 50;
 // Navigation drops the page's context under an evaluation; any other CDP error is a failure.
-
 const CONTEXT_LOST = /Cannot find context|context was destroyed|navigated or closed/;
 
 function findChrome() {
@@ -171,11 +165,9 @@ const READY = {
   trace: "document.querySelectorAll('#rows tr').length > 1",
   model: "document.querySelectorAll('#stats dt').length > 0",
 };
-
 const DRAWER = "(() => { const d = document.querySelector('.src-drawer');" +
   " return d && !d.hidden ? { where: d.querySelector('.src-where').textContent," +
   " tabs: [...d.querySelectorAll('.src-tab')].map((t) => (t.classList.contains('on') ? '* ' : '') + t.querySelector('.src-pick').textContent) } : null; })()";
-
 const SHOWN = {
   player: `({ title: document.getElementById('title').textContent,
     scenario: document.getElementById('scenarioPick').value,
@@ -237,14 +229,10 @@ async function checkBookmarks(browser, base) {
 }
 
 const END = "document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true })), true";
-
 const CURRENT = "document.querySelector('#log .current').textContent";
-
 const STEPCOUNT = "document.getElementById('stepcount').textContent";
-
 const pick = (id, which) => "(() => { const p = document.getElementById('" + id + "');" +
   " p.value = [...p.options].find(" + which + ").value; p.dispatchEvent(new Event('change')); return true; })()";
-
 const regexpOf = (text) => new RegExp(text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
 
 async function replaysToEnd(browser, file) {
@@ -267,7 +255,6 @@ async function staticSite(t, root) {
 }
 
 const CHROME = findChrome();
-
 const skip = CHROME ? false : (process.env.CI ? false : "no Chrome: set CHROME to run the site check");
 
 async function chooseTheme(browser, value) {

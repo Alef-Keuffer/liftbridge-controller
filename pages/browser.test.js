@@ -92,11 +92,8 @@ test("a broken route fails the bookmark check", { skip }, async (t) => {
 });
 
 const BRIDGE = process.env.BRIDGE || path.join(REPO, "ada", "bin", "bridge_main");
-
 const UNLISTED_SCENARIO = "boat 1 at 0\ncar 1 at 2000\n";
-
 const LIVE_WAIT_MS = 120000;
-
 const LIVE_SETUP_MS = 30000;
 
 function serveLive() {

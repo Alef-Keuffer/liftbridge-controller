@@ -166,10 +166,8 @@ const indicationsOf = (s) => ["Road " + s.roadLight, "Barrier " + s.barriers.rep
   "Span " + s.span, "Boat signal " + s.boatSignal]
   .concat(s.car === "occupied" ? ["Car on span"] : [], s.approach === "occupied" ? ["Boat at approach"] : [],
     s.channel === "occupied" ? ["Boat in channel"] : [], s.alarm ? ["Alarm"] : []).join(" · ");
-
 const runsOf = (dir) => JSON.parse(fs.readFileSync(path.join(SITE, "runs", dir, "index.json"), "utf8")).scenarios
   .map(({ name }) => JSON.parse(fs.readFileSync(path.join(SITE, "runs", dir, name + ".json"), "utf8")));
-
 const SIMULATED = `(() => {
   const get = id => document.getElementById(id);
   const rect = el => el.getBoundingClientRect();

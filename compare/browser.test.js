@@ -9,7 +9,6 @@ const { execFileSync } = require("node:child_process");
 const { REPO, open, pick, staticSite, skip, chooseTheme, sendKey } = require("../pages/harness.js");
 
 const COMPARED = "!document.getElementById('table').hidden";
-
 const COMPARE_STATE = `({
   runs: Object.fromEntries([...document.querySelectorAll('#runs .run')].map(c => [c.dataset.impl, c.querySelector('select')?.selectedOptions[0].textContent ?? null])),
   files: [...document.querySelectorAll('#runs .file')].map(p => p.textContent),

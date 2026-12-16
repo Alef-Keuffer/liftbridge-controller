@@ -9,7 +9,6 @@ const { execFileSync } = require("node:child_process");
 const { REPO, SITE, staticSite, skip } = require("../pages/harness.js");
 
 const modelCapture = (file) => JSON.parse(fs.readFileSync(path.join(SITE, "runs", file), "utf8"));
-
 const MODEL_SHOWN = `(() => {
   const get = id => document.getElementById(id);
   return { demo: get('demoPick').value, kind: get('kind').textContent, count: get('count').textContent,

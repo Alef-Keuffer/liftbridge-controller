@@ -9,9 +9,7 @@ const { execFileSync } = require("node:child_process");
 const { REPO, SITE, staticSite, skip, chooseTheme, sendKey } = require("../pages/harness.js");
 
 const SPEC_LINES = fs.readFileSync(path.join(SITE, "runs/src/SPEC.md"), "utf8").split("\n");
-
 const quoted = (cell) => cell.replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").replace(/`([^`]+)`/g, "$1").replace(/\*\*?/g, "");
-
 const SPEC_CARDS = ["J1", "J2", "C1", "D1", "D2", "D3", "D4", "D5", "P1", "D11", "P2", "P13", "D12", "D20"];
 
 test("Specification quotes its diagrams and requirements from the captured SPEC.md offline in both themes", { skip }, async t => {

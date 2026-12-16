@@ -26,11 +26,8 @@ async function pressKey(browser, key, windowsVirtualKeyCode) {
 }
 
 const TRACE_READY = "document.querySelectorAll('.trace-id').length > 0 && !document.getElementById('filter').disabled";
-
 const SHOWN_IDS = "[...document.querySelectorAll('.trace-id:not([hidden]) h2')].map(h => h.textContent)";
-
 const TRACE_IDS = JSON.parse(fs.readFileSync(path.join(SITE, "runs/ids.json"), "utf8"));
-
 const runIdsOf = (name, file) => {
   const data = JSON.parse(fs.readFileSync(path.join(SITE, "runs", name + ".json"), "utf8"));
   return data.runs.find((r) => r.file === file).ids;
