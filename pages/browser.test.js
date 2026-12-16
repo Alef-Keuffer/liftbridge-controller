@@ -1,0 +1,398 @@
+// The current site's compatibility check (grader experience, Q2, Q17, Q50, Q51): real
+// bookmarks, captured replay and the local live mode, played in headless Chrome. Chrome is
+// driven over --remote-debugging-pipe with Node's own modules, so no npm package is used.
+// It lives outside site/, so nothing of it is published (Q52a).
+//
+//   node --test pages/browser.test.js
+//
+// CHROME names the browser; otherwise the usual macOS and Linux places are tried. Without
+// a browser the tests are skipped, except in CI, where they fail. The live test plays the
+// built ada/bin/bridge_main (or BRIDGE) and is skipped when there is none (`alr build` in ada/).
+"use strict";
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const http = require("node:http");
+const os = require("node:os");
+const path = require("node:path");
+const { spawn, execFileSync } = require("node:child_process");
+
+const REPO = path.resolve(__dirname, "..");
+const SITE = path.join(REPO, "site");
+const PREFIX = "/liftbridge-controller/";  // the site's address on Pages
+const BOOKMARKS = JSON.parse(fs.readFileSync(path.join(__dirname, "bookmarks.json"), "utf8"));
+const WAIT = 15000;  // ms a page may take to show what a bookmark expects
+const POLL = 50;  // ms between two looks at the page while waiting
+// Navigation drops the page's context under an evaluation; any other CDP error is a failure.
+const CONTEXT_LOST = /Cannot find context|context was destroyed|navigated or closed/;
+
+function findChrome() {
+  const candidates = [process.env.CHROME,
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+    "/usr/bin/google-chrome", "/usr/bin/google-chrome-stable", "/usr/bin/chromium", "/usr/bin/chromium-browser"];
+  return candidates.find((c) => c && fs.existsSync(c)) || null;
+}
+
+// ---- The browser: one headless Chrome, one tab, CDP messages over its pipe (fd 3 in, fd 4 out).
+class Browser {
+  static async launch(executable) {
+    if (!executable) throw new Error("no Chrome found: set CHROME to the browser's path");
+    const profile = fs.mkdtempSync(path.join(os.tmpdir(), "bridge-chrome-"));
+    const proc = spawn(executable, ["--headless=new", "--remote-debugging-pipe", "--no-first-run",
+      "--no-default-browser-check", "--no-sandbox", "--disable-gpu", "--user-data-dir=" + profile, "about:blank"],
+    { stdio: ["ignore", "ignore", "ignore", "pipe", "pipe"] });
+    const b = new Browser(proc, profile);
+    const { targetId } = await b.send("Target.createTarget", { url: "about:blank" });
+    b.session = (await b.send("Target.attachToTarget", { targetId, flatten: true })).sessionId;
+    await b.send("Runtime.enable", {}, b.session);
+    return b;
+  }
+
+  constructor(proc, profile) {
+    this.proc = proc;
+    this.profile = profile;
+    this.next = 1;
+    this.waiting = new Map();
+    this.errors = [];  // uncaught page errors since the last navigation
+    // A browser that dies fails every message still waiting for its answer.
+    proc.once("exit", (code) => {
+      for (const { reject } of this.waiting.values()) reject(new Error("Chrome exited with " + code));
+      this.waiting.clear();
+    });
+    let buffer = "";
+    proc.stdio[4].on("data", (chunk) => {
+      buffer += chunk.toString("utf8");
+      let end;
+      while ((end = buffer.indexOf("\0")) >= 0) {
+        const msg = JSON.parse(buffer.slice(0, end));
+        buffer = buffer.slice(end + 1);
+        if (msg.id && this.waiting.has(msg.id)) {
+          const { resolve, reject } = this.waiting.get(msg.id);
+          this.waiting.delete(msg.id);
+          if (msg.error) reject(new Error(msg.error.message));
+          else resolve(msg.result);
+        } else if (msg.method === "Runtime.exceptionThrown") {
+          this.errors.push(msg.params.exceptionDetails.exception?.description || msg.params.exceptionDetails.text);
+        }
+      }
+    });
+  }
+
+  send(method, params = {}, sessionId) {
+    const id = this.next++;
+    return new Promise((resolve, reject) => {
+      this.waiting.set(id, { resolve, reject });
+      this.proc.stdio[3].write(JSON.stringify({ id, method, params, sessionId }) + "\0");
+    });
+  }
+
+  // The value of `expr` in the page; null while the page is between documents, or when
+  // `expr` throws there because what it reads is not drawn yet.
+  async eval(expr) {
+    let r;
+    try {
+      r = await this.send("Runtime.evaluate", { expression: expr, returnByValue: true, awaitPromise: true }, this.session);
+    } catch (e) {
+      if (CONTEXT_LOST.test(e.message)) return null;
+      throw e;
+    }
+    return r.exceptionDetails ? null : r.result.value;
+  }
+
+  // Waits at most `wait` ms until `expr` is truthy in the page, and returns its value.
+  async until(expr, what, wait = WAIT) {
+    const end = Date.now() + wait;
+    for (;;) {
+      const v = await this.eval(expr);
+      if (v) return v;
+      if (Date.now() > end) throw new Error("timed out waiting for " + (what || expr));
+      await new Promise((r) => setTimeout(r, POLL));
+    }
+  }
+
+  // A fresh load of url, even where only its hash differs from the page shown.
+  async go(url) {
+    await this.send("Page.navigate", { url: "about:blank" }, this.session);
+    await this.until("location.href === 'about:blank'", "a blank page");
+    this.errors = [];
+    await this.send("Page.navigate", { url }, this.session);
+  }
+
+  async close() {
+    if (this.proc.exitCode === null && this.proc.signalCode === null) {
+      const exited = new Promise((r) => this.proc.once("exit", r));
+      this.proc.kill();
+      await exited;
+    }
+    fs.rmSync(this.profile, { recursive: true, force: true, maxRetries: 5 });
+  }
+}
+
+// ---- The static site: `root` at PREFIX on 127.0.0.1, as Pages serves it, and nothing else.
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json",
+  ".svg": "image/svg+xml", ".png": "image/png", ".ico": "image/x-icon" };
+
+// server.requests lists each request's method and path.
+function serveStatic(root) {
+  const server = http.createServer((req, res) => {
+    const url = new URL(req.url, "http://localhost");
+    server.requests.push(req.method + " " + url.pathname);
+    let rel;
+    try {
+      rel = decodeURIComponent(url.pathname).slice(PREFIX.length);
+    } catch (e) {
+      if (!(e instanceof URIError)) throw e;
+      rel = null;  // a bad %-escape names no file: 404
+    }
+    const file = path.join(root, rel || "index.html");
+    if (rel === null || !url.pathname.startsWith(PREFIX) || !file.startsWith(root + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
+      res.writeHead(404).end("not found");
+      return;
+    }
+    res.writeHead(200, { "Content-Type": (TYPES[path.extname(file)] || "text/plain") + "; charset=utf-8" });
+    fs.createReadStream(file).pipe(res);
+  });
+  server.requests = [];
+  return new Promise((resolve) => server.listen(0, "127.0.0.1", () => resolve(server)));
+}
+
+// ---- What a page shows: its selection and its evidence, read from the DOM only.
+const READY = {
+  player: "document.querySelectorAll('#log [data-i]').length > 1",
+  compare: "!document.getElementById('table').hidden",
+  trace: "document.querySelectorAll('#rows tr').length > 1",
+  model: "document.querySelectorAll('#stats dt').length > 0",
+};
+const DRAWER = "(() => { const d = document.querySelector('.src-drawer');" +
+  " return d && !d.hidden ? { where: d.querySelector('.src-where').textContent," +
+  " tabs: [...d.querySelectorAll('.src-tab')].map((t) => (t.classList.contains('on') ? '* ' : '') + t.querySelector('.src-pick').textContent) } : null; })()";
+const SHOWN = {
+  player: `({ title: document.getElementById('title').textContent,
+    scenario: document.getElementById('scenarioPick').value,
+    impl: document.getElementById('implLabel').hidden ? null : document.getElementById('implPick').value,
+    run: document.getElementById('runLabel').hidden ? null : document.getElementById('runPick').selectedOptions[0].textContent,
+    step: document.getElementById('stepcount').textContent,
+    current: (document.querySelector('#log .current') || {}).textContent || null,
+    verdicts: [...document.querySelectorAll('#verdicts .verdict')].map((v) => v.className.split(' ').pop() + ': ' + v.textContent),
+    ids: [...document.querySelectorAll('#idChips > *')].map((c) => c.firstChild.textContent),
+    drawer: ${DRAWER} })`,
+  compare: `({ title: document.getElementById('title').textContent,
+    scenario: document.getElementById('scenarioPick').value,
+    run: document.getElementById('runLabel').hidden ? null : document.getElementById('runPick').value,
+    columns: [...document.querySelectorAll('#table thead th')].map((th) => th.textContent).filter(Boolean),
+    rows: document.querySelectorAll('#table tbody tr').length })`,
+  trace: `({ rows: document.querySelectorAll('#rows tr').length, drawer: ${DRAWER} })`,
+  model: `({ stats: [...document.querySelectorAll('#stats dt')].map((d) => d.textContent + ': ' + d.nextElementSibling.textContent) })`,
+};
+
+function pageOf(url) {
+  return url.startsWith("compare") ? "compare" : url.startsWith("trace") ? "trace" : url.startsWith("model") ? "model" : "player";
+}
+
+// Opens bookmark `url` (relative to the site) and returns what its page shows, the
+// drawer's text waited for when the bookmark opens one.
+async function open(browser, base, url) {
+  await browser.go(base + url);
+  return shown(browser, url);
+}
+
+async function shown(browser, url) {
+  const page = pageOf(url);
+  await browser.until(READY[page], page + " of " + url);
+  // The player draws the log at rest before it goes to the bookmark's step, its last act.
+  const step = /[#&]step=(\d+)/.exec(url);
+  if (page === "player" && step) await browser.until("/^(Step )?" + step[1] + " \\//.test(" + STEPCOUNT + ")", "step " + step[1] + " of " + url);
+  if (url.includes("src="))await browser.until(DRAWER, "the drawer of " + url);
+  await browser.until("!document.querySelector('.src-body .src-error')", "no loading source of " + url);
+  return browser.eval(SHOWN[page]);
+}
+
+// A URL as its path and query, and its hash's fields in order of name.
+function addressOf(url) {
+  const [rest, hash = ""] = url.split("#");
+  return [rest, hash.split("&").filter(Boolean).sort()];
+}
+
+// Every bookmark of bookmarks.json, opened at `base`: the failures, none when the site
+// still shows what each one recorded, its location kept (no redirect, no lost hash).
+async function checkBookmarks(browser, base) {
+  const failures = [];
+  for (const b of BOOKMARKS.bookmarks) {
+    try {
+      const got = await open(browser, base, b.url);
+      if (process.env.RECORD) b.shows = got;
+      assert.deepEqual(got, b.shows, "shows " + JSON.stringify(got));
+      // The page may reorder its hash fields as it rewrites them, never drop or change one.
+      const href = await browser.eval("location.href");
+      assert.deepEqual(addressOf(href), addressOf(base + b.url), "the address became " + href);
+      assert.deepEqual(browser.errors, [], b.url + " threw");
+    } catch (e) {
+      failures.push(b.url + ": " + e.message.split("\n")[0]);
+    }
+  }
+  return failures;
+}
+
+// ---- Actions on a page, and what it shows, as expressions evaluated in it.
+const END = "document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true })), true";
+const CURRENT = "document.querySelector('#log .current').textContent";
+const STEPCOUNT = "document.getElementById('stepcount').textContent";
+// Picker `id` set to the option `which` finds, as a reader picks it.
+const pick = (id, which) => "(() => { const p = document.getElementById('" + id + "');" +
+  " p.value = [...p.options].find(" + which + ").value; p.dispatchEvent(new Event('change')); return true; })()";
+const regexpOf = (text) => new RegExp(text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+
+// The player, at its last step, shows the last line of the captured log `file` (runs/).
+async function replaysToEnd(browser, file) {
+  await browser.eval(END);
+  const lines = fs.readFileSync(path.join(SITE, "runs", file), "utf8").trim().split("\n");
+  assert.equal(await browser.eval(STEPCOUNT), lines.length + " / " + lines.length);
+  assert.match(await browser.eval(CURRENT), regexpOf(lines.at(-1).split(" # ")[0]));
+}
+
+// Chrome on a static server of `root`, each closed after the test `t`.
+async function staticSite(t, root) {
+  const server = await serveStatic(root);
+  t.after(() => server.close());
+  const browser = await Browser.launch(CHROME);
+  t.after(() => browser.close());
+  return { server, browser, base: "http://127.0.0.1:" + server.address().port + PREFIX };
+}
+
+// ---- The tests.
+const CHROME = findChrome();
+const skip = CHROME ? false : (process.env.CI ? false : "no Chrome: set CHROME to run the site check");
+
+test("the current site", { skip }, async (t) => {
+  const { server, browser, base } = await staticSite(t, SITE);
+
+  await t.test("every recorded bookmark shows its selection and evidence", async () => {
+    const failures = await checkBookmarks(browser, base);
+    if (process.env.RECORD) fs.writeFileSync(path.join(__dirname, "bookmarks.json"), JSON.stringify(BOOKMARKS, null, 1) + "\n");
+    assert.deepEqual(failures, []);
+  });
+
+  // Leaving a bookmark by a picker or a link, then Back, shows the bookmark again.
+  const leave = {
+    "a scenario picker": pick("scenarioPick", "(o) => o.value && !o.selected"),
+    "an implementation picker": pick("implPick", "(o) => o.value && !o.selected"),
+    "a scenario line's link": "(() => { document.querySelector('#rows a[href^=\"player.html\"]').click(); return true; })()",
+    "the home link": "(() => { document.querySelector('a.home').click(); return true; })()",
+  };
+  const BACK = [
+    ["player.html?run=s1_main#step=5", "a scenario picker"],
+    ["player.html?run=s5_car_stays&impl=java#step=3", "an implementation picker"],
+    ["player.html?run=s3_give_up_race&log=run8#step=4", "a scenario picker"],
+    ["player.html?run=s1_main#step=5&src=SPEC.md:61:r;ada/src/system/road_controller.adb:92:c&tab=1", "a scenario picker"],
+    ["compare.html?run=s3_give_up_race&log=run8", "a scenario picker"],
+    ["trace.html#src=T5:1:s&tab=0", "a scenario line's link"],
+    ["player.html?model=BrokenBarriers#step=4", "a scenario picker"],
+    ["model.html", "the home link"],
+  ];
+  for (const [url, how] of BACK) {
+    await t.test("Back after " + how + " returns to " + url, async () => {
+      const recorded = BOOKMARKS.bookmarks.find((b) => b.url === url).shows;
+      await open(browser, base, url);
+      const there = await browser.eval("location.href");
+      await browser.eval(leave[how]);
+      await browser.until("location.href !== " + JSON.stringify(there) + " && document.readyState === 'complete'", "leaving " + url);
+      await browser.eval("history.back(), true");
+      await browser.until("location.href === " + JSON.stringify(there), "Back to " + there);
+      assert.deepEqual(await shown(browser, url), recorded);
+      assert.deepEqual(browser.errors, []);
+    });
+  }
+
+  // A captured run replays from its JSON alone: the static server is asked for files only (ADR-0015).
+  await t.test("S1's capture replays to its last line", async () => {
+    server.requests = [];
+    await open(browser, base, "player.html?run=s1_main");
+    await replaysToEnd(browser, "s1_main.actual.txt");
+    assert.deepEqual(server.requests.filter((r) => !r.startsWith("GET ")), []);
+  });
+
+  await t.test("S3's run 8, picked, replays alternative 3 and names its run in the address", async () => {
+    server.requests = [];
+    await open(browser, base, "player.html?run=s3_give_up_race");
+    await browser.eval(pick("runPick", "(o) => o.textContent === 'run8'"));
+    assert.match(await browser.until("location.search.includes('log=run8') && location.search"), /run=s3_give_up_race&log=run8/);
+    assert.deepEqual((await shown(browser, "player.html")).verdicts, ["pass: tracecheck ✓ 3 of 4", "pass: safetycheck ✓"]);
+    await replaysToEnd(browser, "s3_give_up_race.run8.actual.txt");
+    assert.deepEqual(server.requests.filter((r) => !r.startsWith("GET ")), []);
+  });
+
+  // Only site/serve.py makes the live run: on the static site run=live has nothing to play.
+  await t.test("the static site has no live run", async () => {
+    await browser.go(base + "player.html?run=live");
+    assert.equal(await browser.until("document.getElementById('title').textContent === 'Could not load the run' && 'shown'"), "shown");
+  });
+});
+
+// The check fails on a broken site: a copy of site/ without compare.html, and whose player
+// ignores log=, the run a bookmark names.
+test("a broken route fails the bookmark check", { skip }, async (t) => {
+  const copy = fs.mkdtempSync(path.join(os.tmpdir(), "bridge-site-"));
+  t.after(() => fs.rmSync(copy, { recursive: true, force: true }));
+  fs.cpSync(SITE, copy, { recursive: true });
+  fs.rmSync(path.join(copy, "compare.html"));
+  const player = path.join(copy, "player.html");
+  fs.writeFileSync(player, fs.readFileSync(player, "utf8").replace('params.get("log")', "null"));
+  const { browser, base } = await staticSite(t, copy);
+
+  const failures = await checkBookmarks(browser, base);
+  assert.deepEqual(failures.map((f) => f.split(": ")[0]),
+    ["player.html?run=s3_give_up_race&log=run8#step=4", "compare.html?run=s3_give_up_race&log=run8"]);
+});
+
+// ---- The local live mode (site/serve.py): the form on 127.0.0.1 runs the Ada build on an
+// ad-hoc scenario, and the player shows its safetycheck verdict only, with no expected
+// log to match and so no ids (SPEC.md D8, D10; ADR-0015).
+const BRIDGE = process.env.BRIDGE || path.join(REPO, "ada", "bin", "bridge_main");
+const ADHOC = "boat 1 at 0\ncar 1 at 2000\n";  // in no file of scenarios/
+const LIVE_WAIT = 120000;  // ms: bridge_main plays the scenario's minute at speed 10
+const LIVE_SETUP = 30000;  // ms for Chrome and serve.py to start, beyond LIVE_WAIT
+
+// serve.py on a free port of 127.0.0.1, its port read from its first line.
+function serveLive() {
+  const code = "import sys, serve\ns = serve.make_server(0, sys.argv[1])\nprint(s.server_address[1], flush=True)\ns.serve_forever()";
+  const proc = spawn("python3", ["-c", code, BRIDGE], { cwd: SITE, stdio: ["ignore", "pipe", "inherit"] });
+  return new Promise((resolve, reject) => {
+    let out = "";
+    proc.stdout.on("data", (d) => {
+      out += d;
+      if (out.includes("\n")) resolve({ proc, port: Number(out.split("\n")[0]) });
+    });
+    proc.once("exit", (c) => reject(new Error("serve.py exited with " + c)));
+  });
+}
+
+const liveSkip = skip || (fs.existsSync(BRIDGE) ? false : "no " + BRIDGE + ": run `alr build` in ada/ to smoke-test live mode");
+
+// Verifies: D8, D10
+test("the live form plays an ad-hoc scenario with its safetycheck verdict only", { skip: liveSkip, timeout: LIVE_WAIT + LIVE_SETUP }, async (t) => {
+  const live = await serveLive();
+  t.after(() => live.proc.kill());
+  const browser = await Browser.launch(CHROME);
+  t.after(() => browser.close());
+  assert.equal(execFileSync("python3", ["-c", "import serve; print(serve.HOST)"], { cwd: SITE }).toString().trim(), "127.0.0.1");
+
+  const base = "http://127.0.0.1:" + live.port + "/";
+  await browser.go(base + "live");
+  await browser.until("document.getElementById('scenario')", "the live form");
+  await browser.eval("document.getElementById('scenario').value = " + JSON.stringify(ADHOC) + "; document.querySelector('form button').click(), true");
+  await browser.until("location.href === " + JSON.stringify(base + "player.html?run=live") + " && " + READY.player, "the live run", LIVE_WAIT);
+
+  const got = await shown(browser, "player.html?run=live");
+  assert.equal(got.scenario, "live");
+  assert.deepEqual(got.verdicts, ["pass: safetycheck ✓"]);
+  assert.equal(await browser.eval("document.getElementById('files').hidden && document.getElementById('compareLink').hidden"), true);
+  // No line matched an expected line, so none carries an id or an expected line.
+  assert.equal(await browser.eval("/expected line/.test(document.getElementById('log').textContent)"), false);
+  const steps = await browser.eval("document.querySelectorAll('#log [data-i]').length");
+  for (let i = 1; i < steps; i++) {
+    await browser.eval("document.getElementById('next').click(), true");
+    assert.equal(await browser.eval("document.querySelectorAll('#idChips > *').length"), 0, "ids at step " + i);
+  }
+  assert.deepEqual(browser.errors, []);
+});
