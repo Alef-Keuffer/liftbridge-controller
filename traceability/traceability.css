@@ -1,0 +1,40 @@
+.title { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .5rem 1rem; padding: 1.25rem 0 .5rem }
+h1 { font-size: 2.2rem }
+#revision, #shown, .tally { font: .85rem var(--mono); color: var(--muted) }
+.lede { max-width: 48rem }
+.counts { margin-top: 1.25rem; border-top: 2px solid; padding-top: .6rem }
+#counts { margin: .4rem 0 0; padding: 0; list-style: none; font-size: .9rem; max-width: 60rem }
+#counts li + li { margin-top: .3rem }
+#counts b { font-variant-numeric: tabular-nums }
+.search {
+  position: sticky; top: 4.2rem; z-index: 1; background: var(--paper);
+  display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem;
+  margin-top: 1.25rem; padding: .6rem 0; border-block: 1px solid var(--rule);
+}
+.search label { font-weight: 600 }
+#filter { flex: 1 1 16rem; max-width: 26rem; font: .95rem var(--mono); color: inherit; background: var(--paper); border: 1px solid var(--ink); padding: .45rem .6rem }
+.trace-id { padding: .9rem 0 1rem; border-bottom: 1px solid var(--rule); scroll-margin-top: 9rem }
+.trace-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: .4rem 1rem }
+.trace-head h2 { font: bold 1.3rem var(--mono); letter-spacing: 0; color: var(--accent) }
+.trace-head .side { padding: .25rem .6rem; font-size: .82rem }
+.tally { margin-left: auto }
+.trace-id dl { display: grid; grid-template-columns: 6rem minmax(0, 1fr); gap: .15rem 1rem; margin: .6rem 0 0; font-size: .85rem }
+.trace-id dl div { display: contents }
+.trace-id dt { font-weight: 600 }
+.trace-id dd { margin: 0; min-width: 0 }
+.trace-id dd p, .steps p { margin: 0 }
+.trace-id a { display: inline-block; margin: 0 .7rem .1rem 0; font-family: var(--mono); overflow-wrap: anywhere }
+.trace-id a.unit, .none, .kind { color: var(--muted) }
+.kind { margin-right: .6rem; font-style: italic }
+.steps { display: flex; flex-wrap: wrap; align-items: baseline; gap: .1rem 0; margin-top: .55rem; font-size: .85rem }
+.steps h3 { flex-basis: 100%; margin-bottom: .15rem; font-size: .78rem }
+.steps .step { font-weight: bold }
+.steps .step:focus { background: color-mix(in srgb, var(--accent) 14%, var(--paper)) }
+@media (max-width: 1120px) {
+  .search { top: 0 }
+}
+@media (max-width: 700px) {
+  .trace-id dl { grid-template-columns: 1fr; }
+  .trace-id dt { margin-top: .3rem }
+  .tally { margin-left: 0; flex-basis: 100% }
+}

@@ -22,9 +22,11 @@ document.querySelector("header").innerHTML = `
 function markDestination() {
   const links = document.querySelectorAll("header nav a");
   const current = overview ? location.hash || "#overview" : "";
+  const page = path => path.replace(/index\.html$/, "");
   for (const link of links) {
-    if (link.hash === current) link.setAttribute("aria-current", current ? "location" : "page");
-    else link.removeAttribute("aria-current");
+    if (overview ? link.hash === current : !link.hash && page(link.pathname) === page(location.pathname)) {
+      link.setAttribute("aria-current", current ? "location" : "page");
+    } else link.removeAttribute("aria-current");
   }
 }
 markDestination();

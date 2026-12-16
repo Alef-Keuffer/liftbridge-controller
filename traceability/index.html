@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lift bridge traceability</title>
+  <link rel="stylesheet" href="../overview/report.css">
+  <link rel="stylesheet" href="../overview/inspector.css">
+  <link rel="stylesheet" href="traceability.css">
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/highlight.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/languages/ada.min.js"></script>
+  <script defer src="../site/page.js"></script>
+  <script defer src="../site/source-core.js"></script>
+  <script defer src="../site/source.js"></script>
+  <script defer src="../overview/report.js"></script>
+  <script defer src="../overview/inspector.js"></script>
+  <script defer src="trace-core.js"></script>
+  <script defer src="traceability.js"></script>
+</head>
+<body>
+<header></header>
+<main>
+  <div class="title">
+    <h1>Traceability</h1>
+    <span id="revision"></span>
+  </div>
+  <p class="lede">Every id of SPEC.md and TEST.md: where the specification, the TLA+ model and each
+    implementation cite it, and every captured Ada/SPARK log line that exercises it. A captured line
+    opens Simulation at that event. The counts below say how much evidence exists; they are not
+    verdicts. Each run's tracecheck and safetycheck verdicts stay with the run in Simulation.</p>
+  <section class="counts" aria-labelledby="countsTitle">
+    <h2 class="label" id="countsTitle">Evidence counts</h2>
+    <ul id="counts"></ul>
+  </section>
+  <div class="search">
+    <label for="filter">Find ids</label>
+    <input id="filter" type="search" placeholder="P1 T5 T6, or a kind such as T" autocomplete="off" disabled>
+    <span id="shown" aria-live="polite">Loading capture…</span>
+  </div>
+  <div id="ids"></div>
+</main>
+<footer></footer>
+</body>
+</html>

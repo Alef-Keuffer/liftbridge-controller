@@ -96,6 +96,7 @@ function replay(impl, data, run, spec, idIndex, start) {
     permalink,
     revision: "Capture " + data.date + " · " + data.sha.slice(0, 7),
     panes: idIndex ? (id) => SourceCore.sideBySide(idIndex.ids[id], idIndex.kinds) : null,
+    trace: id => "../traceability/index.html#q=" + id,
     onOpen: pause,
     onPopState() {
       const target = Math.min(SourceCore.stepOf(location.hash.slice(1)) || 0, last);
