@@ -1,6 +1,6 @@
 """List the tickets that can start now, and the waves the rest follow in.
 
-    python3 nextwave/nextwave.py [SELECTION ...] [--label TEXT] [--title TEXT]
+    python3 tools/nextwave/nextwave.py [SELECTION ...] [--label TEXT] [--title TEXT]
                                  [--provider claude|codex] [--template TEXT]
 
 Decisions in docs/grilling/2026-12-16-wave-launcher.md (Q1, Q2, Q3b, Q4, Q5,

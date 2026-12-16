@@ -14,7 +14,7 @@ fi
 "$@" check
 python3 .github/check_comments.py "$@"
 python3 -m py_compile tracecheck/tracecheck.py
-for suite in safetycheck scenariocheck finishsession nextwave site showcase/build showcase/process; do
+for suite in safetycheck scenariocheck tools/finishsession tools/nextwave site showcase/build showcase/process; do
     python3 -m unittest discover "$suite"
 done
 node --test 'site/*.test.js' showcase/traceability/trace-core.test.js

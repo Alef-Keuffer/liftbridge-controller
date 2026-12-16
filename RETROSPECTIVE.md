@@ -34,7 +34,7 @@ Each is described in [Alef Keuffer's reflection](#alef-keuffer):
 - A give-up rule that stranded a waiting boat, caught by a question and a grilling. See [What I would change](#what-i-would-change-the-prose-as-the-authority).
 - A GNATprove cache saved only on success ([PR #163](https://github.com/Alef-Keuffer/liftbridge-controller/pull/163)), caught when a failed run's rerun started cold. See [First drafts work, but are not tuned](#first-drafts-work-but-are-not-tuned).
 - A proof close to the step limit, caught by a CI timeout. See [First drafts work, but are not tuned](#first-drafts-work-but-are-not-tuned).
-- A grilling record reported as recorded but never committed, caught later and answered by [`finishsession.py`](finishsession/finishsession.py). See [The overhead paid for itself](#the-overhead-paid-for-itself).
+- A grilling record reported as recorded but never committed, caught later and answered by [`finishsession.py`](tools/finishsession/finishsession.py). See [The overhead paid for itself](#the-overhead-paid-for-itself).
 
 Described in [Diogo Ferreira's reflection](#diogo-ferreira):
 
@@ -55,7 +55,7 @@ Almost every piece of work went through the same loop, built on Matt Pocock's sk
 2. [`/to-spec`](https://github.com/mattpocock/skills/tree/main/skills/engineering/to-spec) or [`/to-tickets`](https://github.com/mattpocock/skills/tree/main/skills/engineering/to-tickets) cut the decisions into GitHub issues, each naming its role.
 3. A fresh session per ticket ran [`/implement`](https://github.com/mattpocock/skills/tree/main/skills/engineering/implement), test first, with the role named in the prompt.
 4. A review session read the pull request against the specification.
-5. Each session committed its own work, and [`finishsession.py`](finishsession/finishsession.py) pushed it and opened the pull request.
+5. Each session committed its own work, and [`finishsession.py`](tools/finishsession/finishsession.py) pushed it and opened the pull request.
 
 Grilling and implementation never shared a session, so the design was settled before any code existed, and each implementing agent started from a small, written ticket instead of a long conversation.
 
@@ -90,7 +90,7 @@ Proof time behaved the same way. The gold contracts for [`Log_Writer`](ada/src/d
 
 The rules, hooks and logging we added cost time, but each one answered a real failure:
 
-- [`finishsession.py`](finishsession/finishsession.py) came after an agent reported a grilling record as recorded but never committed it.
+- [`finishsession.py`](tools/finishsession/finishsession.py) came after an agent reported a grilling record as recorded but never committed it.
 - The shared proof cache cut a fresh proof from 239 s to 3.8 s.
 - The TLC gate stopped the specification's race bugs from being found one at a time.
 

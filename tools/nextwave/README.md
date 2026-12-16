@@ -1,6 +1,6 @@
 # nextwave
 
-`nextwave.py` lists the tickets that can start now and the waves the rest follow in. Its usage and rules are in the script's docstring; its decisions are in the [wave launcher record](../docs/grilling/2026-12-16-wave-launcher.md).
+`nextwave.py` lists the tickets that can start now and the waves the rest follow in. Its usage and rules are in the script's docstring; its decisions are in the [wave launcher record](../../docs/grilling/2026-12-16-wave-launcher.md).
 
 ## Predicted writes
 
@@ -8,7 +8,7 @@ A ticket's predicted writes are two lines in its body, the note first and the `W
 
 ```
 Predicted by /plan-waves at 1a2b3c4 on 2026-12-16
-Writes: `nextwave/nextwave.py`, `nextwave/test_*.py`, `docs/agents/`
+Writes: `tools/nextwave/nextwave.py`, `tools/nextwave/test_*.py`, `docs/agents/`
 ```
 
 - The note gives the `origin/main` SHA the prediction was made at (7 to 40 lowercase hex digits) and its date as `YYYY-MM-DD`. Blank lines may separate it from the `Writes:` line; anything else may not.
