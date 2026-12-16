@@ -1,8 +1,20 @@
-"""Check the Process timeline's records and render them as weeks of cited claims (ADR-0016)."""
+"""Check the Process timeline's records and render them as weeks of cited claims (ADR-0016).
+
+pages/offline.py runs it on the copied section (parallel tickets, Q9).
+Usage: python3 process/build.py FOLDER SHA DATE
+"""
 
 import datetime
 import html
+import json
 import re
+import subprocess
+import sys
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(REPO / 'pages'))
+from excerpt import excerpt_html, lines_holding  # noqa: E402
 
 LANES = ('Shared', 'Ada/SPARK', 'Java', 'Rust')
 FIELDS = ('date', 'claim', 'who', 'lane', 'evidence')
@@ -12,12 +24,6 @@ DATED_FILE = re.compile(r'(?:agent-log|docs/grilling)/(\d{4}-\d\d-\d\d)-')
 NAMED_NUMBER = re.compile(r'#\d+|ADR-\d{4}|\b[A-Z]+\d+\b|\d{4}-\d\d-\d\d')
 MONTHS = ('January', 'February', 'March', 'April', 'May', 'June', 'July', 'August',
           'September', 'October', 'November', 'December')
-GITHUB = 'https://github.com/Alef-Keuffer/liftbridge-controller'
-
-
-def lines_holding(document, cited):
-    """[(number, line)] of each line of document that holds cited."""
-    return [(n, line) for n, line in enumerate(document.splitlines(), 1) if cited in line]
 
 
 def team(read):
@@ -118,16 +124,6 @@ def check(records, read, paths):
     return problems
 
 
-def excerpt_html(summary, label, day, commit, path, number, line, cited):
-    """The evidence control beside a claim: the line holding cited, at commit, with its permalink."""
-    return ('<details class="evidence">'
-            '<summary>%s <small>%s %s / %s</small></summary>'
-            '<blockquote><code>%s:%d</code> %s</blockquote>'
-            '<a href="%s/blob/%s/%s?plain=1#L%d">Line %d on GitHub ↗</a></details>') % (
-        summary, label, day, commit[:7], path, number,
-        html.escape(line.strip()).replace(html.escape(cited), '<mark>%s</mark>' % html.escape(cited), 1),
-        GITHUB, commit, path, number, number)
-
 
 def day_name(day):
     return '%d %s' % (day.day, MONTHS[day.month - 1])
@@ -167,3 +163,30 @@ def render(records, read, paths, sha, date):
                         '<div class="lanes">%s</div></section>' % (
                             monday, monday, day_name(monday), monday.year, columns))
     return '\n'.join(sections)
+
+
+def fill(folder, sha, date):
+    """Fill the copied Process page's timeline from the records at the process revision sha."""
+    def read(path):
+        try:
+            return subprocess.check_output(['git', 'show', sha + ':' + path], cwd=REPO, encoding='utf-8',
+                                           stderr=subprocess.DEVNULL)
+        except subprocess.CalledProcessError:
+            return None
+
+    records = read('process/timeline.json')
+    if records is None:
+        rendered = '<p>No timeline records at %s.</p>' % sha[:7]
+    else:
+        paths = subprocess.check_output(['git', 'ls-tree', '-r', '--name-only', sha], cwd=REPO, text=True).split('\n')
+        rendered = render(json.loads(records), read, paths, sha, date)
+    page = Path(folder) / 'index.html'
+    text = page.read_text(encoding='utf-8')
+    text = re.sub(r'(?s)(<div id="timeline">).*?(</div>)', lambda m: m.group(1) + rendered + m.group(2), text, count=1)
+    page.write_text(text, encoding='utf-8')
+
+
+if __name__ == '__main__':
+    if len(sys.argv) != 4:
+        raise SystemExit(__doc__)
+    fill(*sys.argv[1:])

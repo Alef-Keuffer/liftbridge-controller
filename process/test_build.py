@@ -1,7 +1,8 @@
 import copy
 import unittest
 
-import timeline
+import build
+from excerpt import GITHUB
 
 DOCUMENTS = {
     'AGENT_LOG.md': '# Agent log\n'
@@ -32,12 +33,12 @@ RUST = {
 def problems(change):
     record = copy.deepcopy(RUST)
     change(record)
-    return timeline.check([record], DOCUMENTS.get, sorted(DOCUMENTS))
+    return build.check([record], DOCUMENTS.get, sorted(DOCUMENTS))
 
 
 class Check(unittest.TestCase):
     def test_a_supported_record_passes(self):
-        self.assertEqual(timeline.check([RUST], DOCUMENTS.get, sorted(DOCUMENTS)), [])
+        self.assertEqual(build.check([RUST], DOCUMENTS.get, sorted(DOCUMENTS)), [])
 
     def test_absent_field_is_rejected(self):
         self.assertEqual(problems(lambda r: r.pop('who')), ['Record 1: absent who'])
@@ -97,7 +98,7 @@ FREEZE = {'date': '2026-12-06', 'claim': 'The pre-freeze gate froze the state ma
 
 class Render(unittest.TestCase):
     def setUp(self):
-        self.page = timeline.render([FREEZE, RUST], DOCUMENTS.get, sorted(DOCUMENTS), SHA, '2026-12-16')
+        self.page = build.render([FREEZE, RUST], DOCUMENTS.get, sorted(DOCUMENTS), SHA, '2026-12-16')
 
     def test_work_of_one_week_shows_side_by_side_by_lane(self):
         weeks = self.page.split('<section class="week"')[1:]
@@ -114,14 +115,14 @@ class Render(unittest.TestCase):
         self.assertIn('<code>ADR-0012</code> <code>S1</code>', rust)
         self.assertIn('<small>Process 2026-12-16 / abcdef0</small>', rust)
         self.assertIn('<code>RETROSPECTIVE.md:1</code> the Rust skeleton <mark>started on 2026-12-02</mark>, before', rust)
-        self.assertIn('href="%s/blob/%s/RETROSPECTIVE.md?plain=1#L1"' % (timeline.GITHUB, SHA), rust)
+        self.assertIn('href="%s/blob/%s/RETROSPECTIVE.md?plain=1#L1"' % (GITHUB, SHA), rust)
 
     def test_the_timeline_names_its_process_revision(self):
         self.assertTrue(self.page.startswith('<p class="source">Process evidence 2026-12-16 / abcdef0</p>'))
 
     def test_records_with_problems_stop_the_build(self):
         with self.assertRaisesRegex(SystemExit, 'Record 1: unknown lane'):
-            timeline.render([dict(RUST, lane='Go')], DOCUMENTS.get, sorted(DOCUMENTS), SHA, '2026-12-16')
+            build.render([dict(RUST, lane='Go')], DOCUMENTS.get, sorted(DOCUMENTS), SHA, '2026-12-16')
 
 
 class Attribution(unittest.TestCase):

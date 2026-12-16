@@ -11,14 +11,8 @@ python3 -m http.server 8293 --bind 127.0.0.1 --directory "$out"
 ```
 
 Open [Overview](http://127.0.0.1:8293/) with Wi-Fi off in a fresh browser
-profile. Follow Replay S1, then open the
-[captured Ada and SPEC tabs](http://127.0.0.1:8293/site/player.html?run=s1_main#step=5&src=SPEC.md:61:r;ada/src/system/road_controller.adb:92:c&tab=1).
-Check the highlighted Ada, select SPEC.md for its diagrams and go to the
-last event of S1. Open [Simulation](http://127.0.0.1:8293/simulation/)
-to inspect S5, then pick another scenario, language or run, and
-[Compare](http://127.0.0.1:8293/compare/?run=s3_give_up_race&log=run8) for the three languages side by side, and
-[Model checking](http://127.0.0.1:8293/verification/model.html?demo=BrokenBarriers)
-to step through the mutant's counterexample. GitHub and the public Classic link require internet.
+profile and follow its links. Each section's README says what its page
+shows. GitHub and the public Classic link require internet.
 Stop the server with Ctrl+C. The directory can travel to another machine
 with an HTTP server. Live execution still uses the separate site/serve.py.
 
@@ -35,25 +29,20 @@ evidence in overview/index.html. Use a new empty directory
 for each build. Pages continues to build only committed site/ and the
 classic-baseline tag in a separate directory.
 
-## Process timeline
+## Sections
 
-Process (process/index.html) shows the weekly timeline that
-pages/timeline.py renders from process/timeline.json at the selected
-process revision. Each record gives a date, a claim, the students who did
-the work, a lane (Shared, Ada/SPARK, Java or Rust), optional ids and one
-or more evidence excerpts. The build stops on an absent field, an invalid
-date, an unknown student or lane, an id missing from SPEC.md, TEST.md or
-docs/adr, an excerpt that is not on exactly one line, or a date that its
-evidence contradicts: a dated agent-log entry or grilling record, a row of
-AGENT_LOG.md, or a date inside the excerpt. A number in a claim needs a
-`count` of agent-log entries on one day, which must match the revision.
-Write claims without other numbers or dates. A revision without
-process/timeline.json shows no timeline.
+A section is a top-level folder holding a page that loads
+`../overview/report.js`. The generator finds each section, copies its
+pages, scripts and styles with their sub-folders, and then runs the
+section's own `build.py FOLDER SHA DATE` on the copy when it has one,
+with the selected process commit and its date. A new page needs no change
+here or in the tests.
 
 ## Checks
 
 ```sh
 python3 -m unittest discover pages
+python3 -m unittest discover process
 node --test 'site/*.test.js' 'traceability/*.test.js'
 node --test pages/browser.test.js
 ```
