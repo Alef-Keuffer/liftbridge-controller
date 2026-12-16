@@ -96,6 +96,11 @@ function replay(impl, data, run, spec, idIndex, start) {
     permalink,
     revision: "Capture " + data.date + " · " + data.sha.slice(0, 7),
     panes: idIndex ? (id) => SourceCore.sideBySide(idIndex.ids[id], idIndex.kinds) : null,
+    trace: id => {
+      const at = impl.name === "ada" && idIndex ? (idIndex.lines[id] || [])
+        .findIndex(([name, file, n]) => name === data.name && file === run.file && n === index) : -1;
+      return "../traceability/index.html#q=" + id + (at >= 0 ? "&at=" + id + "." + at : "");
+    },
     onOpen: pause,
     onPopState() {
       const target = Math.min(SourceCore.stepOf(location.hash.slice(1)) || 0, last);

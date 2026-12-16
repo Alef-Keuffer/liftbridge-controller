@@ -874,11 +874,143 @@ test("Simulation inspects Markdown, diagrams and code on S3 Ada run 8 and S5 off
   assert.deepEqual(browser.blocked, []);
 });
 
+async function offlineSite(t, prefix) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  execFileSync("python3", [path.join(__dirname, "offline.py"), root]);
+  const site = await staticSite(t, root);
+  site.browser.allowedOrigin = new URL(site.base).origin;
+  site.browser.blocked = [];
+  await site.browser.send("Fetch.enable", {}, site.browser.session);
+  return site;
+}
+
+async function pressKey(browser, key, windowsVirtualKeyCode) {
+  for (const type of ["keyDown", "keyUp"]) {
+    await browser.send("Input.dispatchKeyEvent", { type, key, windowsVirtualKeyCode }, browser.session);
+  }
+}
+
+const TRACE_READY = "document.querySelectorAll('.trace-id').length > 0 && !document.getElementById('filter').disabled";
+const SHOWN_IDS = "[...document.querySelectorAll('.trace-id:not([hidden]) h2')].map(h => h.textContent)";
+const TRACE_IDS = JSON.parse(fs.readFileSync(path.join(SITE, "runs/ids.json"), "utf8"));
+const runIdsOf = (name, file) => {
+  const data = JSON.parse(fs.readFileSync(path.join(SITE, "runs", name + ".json"), "utf8"));
+  return data.runs.find((r) => r.file === file).ids;
+};
+
+test("Traceability follows P1, T5 and T6 to their captured steps and back offline", { skip }, async t => {
+  const { browser, base } = await offlineSite(t, "bridge-offline-trace-");
+  await browser.send("Emulation.setDeviceMetricsOverride", { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false }, browser.session);
+  await browser.go(base + "traceability/index.html#q=P1%20T5%20T6");
+  await browser.until(TRACE_READY, "the trace page");
+  assert.deepEqual(await browser.evalOrNull(SHOWN_IDS), ["P1", "T5", "T6"]);
+  assert.equal(await browser.evalOrNull("document.getElementById('filter').value"), "P1 T5 T6");
+  assert.equal(await browser.evalOrNull("document.querySelector('header [aria-current]')"), null, "Traceability is no report section yet");
+  assert.match(await browser.evalOrNull("document.getElementById('counts').textContent"),
+    /Transitions: \d+ of \d+ exercised by a scenario line/);
+  for (const id of ["P1", "T5", "T6"]) {
+    const card = `document.getElementById('id-${id}')`;
+    const got = await browser.evalOrNull(`({
+      languages: [...${card}.querySelectorAll('dt')].map(d => d.textContent),
+      steps: [...${card}.querySelectorAll('.step')].map(a => [a.textContent, a.getAttribute('href')]),
+      cited: ${card}.querySelectorAll('dd a').length })`);
+    assert.deepEqual(got.languages, ["SPEC.md", "TLA+", "Ada", "Java", "Rust"], id);
+    assert.equal(got.cited, Object.values(TRACE_IDS.ids[id]).flat().length, id);
+    assert.deepEqual(got.steps, TRACE_IDS.lines[id].map(([name, file, n]) =>
+      [name.split("_")[0].toUpperCase() + " line " + n, "../simulation/index.html?run=" + name + "#step=" + n]), id);
+    for (const [name, file, n] of TRACE_IDS.lines[id]) assert.ok(runIdsOf(name, file)[n - 1].includes(id), id + " " + name + ":" + n);
+  }
+  assert.match(await browser.evalOrNull("document.querySelector('#id-T5 dd').parentElement.parentElement.textContent"), /SPARK proof/);
+  assert.match(await browser.evalOrNull("document.getElementById('id-T5').textContent"), /AUnit.*JUnit.*Rust tests/s);
+
+  await browser.evalOrNull("document.getElementById('at-T5.0').focus(), true");
+  await pressKey(browser, "Enter", 13);
+  await browser.until("location.pathname.endsWith('/simulation/index.html') && document.querySelector('#play:enabled')", "S5 in Simulation");
+  assert.equal(await browser.evalOrNull("location.search + location.hash"), "?run=s5_car_stays#step=8");
+  assert.equal(await browser.evalOrNull("document.getElementById('count').textContent"), "8 / 37");
+  assert.deepEqual(await browser.evalOrNull("[...document.querySelectorAll('#ids .idchip-link')].map(a => a.textContent)"), ["T5"]);
+  await browser.evalOrNull("history.back(), true");
+  await browser.until("location.pathname.endsWith('/traceability/index.html') && document.activeElement?.id === 'at-T5.0'", "focus back on S5 line 8");
+  assert.deepEqual(await browser.evalOrNull(SHOWN_IDS), ["P1", "T5", "T6"]);
+
+  await browser.go(base + "simulation/index.html?run=s5_car_stays#step=10");
+  await browser.until("document.querySelector('#play:enabled')", "S5 line 10");
+  await browser.evalOrNull("document.querySelector('#ids .idchip-more').click(), true");
+  await browser.evalOrNull("document.querySelector('.idpop .idpop-trace').click(), true");
+  await browser.until(TRACE_READY + " && location.hash === '#q=T6&at=T6.0' && document.activeElement?.id === 'at-T6.0'", "T6's evidence at S5 line 10");
+  assert.deepEqual(await browser.evalOrNull(SHOWN_IDS), ["T6"]);
+  assert.ok(await browser.evalOrNull("[...document.querySelectorAll('#id-T6 .step')].some(a => a.getAttribute('href') === '../simulation/index.html?run=s5_car_stays#step=10')"));
+  assert.deepEqual(browser.errors, []);
+  assert.deepEqual(browser.blocked, []);
+});
+
+test("Traceability lists only matched lines and keeps ids with no captured match", { skip }, async t => {
+  const { browser, base } = await staticSite(t, REPO);
+  await browser.go(base + "traceability/index.html");
+  await browser.until(TRACE_READY, "the trace page");
+  const links = await browser.evalOrNull("[...document.querySelectorAll('.step')].map(a => [a.closest('.trace-id').querySelector('h2').textContent, a.getAttribute('href')])");
+  assert.equal(links.length, Object.values(TRACE_IDS.lines).flat().length);
+  for (const [id, href] of links) {
+    const url = new URL(href, "http://x/simulation/");
+    const name = url.searchParams.get("run"), log = url.searchParams.get("log");
+    const n = Number(/step=(\d+)/.exec(url.hash)[1]);
+    assert.ok(runIdsOf(name, name + (log ? "." + log : "") + ".actual.txt")[n - 1].includes(id), id + " " + href);
+  }
+  const unexercised = require("../site/source-core.js").traceIds(TRACE_IDS).filter((id) => !(TRACE_IDS.lines[id] || []).length);
+  assert.equal(await browser.evalOrNull("[...document.querySelectorAll('.trace-id')].filter(c => !c.querySelector('.step')).length"), unexercised.length);
+  await browser.evalOrNull("{ const f = document.getElementById('filter'); f.value = 'T35'; f.dispatchEvent(new Event('input')); } true");
+  assert.deepEqual(await browser.evalOrNull(SHOWN_IDS), ["T35"]);
+  assert.match(await browser.evalOrNull("document.querySelector('#id-T35 .steps').textContent"), /No captured line exercises T35; cited by /);
+  assert.equal(await browser.evalOrNull("location.hash"), "#q=T35");
+  await browser.evalOrNull("{ const f = document.getElementById('filter'); f.value = 'Q9'; f.dispatchEvent(new Event('input')); } true");
+  assert.deepEqual(await browser.evalOrNull(SHOWN_IDS), []);
+  assert.equal(await browser.evalOrNull("document.getElementById('shown').textContent"), "No id matches “Q9”");
+  assert.deepEqual(browser.errors, []);
+});
+
+test("Traceability opens old trace bookmarks, inspects side by side or focused, and returns by keyboard offline", { skip }, async t => {
+  const { browser, base } = await offlineSite(t, "bridge-offline-trace-insp-");
+  const bookmark = BOOKMARKS.bookmarks.find((b) => b.url.startsWith("trace.html"));
+  await browser.send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false }, browser.session);
+  await browser.go(base + "traceability/index.html#" + bookmark.url.split("#")[1]);
+  await browser.until(TRACE_READY + " && document.querySelectorAll('.src-pane').length === 3", "T5 side by side from the classic bookmark");
+  assert.deepEqual(await browser.evalOrNull("[...document.querySelectorAll('.src-pane-head a.src-where')].map(w => w.textContent)"),
+    require("../site/source-core.js").sideBySide(TRACE_IDS.ids.T5, TRACE_IDS.kinds).map((p) => p.path + ":" + p.line + " ↗"));
+  assert.ok(await browser.evalOrNull(`(() => {
+    const dr = document.querySelector('.src-drawer').getBoundingClientRect();
+    const card = document.querySelector('.trace-id').getBoundingClientRect();
+    return dr.left > 0 && card.right <= dr.left && card.width > 300 && document.documentElement.scrollWidth <= innerWidth;
+  })()`), "the ids stay readable beside the inspector");
+  await browser.evalOrNull("document.querySelector('.src-close').click(), true");
+  await browser.until("document.querySelector('.src-drawer').hidden", "closed");
+  assert.equal(await browser.evalOrNull("location.hash"), "");
+
+  await browser.send("Emulation.setDeviceMetricsOverride", { width: 360, height: 740, deviceScaleFactor: 1, mobile: false }, browser.session);
+  await browser.evalOrNull("{ const f = document.getElementById('filter'); f.value = 'T5'; f.dispatchEvent(new Event('input')); } true");
+  assert.equal(await browser.evalOrNull("document.documentElement.scrollWidth <= innerWidth"), true);
+  await browser.evalOrNull("document.querySelector('#id-T5 dd a').focus(), true");
+  await pressKey(browser, "Enter", 13);
+  await browser.until("document.querySelector('.src-drawer:not([hidden]) .src-md .src-on, .src-drawer:not([hidden]) .src-line')", "SPEC.md at T5");
+  assert.equal(await browser.evalOrNull("document.querySelector('.src-where').textContent"), "SPEC.md:350");
+  assert.equal(await browser.evalOrNull("document.querySelector('.src-rev').textContent"), "Capture 2026-12-11 · 66a6c80");
+  assert.ok(await browser.evalOrNull(`(() => {
+    const dr = document.querySelector('.src-drawer').getBoundingClientRect();
+    return dr.left === 0 && dr.width === innerWidth && dr.height === innerHeight;
+  })()`), "focused view on a phone");
+  await pressKey(browser, "Escape", 27);
+  await browser.until("document.querySelector('.src-drawer').hidden", "closed by Escape");
+  assert.equal(await browser.evalOrNull("document.activeElement.textContent"), "SPEC.md:350");
+  assert.equal(await browser.evalOrNull("location.hash"), "#q=T5");
+  assert.deepEqual(browser.errors, []);
+  assert.deepEqual(browser.blocked, []);
+});
+
 const REPORT_SECTIONS = ["Overview", "Specification", "Simulation", "Verification", "Process", "Demonstration"];
 
-test("Overview, Simulation, Compare and Process share report destinations, tools and original documents", { skip }, async t => {
+test("Overview, Simulation, Compare, Specification and Process share report destinations, tools and original documents", { skip }, async t => {
   const { browser, base } = await staticSite(t, REPO);
-  for (const page of ["overview", "simulation", "compare", "process"]) {
+  for (const page of ["overview", "simulation", "compare", "specification", "process"]) {
     await browser.go(base + page + "/index.html");
     await browser.until("!!document.querySelector('header nav')", "report navigation");
     const links = await browser.evalOrNull("Array.from(document.querySelectorAll('header nav a'), a => [a.textContent, a.href])");
@@ -891,7 +1023,7 @@ test("Overview, Simulation, Compare and Process share report destinations, tools
     await browser.go(base + page + "/index.html");
     await browser.until("!!document.querySelector('header nav')", "report navigation");
     const footer = await browser.evalOrNull("Array.from(document.querySelectorAll('footer a'), a => a.href)");
-    for (const file of ["site/player.html", "compare/index.html", "site/trace.html", "site/model.html", "site/runs/src/SPEC.md", "site/runs/src/TEST.md"]) {
+    for (const file of ["site/player.html", "compare/index.html", "traceability/index.html", "site/model.html", "site/runs/src/SPEC.md", "site/runs/src/TEST.md"]) {
       assert.ok(footer.includes(base + file), file);
       assert.equal((await fetch(base + file)).status, 200);
     }
@@ -1306,6 +1438,113 @@ test("Model checking steps through TLC witnesses and the BrokenBarriers countere
   await browser.go(base + "verification/model.html?demo=BrokenBarriers#step=4");
   await browser.until(ready + " && document.getElementById('count').textContent === '4 / 6'", "the same step on reload");
   assert.equal(await browser.evalOrNull("!!document.querySelector('.src-drawer:not([hidden])')"), false);
+  assert.deepEqual(browser.errors, []);
+  assert.deepEqual(browser.blocked, []);
+});
+
+const SPEC_LINES = fs.readFileSync(path.join(SITE, "runs/src/SPEC.md"), "utf8").split("\n");
+const quoted = (cell) => cell.replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").replace(/`([^`]+)`/g, "$1").replace(/\*\*?/g, "");
+const SPEC_CARDS = ["J1", "J2", "C1", "D1", "D2", "D3", "D4", "D5", "P1", "D11", "P2", "P13", "D12", "D20"];
+
+test("Specification quotes its diagrams and requirements from the captured SPEC.md offline in both themes", { skip }, async t => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "bridge-offline-spec-"));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  execFileSync("python3", [path.join(__dirname, "offline.py"), root]);
+  const { browser, base } = await staticSite(t, root);
+  browser.allowedOrigin = new URL(base).origin;
+  browser.blocked = [];
+  await browser.send("Fetch.enable", {}, browser.session);
+  await browser.send("Emulation.setDeviceMetricsOverride",
+    { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false }, browser.session);
+  await browser.go(base + "specification/index.html");
+  await browser.until("document.body.dataset.drawn", "four diagrams");
+  await chooseTheme(browser, "light");
+  await browser.until("document.body.dataset.drawn === 'neutral'", "four diagrams in the light theme");
+
+  const cards = await browser.evalOrNull(`[...document.querySelectorAll('.card')].map(c => ({
+    id: c.dataset.id, cite: c.querySelector('.cite').textContent,
+    cells: [...c.querySelectorAll('dd')].map(d => d.textContent) }))`);
+  assert.deepEqual(cards.map(c => c.id), SPEC_CARDS);
+  for (const { id, cite, cells } of cards) {
+    const row = SPEC_LINES[Number(cite.split(":")[1]) - 1];
+    assert.ok(row.startsWith("| " + id + " |"), cite + " holds " + id);
+    assert.deepEqual(cells, row.slice(2, -2).split(" | ").slice(1).map(quoted), id);
+  }
+  const protocol = await browser.evalOrNull(`[...document.querySelectorAll('#protocol li')].map(li =>
+    [li.querySelector('.cite').textContent, li.querySelector('p').textContent])`);
+  assert.deepEqual(protocol.map(([, text]) => text.split(" ")[0]), ["At", "Request.", "Release", "Granted", "Release", "Granted", "Fault."]);
+  for (const [cite, text] of protocol) {
+    assert.equal(quoted(SPEC_LINES[Number(cite.split(":")[1]) - 1].slice(2)), text, cite);
+  }
+  assert.equal(await browser.evalOrNull("new Set([...document.querySelectorAll('[id]')].map(e => e.id)).size === document.querySelectorAll('[id]').length"), true, "unique ids");
+  const transitions = await browser.evalOrNull(`[...document.querySelectorAll('.transitions li')].map(li =>
+    [li.dataset.tn, li.querySelector('.cite').textContent, li.querySelector('code').textContent])`);
+  assert.deepEqual(transitions.map(([tn]) => tn), ["T3", "T4", "T5", "T6", "T11", "T12", "T35", "T20", "T13", "T14", "T15", "T16", "T17", "T34"]);
+  for (const [tn, cite, text] of transitions) {
+    const line = SPEC_LINES[Number(cite.split(":")[1]) - 1];
+    assert.equal(line.trim(), text, tn);
+    assert.match(line, new RegExp(": " + tn + "( |$)"));
+  }
+  const figures = await browser.evalOrNull(`[...document.querySelectorAll('figure')].map(f =>
+    [f.querySelector('figcaption').textContent, f.querySelector('.cite').textContent, f.querySelector('svg')?.getBoundingClientRect().width])`);
+  assert.deepEqual(figures.map(([caption]) => caption.split(" ").slice(0, 2).join(" ")), ["Figure 2.", "Figure 4.", "Figure 5.", "Figure 6."]);
+  for (const [, cite, width] of figures) {
+    assert.equal(SPEC_LINES[Number(cite.split(":")[1]) - 1], "```mermaid");
+    assert.ok(width > 300, cite + " drawn " + width);
+  }
+  assert.equal(await browser.evalOrNull("document.querySelector('figure svg').textContent.includes('\\\\n')"), false, "line breaks, not \\n");
+  assert.match(await browser.evalOrNull("document.querySelector('figure svg .edgeLabel p').innerHTML"), /↓<br>↑/);
+  const key = (k, code) => sendKey(browser, k, code);
+  const lit = "[...document.querySelectorAll('figure[data-figure=Road] .lit')].map(e => e.tagName)";
+  assert.deepEqual(await browser.evalOrNull(lit), []);
+  await browser.evalOrNull("document.querySelector('[data-id=D5] .cite').focus(), true");
+  const reached = [];
+  for (let i = 0; i < 3; i++) {
+    await key("Tab", 9);
+    reached.push(await browser.evalOrNull("document.activeElement.getAttribute('aria-label') || document.activeElement.textContent"));
+  }
+  assert.deepEqual(reached.slice(1), ["SPEC.md:336", "SPEC.md:345"], "the M1 diagram region, its caption, then T3");
+  assert.match(reached[0], /^Figure 4\. .*scrollable$/);
+  assert.equal(await browser.evalOrNull("getComputedStyle(document.activeElement).outlineStyle !== 'none'"), true, "visible focus");
+  assert.deepEqual((await browser.evalOrNull(lit)).sort(), ["g", "path"], "T3's arrow and label lit");
+  assert.match(await browser.evalOrNull("document.querySelector('figure[data-figure=Road] g.lit').textContent"), /^T3 Revoke/);
+  await key("Enter", 13);
+  await browser.until("document.querySelector('.src-drawer:not([hidden]) .src-md .src-on')", "T3 in the captured SPEC.md");
+  assert.equal(await browser.evalOrNull("document.querySelector('.src-where').textContent"), transitions[0][1]);
+  assert.equal(await browser.evalOrNull("document.querySelector('.src-rev').textContent"), "Capture 2026-12-11 · 66a6c80");
+  await key("Escape", 27);
+  await browser.until("document.querySelector('.src-drawer').hidden", "closed by Escape");
+  assert.equal(await browser.evalOrNull("document.activeElement.closest('li').dataset.tn"), "T3");
+
+  for (const [theme, width] of [["dark", 1366], ["light", 360], ["dark", 360]]) {
+    await browser.send("Emulation.setDeviceMetricsOverride", { width, height: 740, deviceScaleFactor: 1, mobile: false }, browser.session);
+    await chooseTheme(browser, theme);
+    await browser.until("document.body.dataset.drawn === '" + (theme === "dark" ? "dark" : "neutral") + "'", theme + " diagrams");
+    const ratios = await browser.evalOrNull(`(() => {
+      const ctx = document.createElement('canvas').getContext('2d');
+      const paper = getComputedStyle(document.documentElement).backgroundColor;
+      function luminance(color) {
+        ctx.fillStyle = paper;
+        ctx.fillRect(0, 0, 1, 1);
+        ctx.fillStyle = color;
+        ctx.fillRect(0, 0, 1, 1);
+        const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data.slice(0, 3);
+        const linear = v => v <= 10 ? v / 3294.6 : ((v / 255 + .055) / 1.055) ** 2.4;
+        return .2126 * linear(r) + .7152 * linear(g) + .0722 * linear(b);
+      }
+      const contrast = (a, b) => { const x = luminance(a), y = luminance(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+      return [...document.querySelectorAll('figure svg')].map(s => {
+        const node = s.querySelector('g.node:has(.nodeLabel)');
+        const edge = s.querySelector('g.edgeLabel:has(rect, .labelBkg) :is(p, span)');
+        const behind = getComputedStyle(edge.closest('.labelBkg') || edge.closest('g.edgeLabel').querySelector('rect')).backgroundColor;
+        return [contrast(getComputedStyle(node.querySelector('.nodeLabel')).color, getComputedStyle(node.querySelector('rect, path')).fill),
+          contrast(getComputedStyle(edge).color, behind),
+          contrast(getComputedStyle(s.closest('figure').querySelector('figcaption')).color, paper)];
+      }).flat();
+    })()`);
+    for (const ratio of ratios) assert.ok(ratio >= 4.5, theme + " " + width + " " + ratios);
+    assert.ok(await browser.evalOrNull("document.documentElement.scrollWidth <= innerWidth"), "no page scroll at " + width);
+  }
   assert.deepEqual(browser.errors, []);
   assert.deepEqual(browser.blocked, []);
 });

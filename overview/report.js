@@ -7,7 +7,7 @@ document.querySelector("header").innerHTML = `
   <a class="brand" href="${report}#overview">Lift bridge</a>
   <nav aria-label="Report">
     <a href="${report}#overview">Overview</a>
-    <a href="${report}#specification">Specification</a>
+    <a href="../specification/index.html">Specification</a>
     <a href="../simulation/index.html">Simulation</a>
     <a href="${report}#verification">Verification</a>
     <a href="../process/index.html">Process</a>
@@ -37,7 +37,7 @@ document.querySelector("footer").innerHTML = `
   <nav aria-label="Tools">
     <a href="../site/player.html">Player</a>
     <a href="../compare/index.html">Compare logs</a>
-    <a href="../site/trace.html">Traceability</a>
+    <a href="../traceability/index.html">Traceability</a>
     <a href="../site/model.html">Model checking</a>
   </nav>
   <nav aria-label="Captured documents">

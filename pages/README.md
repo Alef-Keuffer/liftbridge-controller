@@ -54,7 +54,7 @@ process/timeline.json shows no timeline.
 
 ```sh
 python3 -m unittest discover pages
-node --test 'site/*.test.js'
+node --test 'site/*.test.js' 'traceability/*.test.js'
 node --test pages/browser.test.js
 ```
 

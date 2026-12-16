@@ -101,7 +101,8 @@ def generate(out, process):
     shutil.copytree(VENDOR, out / 'vendor')
     css = (REPO / 'pages/offline.css').read_text(encoding='utf-8')
     (out / 'offline.css').write_text(css.replace('.woff2"', '.woff2?v=%s"' % version), encoding='utf-8')
-    for section in ('overview', 'simulation', 'compare', 'verification', 'site', 'process'):
+    for section in ('overview', 'simulation', 'compare', 'verification', 'specification', 'traceability', 'site',
+                    'process'):
         folder = out / section
         folder.mkdir()
         for source in (REPO / section).iterdir():
