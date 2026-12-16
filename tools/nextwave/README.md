@@ -2,6 +2,8 @@
 
 `nextwave.py` lists the tickets that can start now and the waves the rest follow in. Its usage and rules are in the script's docstring; its decisions are in the [wave launcher record](../../docs/grilling/2026-12-16-wave-launcher.md).
 
+The `/launch-wave` skill (`.claude/skills/launch-wave/`) launches wave 1 in T3 Code.
+
 ## Predicted writes
 
 A ticket's predicted writes are two lines in its body, the note first and the `Writes:` line under it (wave launcher, Q11):
