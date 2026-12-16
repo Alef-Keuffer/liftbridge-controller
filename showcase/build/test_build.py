@@ -197,7 +197,7 @@ class Offline(unittest.TestCase):
         self.assertIn('Process 2026-12-10 / 96f683b', arrival)
 
     def test_process_timeline_cites_every_committed_record_at_the_process_revision(self):
-        records = json.loads((build.REPO / 'showcase/process/timeline.json').read_text(encoding='utf-8'))
+        records = json.loads((build.REPO / 'showcase/process/claims.json').read_text(encoding='utf-8'))
         with tempfile.TemporaryDirectory() as tmp:
             result = offline(tmp, 'HEAD')
             self.assertEqual(result.returncode, 0, result.stderr)

@@ -1,5 +1,7 @@
 import copy
+import json
 import unittest
+from pathlib import Path
 
 import build
 
@@ -18,6 +20,7 @@ DOCUMENTS = {
 }
 
 RUST = {
+    'id': 'timeline/rust-skeleton',
     'date': '2026-12-02',
     'claim': 'The Rust skeleton started before the freeze (#25).',
     'who': ['Luís Arruda'],
@@ -41,6 +44,20 @@ class Check(unittest.TestCase):
 
     def test_absent_field_is_rejected(self):
         self.assertEqual(problems(lambda r: r.pop('who')), ['Record 1: absent who'])
+
+    def test_absent_claim_id_is_rejected(self):
+        self.assertEqual(problems(lambda r: r.pop('id')), ['Record 1: absent id'])
+
+    def test_claim_id_not_of_the_form_section_slug_is_rejected(self):
+        for id in ('rust-skeleton', 'timeline/', '/rust', 'Timeline/rust', 'timeline/Rust', 'timeline/rust skeleton',
+                   'timeline/rust--skeleton', 'timeline/rust/skeleton', 7):
+            with self.subTest(id=id):
+                self.assertEqual(problems(lambda r: r.update(id=id)), ['Record 1: id %r is not <section>/<slug>' % id])
+
+    def test_two_claims_sharing_an_id_are_rejected(self):
+        other = dict(FREEZE, id=RUST['id'])
+        self.assertEqual(build.check([RUST, other], DOCUMENTS.get, sorted(DOCUMENTS)),
+                         ["Record 2: duplicate id 'timeline/rust-skeleton'"])
 
     def test_invalid_dates_are_rejected(self):
         for date in ('2026-13-01', '2026-12-1', '20261202', 'yesterday', 20261202):
@@ -91,7 +108,7 @@ class Check(unittest.TestCase):
 
 
 SHA = 'abcdef0123456789abcdef0123456789abcdef01'
-FREEZE = {'date': '2026-12-06', 'claim': 'The pre-freeze gate froze the state machines.', 'who': ['Alef Keuffer'],
+FREEZE = {'id': 'timeline/pre-freeze-gate', 'date': '2026-12-06', 'claim': 'The pre-freeze gate froze the state machines.', 'who': ['Alef Keuffer'],
           'lane': 'Shared', 'evidence': [{'path': 'SPEC.md', 'excerpt': 'ALWAYS'}]}
 
 
@@ -127,3 +144,11 @@ class Render(unittest.TestCase):
 class Attribution(unittest.TestCase):
     def test_who_must_list_students(self):
         self.assertEqual(problems(lambda r: r.update(who='Luís Arruda')), ['Record 1: who must list students'])
+
+
+class ClaimFiles(unittest.TestCase):
+    def test_every_committed_claim_id_is_well_formed_and_unique_across_sections(self):
+        files = sorted(Path(build.REPO / 'showcase/process').rglob('claims.json'))
+        self.assertIn(build.REPO / 'showcase/process/claims.json', files)
+        claims = [claim for path in files for claim in json.loads(path.read_text(encoding='utf-8'))]
+        self.assertEqual(build.check_ids(claims), [])
