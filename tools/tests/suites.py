@@ -6,23 +6,25 @@
 A `*browser.test.js` file is in the `browser` suite (KIND browser), any other
 `*.test.js` in `node-units` (KIND node), and each folder holding a `test_*.py`
 is a suite of its own, run with `unittest discover` (KIND python). The suite
-of a folder is named by its path, with `-` for `/`. Python 3.8, stdlib only.
+of a folder is named by its path, with `-` for `/`. `--run` fails when no suite
+is of KIND, so a broken discovery never passes by running nothing.
 """
 import os
+import re
 import subprocess
 import sys
 from collections import namedtuple
 from fnmatch import fnmatch
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-OWN_COMMANDS = ('reference/', 'rust/', 'java/', 'ada/')  # ADR-0007
-TEST_LIKE = ('.py', '.js', '.mjs', '.cjs')
+NOT_SHARED = ('reference/', 'rust/', 'java/', 'ada/', 'site/runs/src/')  # ADR-0007
+TEST_LIKE = re.compile(r'^(test|.*[._-]tests?(?=[._-])).*\.(py|js|mjs|cjs)$', re.IGNORECASE)
 
 Suite = namedtuple('Suite', 'name kind command files')
 
 
 def shared(paths):
-    return sorted(path for path in paths if not path.startswith(OWN_COMMANDS))
+    return sorted(path for path in paths if not path.startswith(NOT_SHARED))
 
 
 def suites(paths):
@@ -50,7 +52,7 @@ def orphans(paths):
         for path in suite.files:
             counts[path] = counts.get(path, 0) + 1
     return [path for path in shared(paths)
-            if path.endswith(TEST_LIKE) and 'test' in os.path.basename(path).lower() and counts.get(path) != 1]
+            if TEST_LIKE.match(os.path.basename(path)) and counts.get(path) != 1]
 
 
 def repository_files():
@@ -63,15 +65,23 @@ def repository_files():
 def main(argv):
     found = suites(repository_files())
     if argv[:1] != ['--run']:
+        spaced = [path for suite in found for path in suite.files if len(path.split()) > 1]
+        if spaced:
+            print('./check splits commands on spaces; rename: ' + ', '.join(spaced), file=sys.stderr)
+            return 1
         for suite in found:
             print(suite.name, *suite.command)
         return 0
+    kind = argv[1] if len(argv) == 2 else None
+    chosen = [suite for suite in found if suite.kind == kind]
+    if not chosen:
+        print('no %s suite; KIND is python, node or browser' % kind, file=sys.stderr)
+        return 1
     failed = []
-    for suite in found:
-        if suite.kind == argv[1]:
-            print('=== ' + suite.name, flush=True)
-            if subprocess.call(suite.command, cwd=REPO) != 0:
-                failed.append(suite.name)
+    for suite in chosen:
+        print('=== ' + suite.name, flush=True)
+        if subprocess.call(suite.command, cwd=REPO) != 0:
+            failed.append(suite.name)
     if failed:
         print('FAILED: ' + ' '.join(failed), file=sys.stderr)
     return 1 if failed else 0
