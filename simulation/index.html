@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>S5 · Lift bridge simulation</title>
+  <link rel="stylesheet" href="../overview/overview.css">
+  <link rel="stylesheet" href="simulation.css">
+  <script defer src="../site/source-core.js"></script>
+  <script defer src="../site/bridge.js"></script>
+  <script defer src="../overview/shared.js"></script>
+  <script defer src="simulation.js"></script>
+</head>
+<body>
+<header>
+  <a class="brand" href="../overview/">Lift bridge</a>
+  <nav aria-label="Report">
+    <a href="../overview/">Overview</a>
+    <a href="../overview/#specification">Specification</a>
+    <a href="./" aria-current="page">Simulation</a>
+    <a href="../overview/#verification">Verification</a>
+    <a href="../overview/#process">Process</a>
+    <a href="../overview/#demonstration">Demonstration</a>
+  </nav>
+  <button id="theme">Theme</button>
+</header>
+<main>
+  <div class="title">
+    <h1>S5 &nbsp; A car stays on the span</h1>
+    <a id="revision" href="../site/player.html?run=s5_car_stays">Full player ↗</a>
+  </div>
+  <section class="console" aria-label="Replay">
+    <div id="scene"></div>
+    <div id="indications"></div>
+    <div class="current" aria-live="polite">
+      <span class="label" id="time"></span>
+      <code id="event">Loading capture…</code>
+    </div>
+    <div class="controls">
+      <button id="reset" disabled>Reset</button>
+      <button id="play" disabled>Play</button>
+      <button id="back" disabled>Back</button>
+      <button id="step" disabled>Step</button>
+      <span id="count"></span>
+    </div>
+    <div class="tools"><small id="speed"></small><button id="inspect" disabled>Inspect source</button></div>
+  </section>
+  <section class="evidence" aria-label="Captured evidence">
+    <h2 class="label">Controller transitions</h2>
+    <div id="diagram"></div>
+    <div class="logTitle"><h2 class="label">Actual log</h2><span>Time in seconds</span></div>
+    <div id="log" tabindex="0" role="region" aria-label="Actual log"></div>
+  </section>
+</main>
+<dialog id="source" aria-labelledby="origin">
+  <form method="dialog"><button autofocus>Close</button></form>
+  <h2 class="label" id="origin">Captured source</h2>
+  <p id="file"></p>
+  <pre></pre>
+  <div id="transitions"></div>
+</dialog>
+</body>
+</html>

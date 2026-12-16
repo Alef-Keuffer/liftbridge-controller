@@ -1,6 +1,5 @@
 "use strict";
 
-const byId = id => document.getElementById(id);
 const repo = "https://github.com/Alef-Keuffer/liftbridge-controller";
 
 async function capture(file) {
@@ -47,30 +46,6 @@ load().catch(error => {
   byId("facts").textContent = "Could not load capture. " + error.message;
 });
 
-// Implements: D8, J1, J2, S1. Intermediate poses mean motion, never a measured height.
-function draw(state, animate) {
-  const { span, barriers, roadLight, boatSignal, car, approach, channel } = state;
-  const height = { down: 0, rising: 79, lowering: 61, raised: 140 };
-  const angle = { up: 0, "moving-down": 40, "moving-up": 50, down: 90 };
-  byId("span").classList.toggle("moving", animate && (span === "rising" || span === "lowering"));
-  byId("span").setAttribute("transform", "translate(0 -" + height[span] + ")");
-  byId("barrier").classList.toggle("moving", animate && barriers.startsWith("moving"));
-  byId("barrier").setAttribute("transform", "rotate(" + angle[barriers] + " 151 172)");
-  byId("road").setAttribute("fill", "var(--" + roadLight + ")");
-  byId("signal").setAttribute("fill", "var(--" + boatSignal + ")");
-  const indications = ["Road " + roadLight, "Barrier " + barriers.replace("-", " "),
-    "Span " + span, "Boat signal " + boatSignal];
-  for (const [id, occupancy, description] of [
-    ["car", car, "Car on span"], ["approach", approach, "Boat at approach"],
-    ["channel", channel, "Boat in channel"],
-  ]) {
-    const visible = occupancy === "occupied";
-    byId(id).setAttribute("visibility", visible ? "visible" : "hidden");
-    if (visible) indications.push(description);
-  }
-  byId("indications").textContent = indications.join(" · ");
-}
-
 function replay(lines) {
   const SPEED = 5;
   byId("speed").textContent = SPEED + "× replay · Long waits shortened";
@@ -110,19 +85,3 @@ function evidence(kind, sha) {
   }
 }
 evidence("process", "f0df2e7b74ff65101dde701c1064a1b792080685");
-
-const theme = byId("theme");
-function setTheme(value) {
-  document.documentElement.dataset.theme = value;
-  theme.textContent = value === "dark" ? "Light mode" : "Dark mode";
-}
-const system = matchMedia("(prefers-color-scheme: dark)");
-const preferred = () => system.matches ? "dark" : "light";
-setTheme(localStorage.getItem("overview-theme") || preferred());
-system.onchange = () => {
-  if (!localStorage.getItem("overview-theme")) setTheme(preferred());
-};
-theme.onclick = () => {
-  setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
-  localStorage.setItem("overview-theme", document.documentElement.dataset.theme);
-};
