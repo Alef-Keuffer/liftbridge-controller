@@ -39,6 +39,17 @@ test("each account opens with its own heading and author", () => {
   assert.match(html, /<h4 id="what-i-would-change-the-prose-as-the-authority">/);
 });
 
+test("a summary point quotes the one line it rests on, opens it on GitHub and in its account", () => {
+  const page = fill('<section id="accounts"></section>\n<dd><a data-quote="needed dedicated review-fix sessions">Fix sessions</a></dd>', SOURCE);
+  const [cited] = page.match(/<details class="evidence"[\s\S]*?<\/details>/);
+  assert.match(cited, /<summary>Fix sessions <small>RETROSPECTIVE\.md:109<\/small><\/summary>/);
+  assert.match(cited, /<blockquote><code>RETROSPECTIVE\.md:109<\/code> .*<mark>needed dedicated review-fix sessions<\/mark>/);
+  assert.match(cited, /href="https:\/\/github.com\/Alef-Keuffer\/liftbridge-controller\/blob\/main\/RETROSPECTIVE.md\?plain=1#L109"/);
+  assert.match(cited, /<a href="#diogo-ferreira">In Diogo Ferreira’s account<\/a>/);
+  assert.equal(fill(page, SOURCE), page);
+  assert.throws(() => fill('<section id="accounts"></section><a data-quote="SPEC.md">x</a>', SOURCE), /\d+ lines of RETROSPECTIVE\.md hold "SPEC\.md"/);
+});
+
 test("repository links open on GitHub and in-page links keep their anchors", () => {
   const html = accounts(SOURCE);
   assert.match(html, /href="https:\/\/github.com\/Alef-Keuffer\/liftbridge-controller\/blob\/main\/SPEC.md"/);

@@ -10,6 +10,7 @@ const REPO = path.resolve(__dirname, "../../..");
 const PAGE = path.join(__dirname, "index.html");
 const BLOB = "https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/";
 const SECTION = /<section id="accounts">[\s\S]*?<\/section>/;
+const QUOTED = /<a data-quote="([^"]+)">([^<]+)<\/a>|<details class="evidence" data-quote="([^"]+)"><summary>([^<]+) <small>[\s\S]*?<\/details>/g;
 const PERSONAL = "Personal reflections";
 const TEAM = "the team";
 
@@ -52,10 +53,30 @@ function accounts(markdown) {
   return html;
 }
 
-/** page with its accounts section replaced by the accounts of markdown. Throws when page has none. */
+const escape = (text) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+/** The evidence control for claim: the one line of markdown holding quote, marked, with its line
+ * on GitHub and the account it belongs to on this page. Throws unless exactly one line holds quote. */
+function cite(markdown, quote, claim) {
+  const lines = markdown.split("\n");
+  const held = lines.flatMap((line, i) => (line.includes(quote) ? [i] : []));
+  if (held.length !== 1) throw new Error(`${held.length} lines of RETROSPECTIVE.md hold "${quote}"`);
+  const n = held[0] + 1;
+  const author = lines.slice(0, n).reverse().map((line) => /^#+ (.*)/.exec(line)?.[1]).find((text) => team.includes(text));
+  const account = author ? `<a href="#${slug(author)}">In ${author}’s account</a>`
+    : '<a href="#retrospective">In the shared retrospective</a>';
+  const line = escape(lines[n - 1].trim()).replace(escape(quote), () => `<mark>${escape(quote)}</mark>`);
+  return `<details class="evidence" data-quote="${quote}"><summary>${claim} <small>RETROSPECTIVE.md:${n}</small></summary>` +
+    `<blockquote><code>RETROSPECTIVE.md:${n}</code> ${line}</blockquote>` +
+    `<a href="${BLOB}RETROSPECTIVE.md?plain=1#L${n}">Line ${n} on GitHub ↗</a> · ${account}</details>`;
+}
+
+/** page with its accounts section replaced by the accounts of markdown, and each claim written
+ * <a data-quote="text">claim</a> replaced by its evidence control. Throws when page has no accounts section. */
 function fill(page, markdown) {
   if (!SECTION.test(page)) throw new Error('no <section id="accounts"> in the page');
-  return page.replace(SECTION, () => `<section id="accounts">\n${accounts(markdown)}</section>`);
+  return page.replace(SECTION, () => `<section id="accounts">\n${accounts(markdown)}</section>`)
+    .replace(QUOTED, (_, quote, claim, cited, summary) => cite(markdown, quote || cited, claim || summary));
 }
 
 if (require.main === module) {

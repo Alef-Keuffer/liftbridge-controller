@@ -22,10 +22,14 @@ Above the accounts, "What remained difficult" is an editorial summary written
 for this site, not part of the retrospective (Q36). Under review effort,
 different workflows, token limits, test duration and ambiguous requirements,
 it lists effects, responses and what is still open, or "None recorded" where
-the retrospective gives none, each attributed and citing
-the one line of RETROSPECTIVE.md it rests on through `data-process` and
-`data-excerpt`, which the offline build turns into evidence controls at the
-selected process revision (ADR-0016).
+the retrospective gives none, each attributed. Each point is written in the
+page as `<a data-quote="text">claim</a>`, and `render.js` turns it into an
+evidence control: the one line of RETROSPECTIVE.md holding the text, its line
+on GitHub and the account that holds it on the page (grader experience, Q45).
+It does not use the offline build's `data-process` excerpts, which are pinned
+to the selected process revision (ADR-0016): the summary must quote the same
+copy as the accounts it summarises, and a revision older than an account
+would not hold its lines.
 
 ## Checks
 
@@ -34,8 +38,9 @@ node --test showcase/process/retrospectives/render.test.js
 node --test showcase/process/retrospectives/browser.test.js
 ```
 
-`render.test.js` fails when the page is stale against RETROSPECTIVE.md or
-when its text differs from the source with the Markdown syntax removed.
+`render.test.js` fails when the page is stale against RETROSPECTIVE.md, when
+its text differs from the source with the Markdown syntax removed, or when a
+summary point's text is on no line or on several.
 `browser.test.js` builds the offline report and checks, with every external
 request blocked, that the four accounts and the 23 evidence excerpts are
 there, that Tab and Enter reach an account from the navigation with visible
