@@ -1,5 +1,5 @@
-// Tests of the source panel's pure part (ADR-0015, source panel amendment;
-// grilling record, Source panel Q6, Q21, Q22). Run with `node --test 'site/*.test.js'`.
+// Tests of the source panel's pure part (ADR-0015, source panel
+// amendment; grilling record, Source panel Q6, Q21, Q22). Run with `node --test 'site/*.test.js'`.
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -246,8 +246,8 @@ test("the model capture ships the module and the demo modules, nothing else", ()
   assert.equal(modelShips("SPEC.md"), false);
 });
 
-// Why a tab's file could not load: a page opened from file:// cannot fetch at all;
-// a served page lacks only that file. The drawer follows it with the GitHub link.
+// Why a tab's file could not load: a page opened from file:// cannot fetch at
+// all; a served page lacks only that file. The drawer follows it with the GitHub link.
 const { missingText } = require("./source-core.js");
 
 test("a missing file gives the file:// advice only on a page opened from file://", () => {

@@ -1,3 +1,12 @@
 # Lint settings for `ruff check` (TEST.md, 3.2). tracecheck/ is copied unchanged from the airlock, so it is not linted.
 target-version = "py38"
 extend-exclude = ["tracecheck", "reference"]
+
+[lint]
+# The mechanical cases of AGENTS.md's Comments rule (comment standard, Q6).
+extend-select = ["ERA001", "FIX001", "FIX002", "FIX003", "FIX004", "PGH004"]
+
+[lint.per-file-ignores]
+# ERA001 reads the `# Implements: P1` and `# Verifies: P1` traceability tags as annotated code.
+"safetycheck/*.py" = ["ERA001"]
+"scenariocheck/*.py" = ["ERA001"]
