@@ -15,6 +15,7 @@ from pathlib import Path
 from build import REPO, stamp
 from excerpt import excerpt_html, lines_holding
 
+SHOWCASE = Path(__file__).resolve().parent.parent
 VENDOR = Path(__file__).resolve().parent / 'vendor'
 CDN = re.compile(r'https://cdnjs.cloudflare.com/ajax/libs/[\w./-]+/([\w.-]+)')
 SCRIPT = re.compile(r'<script[^>]*\ssrc="([^"]+)"')
@@ -64,8 +65,8 @@ def cite_evidence(text, sha, date):
     return re.sub(r'(?<=data-process="RETROSPECTIVE.md">)[^<]+', date + ' / ' + sha[:7], text)
 
 
-def sections(root=REPO):
-    """The top-level folders of root holding a page that loads overview/report.js."""
+def sections(root=SHOWCASE):
+    """The folders of root holding a page that loads overview/report.js."""
     report = (root / 'overview/report.js').resolve()
     return sorted(folder.name for folder in root.iterdir() if folder.is_dir() and any(
         (page.parent / src).resolve() == report
@@ -121,10 +122,10 @@ def generate(out, process):
     if any(out.iterdir()):
         raise SystemExit('Choose an empty output directory.')
     shutil.copytree(VENDOR, out / 'vendor')
-    css = (REPO / 'pages/offline.css').read_text(encoding='utf-8')
+    css = (SHOWCASE / 'build/offline.css').read_text(encoding='utf-8')
     (out / 'offline.css').write_text(css.replace('.woff2"', '.woff2?v=%s"' % version), encoding='utf-8')
     for section in sections():
-        build_section(REPO / section, out / section, version, sha, date)
+        build_section(SHOWCASE / section, out / section, version, sha, date)
     copy_pages(REPO / 'site', out / 'site', version, sha, date, fresh=False, recursive=False)
     stamp(out / 'site', version)
     shutil.copytree(REPO / 'site/runs', out / 'site/runs')

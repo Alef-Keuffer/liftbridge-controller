@@ -6,12 +6,12 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
-const { REPO, staticSite, skip } = require("../pages/harness.js");
+const { REPO, staticSite, skip } = require("../build/harness.js");
 
 test("Process timeline renders weeks of cited claims offline", { skip }, async t => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "bridge-offline-process-"));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
-  execFileSync("python3", [path.join(REPO, "pages", "offline.py"), root]);
+  execFileSync("python3", [path.join(REPO, "showcase", "build", "offline.py"), root]);
   const { browser, base } = await staticSite(t, root);
   browser.allowedOrigin = new URL(base).origin;
   browser.blocked = [];

@@ -6,7 +6,7 @@ changing this revision (ADR-0016). From the repository root run
 
 ```sh
 out=$(mktemp -d)
-python3 pages/offline.py "$out" --process origin/main
+python3 showcase/build/offline.py "$out" --process origin/main
 python3 -m http.server 8293 --bind 127.0.0.1 --directory "$out"
 ```
 
@@ -31,9 +31,11 @@ classic-baseline tag in a separate directory.
 
 ## Sections
 
-A section is a top-level folder holding a page that loads
+A section is a folder of `showcase/` holding a page that loads
 `../overview/report.js`. The generator finds each section, copies its
-pages, scripts and styles with their sub-folders, and then runs the
+pages, scripts and styles with their sub-folders to the folder of the
+same name at the root of its output, so `showcase/overview` is served at
+`/overview/`, and then runs the
 section's own `build.py FOLDER SHA DATE` on the copy when it has one,
 with the selected process commit and its date. A new page needs no change
 here or in the tests.
@@ -41,10 +43,10 @@ here or in the tests.
 ## Checks
 
 ```sh
-python3 -m unittest discover pages
-python3 -m unittest discover process
-node --test 'site/*.test.js' traceability/trace-core.test.js
-node --test pages/browser.test.js '*/browser.test.js'
+python3 -m unittest discover showcase/build
+python3 -m unittest discover showcase/process
+node --test 'site/*.test.js' showcase/traceability/trace-core.test.js
+node --test 'showcase/*/browser.test.js'
 ```
 
 The Python tests compare two builds byte for byte and inspect the complete

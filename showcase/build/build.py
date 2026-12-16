@@ -7,7 +7,7 @@ Each half is stamped for its own deploy check (site/fresh.js): its
 pages and their own scripts and styles carry ?v=VERSION, and it gets its own
 version.json, so a Classic page fetches classic/version.json.
 
-Usage: python3 pages/build.py OUT VERSION
+Usage: python3 showcase/build/build.py OUT VERSION
 """
 
 import io
@@ -17,7 +17,7 @@ import sys
 import tarfile
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parent.parent
+REPO = Path(__file__).resolve().parent.parent.parent
 CLASSIC = 'classic-baseline'
 OWN_FILE = re.compile(r'(href|src)="((?!//)[\w./-]+\.(css|js))"')
 

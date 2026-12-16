@@ -5,7 +5,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { matching, evidence, simulationHref, stepLabel, field, withField } = require("./trace-core.js");
 
-const index = JSON.parse(fs.readFileSync(path.join(__dirname, "../site/runs/ids.json"), "utf8"));
+const index = JSON.parse(fs.readFileSync(path.join(__dirname, "../../site/runs/ids.json"), "utf8"));
 const ids = ["J1", "A1", "AS1", "AS2", "P1", "T3", "T30", "T31", "T5", "T6"];
 
 test("an empty search shows every id", () => {

@@ -37,9 +37,9 @@ jobs:
         # refuses the repository unless it is marked safe.
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          python -m unittest discover pages
+          python -m unittest discover showcase/build
       - name: Process timeline build tests
-        run: python -m unittest discover process
+        run: python -m unittest discover showcase/process
 
   source-panel:
     # The showcase's source panel logic, with Node's built-in test runner and
@@ -48,7 +48,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Source panel tests
-        run: node --test 'site/*.test.js' traceability/trace-core.test.js
+        run: node --test 'site/*.test.js' showcase/traceability/trace-core.test.js
 
   site-check:
     # The current site in the runner's own headless Chrome: recorded bookmarks, Back,
@@ -60,4 +60,4 @@ jobs:
         with:
           fetch-depth: 0  # compare the two retrospective citations with their reviewed revision
       - name: Current site compatibility and each page's browser tests in fresh Chrome
-        run: node --test pages/browser.test.js '*/browser.test.js'
+        run: node --test 'showcase/*/browser.test.js'

@@ -13,6 +13,6 @@ line in the source inspector at the capture revision; a modified click
 follows the GitHub permalink. Focusing or pointing at a transition
 highlights its arrow in the diagram. Diagrams redraw in the chosen theme.
 
-Run `node --test --test-name-pattern=Specification specification/browser.test.js`
+Run `node --test --test-name-pattern=Specification showcase/specification/browser.test.js`
 for the browser checks: every quote against SPEC.md, keyboard order,
 inspector return, contrast in both themes and phone width, offline.

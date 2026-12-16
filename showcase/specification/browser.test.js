@@ -6,7 +6,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
-const { REPO, SITE, staticSite, skip, chooseTheme, sendKey } = require("../pages/harness.js");
+const { REPO, SITE, staticSite, skip, chooseTheme, sendKey } = require("../build/harness.js");
 
 const SPEC_LINES = fs.readFileSync(path.join(SITE, "runs/src/SPEC.md"), "utf8").split("\n");
 const quoted = (cell) => cell.replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").replace(/`([^`]+)`/g, "$1").replace(/\*\*?/g, "");
@@ -15,7 +15,7 @@ const SPEC_CARDS = ["J1", "J2", "C1", "D1", "D2", "D3", "D4", "D5", "P1", "D11",
 test("Specification quotes its diagrams and requirements from the captured SPEC.md offline in both themes", { skip }, async t => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "bridge-offline-spec-"));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
-  execFileSync("python3", [path.join(REPO, "pages", "offline.py"), root]);
+  execFileSync("python3", [path.join(REPO, "showcase", "build", "offline.py"), root]);
   const { browser, base } = await staticSite(t, root);
   browser.allowedOrigin = new URL(base).origin;
   browser.blocked = [];

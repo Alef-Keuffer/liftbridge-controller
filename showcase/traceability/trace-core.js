@@ -2,7 +2,7 @@
 (function (root) {
   "use strict";
 
-  const SourceCore = typeof module === "object" && module.exports ? require("../site/source-core.js") : root.SourceCore;
+  const SourceCore = typeof module === "object" && module.exports ? require("../../site/source-core.js") : root.SourceCore;
 
   // The ids among `ids` that a search shows, in their order. Each word of the query is
   // a whole id (that id alone), a kind's letters (every id of that kind, AS apart from A)

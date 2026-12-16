@@ -153,7 +153,7 @@ EVIDENCE = re.compile(r'<details class="evidence">.*?</details>', re.S)
 
 
 def offline(out, process):
-    return subprocess.run(['python3', str(build.REPO / 'pages/offline.py'), str(out), '--process', process],
+    return subprocess.run(['python3', str(build.REPO / 'showcase/build/offline.py'), str(out), '--process', process],
                           capture_output=True, text=True)
 
 
@@ -197,7 +197,7 @@ class Offline(unittest.TestCase):
         self.assertIn('Process 2026-12-10 / 96f683b', arrival)
 
     def test_process_timeline_cites_every_committed_record_at_the_process_revision(self):
-        records = json.loads((build.REPO / 'process/timeline.json').read_text(encoding='utf-8'))
+        records = json.loads((build.REPO / 'showcase/process/timeline.json').read_text(encoding='utf-8'))
         with tempfile.TemporaryDirectory() as tmp:
             result = offline(tmp, 'HEAD')
             self.assertEqual(result.returncode, 0, result.stderr)
@@ -250,7 +250,7 @@ class Offline(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             first, second = (Path(tmp) / name for name in ('first', 'second'))
             for folder in (first, second):
-                subprocess.run(['python3', str(build.REPO / 'pages/offline.py'), str(folder),
+                subprocess.run(['python3', str(build.REPO / 'showcase/build/offline.py'), str(folder),
                                 '--process', BASELINE], check=True)
             overview = (first / 'overview/index.html').read_text(encoding='utf-8')
             self.assertIn('data-revision="%s"' % BASELINE, overview)

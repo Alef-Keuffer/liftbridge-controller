@@ -7,7 +7,7 @@ const os = require("node:os");
 const path = require("node:path");
 const { spawn } = require("node:child_process");
 
-const REPO = path.resolve(__dirname, "..");
+const REPO = path.resolve(__dirname, "../..");
 const SITE = path.join(REPO, "site");
 const PREFIX = "/liftbridge-controller/";
 const BOOKMARKS = JSON.parse(fs.readFileSync(path.join(__dirname, "bookmarks.json"), "utf8"));
@@ -98,7 +98,7 @@ class Browser {
   }
 
   async advancePastNextFrame() {
-    const PLAYBACK_BUDGET_MS = require("../site/source-core.js").playDelay(Infinity, 1).wait + 1;
+    const PLAYBACK_BUDGET_MS = require("../../site/source-core.js").playDelay(Infinity, 1).wait + 1;
     this.budgetExpired = false;
     await this.send("Emulation.setVirtualTimePolicy", { policy: "advance", budget: PLAYBACK_BUDGET_MS }, this.session);
     await this.until(() => this.budgetExpired, "Chrome to advance past the next replay frame");
@@ -146,7 +146,8 @@ function serveStatic(root) {
       if (!(e instanceof URIError)) throw e;
       rel = null;
     }
-    const file = path.join(root, rel || "index.html");
+    const file = [root, path.join(root, "showcase")].map((dir) => path.join(dir, rel || "index.html"))
+      .find((candidate) => fs.existsSync(candidate)) || path.join(root, rel || "index.html");
     if (rel === null || !url.pathname.startsWith(PREFIX) || !file.startsWith(root + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
       res.writeHead(404).end("not found");
       return;

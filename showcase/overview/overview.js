@@ -91,7 +91,7 @@ function replay(lines) {
 
 // ADR-0016. The prototype cites the reviewed main revision used for its process text.
 function evidence(kind, sha) {
-  // The generated report replaces each cited link with its excerpt (pages/offline.py).
+  // The generated report replaces each cited link with its excerpt (showcase/build/offline.py).
   for (const link of document.querySelectorAll("a[data-" + kind + "]")) {
     link.href = repo + "/blob/" + sha + "/" + link.dataset[kind];
   }

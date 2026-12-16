@@ -6,12 +6,12 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
-const { REPO, SITE, BOOKMARKS, shown, staticSite, skip } = require("../pages/harness.js");
+const { REPO, SITE, BOOKMARKS, shown, staticSite, skip } = require("../build/harness.js");
 
 async function offlineSite(t, prefix) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
-  execFileSync("python3", [path.join(REPO, "pages", "offline.py"), root]);
+  execFileSync("python3", [path.join(REPO, "showcase", "build", "offline.py"), root]);
   const site = await staticSite(t, root);
   site.browser.allowedOrigin = new URL(site.base).origin;
   site.browser.blocked = [];
@@ -91,7 +91,7 @@ test("Traceability lists only matched lines and keeps ids with no captured match
     const n = Number(/step=(\d+)/.exec(url.hash)[1]);
     assert.ok(runIdsOf(name, name + (log ? "." + log : "") + ".actual.txt")[n - 1].includes(id), id + " " + href);
   }
-  const unexercised = require("../site/source-core.js").traceIds(TRACE_IDS).filter((id) => !(TRACE_IDS.lines[id] || []).length);
+  const unexercised = require("../../site/source-core.js").traceIds(TRACE_IDS).filter((id) => !(TRACE_IDS.lines[id] || []).length);
   assert.equal(await browser.evalOrNull("[...document.querySelectorAll('.trace-id')].filter(c => !c.querySelector('.step')).length"), unexercised.length);
   await browser.evalOrNull("{ const f = document.getElementById('filter'); f.value = 'T35'; f.dispatchEvent(new Event('input')); } true");
   assert.deepEqual(await browser.evalOrNull(SHOWN_IDS), ["T35"]);
@@ -110,7 +110,7 @@ test("Traceability opens old trace bookmarks, inspects side by side or focused, 
   await browser.go(base + "traceability/index.html#" + bookmark.url.split("#")[1]);
   await browser.until(TRACE_READY + " && document.querySelectorAll('.src-pane').length === 3", "T5 side by side from the classic bookmark");
   assert.deepEqual(await browser.evalOrNull("[...document.querySelectorAll('.src-pane-head a.src-where')].map(w => w.textContent)"),
-    require("../site/source-core.js").sideBySide(TRACE_IDS.ids.T5, TRACE_IDS.kinds).map((p) => p.path + ":" + p.line + " ↗"));
+    require("../../site/source-core.js").sideBySide(TRACE_IDS.ids.T5, TRACE_IDS.kinds).map((p) => p.path + ":" + p.line + " ↗"));
   assert.ok(await browser.evalOrNull(`(() => {
     const dr = document.querySelector('.src-drawer').getBoundingClientRect();
     const card = document.querySelector('.trace-id').getBoundingClientRect();

@@ -54,14 +54,15 @@ test("prose comments and code are not offences", () => {
 });
 
 const ROOT = path.join(__dirname, "..");
+const SHOWCASE = path.join(ROOT, "showcase");
 const PAGES = fs
-  .readdirSync(ROOT, { withFileTypes: true })
-  .filter((entry) => entry.isDirectory() && fs.existsSync(path.join(ROOT, entry.name, "browser.test.js")))
-  .map((entry) => entry.name);
+  .readdirSync(SHOWCASE, { withFileTypes: true })
+  .filter((entry) => entry.isDirectory() && fs.existsSync(path.join(SHOWCASE, entry.name, "browser.test.js")))
+  .map((entry) => "showcase/" + entry.name);
 
 test("the page folders are found by their browser.test.js", () => {
   for (const page of ["overview", "simulation", "traceability", "compare", "verification", "specification", "process"]) {
-    assert.ok(PAGES.includes(page), page);
+    assert.ok(PAGES.includes("showcase/" + page), page);
   }
 });
 

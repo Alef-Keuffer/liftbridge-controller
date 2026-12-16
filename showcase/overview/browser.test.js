@@ -6,7 +6,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
-const { REPO, PREFIX, open, pick, replaysToEnd, staticSite, skip, chooseTheme } = require("../pages/harness.js");
+const { REPO, PREFIX, open, pick, replaysToEnd, staticSite, skip, chooseTheme } = require("../build/harness.js");
 
 async function openOverview(browser, base) {
   await browser.go(base + "overview/index.html");
@@ -227,7 +227,7 @@ test("Overview follows the system and allows changes when storage is denied", { 
 test("offline report renders captured Ada, SPEC diagrams and S1 without external requests", { skip }, async t => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "bridge-offline-"));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
-  execFileSync("python3", [path.join(REPO, "pages", "offline.py"), root]);
+  execFileSync("python3", [path.join(REPO, "showcase", "build", "offline.py"), root]);
   const { browser, server, base } = await staticSite(t, root);
   browser.allowedOrigin = new URL(base).origin;
   browser.blocked = [];

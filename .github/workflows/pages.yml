@@ -5,7 +5,7 @@ on:
     branches: [main]
     paths:
       - "site/**"
-      - "pages/**"
+      - "showcase/build/**"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 
@@ -36,7 +36,7 @@ jobs:
       # version.json, so a new deploy never mixes with cached files;
       # site/fresh.js reloads a page older than its version.json.
       - name: Build the artifact
-        run: python3 pages/build.py _site "${GITHUB_SHA::12}"
+        run: python3 showcase/build/build.py _site "${GITHUB_SHA::12}"
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

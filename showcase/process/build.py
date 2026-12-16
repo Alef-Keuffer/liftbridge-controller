@@ -1,7 +1,7 @@
 """Check the Process timeline's records and render them as weeks of cited claims (ADR-0016).
 
-pages/offline.py runs it on the copied section (parallel tickets, Q9).
-Usage: python3 process/build.py FOLDER SHA DATE
+showcase/build/offline.py runs it on the copied section (parallel tickets, Q9).
+Usage: python3 showcase/process/build.py FOLDER SHA DATE
 """
 
 import datetime
@@ -12,8 +12,8 @@ import subprocess
 import sys
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(REPO / 'pages'))
+REPO = Path(__file__).resolve().parent.parent.parent
+sys.path.insert(0, str(REPO / 'showcase/build'))
 from excerpt import excerpt_html, lines_holding  # noqa: E402
 
 LANES = ('Shared', 'Ada/SPARK', 'Java', 'Rust')
@@ -174,7 +174,7 @@ def fill(folder, sha, date):
         except subprocess.CalledProcessError:
             return None
 
-    records = read('process/timeline.json')
+    records = read('showcase/process/timeline.json') or read('process/timeline.json')
     if records is None:
         rendered = '<p>No timeline records at %s.</p>' % sha[:7]
     else:

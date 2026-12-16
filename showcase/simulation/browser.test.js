@@ -6,7 +6,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
-const { REPO, SITE, WAIT_MS, Browser, open, pick, staticSite, skip, chooseTheme } = require("../pages/harness.js");
+const { REPO, SITE, WAIT_MS, Browser, open, pick, staticSite, skip, chooseTheme } = require("../build/harness.js");
 
 // Verifies: S5, D8, T5, T6
 test("Simulation holds Step steady while the S5 log and diagram follow", { skip }, async t => {
@@ -189,13 +189,13 @@ const SIMULATED = `(() => {
 test("Simulation replays every captured run offline from commands and sensor reports", { skip, timeout: 600000 }, async t => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "bridge-offline-"));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
-  execFileSync("python3", [path.join(REPO, "pages", "offline.py"), root]);
+  execFileSync("python3", [path.join(REPO, "showcase", "build", "offline.py"), root]);
   const { browser, base } = await staticSite(t, root);
   browser.allowedOrigin = new URL(base).origin;
   browser.blocked = [];
   await browser.send("Fetch.enable", {}, browser.session);
-  const Bridge = require("../site/bridge.js");
-  const SourceCore = require("../site/source-core.js");
+  const Bridge = require("../../site/bridge.js");
+  const SourceCore = require("../../site/source-core.js");
   const summary = JSON.parse(fs.readFileSync(path.join(SITE, "runs/summary.json"), "utf8"));
   const SIZES = [[1366, 768], [360, 740], [1440, 900]];
   let played = 0;
@@ -304,7 +304,7 @@ test("Simulation names a run that was not captured", { skip }, async t => {
 test("Simulation inspects Markdown, diagrams and code on S3 Ada run 8 and S5 offline", { skip }, async t => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "bridge-offline-insp-"));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
-  execFileSync("python3", [path.join(REPO, "pages", "offline.py"), root]);
+  execFileSync("python3", [path.join(REPO, "showcase", "build", "offline.py"), root]);
   const { browser, base } = await staticSite(t, root);
   browser.allowedOrigin = new URL(base).origin;
   browser.blocked = [];

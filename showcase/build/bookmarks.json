@@ -1,5 +1,5 @@
 {
- "about": "Real bookmarks of the current site and what each one shows, read from the page in Chrome (pages/browser.test.js). Recorded with RECORD=1 node --test pages/browser.test.js; review every change of `shows` before committing it.",
+ "about": "Real bookmarks of the current site and what each one shows, read from the page in Chrome (showcase/build/browser.test.js). Recorded with RECORD=1 node --test showcase/build/browser.test.js; review every change of `shows` before committing it.",
  "bookmarks": [
   {
    "why": "scenario and step",

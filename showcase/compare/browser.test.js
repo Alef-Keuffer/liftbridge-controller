@@ -6,7 +6,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
-const { REPO, open, pick, staticSite, skip, chooseTheme, sendKey } = require("../pages/harness.js");
+const { REPO, open, pick, staticSite, skip, chooseTheme, sendKey } = require("../build/harness.js");
 
 const COMPARED = "!document.getElementById('table').hidden";
 const COMPARE_STATE = `({
@@ -114,7 +114,7 @@ test("Compare shows S1's three runs on one alternative and opens an id's source"
 test("Compare reads offline on phones and desktops", { skip }, async t => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "bridge-offline-cmp-"));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
-  execFileSync("python3", [path.join(REPO, "pages", "offline.py"), root]);
+  execFileSync("python3", [path.join(REPO, "showcase", "build", "offline.py"), root]);
   const { browser, base } = await staticSite(t, root);
   browser.allowedOrigin = new URL(base).origin;
   browser.blocked = [];
