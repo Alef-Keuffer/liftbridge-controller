@@ -525,19 +525,18 @@ test("Simulation pauses for source inspection on a narrow screen with reduced mo
   await key("Enter", 13);
   const event = "document.querySelector('#event').textContent";
   assert.equal(await browser.evalOrNull(event), "In(Road, BarriersDown)");
-  await browser.evalOrNull("document.querySelector('#inspect').focus()");
-  assert.equal(await browser.evalOrNull("document.activeElement.id"), "inspect");
-  const playing = browser.evalOrNull(`new Promise(resolve => {
-    const deadline = setTimeout(() => resolve(null), ${WAIT_MS});
-    document.getElementById('inspect').addEventListener('keydown', () => {
+  await browser.evalOrNull(`(() => {
+    const inspect = document.getElementById('inspect');
+    inspect.focus();
+    inspect.addEventListener('keydown', () => {
       const play = document.getElementById('play');
       play.click();
-      resolve(play.textContent);
-      clearTimeout(deadline);
+      window.playBeforeInspect = play.textContent;
     }, { once: true });
-  })`);
+  })()`);
+  assert.equal(await browser.evalOrNull("document.activeElement.id"), "inspect");
   await key("Enter", 13);
-  assert.equal(await playing, "Pause");
+  assert.equal(await browser.evalOrNull("window.playBeforeInspect"), "Pause");
   await browser.until("document.querySelector('.src-drawer:not([hidden]) .src-text')", "source inspector open");
   assert.equal(await browser.evalOrNull("document.querySelector('#play').textContent"), "Play");
   assert.equal(await browser.evalOrNull("document.getAnimations().length"), 0);
