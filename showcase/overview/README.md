@@ -16,7 +16,7 @@ again before changing that revision. Capture links follow the run metadata.
 Run `node --test --test-name-pattern=Overview showcase/overview/browser.test.js` for the
 local browser checks.
 
-For a self-contained presentation and its Chrome check, see [Review the report offline](../pages/README.md).
+For a self-contained presentation and its Chrome check, see [Review the report offline](../build/README.md).
 In that build, follow Replay S1, then open the
 [captured Ada and SPEC tabs](http://127.0.0.1:8293/site/player.html?run=s1_main#step=5&src=SPEC.md:61:r;ada/src/system/road_controller.adb:92:c&tab=1).
 Check the highlighted Ada, select SPEC.md for its diagrams and go to the

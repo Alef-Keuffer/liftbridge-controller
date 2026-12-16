@@ -174,7 +174,7 @@ def fill(folder, sha, date):
         except subprocess.CalledProcessError:
             return None
 
-    records = read('showcase/process/timeline.json') or read('process/timeline.json')
+    records = read('showcase/process/timeline.json') or read('process/timeline.json')  # #389
     if records is None:
         rendered = '<p>No timeline records at %s.</p>' % sha[:7]
     else:

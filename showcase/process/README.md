@@ -1,11 +1,11 @@
 # Process
 
-The offline report ([Review the report offline](../pages/README.md)) runs
+The offline report ([Review the report offline](../build/README.md)) runs
 build.py on its copy of this folder to fill the timeline. Run
-`python3 -m unittest discover process` for its tests.
+`python3 -m unittest discover showcase/process` for its tests.
 
-Process (process/index.html) shows the weekly timeline that
-build.py renders from process/timeline.json at the selected
+Process (showcase/process/index.html) shows the weekly timeline that
+build.py renders from showcase/process/timeline.json at the selected
 process revision. Each record gives a date, a claim, the students who did
 the work, a lane (Shared, Ada/SPARK, Java or Rust), optional ids and one
 or more evidence excerpts. The build stops on an absent field, an invalid
