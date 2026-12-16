@@ -92,14 +92,9 @@ mark { background: var(--ink); color: var(--paper); font-weight: bold }
   .transport { padding-bottom: .35rem }
 }
 @media (max-height: 480px) and (min-width: 600px) {
-  .transport { display: grid; grid-template-columns: 1fr auto; column-gap: 1rem }
   .current { grid-column: 1 / -1; display: flex }
   #time, #transition { align-self: center }
   #event { min-height: 0 }
-  .controls { grid-row: 2 }
-  .tools { grid-area: 2 / 2; justify-content: end }
-  #scrub { grid-area: 3 / 1 / 4 / -1; margin: 0 }
-  #skip { max-width: 8rem }
 }
 .pickers { display: flex; align-items: center; gap: .4rem; min-width: 0 }
 .pickers select { padding: .3rem .4rem; font-size: .85rem; min-width: 0 }
@@ -115,3 +110,13 @@ mark { background: var(--ink); color: var(--paper); font-weight: bold }
 #match { margin: .35rem 0 0; height: 2.8em; overflow: auto; font: .82rem/1.4 var(--mono); color: var(--muted); overflow-wrap: anywhere }
 #ids { color: var(--accent); font-weight: bold }
 #diagram .timer { grid-column: 2; font: .75rem var(--mono); color: var(--muted) }
+/* A landscape phone: every control on one row below the event, so the log
+   still shows beneath the sticky transport. The wait note gives way. */
+@media (max-height: 480px) and (min-width: 600px) {
+  .transport { display: grid; grid-template-columns: auto minmax(4rem, 1fr) auto; align-items: center; column-gap: .75rem }
+  .controls { grid-area: 2 / 1; flex-wrap: nowrap }
+  #scrub { grid-area: 2 / 2; margin: 0 }
+  .tools { grid-area: 2 / 3 }
+  .tools label span, #skip { display: none }
+  #log { height: 34dvh }
+}
