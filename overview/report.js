@@ -37,7 +37,7 @@ document.querySelector("footer").innerHTML = `
   <nav aria-label="Tools">
     <a href="../site/player.html">Player</a>
     <a href="../compare/index.html">Compare logs</a>
-    <a href="../site/trace.html">Traceability</a>
+    <a href="../traceability/index.html">Traceability</a>
     <a href="../site/model.html">Model checking</a>
   </nav>
   <nav aria-label="Captured documents">

@@ -221,6 +221,11 @@
           title.appendChild(cmp);
         }
       }
+      if (options.trace) {
+        const trace = el("a", "idpop-trace", "Evidence for " + id + " →");
+        trace.href = options.trace(id);
+        title.appendChild(trace);
+      }
       pop.appendChild(title);
       for (const [label, list, unit] of groups) {
         const row = el("p", unit ? "idpop-row idpop-unit" : "idpop-row");

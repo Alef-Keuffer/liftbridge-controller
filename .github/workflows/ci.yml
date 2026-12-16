@@ -44,7 +44,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Source panel tests
-        run: node --test 'site/*.test.js'
+        run: node --test 'site/*.test.js' 'traceability/*.test.js'
 
   site-check:
     # The current site in the runner's own headless Chrome: recorded bookmarks, Back,
