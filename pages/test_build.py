@@ -227,6 +227,9 @@ class Offline(unittest.TestCase):
                     self.assertTrue(asset.endswith('?v=' + version), asset)
             self.assertIn('../overview/report.css?v=' + version,
                           (first / 'simulation/index.html').read_text(encoding='utf-8'))
+            self.assertIn('model.js?v=' + version, (first / 'verification/model.html').read_text(encoding='utf-8'))
+            self.assertEqual((first / 'verification/version.json').read_text(encoding='utf-8'),
+                             '{"version": "%s"}\n' % version)
             self.assertEqual(files(first / 'site/runs'), files(build.REPO / 'site/runs'))
 
 

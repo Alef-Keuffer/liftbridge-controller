@@ -22,8 +22,11 @@ document.querySelector("header").innerHTML = `
 function markDestination() {
   const links = document.querySelectorAll("header nav a");
   const current = overview ? location.hash || "#overview" : "";
+  const section = document.body.dataset.section;
   for (const link of links) {
-    if (link.hash === current) link.setAttribute("aria-current", current ? "location" : "page");
+    const here = overview ? link.hash === current
+      : link.pathname === location.pathname || link.textContent === section;
+    if (here) link.setAttribute("aria-current", current ? "location" : "page");
     else link.removeAttribute("aria-current");
   }
 }

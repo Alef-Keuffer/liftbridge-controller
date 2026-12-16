@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lift bridge model checking</title>
+  <link rel="stylesheet" href="../overview/report.css">
+  <link rel="stylesheet" href="../overview/inspector.css">
+  <link rel="stylesheet" href="model.css">
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/highlight.min.js"></script>
+  <script defer src="../site/page.js"></script>
+  <script defer src="../site/source-core.js"></script>
+  <script defer src="../site/source.js"></script>
+  <script defer src="../overview/shared.js"></script>
+  <script defer src="../overview/report.js"></script>
+  <script defer src="../overview/inspector.js"></script>
+  <script defer src="model.js"></script>
+</head>
+<body data-section="Verification">
+<header></header>
+<main>
+  <section class="about" aria-labelledby="about">
+    <h1 id="about">Model checking</h1>
+    <p>The protocol is written in TLA+ in <code>model/LiftBridge.tla</code>. TLC explores every state the model reaches within the bounds of <code>model/LiftBridge.cfg</code>, checks each invariant in every state and each property on every behaviour.</p>
+    <dl id="stats" aria-live="polite"></dl>
+    <p class="revision" id="modelRevision"></p>
+    <div class="names">
+      <div><h2>Invariants</h2><ul id="invariants"></ul></div>
+      <div><h2>Properties</h2><ul id="properties"></ul></div>
+    </div>
+  </section>
+  <section class="trace" aria-labelledby="traceTitle">
+    <div class="title">
+      <h2 id="traceTitle">Counterexamples TLC printed</h2>
+      <select id="demoPick" aria-label="Trace"></select>
+    </div>
+    <p id="kind"></p>
+    <p id="summary"></p>
+    <div class="console">
+      <div id="scene"></div>
+      <div id="indications"></div>
+      <div class="current" aria-live="polite">
+        <span id="count"></span>
+        <strong id="action">Loading capture…</strong>
+      </div>
+      <p id="changes"></p>
+      <p id="verdict" hidden></p>
+      <div class="controls">
+        <button id="reset" disabled>Reset</button>
+        <button id="back" disabled>Back</button>
+        <button id="step" disabled>Step</button>
+      </div>
+      <input id="scrub" type="range" min="0" max="0" value="0" aria-label="Step" disabled>
+    </div>
+    <div class="evidence">
+      <h2 class="label">Controller and hardware variables</h2>
+      <div id="controllers"></div>
+      <h2 class="label">Actions</h2>
+      <div id="steps" role="region" aria-label="Actions" tabindex="0"></div>
+      <p class="revision" id="traceRevision"></p>
+    </div>
+  </section>
+</main>
+<footer></footer>
+</body>
+</html>
