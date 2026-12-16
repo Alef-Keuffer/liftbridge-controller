@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 The selection is the same one `nextwave.py` takes: issue numbers, comma lists and ranges (`301-303,308`), or `--label`/`--title` filters. The decisions are in `docs/grilling/2026-12-16-wave-launcher.md`, Q11, Q12 and Q13; the `Writes:` format is in `tools/nextwave/README.md`.
 
-Claude Code reads this skill from `.claude/skills/plan-waves/` and Codex (`$plan-waves`) from `.agents/skills/plan-waves/`, a symlink to it. Run every command from the repo root. Writing the predictions into the ticket bodies is this skill's job; the user reviews and corrects them there. Blocker links, new tickets and rewordings wait for the user's choice.
+Claude Code reads this skill from `.claude/skills/plan-waves/` and Codex (`$plan-waves`) from `.agents/skills/plan-waves/`, a symlink to it. Run every command from the repo root. Writing the predictions into the ticket bodies is this skill's job; the user reviews and corrects them there. Blocker links, new tickets and rewordings wait for the user's choice. An orchestrated run decides them itself (section *Orchestrated run*).
 
 ## 1. Resolve the selection
 
@@ -71,3 +71,32 @@ Ask the user which option each overlap takes. Then:
 - for a preparation ticket, give the user its title and body to file.
 
 Rerun `python3 tools/nextwave/nextwave.py <selection>` and show the new waves. Done when every overlap has the user's answer and the accepted links are applied.
+
+## Orchestrated run
+
+The `/run-waves` replan delegate calls this skill with the prompt "Follow .claude/skills/plan-waves/SKILL.md, section *Orchestrated run*, on <tickets>". Nobody answers questions in this run: it resolves everything itself (run waves record, `docs/grilling/2026-12-16-run-waves.md`, Q6 and Q15 part 2, which amend the wave launcher record's Q12 and Q13 for orchestrated runs only). A hand-run `/plan-waves`, and `/launch-wave`, still ask the user.
+
+1. **Predict.** Follow steps 1 to 3 with the given tickets as the selection.
+2. **Hotspots.** Find them as step 4 says, among the selection. For each, read the open issues whose title starts with `Prep:` (`gh issue list --state open --search 'Prep: in:title' --json number,title,body,labels`). One that covers the hotspot and is not in flight: give it `blocked_by` links from the tickets it serves. Otherwise file a preparation ticket that removes the shared edit:
+   - title `Prep: <what it changes>`, label `ready-for-agent`, `--assignee Alef-Keuffer`;
+   - body: *What to build*, the `Role: **<role>**.` line of the tickets it serves, *Acceptance criteria*, `Blocks #A, #B.`, and a `Predicted by /plan-waves at <sha> on <date>` note with its `Writes:` line, as step 3 writes it;
+   - then the links from every ticket it serves: `nextwave.py --apply A:P,B:P`.
+
+   A preparation that would write `SPEC.md`, `TEST.md`, `scenarios/`, `model/` or `safetycheck/` is not filed: report it as `needs_alef` with the hotspot and its tickets (run waves, Q3; ADR-0012).
+3. **Duplicate preparations.** Compare the `Writes:` and bodies of the `Prep:` tickets of the selection, those filed in step 2 included, with each other and with the `Prep:` tickets in flight. Two that cover one problem become one:
+   - neither in flight: the lower number survives. Fold the other's need into the survivor's body (`gh issue edit --body-file`, rest of the body byte for byte), and widen its `Writes:` line if the need adds files;
+   - one in flight: it survives only if it already covers the other's need, since a preparation in flight is never widened. If it does not, they are not duplicates: leave both, and link the other blocked by it;
+   - both in flight: leave them.
+
+   Then move the duplicate's links, before closing it, so its dependents never look unblocked: list them with `gh api 'repos/{owner}/{repo}/issues/<dup>/dependencies/blocking' --jq '.[].number'`, apply each `D:<survivor>` with `nextwave.py --apply`, and close it: `gh issue close <dup> --reason "not planned" --comment "Duplicate of #<survivor>."`.
+4. **Overlaps.** After the duplicates are closed, run `python3 tools/nextwave/nextwave.py --lint`. Under rolling launches any two unlinked tickets may run together, so take every missing-link pair it reports with at least one ticket of the selection, and neither ticket in flight (an `in-progress` label or an open PR closing it: `nextwave.py` already holds those). Link each pair, the higher issue number blocked by the lower: `python3 tools/nextwave/nextwave.py --apply 365:364,368:367`. No split, no rewording.
+5. **Return** only what changed, in a few lines, and nothing else:
+
+   ```
+   links: 365:364, 368:367
+   filed: #440 Prep: <title> (blocks #365, #368)
+   closed: #441 duplicate of #439 (links moved: #370)
+   needs_alef: <hotspot file>, #365 #366 #368: the preparation would write SPEC.md
+   ```
+
+   Leave out a line with nothing in it; with no change at all, return `no changes`.
