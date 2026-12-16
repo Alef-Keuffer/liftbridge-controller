@@ -1,4 +1,7 @@
-"""Generate a local report from the working tree and a reviewed process revision."""
+"""Generate a local report from the working tree and a reviewed process revision.
+
+Each section of the report is discovered, copied whole and built by its own build.py (parallel tickets, Q2, Q9).
+"""
 
 import argparse
 import html
@@ -10,10 +13,11 @@ import sys
 from pathlib import Path
 
 from build import REPO, stamp
-from timeline import excerpt_html, lines_holding, render
+from excerpt import excerpt_html, lines_holding
 
 VENDOR = Path(__file__).resolve().parent / 'vendor'
 CDN = re.compile(r'https://cdnjs.cloudflare.com/ajax/libs/[\w./-]+/([\w.-]+)')
+SCRIPT = re.compile(r'<script[^>]*\ssrc="([^"]+)"')
 CITED = re.compile(r'<a data-(capture|process)="([^"]+)" data-excerpt="([^"]+)">([^<]+)</a>')
 
 
@@ -60,29 +64,19 @@ def cite_evidence(text, sha, date):
     return re.sub(r'(?<=data-process="RETROSPECTIVE.md">)[^<]+', date + ' / ' + sha[:7], text)
 
 
-def process_timeline(text, sha, date):
-    """ADR-0016. Fill the Process page's timeline from the records at the process revision sha."""
-    def read(path):
-        try:
-            return subprocess.check_output(['git', 'show', sha + ':' + path], cwd=REPO, encoding='utf-8',
-                                           stderr=subprocess.DEVNULL)
-        except subprocess.CalledProcessError:
-            return None
-
-    records = read('process/timeline.json')
-    if records is None:
-        rendered = '<p>No timeline records at %s.</p>' % sha[:7]
-    else:
-        paths = subprocess.check_output(['git', 'ls-tree', '-r', '--name-only', sha], cwd=REPO, text=True).split('\n')
-        rendered = render(json.loads(records), read, paths, sha, date)
-    return re.sub(r'(?s)(<div id="timeline">).*?(</div>)', lambda m: m.group(1) + rendered + m.group(2), text, count=1)
+def sections(root=REPO):
+    """The top-level folders of root holding a page that loads overview/report.js."""
+    report = (root / 'overview/report.js').resolve()
+    return sorted(folder.name for folder in root.iterdir() if folder.is_dir() and any(
+        (page.parent / src).resolve() == report
+        for page in folder.glob('*.html') for src in SCRIPT.findall(page.read_text(encoding='utf-8'))))
 
 
-def local_page(text, section):
-    text = CDN.sub(r'../vendor/\1', text)
-    assets = '<link rel="stylesheet" href="../offline.css">\n'
-    if section != 'site':
-        assets += '<script src="../site/fresh.js"></script>\n'
+def local_page(text, up, fresh):
+    text = CDN.sub(up + r'vendor/\1', text)
+    assets = '<link rel="stylesheet" href="%soffline.css">\n' % up
+    if fresh:
+        assets += '<script src="%ssite/fresh.js"></script>\n' % up
     return text.replace('</head>', assets + '</head>')
 
 
@@ -90,6 +84,34 @@ def localize_source_js(text, version):
     text = CDN.sub(r'../vendor/\1?v=' + version, text)
     hook = 'function link(a, path, line) {'
     return text.replace(hook, hook + '\n      a.classList.add("local-capture");')
+
+
+def copy_pages(source, folder, version, sha, date, fresh=True, recursive=True):
+    """Copy the pages, scripts and styles of source into folder, rewritten to work offline."""
+    for path in sorted(source.rglob('*') if recursive else source.iterdir()):
+        if path.suffix not in ('.html', '.css', '.js') or path.name.endswith('.test.js'):
+            continue
+        target = folder / path.relative_to(source)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        text = path.read_text(encoding='utf-8')
+        if path.suffix == '.html':
+            text = local_page(text, '../' * len(target.relative_to(folder.parent).parts[:-1]), fresh)
+            if 'data-excerpt=' in text:
+                text = cite_evidence(text, sha, date)
+        if path.name == 'source.js':
+            text = localize_source_js(text, version)
+        target.write_text(text, encoding='utf-8')
+
+
+def build_section(source, folder, version, sha, date):
+    """Copy a section with its sub-folders, run its own build.py on the copy, then stamp it."""
+    copy_pages(source, folder, version, sha, date)
+    script = source / 'build.py'
+    if script.is_file():
+        done = subprocess.run([sys.executable, str(script), str(folder), sha, date])
+        if done.returncode != 0:
+            raise SystemExit('%s failed' % script)
+    stamp(folder, version)
 
 
 def generate(out, process):
@@ -101,24 +123,10 @@ def generate(out, process):
     shutil.copytree(VENDOR, out / 'vendor')
     css = (REPO / 'pages/offline.css').read_text(encoding='utf-8')
     (out / 'offline.css').write_text(css.replace('.woff2"', '.woff2?v=%s"' % version), encoding='utf-8')
-    for section in ('overview', 'simulation', 'compare', 'verification', 'specification', 'traceability', 'site',
-                    'process'):
-        folder = out / section
-        folder.mkdir()
-        for source in (REPO / section).iterdir():
-            if source.suffix not in ('.html', '.css', '.js') or source.name.endswith('.test.js'):
-                continue
-            text = source.read_text(encoding='utf-8')
-            if source.suffix == '.html':
-                text = local_page(text, section)
-            if source.name == 'source.js':
-                text = localize_source_js(text, version)
-            if section == 'overview' and source.name == 'index.html':
-                text = cite_evidence(text, sha, date)
-            if section == 'process' and source.name == 'index.html':
-                text = process_timeline(text, sha, date)
-            (folder / source.name).write_text(text, encoding='utf-8')
-        stamp(folder, version)
+    for section in sections():
+        build_section(REPO / section, out / section, version, sha, date)
+    copy_pages(REPO / 'site', out / 'site', version, sha, date, fresh=False, recursive=False)
+    stamp(out / 'site', version)
     shutil.copytree(REPO / 'site/runs', out / 'site/runs')
     (out / 'index.html').write_text('<meta http-equiv="refresh" content="0;url=overview/">\n', encoding='utf-8')
 

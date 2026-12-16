@@ -208,6 +208,32 @@ class Offline(unittest.TestCase):
         self.assertTrue(all('/blob/%s/' % head in block for block in blocks))
         self.assertIn('Week of 30 November 2026', page)
 
+    def test_new_section_is_discovered_copied_and_built(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root, out = Path(tmp) / 'repo', Path(tmp) / 'out'
+            pages = {'overview/index.html': '<script src="report.js"></script>',
+                     'overview/report.js': '',
+                     'demo/index.html': '<html lang="en"><head><script src="../overview/report.js"></script>'
+                                        '<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/1/marked.min.js">'
+                                        '</script></head></html>',
+                     'demo/people/index.html': '<html lang="en"><head></head></html>',
+                     'demo/people/people.test.js': '',
+                     'demo/build.py': 'import pathlib, sys\n'
+                                      'pathlib.Path(sys.argv[1], "built.txt").write_text(" ".join(sys.argv[2:]))\n',
+                     'notes/index.html': '<script src="../site/page.js"></script>'}
+            for name, text in pages.items():
+                (root / name).parent.mkdir(parents=True, exist_ok=True)
+                (root / name).write_text(text, encoding='utf-8')
+            self.assertEqual(report.sections(root), ['demo', 'overview'])
+            report.build_section(root / 'demo', out / 'demo', VERSION, REVIEWED, '2026-12-16')
+            self.assertEqual(sorted(files(out / 'demo')), ['built.txt', 'index.html', 'people/index.html',
+                                                           'people/version.json', 'version.json'])
+            self.assertEqual((out / 'demo/built.txt').read_text(encoding='utf-8'), REVIEWED + ' 2026-12-16')
+            nested = (out / 'demo/people/index.html').read_text(encoding='utf-8')
+            self.assertIn('href="../../offline.css', nested)
+            self.assertIn('src="../../site/fresh.js?v=' + VERSION, nested)
+            self.assertIn('src="../vendor/marked.min.js', (out / 'demo/index.html').read_text(encoding='utf-8'))
+
     def test_missing_cited_file_stops_the_build(self):
         page = ('<p data-revision="%s"></p><a data-capture="NOTES.md" data-excerpt="P1">P1</a>' % REVIEWED)
         with self.assertRaisesRegex(SystemExit, 'Missing reference: 0 lines of NOTES.md at 66a6c80'):
@@ -231,10 +257,11 @@ class Offline(unittest.TestCase):
             self.assertIn('2026-12-16 / 557a95f', overview)
             self.assertEqual(files(first), files(second))
             version = git('rev-parse', 'HEAD').decode().strip()[:12]
-            for section in ('overview', 'simulation', 'compare', 'specification', 'traceability', 'site'):
-                page = (first / section / 'index.html').read_text(encoding='utf-8')
+            pages = [page for section in report.sections() + ['site'] for page in (first / section).rglob('*.html')]
+            for path in pages:
+                page = path.read_text(encoding='utf-8')
                 self.assertIn('data-version="%s"' % version, page)
-                self.assertEqual((first / section / 'version.json').read_text(encoding='utf-8'),
+                self.assertEqual((path.parent / 'version.json').read_text(encoding='utf-8'),
                                  '{"version": "%s"}\n' % version)
                 for asset in re.findall(r'(?:src|href)="([^"]+\.(?:css|js)(?:\?[^"]*)?)"', page):
                     self.assertTrue(asset.endswith('?v=' + version), asset)

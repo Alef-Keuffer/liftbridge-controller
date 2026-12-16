@@ -38,6 +38,8 @@ jobs:
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           python -m unittest discover pages
+      - name: Process timeline build tests
+        run: python -m unittest discover process
 
   source-panel:
     # The showcase's source panel logic, with Node's built-in test runner and
