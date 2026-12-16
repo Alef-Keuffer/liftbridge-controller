@@ -1,0 +1,144 @@
+{
+ "about": "Real bookmarks of the current site and what each one shows, read from the page in Chrome (pages/browser.test.js). Recorded with RECORD=1 node --test pages/browser.test.js; review every change of `shows` before committing it.",
+ "bookmarks": [
+  {
+   "why": "scenario and step",
+   "url": "player.html?run=s1_main#step=5",
+   "shows": {
+    "title": "s1_main",
+    "scenario": "s1_main",
+    "impl": "ada",
+    "run": null,
+    "step": "5 / 37",
+    "current": "510110 msOut(Span, Revoke)T13expected line 13 · T13",
+    "verdicts": [
+     "pass: tracecheck ✓",
+     "pass: safetycheck ✓"
+    ],
+    "ids": [
+     "T13"
+    ],
+    "drawer": null
+   }
+  },
+  {
+   "why": "implementation",
+   "url": "player.html?run=s5_car_stays&impl=java#step=3",
+   "shows": {
+    "title": "s5_car_stays",
+    "scenario": "s5_car_stays",
+    "impl": "java",
+    "run": null,
+    "step": "3 / 37",
+    "current": "35002 msOut(River, Request)expected line 12",
+    "verdicts": [
+     "pass: tracecheck ✓",
+     "pass: safetycheck ✓"
+    ],
+    "ids": [],
+    "drawer": null
+   }
+  },
+  {
+   "why": "repeated run: S3's run 8, the one that matched alternative 3",
+   "url": "player.html?run=s3_give_up_race&log=run8#step=4",
+   "shows": {
+    "title": "s3_give_up_race",
+    "scenario": "s3_give_up_race",
+    "impl": "ada",
+    "run": "run8",
+    "step": "4 / 35",
+    "current": "490 msOut(Road, Light(Red))gapexpected line 101: in the … gap",
+    "verdicts": [
+     "pass: tracecheck ✓ 3 of 4",
+     "pass: safetycheck ✓"
+    ],
+    "ids": [],
+    "drawer": null
+   }
+  },
+  {
+   "why": "source range: two drawer tabs, the second active",
+   "url": "player.html?run=s1_main#step=5&src=SPEC.md:61:r;ada/src/system/road_controller.adb:92:c&tab=1",
+   "shows": {
+    "title": "s1_main",
+    "scenario": "s1_main",
+    "impl": "ada",
+    "run": null,
+    "step": "5 / 37",
+    "current": "510110 msOut(Span, Revoke)T13expected line 13 · T13",
+    "verdicts": [
+     "pass: tracecheck ✓",
+     "pass: safetycheck ✓"
+    ],
+    "ids": [
+     "T13"
+    ],
+    "drawer": {
+     "where": "ada/src/system/road_controller.adb:92",
+     "tabs": [
+      "SPEC.md",
+      "* road_controller.adb"
+     ]
+    }
+   }
+  },
+  {
+   "why": "comparison of a repeated run",
+   "url": "compare.html?run=s3_give_up_race&log=run8",
+   "shows": {
+    "title": "s3_give_up_race: Ada, Java and Rust",
+    "scenario": "s3_give_up_race",
+    "run": "run8",
+    "columns": [
+     "Expected line",
+     "Ada/SPARKs3_give_up_race.run8.actual.txt · passes · alternative 3 of 4",
+     "Javas3_give_up_race.run8.actual.txt · passes · alternative 2 of 4",
+     "Rusts3_give_up_race.run8.actual.txt · passes · alternative 2 of 4"
+    ],
+    "rows": 99
+   }
+  },
+  {
+   "why": "trace: an id side by side in three languages",
+   "url": "trace.html#src=T5:1:s&tab=0",
+   "shows": {
+    "rows": 131,
+    "drawer": {
+     "where": "T5 in Ada, Java and Rust",
+     "tabs": [
+      "* T5 · Ada, Java, Rust"
+     ]
+    }
+   }
+  },
+  {
+   "why": "model: a mutant's counterexample at a step",
+   "url": "player.html?model=BrokenBarriers#step=4",
+   "shows": {
+    "title": "BrokenBarriers · BrokenBarriers.tla",
+    "scenario": "BrokenBarriers",
+    "impl": null,
+    "run": null,
+    "step": "Step 4 / 7",
+    "current": "4T13_SpanRequestRoadHolds",
+    "verdicts": [
+     "fail: mutant: TLC finds Inv_Phys_P1 violated"
+    ],
+    "ids": [],
+    "drawer": null
+   }
+  },
+  {
+   "why": "model: the About the model page",
+   "url": "model.html",
+   "shows": {
+    "stats": [
+     "Distinct states: 3,442",
+     "Checked on: 10 Dec 2026",
+     "Verdict: No error found"
+    ]
+   }
+  }
+ ]
+}

@@ -366,6 +366,9 @@
 <script src="controller-panel.js"></script>
 <script>
 "use strict";
+// Back from the browser's cache would show this page with its picker where the reader left it,
+// on another run; a reload reads the run from the address again (#292).
+addEventListener("pageshow", (e) => { if (e.persisted) location.reload(); });
 const REPO = "https://github.com/Alef-Keuffer/liftbridge-controller";
 const NAMES = { Road: "Road controller", River: "River controller", Span: "Span controller" };
 const BAR = { up: "up", down: "down", "moving-down": "moving down", "moving-up": "moving up" };

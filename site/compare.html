@@ -73,6 +73,9 @@
 <script src="compare-core.js"></script>
 <script>
   "use strict";
+  // Back from the browser's cache would show this page with its picker where the reader left it,
+  // on another run; a reload reads the run from the address again (#292).
+  addEventListener("pageshow", (e) => { if (e.persisted) location.reload(); });
   // Built from runs/index.json (the scenarios), runs/summary.json (each language's
   // folder) and each language's runs/<dir><scenario>.json (Site for grading, Q6, Q15).
   // It rechecks nothing: the rows are the matches capture.py recorded.
