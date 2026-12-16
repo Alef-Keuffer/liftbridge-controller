@@ -109,3 +109,4 @@ li p { margin: .85rem 0; color: var(--muted) }
   #event { min-height: 4.2em }
   #indications { min-height: 5em }
 }
+#speed { display: block; color: var(--muted); margin-bottom: .5rem }

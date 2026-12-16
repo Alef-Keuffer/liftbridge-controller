@@ -397,29 +397,46 @@ test("the live form plays an ad-hoc scenario with its safetycheck verdict only",
   assert.deepEqual(browser.errors, []);
 });
 
-// Verifies: S1, J1, J2, D8. The prototype sits beside site/, outside the Pages build.
+// The prototype sits beside site/, outside the Pages build.
+async function openOverview(browser, base) {
+  await browser.go(base + "overview/index.html");
+  await browser.until("!!document.querySelector('#revision')", "Overview capture");
+}
+
+// Grader experience Q9, Q13. Include repeated runs and separate process evidence.
 test("Overview distinguishes scenarios, repeated runs and revisions", { skip }, async (t) => {
   const { browser, base } = await staticSite(t, REPO);
-  await browser.go(base + "overview/index.html");
-  await browser.until("document.querySelector('#revision') !== null");
+  await browser.send("Emulation.setEmulatedMedia", {
+    features: [{ name: "prefers-reduced-motion", value: "no-preference" }],
+  }, browser.session);
+  await openOverview(browser, base);
   const facts = await browser.eval("document.querySelector('#facts')?.innerText");
   assert.match(facts, /3\s+implementations/i);
   assert.match(facts, /19\s+distinct scenarios/i);
   assert.match(facts, /84\s+captured runs/i);
   for (const language of ["Ada/SPARK", "Java", "Rust"]) assert.ok(facts.includes(language + " 28"));
   assert.match(facts, /2026-12-11.*66a6c80/);
+  const links = await browser.eval("Array.from(document.querySelectorAll('main a'), a => a.href)");
+  assert.ok(links.some(link => link.includes("/blob/66a6c80") && link.includes("SPEC.md#")));
+  assert.ok(links.some(link => link.includes("/blob/f0df2e7") && link.includes("RETROSPECTIVE.md#")));
+  assert.ok(links.includes(base + "site/player.html?run=s1_main"));
+  await browser.until("document.querySelector('input[type=range]').valueAsNumber > 0", "S1 autoplay");
 });
 
-// Verifies: J1, J2, S1, P1, P3, P14. Step through the captured commands and confirmations.
+// Verifies: J1, J2, S1. Step through the captured commands and confirmations.
 test("Overview holds S1 still under reduced motion and steps through both journeys", { skip }, async (t) => {
   const { browser, base } = await staticSite(t, REPO);
   await browser.send("Emulation.setEmulatedMedia", {
     features: [{ name: "prefers-reduced-motion", value: "reduce" }],
   }, browser.session);
-  await browser.go(base + "overview/index.html");
-  await browser.until("!!document.querySelector('#revision')");
+  await openOverview(browser, base);
   assert.equal(await browser.eval("document.querySelector('#play').textContent"), "Play");
   assert.match(await browser.eval("document.querySelector('#event').textContent"), /In\(Span, Raised\)/);
+  await browser.eval("document.querySelector('input[type=range]').focus()");
+  for (const type of ["keyDown", "keyUp"]) {
+    await browser.send("Input.dispatchKeyEvent", { type, key: "ArrowLeft", windowsVirtualKeyCode: 37 }, browser.session);
+  }
+  assert.match(await browser.eval("document.querySelector('#event').textContent"), /Out\(Span, StartTimer/);
   const step = async n => browser.eval(`(() => {
     const slider = document.querySelector('input[type=range]');
     slider.value = ${n};
@@ -439,17 +456,14 @@ test("Overview holds S1 still under reduced motion and steps through both journe
 // Grader experience Q47b, Q48.
 test("Overview fits phones and projectors and remembers a theme override", { skip }, async (t) => {
   const { browser, base } = await staticSite(t, REPO);
-  const url = base + "overview/index.html";
   await browser.send("Emulation.setEmulatedMedia", {
     features: [{ name: "prefers-color-scheme", value: "dark" }],
   }, browser.session);
-  await browser.go(url);
-  await browser.until("!!document.querySelector('#revision')");
+  await openOverview(browser, base);
   const theme = "getComputedStyle(document.documentElement).colorScheme";
   assert.equal(await browser.eval(theme), "dark");
   await browser.eval("document.querySelector('#theme').click()");
-  await browser.go(url);
-  await browser.until("!!document.querySelector('#revision')");
+  await openOverview(browser, base);
   assert.equal(await browser.eval(theme), "light");
   for (const [width, height, deviceScaleFactor = 1] of [
     [360,740], [390,844], [1366,650], [1366,768], [1440,900],

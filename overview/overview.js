@@ -73,6 +73,7 @@ function draw(state, animate) {
 
 function replay(lines) {
   const SPEED = 5;
+  byId("speed").textContent = SPEED + "× replay · Long waits shortened";
   const states = Bridge.snapshots(lines);
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const slider = document.querySelector("input[type=range]");

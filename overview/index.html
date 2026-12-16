@@ -31,7 +31,7 @@
       <div class="actions"><a href="../site/player.html?run=s1_main">Simulation →</a><a href="#process">Process ↓</a></div>
     </div>
     <figure id="demonstration">
-      <figcaption><b>S1 &nbsp; / &nbsp; A car, then a boat</b><span>Ada/SPARK · 5×</span></figcaption>
+      <figcaption><b>S1 &nbsp; / &nbsp; A car, then a boat</b><span>Ada/SPARK</span></figcaption>
       <!-- Implements: J1, J2, C4. Elevation with one road entry on the left. -->
       <svg viewBox="0 0 760 340" role="img" aria-label="Lift bridge elevation" aria-describedby="indications">
         <defs>
@@ -96,6 +96,7 @@
         <span id="step"></span>
       </div>
       <code id="event"></code>
+      <small id="speed"></small>
     </figure>
   </section>
   <section id="facts" aria-label="Execution evidence">Loading capture…</section>
@@ -119,7 +120,7 @@
         <p>Each student owned one implementation. In Java, reviewers spotted that a waiting car could lose its place when stopped. The team corrected the arrival order before merging.</p>
         <a data-process="RETROSPECTIVE.md#agents-mistakes-and-how-they-were-caught">Read the review findings ↗</a></li>
       <li><h3>Lessons</h3>
-        <p>Running the scenarios one at a time took about eight minutes per suite. Ada and Rust doubled the test speed and ran four scenarios in parallel to shorten the feedback loop.</p>
+        <p>Running the scenarios one at a time took about eight minutes per suite. Ada and Rust doubled the test speed and ran four runs in parallel to shorten the feedback loop.</p>
         <a data-process="RETROSPECTIVE.md#what-didnt-work-well">Read the retrospective ↗</a></li>
     </ol>
     <p class="source">Process evidence <a data-process="RETROSPECTIVE.md">2026-12-16 / f0df2e7</a></p>
