@@ -37,8 +37,7 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
-  # deploy-pages in the upload's own job found no artifact half a second after
-  # the upload finished (#412); GitHub's starter workflow deploys from a second job.
+  # deploy-pages runs in a job after the upload's job (#412).
   deploy:
     needs: build
     runs-on: ubuntu-latest
