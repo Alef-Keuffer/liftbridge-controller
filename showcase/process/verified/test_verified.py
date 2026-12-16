@@ -8,6 +8,7 @@ HERE = Path(__file__).resolve().parent
 PROCESS = HERE.parent
 REVIEWS = PROCESS / 'reviews'
 SCOPES = ('ada', 'java', 'rust', 'shared')
+RECORDS = 'https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/showcase/process/reviews/'
 PAGE = (HERE / 'index.html').read_text(encoding='utf-8')
 CLAIMS = {claim['id'] for path in ('claims.json', 'people/claims.json', 'corrections/claims.json')
           for claim in json.loads((PROCESS / path).read_text(encoding='utf-8'))}
@@ -69,7 +70,9 @@ class VerifiedPage(unittest.TestCase):
         self.assertEqual(cited, changed)
 
     def test_links_to_review_records_resolve(self):
-        for link in re.findall(r'href="\.\./reviews/([^"#]+)"', PAGE):
+        links = re.findall(r'href="%s([^"#]+)"' % re.escape(RECORDS), PAGE)
+        self.assertEqual(len(links), len(SCOPES))
+        for link in links:
             self.assertTrue((REVIEWS / link).is_file(), link)
 
 
