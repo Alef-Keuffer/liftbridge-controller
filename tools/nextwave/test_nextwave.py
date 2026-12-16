@@ -209,6 +209,13 @@ class Prompts(unittest.TestCase):
         _, out, _ = run("201,202", issues=issues)
         self.assertIn("#201 is in no wave: blocked by a cycle", out.splitlines())
 
+    def test_chain_behind_a_blocker_outside_the_plan_is_no_cycle(self):
+        issues = copy_issues()
+        issue(204, issues)["blockedBy"]["nodes"] = [{"number": 202, "state": "OPEN"}]
+        _, out, _ = run("202,204", issues=issues)
+        self.assertIn("#202 is in no wave: blocked by #201, outside the plan", out.splitlines())
+        self.assertIn("#204 is in no wave: blocked by #202, in no wave", out.splitlines())
+
 
 class PredictionFormat(unittest.TestCase):
     def test_parses_sha_date_and_writes_with_backticks_and_globs(self):
