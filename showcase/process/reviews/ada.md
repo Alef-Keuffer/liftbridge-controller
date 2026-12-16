@@ -55,7 +55,7 @@ Passages to re-review after resolution: the claims marked `partly supported` bel
 - **Verdict:** supported
 - **Sources:**
   - `RETROSPECTIVE.md:76` (testimony, Alef Keuffer's personal reflection): "At delivery (2026-12-10), gold everywhere is decided but not finished. The controllers, the fake hardware, the scenario reader, the environment's step function and [`Log_Writer`](ada/src/driver/log_writer.ads) are at gold. Four tickets remain open:"
-  - `RETROSPECTIVE.md:78`–`81` (testimony): "[#201](…): [`Run_Context`]…", "[#202](…): the [`Bridge`]… tasks, queue endpoints and [`Start`]…", "[#203](…): [`Bridge_Main`]…'s speed parsing", "[#204](…): [`Environment.Run`]… and the run sequence"
+  - `RETROSPECTIVE.md:78`–`81` (testimony): one line each for #201, #202, #203 and #204, the four open tickets.
   - `docs/adr/0014-ada-implementation-is-spark-throughout.md:7`: "**Proof.** Gold everywhere."
   - GitHub, issues #201 to #204 ("Ada/SPARK: gold contracts for …"): created 2026-12-09T18:13Z and still open at the revision, so open at delivery.
 - **Finding:** None. The open issues establish the account independently.
@@ -66,7 +66,7 @@ Passages to re-review after resolution: the claims marked `partly supported` bel
 - **Verdict:** supported
 - **Sources:**
   - `agent-log/2026-12-07-1037Z-ada-crate-core-runtime.md:3`: "Alef Keuffer, role: test driver"
-  - `agent-log/2026-12-07-1058Z-ada-silver-driver.md:3`: "Alef Keuffer, role: test driver"
+  - `agent-log/2026-12-07-1058Z-ada-silver-driver.md:3`, `agent-log/2026-12-07-1102Z-ada-linux-ci.md:3`, `agent-log/2026-12-07-1621Z-ada-faster-scenario-runner.md:3`, `agent-log/2026-12-07-1648Z-ada-parallel-ci-gnatprove-cache.md:3`: each "Alef Keuffer, role: test driver"
   - `agent-log/2026-12-07-1136Z-ada-s1-main.md:3`: "Alef Keuffer, role: controller"
   - `agent-log/2026-12-07-1249Z-ada-s2-give-up.md:3`, `agent-log/2026-12-07-1330Z-ada-s5-s16-car-span.md:3`, `agent-log/2026-12-07-1413Z-ada-s7-s11-s17-s21-contention.md:3`, `agent-log/2026-12-07-1434Z-ada-s12-s15-s18-s19-faults.md:3`, `agent-log/2026-12-07-1518Z-ada-s3-s20-t19-cutover.md:3`: each "Alef Keuffer, role: controller"
 - **Finding:** None for the implementation sessions of 2026-12-07 that the claim describes. See `people/alef-confirms-ada-agent-roles` for the sessions around them.
@@ -93,7 +93,7 @@ Passages to re-review after resolution: the claims marked `partly supported` bel
   - `agent-log/2026-12-06-1555Z-ada-spark-throughout.md:7`: "make it prove as much as it can, with SPARK everywhere"
   - `docs/adr/0014-ada-implementation-is-spark-throughout.md:5`: "Every unit has `SPARK_Mode => On`: messages, timing, run context, bounded queues, the three controllers, the fake hardware, the scenario reader and the environment. … Only three boundary bodies have `SPARK_Mode => Off`, each behind a SPARK spec with its `Global` contract … The AUnit test code is not SPARK."
   - `docs/adr/0014-ada-implementation-is-spark-throughout.md:15`: "the owner chose gold everywhere, phased last"
-- **Finding:** None. "Throughout" is the ADR's own word; the ADR's three `SPARK_Mode => Off` boundary bodies and the non-SPARK AUnit tests are its stated exceptions, and the claim names no unit they cover.
+- **Finding:** None. "Throughout" is the ADR's own word. Its stated exceptions are the non-SPARK AUnit tests and three `SPARK_Mode => Off` boundary bodies (file opening, process exit, the launcher), each behind a SPARK spec; the last two serve the test driver, so "test driver included" holds for its SPARK specs, not for those bodies.
 - **Resolution:**
 
 ## people/alef-safety-checker-timing
@@ -135,7 +135,9 @@ Passages to re-review after resolution: the claims marked `partly supported` bel
 - **Sources:**
   - `agent-log/2026-12-02-1741Z-shared-safety-checker.md:3`–`4`: "Alef Keuffer, test driver role" and "Claude Code (Claude Opus 5.5)"
   - `agent-log/2026-12-02-1741Z-shared-safety-checker.md:11`: "The first timing helper put every line of an expected log with no `after` bounds at 0 ms, so P10 failed on six correct expected logs."
-  - `agent-log/2026-12-02-1741Z-shared-safety-checker.md:12`–`14`: the checker's three other faults (P10 on an `Out(Road, Release)`, received copies accepted, stopping at the first unreadable file)
+  - `agent-log/2026-12-02-1741Z-shared-safety-checker.md:12`: "The checker failed P10 on an `Out(Road, Release)` with no road light red before it, a rule SPEC.md does not state."
+  - `agent-log/2026-12-02-1741Z-shared-safety-checker.md:13`: "It accepted received copies (`In(Span, Request)`), which SPEC.md, section 3.1, leaves out of the actual log."
+  - `agent-log/2026-12-02-1741Z-shared-safety-checker.md:14`: "It stopped at the first unreadable file in `--dir`."
   - `agent-log/2026-12-02-1741Z-shared-safety-checker.md:15`–`16`: "the test that runs every gapless expected log for the first; the spec review sub-agent for the others." and "the helper also times each `Timeout` no sooner than its `StartTimer` (D15). The three checker faults are fixed, each with a test."
   - `AGENT_LOG.md:25`: "#11: Add the shared Python safety checker | corrected"
   - GitHub, PR #35: commits `779e96d`, `89da0dd` ("Apply review fixes and log the session"), `eb37866`, `5ea15c8`; merged 2026-12-02T18:45Z.
