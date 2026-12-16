@@ -56,8 +56,8 @@ test("prose comments and code are not offences", () => {
 const ROOT = path.join(__dirname, "..");
 const PAGES = fs
   .readdirSync(ROOT, { withFileTypes: true })
-  .filter((e) => e.isDirectory() && fs.existsSync(path.join(ROOT, e.name, "browser.test.js")))
-  .map((e) => e.name);
+  .filter((entry) => entry.isDirectory() && fs.existsSync(path.join(ROOT, entry.name, "browser.test.js")))
+  .map((entry) => entry.name);
 
 test("the page folders are found by their browser.test.js", () => {
   for (const page of ["overview", "simulation", "traceability", "compare", "verification", "specification", "process"]) {
@@ -68,11 +68,11 @@ test("the page folders are found by their browser.test.js", () => {
 for (const folder of ["site", ...PAGES]) {
   test(`no ${folder}/*.js file has a TODO-style or code-like comment line`, () => {
     const dir = path.join(ROOT, folder);
-    const files = fs
-      .readdirSync(dir)
-      .filter((f) => f.endsWith(".js"));
+    const files = fs.readdirSync(dir).filter((f) => f.endsWith(".js"));
     assert.ok(files.length > 0);
-    const found = files.flatMap((f) => offences(fs.readFileSync(path.join(dir, f), "utf8")).map((o) => `${folder}/${f}:${o}`));
+    const found = files.flatMap((f) =>
+      offences(fs.readFileSync(path.join(dir, f), "utf8")).map((o) => `${folder}/${f}:${o}`)
+    );
     assert.deepEqual(found, []);
   });
 }
