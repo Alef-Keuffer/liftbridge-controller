@@ -1059,7 +1059,6 @@ const SPEC_LINES = fs.readFileSync(path.join(SITE, "runs/src/SPEC.md"), "utf8").
 const quoted = (cell) => cell.replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").replace(/`([^`]+)`/g, "$1").replace(/\*\*?/g, "");
 const SPEC_CARDS = ["J1", "J2", "C1", "D1", "D2", "D3", "D4", "D5", "P1", "D11", "P2", "P13", "D12", "D20"];
 
-// Verifies: J1, J2, C1, D1, D2, D3, D4, D5, P1, D11
 test("Specification quotes its diagrams and requirements from the captured SPEC.md offline in both themes", { skip }, async t => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "bridge-offline-spec-"));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
@@ -1084,6 +1083,13 @@ test("Specification quotes its diagrams and requirements from the captured SPEC.
     assert.ok(row.startsWith("| " + id + " |"), cite + " holds " + id);
     assert.deepEqual(cells, row.slice(2, -2).split(" | ").slice(1).map(quoted), id);
   }
+  const protocol = await browser.evalOrNull(`[...document.querySelectorAll('#protocol li')].map(li =>
+    [li.querySelector('.cite').textContent, li.querySelector('p').textContent])`);
+  assert.deepEqual(protocol.map(([, text]) => text.split(" ")[0]), ["At", "Request.", "Release", "Granted", "Release", "Granted", "Fault."]);
+  for (const [cite, text] of protocol) {
+    assert.equal(quoted(SPEC_LINES[Number(cite.split(":")[1]) - 1].slice(2)), text, cite);
+  }
+  assert.equal(await browser.evalOrNull("new Set([...document.querySelectorAll('[id]')].map(e => e.id)).size === document.querySelectorAll('[id]').length"), true, "unique ids");
   const transitions = await browser.evalOrNull(`[...document.querySelectorAll('.transitions li')].map(li =>
     [li.dataset.tn, li.querySelector('.cite').textContent, li.querySelector('code').textContent])`);
   assert.deepEqual(transitions.map(([tn]) => tn), ["T3", "T4", "T5", "T6", "T11", "T12", "T35", "T20", "T13", "T14", "T15", "T16", "T17", "T34"]);
@@ -1118,6 +1124,7 @@ test("Specification quotes its diagrams and requirements from the captured SPEC.
   assert.match(reached[0], /^Figure 4\. .*scrollable$/);
   assert.equal(await browser.evalOrNull("getComputedStyle(document.activeElement).outlineStyle !== 'none'"), true, "visible focus");
   assert.deepEqual((await browser.evalOrNull(lit)).sort(), ["g", "path"], "T3's arrow and label lit");
+  assert.match(await browser.evalOrNull("document.querySelector('figure[data-figure=Road] g.lit').textContent"), /^T3 Revoke/);
   await key("Enter", 13);
   await browser.until("document.querySelector('.src-drawer:not([hidden]) .src-md .src-on')", "T3 in the captured SPEC.md");
   assert.equal(await browser.evalOrNull("document.querySelector('.src-where').textContent"), transitions[0][1]);
