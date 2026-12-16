@@ -109,7 +109,7 @@ test("Overview, Simulation, Compare, Specification and Process share report dest
     await browser.go(base + page + "/index.html");
     await browser.until("!!document.querySelector('header nav')", "report navigation");
     const footer = await browser.evalOrNull("Array.from(document.querySelectorAll('footer a'), a => a.href)");
-    for (const file of ["site/player.html", "compare/index.html", "traceability/index.html", "site/model.html", "site/runs/src/SPEC.md", "site/runs/src/TEST.md"]) {
+    for (const file of ["site/player.html", "compare/index.html", "traceability/", "verification/model.html", "site/runs/src/SPEC.md", "site/runs/src/TEST.md"]) {
       assert.ok(footer.includes(base + file), file);
       assert.equal((await fetch(base + file)).status, 200);
     }
@@ -266,4 +266,25 @@ test("offline report renders captured Ada, SPEC diagrams and S1 without external
   for (const section of ["overview", "site"]) {
     assert.ok(server.requests.includes("GET " + PREFIX + section + "/version.json"));
   }
+});
+
+const PLANNED = ["simulation/s3-race/", "simulation/s5-wait/", "verification/", "process/metrics/", "process/people/",
+  "process/retrospectives/", "process/corrections/", "process/give-up/", "process/verified/", "about/", "demonstration/"];
+
+test("offline report serves every planned page and resolves every report link", { skip }, async t => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "bridge-links-"));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  execFileSync("python3", [path.join(REPO, "showcase", "build", "offline.py"), root]);
+  const { browser, base } = await staticSite(t, root);
+  for (const page of ["overview/", ...PLANNED]) {
+    await browser.go(base + page);
+    await browser.until("!!document.querySelector('footer nav')", "report navigation of " + page);
+    const links = await browser.evalOrNull("Array.from(document.querySelectorAll('a[href]'), a => a.href)");
+    for (const link of links.filter(link => link.startsWith(base))) {
+      const url = new URL(link);
+      url.hash = "";
+      assert.equal((await fetch(url)).status, 200, page + " links to " + link);
+    }
+  }
+  assert.deepEqual(browser.errors, []);
 });

@@ -10,6 +10,8 @@ The skills speak in terms of five canonical triage roles. This file maps those r
 | `ready-for-human`          | `ready-for-human`    | Requires human implementation            |
 | `wontfix`                  | `wontfix`            | Will not be actioned                     |
 
+Tickets labelled `ready-for-agent` may start together only when none has an open blocker and each writes only its own folder and its own agent-log entry. When two tickets must edit one existing file, a preparation ticket first removes that need, or they run in sequence ([parallel tickets, Q11](../grilling/2026-12-16-parallel-tickets.md)).
+
 When a skill mentions a role (e.g. "apply the AFK-ready triage label"), use the corresponding label string from this table.
 
 Edit the "Label in our tracker" column to match whatever vocabulary you actually use.
