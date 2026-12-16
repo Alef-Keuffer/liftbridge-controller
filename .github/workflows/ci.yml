@@ -16,6 +16,8 @@ jobs:
           fetch-depth: 0  # the Pages build tests read the classic-baseline tag
       - name: Lint
         run: pip install ruff==0.8.6 && ruff check
+      - name: Check commented-out code with exact traceability tags
+        run: python .github/check_comments.py
       - name: Compile tracecheck (copied unchanged, so compiled but not linted)
         run: python -m py_compile tracecheck/tracecheck.py
       - name: Checker tests
