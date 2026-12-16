@@ -4,6 +4,8 @@ Held on 2026-12-16 by Alef Keuffer with `/grill-with-docs` in T3 Code (Claude Co
 
 **The problem.** The five PRs (#355–#359) each added one page in its own new folder, yet all five also edited the same shared files, and the sessions hit `CONFLICT` on `pages/offline.py` 14 times, `pages/browser.test.js` 6, `pages/test_build.py` 4, `overview/report.js` 2 and `pages/README.md` 2. Each file lists every page by hand: a tuple of sections, a test appended at the end, adjacent nav lines, a README list. The session that chose the five tickets checked GitHub blockers only, not shared files. Tests took 3 to 13 minutes of each 13- to 37-minute session: `./check` takes about 2 minutes, of which `node --test pages/browser.test.js` is 94 s serial in one file (one test alone 47 s) and the Python suites 26 s serial, on a 14-core machine, and sessions ran it again after each merge of `main`. `main` has no branch protection, so a red CI run does not block a merge. #304–#324 would add pages the same way, and six of them (#309–#313, #318) would all edit `process/index.html`.
 
+**Amendment, 2026-12-16.** The [top-level folders record](2026-12-16-top-level-folders.md) moves the section folders of Q2, Q7 and Q15 under `showcase/` and `pages/` to `showcase/build/`; published URLs do not change.
+
 ## Decisions
 
 | # | Decision | Notes |
