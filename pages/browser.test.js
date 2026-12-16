@@ -645,37 +645,39 @@ test("Simulation replays every captured run offline from commands and sensor rep
   const Bridge = require("../site/bridge.js");
   const SourceCore = require("../site/source-core.js");
   const summary = JSON.parse(fs.readFileSync(path.join(SITE, "runs/summary.json"), "utf8"));
-  const SIZES = { ada: [1366, 768], java: [360, 740], rust: [1440, 900] };
+  const SIZES = [[1366, 768], [360, 740], [1440, 900]];  // projector, phone, desktop (Q47)
   let played = 0;
-  for (const impl of summary.implementations) {
-    const [width, height] = SIZES[impl.name];
+  for (const [width, height] of SIZES) {
     await browser.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false }, browser.session);
-    for (const data of runsOf(impl.dir)) {
-      for (const run of data.runs) {
-        const log = SourceCore.runLabel(data.name, run.file);
-        const url = "simulation/index.html?run=" + data.name + "&impl=" + impl.name + (log ? "&log=" + log : "");
-        await browser.go(base + url);
-        await browser.until("document.querySelector('#play:enabled')", url);
-        const got = await browser.eval(SIMULATED);
-        const states = Bridge.snapshots(run.lines);
-        assert.deepEqual(got.seen, states.map(indicationsOf), url);
-        assert.deepEqual(got.unsteady, [], url + " at " + width + "×" + height);
-        assert.equal(got.count, run.lines.length + " / " + run.lines.length, url);
-        assert.match(got.heading, new RegExp("^" + data.name.split("_")[0].toUpperCase() + "\u00a0 [A-Z]"), url);
-        assert.equal(got.event, run.lines.at(-1)[1], url);
-        assert.deepEqual(got.verdicts, SourceCore.runVerdict(run, data.alternatives).checks
-          .map((c) => (c.pass ? "pass" : "fail") + ": " + c.short), url);
-        if (data.name === "s14_span_stuck_raising") {
-          // E3: the raise is never confirmed, so the span stays rising beside the alarm.
-          assert.match(got.seen.at(-1), /Span rising .*Alarm$/, url);
-          assert.ok(!got.seen.some((s) => s.includes("Span raised")), url);
+    for (const impl of summary.implementations) {
+      for (const data of runsOf(impl.dir)) {
+        for (const run of data.runs) {
+          const log = SourceCore.runLabel(data.name, run.file);
+          const url = "simulation/index.html?run=" + data.name + "&impl=" + impl.name + (log ? "&log=" + log : "");
+          await browser.go(base + url);
+          await browser.until("document.querySelector('#play:enabled')", url);
+          const got = await browser.eval(SIMULATED);
+          const states = Bridge.snapshots(run.lines);
+          const where = url + " at " + width + "×" + height;
+          assert.deepEqual(got.seen, states.map(indicationsOf), where);
+          assert.deepEqual(got.unsteady, [], where);
+          assert.equal(got.count, run.lines.length + " / " + run.lines.length, url);
+          assert.match(got.heading, new RegExp("^" + data.name.split("_")[0].toUpperCase() + "\u00a0 [A-Z]"), url);
+          assert.equal(got.event, run.lines.at(-1)[1], url);
+          assert.deepEqual(got.verdicts, SourceCore.runVerdict(run, data.alternatives).checks
+            .map((c) => (c.pass ? "pass" : "fail") + ": " + c.short), url);
+          if (data.name === "s14_span_stuck_raising") {
+            // E3: the raise is never confirmed, so the span stays rising beside the alarm.
+            assert.match(got.seen.at(-1), /Span rising .*Alarm$/, url);
+            assert.ok(!got.seen.some((s) => s.includes("Span raised")), url);
+          }
+          assert.deepEqual(browser.errors, [], url);
+          played++;
         }
-        assert.deepEqual(browser.errors, [], url);
-        played++;
       }
     }
   }
-  assert.equal(played, summary.implementations.reduce((n, i) => n + i.runs, 0));
+  assert.equal(played, SIZES.length * summary.implementations.reduce((n, i) => n + i.runs, 0));
   assert.deepEqual(browser.blocked, []);
 });
 
