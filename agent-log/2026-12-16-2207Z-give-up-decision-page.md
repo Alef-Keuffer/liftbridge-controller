@@ -1,0 +1,11 @@
+# Give-up decision page: superseded wording, today's rule, reviews and the two S3 outcomes
+
+- **Who:** Alef Keuffer, test driver
+- **Tools:** T3 Code with Claude Code (Opus 5.5); skills `user:implement`, `user:code-review`, `user:pr`
+- **Goal:** #313, Showcase 23/34, connect the give-up decision to reviews and S3
+- **Context given:** issue #313; AGENTS.md; grader experience Q5, Q29, Q33, Q39, Q45; ADR-0011, ADR-0015, ADR-0016; boat give-up and channel at signal grilling records; SPEC.md (E1, P6, P13, D16, AS11); `model/LiftBridge.tla`; the Rust, Java and Ada give-up agent-log entries; the S3 capture at 66a6c80; `showcase/simulation/s3-race/` as the pattern
+- **Prompt (summary):** implement #313 as test driver, then open the PR.
+- **Outcome:** accepted. `showcase/process/give-up/` replaces its stub. Superseded wording (issue #8's "a boat loses its turn", boat give-up Q5 and Q9, the 2 December wording fix) is drawn apart from ADR-0011, in force, and from the captured SPEC.md rows E1, P6, P13, D16 and AS11; why `SignalRed` matters and the model lines for the boat's pass, T19, T20 with T24 and P13's invariant. The Rust, Java and Ada/SPARK records link to the outcome whose transition they found or added, naming author and finder apart. Outcome 2 (Ada run 1, T20, 29 of 30 runs) and outcome 3 (Ada run 8, T19, 1 of 30) open Simulation at their step. Reviewed history cites the process revision, captured runs and SPEC.md the capture. An offline browser test checks the labels and revisions, that no superseded wording is in the SPEC.md rows shown, and the route from a review to its event in Simulation and back. Nothing was copied from the airlock. Serves S3, T19, T20 (and cites E1, P6, P13, D16, AS11).
+- **Where it was wrong:** the first draft filed ADR-0011 under superseded wording, left out what boat give-up Q5 decided, credited the Ada T19 work to the student alone though a delegated sub-agent wrote it, gave the process revision no date, claimed an uncited agreement of three students, labelled a Java entry dated before its review fix as "finished", and over-tagged the test with E1, P6, P13 and D16.
+- **Caught by:** `/code-review` (Spec and Standards sub-agents).
+- **Harness fix:** none.
