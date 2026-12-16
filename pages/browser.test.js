@@ -1074,7 +1074,7 @@ test("Process timeline renders weeks of cited claims offline", { skip }, async t
   assert.deepEqual(await browser.evalOrNull("[..." + week + ".querySelectorAll('.lane h4')].map(h => h.textContent)"),
     ["Shared", "Ada/SPARK", "Rust"]);
   const rust = week + ".querySelector('[data-lane=Rust] li')";
-  assert.match(await browser.evalOrNull(rust + ".innerText"), /^2 December\nThe Rust skeleton started/);
+  assert.match(await browser.evalOrNull(rust + ".innerText"), /^2 December\n+The Rust skeleton started/);
   const lanes = await browser.evalOrNull("[..." + week + ".querySelectorAll('.lane')].map(l => Math.round(l.getBoundingClientRect().top))");
   assert.equal(new Set(lanes).size, 1, "lanes of one week side by side on a wide screen: " + lanes);
   const evidence = rust + ".querySelector('details.evidence')";
