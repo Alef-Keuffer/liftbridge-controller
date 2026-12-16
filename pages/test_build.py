@@ -154,12 +154,24 @@ def get(url):
 
 
 class Offline(unittest.TestCase):
+    def test_changed_process_evidence_names_claim_for_review(self):
+        # The first retrospective predates the reviewed account.
+        with tempfile.TemporaryDirectory() as tmp:
+            result = subprocess.run(['python3', str(build.REPO / 'pages/offline.py'), tmp,
+                                     '--process', 'ecbf18fb4b1d20407cba4d8c8eb4b054b4b9c26f'],
+                                    capture_output=True, text=True)
+            self.assertIn('Review', result.stderr)
+            self.assertIn('waiting car', result.stderr)
+
     def test_repeatable_review_with_nested_versions(self):
         with tempfile.TemporaryDirectory() as tmp:
             first, second = (Path(tmp) / name for name in ('first', 'second'))
             for folder in (first, second):
                 subprocess.run(['python3', str(build.REPO / 'pages/offline.py'), str(folder),
-                                '--process', 'HEAD'], check=True)
+                                '--process', BASELINE], check=True)
+            overview = (first / 'overview/index.html').read_text(encoding='utf-8')
+            self.assertIn('data-revision="%s"' % BASELINE, overview)
+            self.assertIn('2026-12-16 / 557a95f', overview)
             self.assertEqual(files(first), files(second))
             version = git('rev-parse', 'HEAD').decode().strip()[:12]
             for section in ('overview', 'simulation', 'site'):

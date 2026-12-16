@@ -21,7 +21,8 @@ with an HTTP server. Live execution still uses the separate site/serve.py.
 
 The generator reads the working tree, stamps local assets with HEAD and
 labels process links with the selected commit and its date (default HEAD).
-Capture dates and revisions come from site/runs. Use a new empty directory
+The build names claims to review on stderr if either cited retrospective
+section differs from the revision pinned in Overview. Capture dates and revisions come from site/runs. Use a new empty directory
 for each build. Pages continues to build only committed site/ and the
 classic-baseline tag in a separate directory.
 

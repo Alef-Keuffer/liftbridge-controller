@@ -762,6 +762,8 @@ test("offline report renders captured Ada, SPEC diagrams and S1 without external
   await open(browser, player, "player.html?run=s1_main#step=5&src=SPEC.md:61:r;ada/src/system/road_controller.adb:92:c&tab=1");
   assert.deepEqual(browser.blocked, []);
   await browser.until("document.querySelector('.src-text .hljs-keyword')?.innerText", "highlighted Ada");
+  assert.doesNotMatch(await browser.eval("getComputedStyle(document.querySelector('#files a'), '::after').content"), /internet/i);
+  assert.match(await browser.eval("getComputedStyle(document.querySelector('.src-github'), '::after').content"), /internet/i);
   await browser.eval("document.querySelector('.src-pick').click()");
   await browser.until("document.querySelector('.src-md pre.mermaid svg')?.getBoundingClientRect().width > 0", "SPEC diagram");
   await replaysToEnd(browser, "s1_main.actual.txt");

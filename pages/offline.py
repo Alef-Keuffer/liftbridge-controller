@@ -4,6 +4,7 @@ import argparse
 import re
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 from build import REPO, stamp
@@ -16,6 +17,32 @@ def revision(ref):
     return subprocess.check_output(
         ['git', 'show', '-s', '--format=%H %cs', ref, '--'], cwd=REPO, text=True
     ).split()
+
+
+def process_evidence(text, sha, date):
+    """ADR-0016. Check the two Overview citations against their reviewed revision."""
+    reviewed = re.search(r'data-revision="([a-f0-9]+)"', text).group(1)
+
+    def sections(commit):
+        document = subprocess.check_output(
+            ['git', 'show', commit + ':RETROSPECTIVE.md'], cwd=REPO, encoding='utf-8')
+        return dict(part.partition('\n')[::2] for part in document.split('\n## ')[1:])
+
+    before, after = sections(reviewed), sections(sha)
+    for heading, claim in [("Agents' mistakes and how they were caught", 'waiting car arrival order'),
+                           ("What didn't work well", 'scenario suite duration')]:
+        if heading not in after or before.get(heading) != after[heading]:
+            print('Review %s against RETROSPECTIVE.md at %s' % (claim, sha), file=sys.stderr)
+    text = text.replace(reviewed, sha)
+    return re.sub(r'(?<=data-process="RETROSPECTIVE.md">)[^<]+', date + ' / ' + sha[:7], text)
+
+
+def local_page(text, section):
+    text = CDN.sub(r'../vendor/\1', text)
+    assets = '<link rel="stylesheet" href="../offline.css">\n'
+    if section != 'site':
+        assets += '<script src="../site/fresh.js"></script>\n'
+    return text.replace('</head>', assets + '</head>')
 
 
 def generate(out, process):
@@ -35,16 +62,15 @@ def generate(out, process):
                 continue
             text = source.read_text(encoding='utf-8')
             if source.suffix == '.html':
-                text = CDN.sub(r'../vendor/\1', text)
-                text = text.replace('</head>', '<link rel="stylesheet" href="../offline.css">\n</head>')
+                text = local_page(text, section)
             if source.name == 'source.js':
                 # The drawer loads Marked and Mermaid on demand, relative to the page.
                 text = CDN.sub(r'../vendor/\1?v=' + version, text)
-            if source.suffix == '.html' and section != 'site':
-                text = text.replace('</head>', '<script src="../site/fresh.js"></script>\n</head>')
+                # Plain clicks open local captures even though the href is a permalink.
+                hook = 'function link(a, path, line) {'
+                text = text.replace(hook, hook + '\n      a.classList.add("local-capture");')
             if section == 'overview' and source.name == 'index.html':
-                text = re.sub(r'data-revision="[a-f0-9]+"', 'data-revision="%s"' % sha, text)
-                text = re.sub(r'(?<=data-process="RETROSPECTIVE.md">)[^<]+', date + ' / ' + sha[:7], text)
+                text = process_evidence(text, sha, date)
             (folder / source.name).write_text(text, encoding='utf-8')
         stamp(folder, version)
     shutil.copytree(REPO / 'site/runs', out / 'site/runs')

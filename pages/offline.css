@@ -5,7 +5,7 @@
   src: url("vendor/source-serif-4-latin-500-normal.woff2") format("woff2");
 }
 :root { --serif: "Source Serif 4", Georgia, serif }
-a[href^="https://github.com/"]::after,
+a[href^="https://github.com/"]:not(.local-capture)::after,
 a[href^="https://alef-keuffer.github.io/"]::after {
   content: " (requires internet)";
   font-size: .85em;

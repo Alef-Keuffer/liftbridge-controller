@@ -49,5 +49,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # compare the two retrospective citations with their reviewed revision
       - name: Current site compatibility and offline report in fresh Chrome
         run: node --test pages/browser.test.js
