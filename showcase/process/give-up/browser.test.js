@@ -21,7 +21,7 @@ async function offlineSite(t) {
   return site;
 }
 
-// Verifies: E1, P6, P13, D16, S3, T19, T20
+// Verifies: S3, T19, T20
 test("Give-up page keeps superseded wording apart from SPEC.md and leads from a review to its S3 event and back offline", { skip }, async t => {
   const { browser, base } = await offlineSite(t);
   const get = (expr) => browser.evalOrNull(expr);
@@ -29,14 +29,16 @@ test("Give-up page keeps superseded wording apart from SPEC.md and leads from a 
   await browser.go(base + "process/give-up/index.html");
   await browser.until("document.querySelectorAll('.event a').length === 2", "the give-up page's captured events");
   assert.equal(await get("document.querySelector('header [aria-current]').textContent"), "Process");
-  assert.equal(await get("document.getElementById('process').textContent"), head.slice(0, 7));
+  assert.match(await get("document.getElementById('process').textContent"), new RegExp("^" + head.slice(0, 7) + " of \\d{4}-\\d\\d-\\d\\d$"));
   assert.equal(await get("document.getElementById('capture').textContent"), CAPTURE.slice(0, 7) + " of 2026-12-11");
 
   const sources = sel => get("[...document.querySelectorAll('" + sel + " details.evidence')].map(d => " +
     "[d.querySelector('small').textContent.split(' ')[0], d.querySelector('blockquote code').textContent.split(':')[0], " +
     "d.querySelector('a').href.replace(/^.*\\/blob\\/([0-9a-f]+)\\/.*$/, '$1')])");
   const history = await sources(".superseded");
-  assert.equal(history.length, 6);
+  assert.equal(history.length, 4);
+  assert.deepEqual(await get("[...document.querySelectorAll('.steps > li')].map(li => [li.id, li.className])"),
+    [["lost-turn", "superseded"], ["no-boat-passing", "superseded"], ["slow-boat", "decided"]]);
   for (const [label, file, sha] of history) {
     assert.equal(label, "Process");
     assert.notEqual(file, "SPEC.md");

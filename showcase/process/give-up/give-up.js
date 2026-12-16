@@ -6,8 +6,6 @@ const REPO = "https://github.com/Alef-Keuffer/liftbridge-controller";
 const byId = id => document.getElementById(id);
 const el = Page.el;
 
-// The first run, in the order of captures, that matched one of `alternatives`, with its first
-// line whose ids hold `transition`: its 1-based player step, time, message and ids.
 function selectedEvent(captures, alternatives, transition) {
   for (const capture of captures) {
     for (const run of capture.runs) {
@@ -38,19 +36,19 @@ function outcome(card, captures) {
   box.replaceChildren(a, el("span", "count", matched + " of " + all.length + " captured runs ended this way."));
 }
 
-// Served from the repository rather than the offline build, a cited link opens its file on GitHub.
-function unbuiltLinks(process, capture) {
+function githubLinksWhenUnbuilt(processRevision, capture) {
   for (const a of document.querySelectorAll("a[data-excerpt]")) {
-    a.href = REPO + "/blob/" + (a.dataset.process ? process + "/" + a.dataset.process : capture + "/" + a.dataset.capture);
+    a.href = REPO + "/blob/" + (a.dataset.process ? processRevision + "/" + a.dataset.process : capture + "/" + a.dataset.capture);
   }
 }
 
 async function main() {
   const captures = await Promise.all(["", "java/", "rust/"].map(dir => Page.json(RUNS + dir + NAME + ".json")));
-  const process = document.querySelector("[data-revision]").dataset.revision;
-  byId("process").textContent = process.slice(0, 7);
+  const processRevision = document.querySelector("[data-revision]").dataset.revision;
+  const stamp = [...document.querySelectorAll("details.evidence small")].find(s => s.textContent.startsWith("Process "));
+  byId("process").textContent = stamp ? stamp.textContent.slice("Process ".length).split(" / ").reverse().join(" of ") : processRevision.slice(0, 7);
   byId("capture").textContent = captures[0].sha.slice(0, 7) + " of " + captures[0].date;
-  unbuiltLinks(process, captures[0].sha);
+  githubLinksWhenUnbuilt(processRevision, captures[0].sha);
   for (const card of document.querySelectorAll(".outcomes article")) outcome(card, captures);
 }
 
