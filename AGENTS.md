@@ -50,6 +50,8 @@ The teachers' worked example is at `reference/airlock` (a submodule pinned at `5
 
 ### Comments
 
+For a comment-only change, run `python3 commentdiff/commentdiff.py <base>` from the repo root and show its output in the PR.
+
 Write a comment only for:
 - a license header;
 - behaviour forced by something outside the repo (browser, platform, library, protocol) that the code cannot make obvious;
