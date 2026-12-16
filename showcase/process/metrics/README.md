@@ -29,7 +29,8 @@ another review: the build prints it on stderr and lists it on the page,
 and `test_metrics.py` fails in CI until it is reviewed again. An edit
 elsewhere in a cited file changes nothing. A record whose claim is gone
 also fails the test. A claim with no record has no review yet, as every
-claim before the reviews of #314–#317. After a review, or a renewed one,
+claim before the reviews of #314–#317. An evidence line moved to another
+file also needs another review. After a review, or a renewed one,
 record the claims it compared from the repository root:
 
 ```sh

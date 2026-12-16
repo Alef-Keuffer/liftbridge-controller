@@ -1,4 +1,5 @@
 import json
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -76,6 +77,10 @@ class Metrics(unittest.TestCase):
              'text': 'I ran most of the agent sessions (2 of the 3 entries in agent-log/).',
              'excerpt': '2 of the 3 entries'}])
 
+    def test_a_new_entry_at_a_later_revision_is_counted(self):
+        read, paths = revision(**{'agent-log/2026-12-02-1500Z-later.md': '# Later\n'})
+        self.assertEqual(build.metrics(read, paths, MERGES, {})['agent_log']['days']['2026-12-02'], 2)
+
     def test_a_quote_missing_at_the_revision_stops_the_build(self):
         read, paths = revision(**{'RETROSPECTIVE.md': '# Retrospective\n'})
         with self.assertRaisesRegex(SystemExit, 'Missing quote: 0 lines of RETROSPECTIVE.md hold "2 of the 3 entries"'):
@@ -114,6 +119,13 @@ class ChangedEvidence(unittest.TestCase):
         self.assertEqual(sorted(changed), ['people/owner', 'timeline/first'])
         self.assertEqual(changed['people/owner'], ['agent-log/2026-11-26-1138Z-first.md: "Ada owner" on 0 lines'])
 
+    def test_evidence_moved_to_another_file_names_its_claim(self):
+        recorded = recorded_at(*revision())
+        recorded['people/owner'] = [['RETROSPECTIVE.md', '- by the Ada owner']]
+        read, paths = revision()
+        self.assertEqual(build.review_state(build.claims(read, paths), read, recorded)['changed'], {'people/owner': [
+            'agent-log/2026-11-26-1138Z-first.md cited, reviewed in RETROSPECTIVE.md']})
+
     def test_a_record_of_a_removed_claim_is_stale(self):
         recorded = dict(recorded_at(*revision()), **{'timeline/removed': []})
         read, paths = revision()
@@ -143,7 +155,7 @@ class WorkingTree(unittest.TestCase):
 class Fill(unittest.TestCase):
     def build_at(self, sha):
         folder = tempfile.mkdtemp()
-        self.addCleanup(subprocess.run, ['rm', '-rf', folder])
+        self.addCleanup(shutil.rmtree, folder)
         (Path(folder) / 'index.html').write_text((HERE / 'index.html').read_text(encoding='utf-8'), encoding='utf-8')
         build.fill(folder, sha, '2026-12-16')
         return {path.name: path.read_bytes() for path in Path(folder).iterdir()}

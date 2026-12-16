@@ -43,7 +43,7 @@ def cited_lines(claim, read):
 
 
 def recorded(read):
-    """Claim id -> the cited lines its last independent review compared (#314–#318)."""
+    """Claim id -> the cited lines its last independent review compared (#314–#317, renewed in #318)."""
     return json.loads(read(RECORD) or '{}')
 
 
@@ -51,10 +51,12 @@ def differences(claim, read, reviewed):
     if len(reviewed) != len(claim['evidence']):
         return ['%d cited passages, reviewed with %d' % (len(claim['evidence']), len(reviewed))]
     found = []
-    for evidence, (_, was) in zip(claim['evidence'], reviewed):
+    for evidence, (was_path, was) in zip(claim['evidence'], reviewed):
         path, excerpt = evidence['path'], evidence['excerpt']
         lines = lines_holding(read(path) or '', excerpt)
-        if len(lines) != 1:
+        if path != was_path:
+            found.append('%s cited, reviewed in %s' % (path, was_path))
+        elif len(lines) != 1:
             found.append('%s: "%s" on %d lines' % (path, excerpt, len(lines)))
         elif lines[0][1] != was:
             found.append('%s:%d now "%s", reviewed as "%s"' % (path, lines[0][0], lines[0][1], was))
@@ -64,7 +66,7 @@ def differences(claim, read, reviewed):
 def review_state(records, read, reviewed):
     """Which claims match the passages they were reviewed against, which changed, which have no
     review yet, and which reviews name a claim that is gone (grader experience, Q43)."""
-    state = {'changed': {}, 'stale': [], 'reviewed': 0, 'not_yet_reviewed': []}
+    state = {'changed': {}, 'reviewed': 0, 'not_yet_reviewed': []}
     for claim in records:
         if claim['id'] not in reviewed:
             state['not_yet_reviewed'].append(claim['id'])
@@ -74,8 +76,7 @@ def review_state(records, read, reviewed):
             state['changed'][claim['id']] = found
         else:
             state['reviewed'] += 1
-    ids = {claim['id'] for claim in records}
-    state['stale'] = sorted(set(reviewed) - ids)
+    state['stale'] = sorted(set(reviewed) - {claim['id'] for claim in records})
     return state
 
 
@@ -129,8 +130,8 @@ def render(data, sha, date):
     sections = ''.join(row('<code>%s</code>' % html.escape(name), s['claims'], s['evidence'])
                        for name, s in data['claims']['sections'].items())
     changed = ''.join('<li><code>%s</code><ul>%s</ul></li>' % (
-        html.escape(id), ''.join('<li>%s</li>' % html.escape(found) for found in finding))
-        for id, finding in review['changed'].items())
+        html.escape(claim_id), ''.join('<li>%s</li>' % html.escape(found) for found in findings))
+        for claim_id, findings in review['changed'].items())
     quoted = ''.join(excerpt_html(html.escape(quote['who']), 'Process', date, sha, quote['path'], quote['line'],
                                   quote['text'], quote['excerpt']) for quote in data['quoted'])
     return '\n'.join([
@@ -175,8 +176,8 @@ def fill(folder, sha, date):
 
     data = dict(revision=sha, date=date, **metrics(read, git('ls-tree', '-r', '--name-only', sha),
                                                    git('log', '--merges', '--format=%s', sha), recorded(read)))
-    for id, found in data['claims']['review']['changed'].items():
-        print('Review %s again: %s' % (id, '; '.join(found)), file=sys.stderr)
+    for claim_id, found in data['claims']['review']['changed'].items():
+        print('Review %s again: %s' % (claim_id, '; '.join(found)), file=sys.stderr)
     folder = Path(folder)
     (folder / 'metrics.json').write_text(json.dumps(data, indent=1, sort_keys=True, ensure_ascii=False) + '\n',
                                          encoding='utf-8')
@@ -195,11 +196,15 @@ def record(ids):
 
     paths = subprocess.check_output(['git', 'ls-files'], cwd=timeline.REPO, text=True).split('\n')
     by_id = {claim['id']: claim for claim in claims(read, paths)}
-    unknown = [id for id in ids if id not in by_id]
+    unknown = [claim_id for claim_id in ids if claim_id not in by_id]
     if unknown:
         raise SystemExit('No claim %s' % ', '.join(unknown))
+    cited = {claim_id: cited_lines(by_id[claim_id], read) for claim_id in ids}
+    unresolved = ['%s: %s' % (claim_id, path) for claim_id, lines in cited.items() for path, line in lines if line is None]
+    if unresolved:
+        raise SystemExit('Excerpt not on exactly one line: %s' % ', '.join(unresolved))
     reviewed = recorded(read)
-    reviewed.update({id: cited_lines(by_id[id], read) for id in ids})
+    reviewed.update(cited)
     (timeline.REPO / RECORD).write_text(json.dumps(reviewed, indent=1, sort_keys=True, ensure_ascii=False) + '\n',
                                         encoding='utf-8')
 
