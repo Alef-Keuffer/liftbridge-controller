@@ -46,7 +46,7 @@ button:disabled { opacity: .55; cursor: default }
   svg { height: auto }
   .controls { flex-wrap: wrap }
   .controls button { width: 4.25rem; min-width: 0 }
-  #diagram { min-height: 11.5rem }
+  #diagram { min-height: 14rem }
   #diagram div { min-height: 3.2rem; height: auto; overflow-wrap: anywhere; padding-block: .5rem; grid-template-columns: 3.7rem 1fr }
   #log { height: 17rem; scroll-margin-top: 15rem }
   #log button { grid-template-columns: 3.8rem 1fr 2rem; padding-block: .4rem }
@@ -96,6 +96,22 @@ mark { background: var(--ink); color: var(--paper); font-weight: bold }
   .current { grid-column: 1 / -1; display: flex }
   #time, #transition { align-self: center }
   #event { min-height: 0 }
-  .tools { justify-content: end }
-  #speed { max-width: 8rem }
+  .controls { grid-row: 2 }
+  .tools { grid-area: 2 / 2; justify-content: end }
+  #scrub { grid-area: 3 / 1 / 4 / -1; margin: 0 }
+  #skip { max-width: 8rem }
 }
+.pickers { display: flex; align-items: center; gap: .4rem; min-width: 0 }
+.pickers select { padding: .3rem .4rem; font-size: .85rem; min-width: 0 }
+.provenance { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem; margin-bottom: .6rem }
+#verdicts { display: flex; gap: .4rem }
+.verdict { font: .78rem var(--mono); padding: .15rem .45rem; border: 1px solid }
+.verdict.pass { color: var(--ink) }
+.verdict.fail { color: var(--accent); font-weight: bold }
+#scrub { width: 100%; accent-color: var(--accent); margin: 0 0 .35rem }
+.tools label { display: flex; align-items: center; gap: .35rem; font-size: .85rem; color: var(--muted) }
+.tools select { padding: .2rem .3rem; font-size: .85rem }
+#skip { margin-right: auto; font: .8rem var(--mono); color: var(--muted) }
+#match { margin: .35rem 0 0; height: 2.8em; overflow: auto; font: .82rem/1.4 var(--mono); color: var(--muted); overflow-wrap: anywhere }
+#ids { color: var(--accent); font-weight: bold }
+#diagram .timer { grid-column: 2; font: .75rem var(--mono); color: var(--muted) }

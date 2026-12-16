@@ -607,6 +607,147 @@ test("Simulation respects motion preference during a recorded raise", { skip }, 
   }
 });
 
+// What Simulation says of the bridge at state s, from Bridge.snapshots: the commands and
+// sensor reports alone (D8), never the time since a command.
+const indicationsOf = (s) => ["Road " + s.roadLight, "Barrier " + s.barriers.replace("-", " "),
+  "Span " + s.span, "Boat signal " + s.boatSignal]
+  .concat(s.car === "occupied" ? ["Car on span"] : [], s.approach === "occupied" ? ["Boat at approach"] : [],
+    s.channel === "occupied" ? ["Boat in channel"] : [], s.alarm ? ["Alarm"] : []).join(" · ");
+const runsOf = (dir) => JSON.parse(fs.readFileSync(path.join(SITE, "runs", dir, "index.json"), "utf8")).scenarios
+  .map(({ name }) => JSON.parse(fs.readFileSync(path.join(SITE, "runs", dir, name + ".json"), "utf8")));
+const SIMULATED = `(() => {
+  const get = id => document.getElementById(id);
+  const rect = el => el.getBoundingClientRect();
+  get('reset').click();
+  const start = rect(get('step'));
+  const seen = [get('indications').textContent];
+  const unsteady = [];
+  while (!get('step').disabled) {
+    get('step').click();
+    seen.push(get('indications').textContent);
+    const step = rect(get('step')), row = rect(get('log').querySelector('[aria-current]')), log = rect(get('log'));
+    if (step.x !== start.x || step.y !== start.y || row.top < log.top || row.bottom > log.bottom || scrollY) unsteady.push(seen.length - 1);
+  }
+  return { seen, unsteady, event: get('event').textContent, count: get('count').textContent,
+    verdicts: [...document.querySelectorAll('#verdicts .verdict')].map(v => v.className.split(' ').pop() + ': ' + v.textContent) };
+})()`;
+
+// Verifies: J1, J2, E3, D8, S3. Grader experience Q19, Q20, Q50. Every captured run of each
+// language, picked by its address in the offline report, against Bridge.snapshots.
+test("Simulation replays every captured run offline from commands and sensor reports", { skip, timeout: 600000 }, async t => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "bridge-offline-"));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  execFileSync("python3", [path.join(__dirname, "offline.py"), root]);
+  const { browser, base } = await staticSite(t, root);
+  browser.allowedOrigin = new URL(base).origin;
+  browser.blocked = [];
+  await browser.send("Fetch.enable", {}, browser.session);
+  const Bridge = require("../site/bridge.js");
+  const SourceCore = require("../site/source-core.js");
+  const summary = JSON.parse(fs.readFileSync(path.join(SITE, "runs/summary.json"), "utf8"));
+  const SIZES = { ada: [1366, 768], java: [360, 740], rust: [1440, 900] };
+  let played = 0;
+  for (const impl of summary.implementations) {
+    const [width, height] = SIZES[impl.name];
+    await browser.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false }, browser.session);
+    for (const data of runsOf(impl.dir)) {
+      for (const run of data.runs) {
+        const log = SourceCore.runLabel(data.name, run.file);
+        const url = "simulation/index.html?run=" + data.name + "&impl=" + impl.name + (log ? "&log=" + log : "");
+        await browser.go(base + url);
+        await browser.until("document.querySelector('#play:enabled')", url);
+        const got = await browser.eval(SIMULATED);
+        const states = Bridge.snapshots(run.lines);
+        assert.deepEqual(got.seen, states.map(indicationsOf), url);
+        assert.deepEqual(got.unsteady, [], url + " at " + width + "×" + height);
+        assert.equal(got.count, run.lines.length + " / " + run.lines.length, url);
+        assert.equal(got.event, run.lines.at(-1)[1], url);
+        assert.deepEqual(got.verdicts, SourceCore.runVerdict(run, data.alternatives).checks
+          .map((c) => (c.pass ? "pass" : "fail") + ": " + c.short), url);
+        if (data.name === "s14_span_stuck_raising") {
+          // E3: the raise is never confirmed, so the span stays rising beside the alarm.
+          assert.match(got.seen.at(-1), /Span rising .*Alarm$/, url);
+          assert.ok(!got.seen.some((s) => s.includes("Span raised")), url);
+        }
+        assert.deepEqual(browser.errors, [], url);
+        played++;
+      }
+    }
+  }
+  assert.equal(played, summary.implementations.reduce((n, i) => n + i.runs, 0));
+  assert.deepEqual(browser.blocked, []);
+});
+
+// Verifies: S3, S5, D8. Grader experience Q2, Q17, Q47, Q50. Bookmarked choices survive
+// picking, stepping, seeking and playing, and the full player opens the same event.
+test("Simulation keeps bookmarked choices as the reader picks, steps, seeks and plays", { skip }, async t => {
+  const { browser, base } = await staticSite(t, REPO);
+  const get = (expr) => browser.eval(expr);
+  const ready = (what) => browser.until("document.querySelector('#play:enabled')", what);
+  const key = async (key, windowsVirtualKeyCode) => {
+    for (const type of ["keyDown", "keyUp"]) {
+      await browser.send("Input.dispatchKeyEvent", { type, key, windowsVirtualKeyCode }, browser.session);
+    }
+  };
+  await browser.go(base + "simulation/index.html?run=s3_give_up_race&log=run8#step=5");
+  await ready("S3 run 8");
+  const lines = JSON.parse(fs.readFileSync(path.join(SITE, "runs/s3_give_up_race.json"), "utf8")).runs[7].lines.length;
+  assert.equal(await get("document.getElementById('runPick').selectedOptions[0].textContent"), "run8");
+  assert.equal(await get("document.getElementById('count').textContent"), "5 / " + lines);
+  assert.match(await get("document.getElementById('verdicts').textContent"), /tracecheck ✓ 3 of 4/);
+  assert.match(await get("document.getElementById('revision').href"), /\/site\/player\.html\?run=s3_give_up_race&log=run8#step=5$/);
+  assert.match(await get("document.querySelector('h1').textContent"), /^S3/);
+  await get("document.body.focus(), true");
+  await key("ArrowRight", 39);
+  assert.equal(await get("location.hash"), "#step=6");
+  await get("(() => { const s = document.getElementById('scrub'); s.value = 2; s.dispatchEvent(new Event('input')); return true; })()");
+  assert.equal(await get("document.getElementById('count').textContent"), "2 / " + lines);
+  assert.equal(await get("location.hash"), "#step=2");
+  await key("End", 35);
+  assert.equal(await get("document.getElementById('count').textContent"), lines + " / " + lines);
+  await key("Home", 36);
+  assert.equal(await get("document.getElementById('count').textContent"), "0 / " + lines);
+
+  await get(pick("runPick", "(o) => o.textContent === 'run3'"));
+  await browser.until("/log=run3/.test(location.search)", "run 3 in the address");
+  await ready("S3 run 3");
+  assert.match(await get("document.getElementById('verdicts').textContent"), /tracecheck ✓ 2 of 4/);
+  await get(pick("implPick", "(o) => o.value === 'java'"));
+  await browser.until("/impl=java/.test(location.search) && /run=s3_give_up_race/.test(location.search)", "Java's S3");
+  await ready("Java S3");
+  assert.match(await get("document.getElementById('revision').textContent"), /^Java/);
+  await get(pick("scenarioPick", "(o) => o.value === 's14_span_stuck_raising'"));
+  await browser.until("/run=s14_span_stuck_raising&impl=java/.test(location.search)", "Java's S14");
+  await ready("Java S14");
+
+  await browser.go(base + "simulation/index.html?run=s5_car_stays#step=8");
+  await ready("S5 at BarriersDown");
+  assert.equal(await get("document.getElementById('event').textContent"), "In(Road, BarriersDown)");
+  assert.equal(await get("document.getElementById('ids').textContent"), "T5");
+  assert.match(await get("document.getElementById('expected').textContent"), /expected line 17/);
+  assert.match(await get("document.getElementById('diagram').textContent"), /timer 5000 ms: 892 ms left/);
+  await key("ArrowRight", 39);
+  assert.match(await get("document.getElementById('diagram').textContent"), /timer 5000 ms: stopped/);
+  await browser.go(base + "simulation/index.html?run=s5_car_stays#step=35");
+  await ready("S5 at Light(Green)");
+  assert.match(await get("document.getElementById('expected').textContent"), /within 25\.0 s of t2: 19\.2 s ✓/);
+  await get("(() => { const s = document.getElementById('speed'); s.value = '16'; s.dispatchEvent(new Event('change')); return true; })()");
+  await get("document.getElementById('play').click(), true");
+  await browser.until("document.getElementById('count').textContent === '36 / 37'", "play at 16×");
+  await get("document.getElementById('play').click(), true");
+  assert.equal(await get("document.getElementById('play').textContent"), "Play");
+  assert.deepEqual(browser.errors, []);
+});
+
+// Grader experience Q50. An unknown run in the address selects nothing and says so.
+test("Simulation names a run that was not captured", { skip }, async t => {
+  const { browser, base } = await staticSite(t, REPO);
+  await browser.go(base + "simulation/index.html?run=live");
+  await browser.until("/No run named/.test(document.getElementById('event').textContent)", "no live run");
+  assert.equal(await browser.eval("document.getElementById('play').disabled"), true);
+  assert.deepEqual(browser.errors, []);
+});
+
 const REPORT_SECTIONS = ["Overview", "Specification", "Simulation", "Verification", "Process", "Demonstration"];
 
 // Grader experience Q8, Q16. Exercise the links served from the repository root.
@@ -659,7 +800,7 @@ test("Overview and Simulation follow the system and share a keyboard-accessible 
     await browser.until("!!document.querySelector('#play:enabled')", page);
     assert.equal(await browser.eval(scheme), "light");
     const controls = page === "simulation"
-      ? ["player.html?run=s5_car_stays", "Reset", "Play", "Step"]
+      ? ["Scenario", "Implementation", "Reset", "Play", "Step", "Seek"]
       : ["Scenarios passed per check ↓", "Replay S1 →", "Process ↓", "Play", "S1 event"];
     for (const label of ["Lift bridge", ...REPORT_SECTIONS, "Theme", ...controls]) {
       for (const type of ["keyDown", "keyUp"]) {

@@ -77,12 +77,17 @@ byId("scene").innerHTML = `
           <circle id="road" cx="151" cy="181" r="13"/>
           <circle id="signal" cx="602" cy="248" r="13"/>
         </g>
+        <!-- Implements: E3. Shown from the Alarm command only. -->
+        <g id="alarm" visibility="hidden">
+          <rect x="300" y="8" width="160" height="40" rx="6" fill="#c53924" stroke="#fff" stroke-width="3"/>
+          <text x="380" y="36" text-anchor="middle" fill="#fff" font-weight="bold" font-size="22">ALARM</text>
+        </g>
         <use href="#boat" id="approach" x="678" y="305" visibility="hidden"/>
         <use href="#boat" id="channel" x="380" y="287" visibility="hidden"/>
       </svg>
 `;
 
-// Implements: D8, J1, J2, S1. Intermediate poses mean motion, never a measured height.
+// Implements: D8, J1, J2, E3, S1. Intermediate poses mean motion, never a measured height.
 function draw(state, animate) {
   const { span, barriers, roadLight, boatSignal, car, approach, channel } = state;
   const height = { down: 0, rising: 79, lowering: 61, raised: 140 };
@@ -103,5 +108,7 @@ function draw(state, animate) {
     byId(id).setAttribute("visibility", visible ? "visible" : "hidden");
     if (visible) indications.push(description);
   }
+  byId("alarm").setAttribute("visibility", state.alarm ? "visible" : "hidden");
+  if (state.alarm) indications.push("Alarm");
   byId("indications").textContent = indications.join(" · ");
 }

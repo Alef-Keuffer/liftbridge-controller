@@ -1,19 +1,30 @@
-# Simulation prototype
+# Simulation
 
 Run `python3 -m http.server 8294 --bind 127.0.0.1` from the repository root.
 Open [Simulation](http://127.0.0.1:8294/simulation/) or
 [Overview](http://127.0.0.1:8294/overview/) for comparison. Stop with Ctrl+C.
-Both prototypes stay outside the Pages artifact.
+Both stay outside the Pages artifact.
 
-This view uses Ada/SPARK’s captured S5, run 1. Full player opens the existing
-scenario and implementation picker. Tab to Step and press Enter repeatedly,
-or select any log line. At BarriersDown the car remains on the span (T5).
-Step past StopTimer to SpanClear (T6). The highlighted row shows the
-transition from the captured alignment. Other rows retain the last target.
-Intermediate positions illustrate movement only.
+Simulation plays every captured run: pick a scenario, an implementation and,
+where a scenario was run several times (S3), the run. The address takes the
+player's bookmark form, for example
+[S3, Ada/SPARK run 8, line 5](http://127.0.0.1:8294/simulation/?run=s3_give_up_race&log=run8#step=5),
+and follows each pick and step. Without `run=` it opens Ada/SPARK's S5.
+Changing the implementation or run keeps the event that matched the same
+expected line. Full player opens the same run and event.
 
-Play uses the player's shortened waits. Inspect source pauses on the matched
-expected line and shows any corresponding transitions in the captured SPEC.md.
-Close or Escape leaves the same event selected. Replay starts paused in both
-motion settings. Run `node --test --test-name-pattern=Simulation pages/browser.test.js`
-for the browser checks.
+Step, Back, Reset, the seek slider, ← → Home and End move between lines.
+Play waits each captured gap at the chosen speed, a long one shortened.
+The drawing follows only commands and sensor reports (D8): after
+`Motor(Raise)` the span stays rising until `Raised`, and `Alarm` shows
+the alarm (E3). The highlighted row shows the transition from the captured
+alignment, with each controller's running timer from its timer lines.
+Under the diagram are the line's ids and the expected line it matched,
+with any bounds. The verdicts are the capture's own.
+
+Inspect source pauses on the matched expected line and shows any
+corresponding transitions in the captured SPEC.md. Close or Escape leaves
+the same event selected. Replay starts paused in both motion settings.
+Run `node --test --test-name-pattern=Simulation pages/browser.test.js`
+for the browser checks; one plays every captured run of each language
+from the offline build. Live runs stay in the player, through site/serve.py.
