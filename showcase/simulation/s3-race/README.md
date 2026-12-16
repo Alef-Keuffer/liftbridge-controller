@@ -22,4 +22,4 @@ browser from the offline build's `site/runs/`:
 `s3-race-core.js` holds the pure logic. Run its tests with
 `node --test showcase/simulation/s3-race/s3-race-core.test.js`, and the page's
 browser check with `node --test showcase/simulation/s3-race/browser.test.js`.
-`./check` and `ci.yml` run neither yet: their lists name `showcase/*/` only.
+`./check` and CI find both by their names (`tools/tests/suites.py`).
