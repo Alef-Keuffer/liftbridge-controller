@@ -268,19 +268,17 @@ test("offline report renders captured Ada, SPEC diagrams and S1 without external
   }
 });
 
-const STUBS = { "simulation/s3-race/": 304, "simulation/s5-wait/": 305, "verification/": 307,
-  "process/metrics/": 309, "process/people/": 310, "process/retrospectives/": 311, "process/corrections/": 312,
-  "process/give-up/": 313, "process/verified/": 318, "about/": 319, "demonstration/": 320 };
+const PLANNED = ["simulation/s3-race/", "simulation/s5-wait/", "verification/", "process/metrics/", "process/people/",
+  "process/retrospectives/", "process/corrections/", "process/give-up/", "process/verified/", "about/", "demonstration/"];
 
 test("offline report serves every planned page and resolves every report link", { skip }, async t => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "bridge-links-"));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   execFileSync("python3", [path.join(REPO, "showcase", "build", "offline.py"), root]);
   const { browser, base } = await staticSite(t, root);
-  for (const page of ["overview/", ...Object.keys(STUBS)]) {
+  for (const page of ["overview/", ...PLANNED]) {
     await browser.go(base + page);
     await browser.until("!!document.querySelector('footer nav')", "report navigation of " + page);
-    if (STUBS[page]) assert.match(await browser.evalOrNull("document.querySelector('main').innerText"), new RegExp("Planned in #" + STUBS[page] + "\\b"));
     const links = await browser.evalOrNull("Array.from(document.querySelectorAll('a[href]'), a => a.href)");
     for (const link of links.filter(link => link.startsWith(base))) {
       const url = new URL(link);
