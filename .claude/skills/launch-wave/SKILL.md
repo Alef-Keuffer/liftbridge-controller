@@ -52,7 +52,7 @@ For each ticket of the wave, one `t3_thread_launch` call:
 - `message`: the ticket's `prompt:` text, verbatim
 - `workspaceStrategy`: `{"type": "worktree", "baseRef": "origin/main", "startFromOrigin": true}`
 - `clientRequestId`: `launch-wave-<N>-<UTC time this run started, as 20261216T2130Z>`, reused only when this run retries a call that failed or lost its reply
-- `modelSelection`: omitted when the provider is this thread's own and the user gave no model or effort, so the thread inherits this one's. Otherwise call `orchestrator_capabilities` once, and pass the provider's `instanceId`, a model and an effort in `options`, each one the user's when given, else this thread's (Q6). For another provider with no model given, take its default model.
+- `modelSelection`: omitted when the provider is this thread's own and the user gave no model or effort, so the thread inherits this one's. Otherwise call `orchestrator_capabilities` once, and pass the provider's `instanceId`, a model and an effort as `"options": [{"id": "effort", "value": "high"}]`, each one the user's when given, else this thread's (Q6). For another provider with no model given, take its default model.
 
 Right after each launch succeeds, mark the ticket in flight, so `nextwave.py` stops listing it as ready (Q2):
 
