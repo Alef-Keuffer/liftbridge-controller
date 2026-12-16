@@ -108,7 +108,8 @@ def build_section(source, folder, version, sha, date):
     """Copy a section with its sub-folders, run each build.py in it on its copied folder,
     parents before children, then stamp it."""
     copy_pages(source, folder, version, sha, date)
-    for script in sorted(source.rglob('build.py'), key=lambda path: path.parent.parts):
+    parents_first = sorted(source.rglob('build.py'), key=lambda path: path.parent.parts)
+    for script in parents_first:
         page = folder / script.parent.relative_to(source)
         done = subprocess.run([sys.executable, str(script), str(page), sha, date])
         if done.returncode != 0:
