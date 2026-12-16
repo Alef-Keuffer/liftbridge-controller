@@ -1,15 +1,24 @@
 "use strict";
 
-// Implements: S5, D8. Only the captured alignment supplies transition ids.
-async function capture(file) {
-  const response = await fetch("../site/runs/" + file);
+// Implements: D8. Every line, id, expected match and verdict comes from the capture;
+// the page decides nothing and rechecks nothing.
+const RUNS = "../site/runs/";
+const DEFAULT_RUN = "s5_car_stays";
+async function capture(file, json) {
+  const response = await fetch(RUNS + file, { cache: "no-cache" });
   if (!response.ok) throw new Error(file + " unavailable");
-  return response.text();
+  return json ? response.json() : response.text();
 }
+
+// This page's address for a selection, in the player's bookmark form (Grader experience, Q50).
+const address = (name, file, step, impl) => "?" + SourceCore.playerHref(name, file, step, impl).split("?")[1];
+
+const option = (value, text, selected) => new Option(text, value, selected, selected);
 
 // Implements: T5, T6. Draw the path supplied by SourceCore, including
 // choice points such as released. Internal transitions stay in one node.
-function diagram(view) {
+// Each controller's running timer comes from its StartTimer and StopTimer lines only.
+function diagram(view, timers) {
   const rows = ["Road", "River", "Span"].map(name => {
     const row = document.createElement("div");
     const controller = document.createElement("strong");
@@ -37,13 +46,28 @@ function diagram(view) {
       });
       row.append(path);
     }
+    const timer = timers[name];
+    if (timer) {
+      const small = document.createElement("small");
+      small.className = "timer";
+      small.textContent = "timer " + timer.length + " ms: " + (timer.ended || timer.left + " ms left");
+      row.append(small);
+    }
     return row;
   });
   byId("diagram").replaceChildren(...rows);
 }
 
-function inspect(data, expected, machines, index) {
-  const run = data.runs[0];
+// The expected line a log line matched, as tracecheck aligned it at capture.
+function matchText(e) {
+  if (!e) return "";
+  const parts = ["expected line " + e.line + (e.gap ? " (in a … gap)" : "")];
+  if (e.label) parts.push(e.label);
+  for (const b of e.bounds) parts.push(SourceCore.boundText(b) + ": " + SourceCore.seconds(b.measured) + " ✓");
+  return parts.join(" · ");
+}
+
+function inspect(data, run, expected, machines, index) {
   const line = run.expected[index - 1].line;
   byId("file").textContent = data.name + ".expected.txt · L" + line + " · " + data.sha.slice(0, 7);
   const mark = document.createElement("mark");
@@ -59,24 +83,30 @@ function inspect(data, expected, machines, index) {
   mark.scrollIntoView({ block: "nearest" });
 }
 
-function replay(data, spec, expected) {
-  const SPEED = 5;
-  const run = data.runs[0];
+function replay(impl, data, run, spec, expected, start) {
   const states = Bridge.snapshots(run.lines);
+  const timers = SourceCore.runningTimers(run.lines);
   const machines = SourceCore.stateMachines(spec);
   const views = SourceCore.machineSteps(machines, run.lines, run.ids);
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const log = byId("log");
+  const scrub = byId("scrub");
   const seconds = state => (state.ms / 1000).toFixed(3);
   const last = run.lines.length;
   let index = 0;
   let timer;
 
-  byId("revision").textContent = SourceCore.languageName(data.implementation) +
-    " · " + data.date + " · " + data.sha.slice(0, 7) + " · Full player ↗";
-  byId("speed").textContent = SPEED + "× replay · Long waits shortened";
+  const checks = SourceCore.runVerdict(run, data.alternatives).checks;
+  const problems = (run.tracecheck ? run.tracecheck.problems : []).concat(run.safetycheck);
+  byId("verdicts").replaceChildren(...checks.map(check => {
+    const pill = document.createElement("span");
+    pill.className = "verdict " + (check.pass ? "pass" : "fail");
+    pill.textContent = check.short;
+    pill.title = [check.long, ...problems].join("\n");
+    return pill;
+  }));
   const transitions = run.ids.map(ids => ids.filter(id => /^T\d+$/.test(id)).join(" · "));
-  const rows = states.slice(1).map((state, i) => {
+  log.replaceChildren(...states.slice(1).map((state, i) => {
     const row = document.createElement("button");
     const time = document.createElement("span");
     time.textContent = seconds(state);
@@ -84,49 +114,139 @@ function replay(data, spec, expected) {
     tag.textContent = transitions[i];
     row.append(time, state.line, tag);
     row.onclick = () => show(i + 1);
-    log.append(row);
     return row;
-  });
+  }));
+  const rows = [...log.children];
+  scrub.max = String(last);
 
   function show(next, playing = false) {
     clearTimeout(timer);
     timer = undefined;
     rows[index - 1]?.removeAttribute("aria-current");
-    index = next;
+    index = Math.max(0, Math.min(last, next));
     const state = states[index];
     const active = rows[index - 1];
     active?.setAttribute("aria-current", "step");
     log.scrollTop = active ? active.offsetTop - (log.clientHeight - active.offsetHeight) / 2 : 0;
     draw(state, playing && !reduced.matches);
-    diagram(views[index]);
+    diagram(views[index], timers[index]);
     byId("transition").textContent = transitions[index - 1] || "";
     byId("time").textContent = index ? seconds(state) + " s" : "Start";
     byId("event").textContent = state.line || "At rest";
     byId("count").textContent = index + " / " + last;
-    byId("inspect").disabled = index === 0;
+    byId("ids").textContent = (run.ids[index - 1] || []).join(" ");
+    byId("expected").textContent = matchText(run.expected[index - 1]);
+    byId("revision").href = "../site/" + SourceCore.playerHref(data.name, run.file, index || null, impl.name);
+    scrub.value = String(index);
+    byId("inspect").disabled = !run.expected[index - 1];
     byId("back").disabled = index === 0;
     byId("step").disabled = index === last;
+    history.replaceState(history.state, "", "#" + SourceCore.withStep(location.hash.slice(1), index));
+    let skip = "Long waits shortened";
     if (playing && index < last) {
-      const frame = Bridge.nextFrame(states, index, SPEED);
+      const frame = Bridge.nextFrame(states, index, Number(byId("speed").value));
+      if (frame.label) skip = "Waiting " + frame.label + " shortened";
       timer = setTimeout(() => show(frame.to, true), frame.wait);
     }
+    byId("skip").textContent = skip;
     byId("play").textContent = timer ? "Pause" : "Play";
   }
 
   byId("inspect").onclick = () => {
     show(index);
-    inspect(data, expected, machines, index);
+    inspect(data, run, expected, machines, index);
   };
   byId("step").onclick = () => show(index + 1);
   byId("back").onclick = () => show(index - 1);
   byId("reset").onclick = () => show(0);
-  byId("play").onclick = () => show(index === last ? 0 : index, !timer);
-  byId("reset").disabled = byId("play").disabled = false;
+  const toggle = () => show(index === last ? 0 : index, !timer);
+  byId("play").onclick = toggle;
+  byId("speed").onchange = () => { if (timer) show(index, true); };
+  scrub.oninput = () => show(Number(scrub.value));
+  // Keys: ← → step, Home and End, space plays or pauses. A focused field keeps its own keys.
+  document.addEventListener("keydown", event => {
+    if (event.altKey || event.ctrlKey || event.metaKey || byId("source").open ||
+      event.target.closest("input, select, textarea")) return;
+    const to = { ArrowLeft: index - 1, ArrowRight: index + 1, Home: 0, End: last }[event.key];
+    if (to !== undefined) show(to);
+    else if (event.key === " " && !event.repeat && !event.target.closest("button, a, summary")) toggle();
+    else return;
+    event.preventDefault();
+  });
+  byId("reset").disabled = byId("play").disabled = scrub.disabled = false;
   reduced.onchange = () => show(index);
-  show(0);
+  show(start);
 }
 
-Promise.all([capture("s5_car_stays.json"), capture("src/SPEC.md"),
-  capture("src/scenarios/s5_car_stays.expected.txt")])
-  .then(([json, spec, expected]) => replay(JSON.parse(json), spec, expected.split("\n")))
-  .catch(error => { byId("event").textContent = error.message; });
+// Nothing to replay: say why, and leave every control disabled.
+function missing(title, text) {
+  document.querySelector("h1").textContent = title;
+  byId("event").textContent = text;
+}
+
+// Implements: D8. Scenario, implementation and run come from the address, as the
+// player's bookmarks name them; a pick moves to the matching event of the other run.
+async function main() {
+  const params = new URLSearchParams(location.search);
+  const start = SourceCore.stepOf(location.hash.slice(1)) || 0;
+  const summary = await capture("summary.json", true).catch(error => {
+    console.warn("Simulation: no summary.json, so each language's folder is the capture's own", error);
+    return null;
+  });
+  const impls = SourceCore.implementations(summary).filter(i => i.dir !== null);
+  const asked = params.get("impl");
+  const impl = impls.find(i => i.name === SourceCore.implOf(impls.map(i => i.name), asked));
+  const implPick = byId("implPick");
+  const scenarioPick = byId("scenarioPick");
+  implPick.append(...impls.map(i => option(i.name, i.title, i === impl)));
+  if (!impl) {
+    implPick.prepend(option("", "Pick an implementation", true));
+    implPick.onchange = () => location.assign(address(params.get("run") || DEFAULT_RUN, null, null, implPick.value));
+    return missing("No such implementation", "No implementation named “" + asked + "” was captured.");
+  }
+  const catalog = await capture(impl.dir + "index.json", true);
+  const names = catalog.scenarios.map(s => s.name);
+  const run = params.get("run");
+  const name = SourceCore.runOf(names, run || (names.includes(DEFAULT_RUN) ? DEFAULT_RUN : ""));
+  scenarioPick.append(...catalog.scenarios.map(s => option(s.name, s.name + (s.passed ? "" : " (fails)"), s.name === name)));
+  scenarioPick.onchange = () => location.assign(address(scenarioPick.value, null, null, impl.name));
+  if (!name) {
+    scenarioPick.prepend(option("", "Pick a scenario", true));
+    return missing("No such run", "No run named “" + run + "” was captured.");
+  }
+  const [data, spec, expected, scenario] = await Promise.all([
+    capture(impl.dir + encodeURIComponent(name) + ".json", true), capture("src/SPEC.md"),
+    capture("src/scenarios/" + name + ".expected.txt"), capture("src/scenarios/" + name + ".txt")]);
+  const files = data.runs.map(r => r.file);
+  const shown = data.runs[SourceCore.runIndex(files, name, params.get("log"))];
+  const runPick = byId("runPick");
+  runPick.append(...files.map(file => option(file, SourceCore.runLabel(name, file), file === shown.file)));
+  runPick.hidden = files.length < 2;
+  const step = () => SourceCore.stepOf(location.hash.slice(1)) || 0;
+  runPick.onchange = () => {
+    const to = data.runs[files.indexOf(runPick.value)];
+    location.assign(address(name, to.file, SourceCore.stepIn(shown, to, step()), impl.name));
+  };
+  implPick.onchange = async () => {
+    const target = impls.find(i => i.name === implPick.value);
+    let href = address(name, null, null, target.name);
+    try {
+      const other = await capture(target.dir + encodeURIComponent(name) + ".json", true);
+      const to = other.runs[SourceCore.runIndex(other.runs.map(r => r.file), name, SourceCore.runLabel(name, shown.file))];
+      href = address(name, to.file, SourceCore.stepIn(shown, to, step()), target.name);
+    } catch (error) {
+      console.warn("Simulation: no " + target.title + " run of " + name, error);
+    }
+    location.assign(href);
+  };
+  // The scenario file's first comment names it: "# S5, a car stays on the span: …".
+  const [id, ...words] = scenario.split("\n")[0].replace(/^#\s*/, "").split(":")[0].split(", ");
+  const said = words.join(", ") || name;
+  document.querySelector("h1").textContent = id + "\u00a0 " + said[0].toUpperCase() + said.slice(1);
+  document.title = id + " · " + impl.title + " · Lift bridge simulation";
+  byId("revision").textContent = SourceCore.languageName(data.implementation) +
+    " · " + data.date + " · " + data.sha.slice(0, 7) + " · Full player ↗";
+  replay(impl, data, shown, spec, expected.split("\n"), Math.min(start, shown.lines.length));
+}
+
+main().catch(error => { byId("event").textContent = error.message; });

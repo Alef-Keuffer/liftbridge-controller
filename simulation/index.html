@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>S5 · Lift bridge simulation</title>
+  <title>Lift bridge simulation</title>
   <link rel="stylesheet" href="../overview/report.css">
   <link rel="stylesheet" href="simulation.css">
   <script defer src="../site/source-core.js"></script>
@@ -16,8 +16,12 @@
 <header></header>
 <main>
   <div class="title">
-    <h1>S5 &nbsp; A car stays on the span</h1>
-    <a id="revision" href="../site/player.html?run=s5_car_stays">Full player ↗</a>
+    <h1>Loading capture</h1>
+    <div class="pickers">
+      <select id="scenarioPick" aria-label="Scenario"></select>
+      <select id="implPick" aria-label="Implementation"></select>
+      <select id="runPick" aria-label="Run" hidden></select>
+    </div>
   </div>
   <section class="console" aria-label="Replay">
     <div id="scene"></div>
@@ -35,12 +39,19 @@
         <button id="step" disabled>Step</button>
         <span id="count"></span>
       </div>
-      <div class="tools"><small id="speed"></small><button id="inspect" disabled>Inspect source</button></div>
+      <input id="scrub" type="range" min="0" max="0" value="0" aria-label="Seek" disabled>
+      <div class="tools">
+        <label><span>Speed</span> <select id="speed"><option value="1">1×</option><option value="4" selected>4×</option><option value="16">16×</option></select></label>
+        <small id="skip">Long waits shortened</small>
+        <button id="inspect" disabled>Inspect source</button>
+      </div>
     </div>
   </section>
   <section class="evidence" aria-label="Captured evidence">
+    <div class="provenance"><span id="verdicts"></span><a id="revision" href="../site/player.html">Full player ↗</a></div>
     <h2 class="label">Controller transitions</h2>
     <div id="diagram"></div>
+    <p id="match"><span id="ids"></span> <span id="expected"></span></p>
     <div class="logTitle"><h2 class="label">Actual log</h2><span>Time in seconds</span></div>
     <div id="log" tabindex="0" role="region" aria-label="Actual log"></div>
   </section>
