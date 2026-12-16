@@ -146,7 +146,7 @@ function serveStatic(root) {
       if (!(e instanceof URIError)) throw e;
       rel = null;
     }
-    const name = rel || "index.html";
+    const name = !rel || rel.endsWith("/") ? (rel || "") + "index.html" : rel;
     const file = [path.join(root, name), path.join(root, "showcase", name)].find((f) => fs.existsSync(f)) || path.join(root, name);
     if (rel === null || !url.pathname.startsWith(PREFIX) || !file.startsWith(root + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
       res.writeHead(404).end("not found");

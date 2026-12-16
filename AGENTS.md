@@ -30,6 +30,7 @@ The teachers' worked example is at `reference/airlock` (a submodule pinned at `5
 - Only the queues and the run context (the clock, the event log and the stop flag) are shared. Every message is logged, in the exact format SPEC.md fixes for the expected logs.
 - `scenarios/`: scenario files and expected logs (`*.expected.txt`), read by every implementation. One test runs every file there.
 - The expected logs come from oracle sessions, approved in review by a member other than their author. Other sessions propose changes, but do not edit them unless asked.
+- A Showcase ticket writes only its own page folder and its agent-log entry. The shared modules (`site/source-core.js`, `showcase/overview/shared.js`, `showcase/overview/inspector.js`, `showcase/overview/report.js`, `showcase/overview/report.css`) change only in preparation tickets; a ticket that cannot avoid a shared change says so and stops (parallel tickets, Q10, Q19).
 
 ## Conventions
 
