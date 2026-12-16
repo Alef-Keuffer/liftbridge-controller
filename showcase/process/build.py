@@ -98,18 +98,18 @@ def check_evidence(record, evidence, read):
 
 def check_ids(claims):
     """Every problem with the claims' ids: each is <section>/<slug> and no two claims share one
-    (parallel tickets, Q8). Claims without an id are left to check."""
+    (parallel tickets, Q8). A claim without an id is reported by check as an absent field."""
     problems, seen = [], set()
     for n, claim in enumerate(claims, 1):
-        id = claim.get('id')
-        if id is None:
+        claim_id = claim.get('id')
+        if claim_id is None:
             continue
-        if not isinstance(id, str) or not CLAIM_ID.fullmatch(id):
-            problems.append('Record %d: id %r is not <section>/<slug>' % (n, id))
-        elif id in seen:
-            problems.append('Record %d: duplicate id %r' % (n, id))
+        if not isinstance(claim_id, str) or not CLAIM_ID.fullmatch(claim_id):
+            problems.append('Record %d: id %r is not <section>/<slug>' % (n, claim_id))
+        elif claim_id in seen:
+            problems.append('Record %d: duplicate id %r' % (n, claim_id))
         else:
-            seen.add(id)
+            seen.add(claim_id)
     return problems
 
 

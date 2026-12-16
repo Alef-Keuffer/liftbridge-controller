@@ -24,7 +24,8 @@ Every Process claim has an `id` of the form `<section>/<slug>`, as
 `people/alef-ada-ownership`: lower-case words joined by hyphens on each
 side of the slash. The section is the Process section that holds the
 claim (`timeline` for the claims in this folder); each section keeps its
-claims in its own `claims.json`. An id is unique across every section,
+claims in its own `claims.json`, and a test checks that each id names the
+folder of its file. An id is unique across every section,
 never renumbered or reused, and kept when the claim's wording changes.
 Metrics, reviews and their resolution cite claims by id
 ([parallel tickets](../../docs/grilling/2026-12-16-parallel-tickets.md),

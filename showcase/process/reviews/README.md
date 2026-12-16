@@ -38,4 +38,4 @@ claims files, each with:
 
 A finding cites a claim only by its id (`timeline/rust-skeleton-rebuilt`),
 never by its position or wording, so that it still points to the claim
-after the wording changes. A claim reviewed by no record has no section.
+after the wording changes.

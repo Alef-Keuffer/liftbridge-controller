@@ -1,7 +1,6 @@
 import copy
 import json
 import unittest
-from pathlib import Path
 
 import build
 
@@ -148,7 +147,15 @@ class Attribution(unittest.TestCase):
 
 class ClaimFiles(unittest.TestCase):
     def test_every_committed_claim_id_is_well_formed_and_unique_across_sections(self):
-        files = sorted(Path(build.REPO / 'showcase/process').rglob('claims.json'))
-        self.assertIn(build.REPO / 'showcase/process/claims.json', files)
+        process = build.REPO / 'showcase/process'
+        files = sorted(process.rglob('claims.json'))
+        self.assertIn(process / 'claims.json', files)
         claims = [claim for path in files for claim in json.loads(path.read_text(encoding='utf-8'))]
         self.assertEqual(build.check_ids(claims), [])
+
+    def test_each_claim_id_names_the_section_whose_file_holds_it(self):
+        process = build.REPO / 'showcase/process'
+        for path in sorted(process.rglob('claims.json')):
+            section = 'timeline' if path.parent == process else path.parent.relative_to(process).as_posix()
+            for claim in json.loads(path.read_text(encoding='utf-8')):
+                self.assertEqual(claim['id'].split('/')[0], section, path)
