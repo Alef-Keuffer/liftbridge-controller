@@ -1,12 +1,13 @@
 #!/bin/sh
 set -e
 
-if [ "$(ruff --version 2>/dev/null)" = "ruff 0.8.6" ]; then
+ruff_version=0.8.6
+if [ "$(ruff --version 2>/dev/null)" = "ruff $ruff_version" ]; then
     ruff check
-elif pipx run ruff==0.8.6 --version >/dev/null; then
-    pipx run ruff==0.8.6 check
+elif pipx run "ruff==$ruff_version" --version >/dev/null; then
+    pipx run "ruff==$ruff_version" check
 else
-    echo 'Install pipx or run "python3 -m pip install ruff==0.8.6" in a virtual environment.' >&2
+    echo "Install pipx or run 'python3 -m pip install ruff==$ruff_version' in a virtual environment." >&2
     exit 1
 fi
 
