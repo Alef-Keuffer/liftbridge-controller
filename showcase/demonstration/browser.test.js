@@ -29,7 +29,7 @@ const STOPS = [
 const at = (id) => `document.querySelector('#stops [data-stop=${id}]').click(), true`;
 const frameAddress = FRAME + ".contentWindow.location.pathname + " + FRAME + ".contentWindow.location.search + " + FRAME + ".contentWindow.location.hash";
 
-// Verifies: S1, S3, S5, S14, S20, P1
+// Verifies: D8
 test("Demonstration rehearses every stop offline at 1366×768 and resumes where it left", { skip, timeout: 180000 }, async t => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "bridge-offline-demo-"));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));

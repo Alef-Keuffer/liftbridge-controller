@@ -11,7 +11,7 @@ const STOPS = [
     point: "The bridge at rest lets a car cross, then a boat arrives and gets an opening: the road closes and confirms before the span moves.",
     ids: ["S1", "J1", "J2", "C4", "P1"],
     evidence: "Step to In(Road, BarriersDown): only then does the road send Release and the span controller Motor(Raise).",
-    question: "What keeps the span down if the barriers never confirm? The road holds the span until BarriersDown (S13 shows the fault).",
+    question: "What keeps the span down if the barriers never confirm? The road holds the span until BarriersDown (S12 shows the fault).",
   },
   {
     id: "s5", title: "S5 · A car stays on the span", run: run("s5_car_stays", null, "In(Road, BarriersDown)"),
@@ -23,14 +23,14 @@ const STOPS = [
   {
     id: "s3", title: "S3 · The race at the give-up", run: run("s3_give_up_race", "run8", "In(River, Timeout)"),
     point: "The boat reaches the signal just as the give-up time ends. Several orders are allowed, and the expected log lists each of them.",
-    ids: ["S3", "T11", "T19", "T20", "P6", "P13"],
-    evidence: "Run 8 passed before Signal(Red) took effect. Pick run 1 to see the boat stay at red; both verdicts are the capture's own.",
+    ids: ["S3", "T18", "T19", "T20", "P6", "P13"],
+    evidence: "Run 8 opens at the give-up (T18) and the boat passes before Signal(Red) reaches the river (T19). Pick run 1 to see it stay at red (T20); both verdicts are the capture's own.",
     question: "How do you test a race you cannot control? Ten runs, an expected log with alternatives, and safetycheck on every whole log.",
   },
   {
     id: "s14", title: "S14 · The span never confirms", run: run("s14_span_stuck_raising", null, "Out(Span, Motor(Raise))"),
     point: "The span controller commands the raise, the span never says Raised, and after SPAN_TIME it raises the alarm and keeps the span.",
-    ids: ["S14", "E3", "D6"],
+    ids: ["S14", "E3", "D6", "P11"],
     evidence: "Step from Motor(Raise) to In(Span, Timeout) 20 s later, then Alarm: neither side is granted the span.",
     question: "Why not retry the motor? D6 latches the fault: a span that did not move needs a person, not a second guess.",
   },
@@ -38,7 +38,7 @@ const STOPS = [
     id: "s20", title: "S20 · The S5 wait under stress", run: run("s20_combined_stress", null, "In(Road, BarriersDown)", 2),
     point: "Across three openings with overlapping cars, a revoked MinOpen and turn-backs, the S5 wait comes back: a car still on the span holds the opening.",
     ids: ["S20", "T32", "T5", "T6", "T25", "A1"],
-    evidence: "The car entered 27 s into the revoked MinOpen. Step from BarriersDown to SpanClear, then Release and Motor(Raise).",
+    evidence: "The car entered 27 s into the revoked MinOpen and crosses in CROSSING_TIME, so this wait is about 2 s, not S5's 31 s. Step from BarriersDown to SpanClear, then Release and Motor(Raise).",
     question: "How do you know the stress breaks no safety property? safetycheck reads the whole log; its verdict is in the header.",
   },
   {
@@ -73,6 +73,7 @@ async function captured(file) {
 async function scenarioHref({ name, log, line, occurrence }) {
   const data = await captured(encodeURIComponent(name) + ".json");
   const shown = data.runs.find(r => !log || r.file === name + "." + log + ".actual.txt");
+  if (!shown) throw new Error(name + " has no " + log);
   const at = shown.lines.map(([, text], i) => [text, i + 1]).filter(([text]) => text === line)[occurrence - 1];
   if (!at) throw new Error(name + " has no line " + line);
   return "../simulation/index.html?run=" + encodeURIComponent(name) + (log ? "&log=" + log : "") + "#step=" + at[1];
