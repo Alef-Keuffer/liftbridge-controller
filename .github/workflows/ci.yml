@@ -28,6 +28,8 @@ jobs:
         run: python -m unittest discover commentdiff
       - name: finishsession tests
         run: python -m unittest discover finishsession
+      - name: nextwave tests
+        run: python -m unittest discover nextwave
       - name: Showcase capture tests
         run: python -m unittest discover site
       - name: Pages isolation and deterministic offline build tests
