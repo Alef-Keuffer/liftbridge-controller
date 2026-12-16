@@ -22,5 +22,22 @@ inspector; Close, Escape or Back returns to the same step.
 Run `node --test --test-name-pattern="Model checking" showcase/verification/browser.test.js`
 for the browser check, which uses the offline build.
 
-The Verification landing page, `index.html`, is a stub until #307
-explains what each verification method establishes there.
+# What each verification method establishes
+
+Open [Verification](http://127.0.0.1:8295/verification/) from the same
+server. The page maps TEST.md's criteria 1–4 to six methods: expected logs
+and bounds, whole-log safety, deterministic unit tests, TLC, GNATprove and
+human design review. Each method lists its scope, assumptions, limits,
+result at the capture (`site/runs/summary.json`, `model.json`) and evidence.
+Below the matrix it quotes D10, D22 and P11 from the captured SPEC.md, links
+the five tests criterion 1 requires in each language (found by name in the
+captured sources), and counts which allowed S3 order each run matched.
+
+Capture sources open in the source inspector. The review evidence links the
+agent-log entries, RETROSPECTIVE.md and ADR-0014 on GitHub at the process
+revision 7fadd5e (ADR-0016), so a documentation-only rebuild leaves the page
+unchanged. `?method=` keeps the selected method, so Close,
+Escape, Back and reload return to it.
+
+Run `node --test --test-name-pattern="Verification methods" showcase/verification/browser.test.js`
+for its browser check, which uses the offline build.
