@@ -13,7 +13,7 @@ def main():
     # Ruff's task-tags also exempt assignments such as "# Implements = compute()".
     result = subprocess.run(
         [
-            "ruff",
+            *(sys.argv[1:] or ["ruff"]),
             "check",
             "--select",
             "ERA001",
