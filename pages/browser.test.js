@@ -431,8 +431,8 @@ test("Overview distinguishes scenarios, repeated runs and revisions", { skip }, 
   for (const language of ["Ada/SPARK", "Java", "Rust"]) assert.ok(facts.includes(language + " 28"));
   assert.match(facts, /2026-12-11.*66a6c80/);
   const links = await browser.eval("Array.from(document.querySelectorAll('main a'), a => a.href)");
-  assert.ok(links.some(link => link.includes("/blob/66a6c80") && link.includes("SPEC.md#")));
-  assert.ok(links.some(link => link.includes("/blob/f0df2e7") && link.includes("RETROSPECTIVE.md#")));
+  assert.ok(links.some(link => link.includes("/blob/66a6c80") && link.endsWith("/SPEC.md")));
+  assert.ok(links.some(link => link.includes("/blob/f0df2e7") && link.endsWith("/RETROSPECTIVE.md")));
   assert.ok(links.includes(base + "site/player.html?run=s1_main"));
   await browser.until("document.querySelector('input[type=range]').valueAsNumber > 0", "S1 autoplay");
 });
@@ -758,6 +758,22 @@ test("offline report renders captured Ada, SPEC diagrams and S1 without external
   assert.match(await browser.eval("getComputedStyle(document.querySelector('#revision'), '::after').content"), /internet/i);
   await browser.until("document.fonts.ready.then(() => [...document.fonts].some(f => f.status === 'loaded'))");
   assert.deepEqual(browser.errors, []);
+  // Grader experience Q45: open each claim's excerpt here; GitHub needs the network.
+  await browser.eval("document.querySelector('nav a[href$=\"#process\"]').click(), true");
+  await browser.until("location.hash === '#process'", "Process destination");
+  const evidence = "[...document.querySelectorAll('details.evidence')].find(d => /arrival order/.test(d.textContent))";
+  assert.equal(await browser.eval(evidence + ".checkVisibility()"), true);
+  assert.equal(await browser.eval(evidence + ".querySelector('blockquote').checkVisibility()"), false);
+  await browser.eval(evidence + ".querySelector('summary').click(), true");
+  assert.match(await browser.eval(evidence + ".querySelector('blockquote').innerText"), /^RETROSPECTIVE\.md:41\n.*waiting-car arrival order/);
+  assert.equal(await browser.eval(evidence + ".querySelector('blockquote').checkVisibility()"), true);
+  const head = execFileSync("git", ["rev-parse", "HEAD"], { cwd: REPO, encoding: "utf8" }).trim();
+  assert.match(await browser.eval(evidence + ".querySelector('a').href"), new RegExp("/blob/" + head + "/RETROSPECTIVE\\.md\\?plain=1#L41$"));
+  assert.match(await browser.eval("getComputedStyle(" + evidence + ".querySelector('a'), '::after').content"), /internet/i);
+  assert.match(await browser.eval(evidence + ".querySelector('small').innerText"), new RegExp("^Process \\d{4}-\\d\\d-\\d\\d / " + head.slice(0, 7) + "$"));
+  const p1 = "[...document.querySelectorAll('details.evidence')].find(d => /P1/.test(d.textContent))";
+  assert.equal(await browser.eval(p1 + ".querySelector('small').innerText"), "Capture 2026-12-11 / 66a6c80");
+  assert.deepEqual(browser.blocked, []);
   const player = base + "site/";
   await open(browser, player, "player.html?run=s1_main#step=5&src=SPEC.md:61:r;ada/src/system/road_controller.adb:92:c&tab=1");
   assert.deepEqual(browser.blocked, []);
