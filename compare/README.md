@@ -21,6 +21,6 @@ An expected line number opens that line in the source inspector
 `#at=<language>.<step>`, so Back returns focus to that line. ↑ and ↓ move
 between rows in the focused column.
 
-Run `node --test --test-name-pattern=Compare pages/browser.test.js` for the
+Run `node --test --test-name-pattern=Compare compare/browser.test.js` for the
 browser checks; one reads S1 and S3 from the offline build at phone and
 desktop sizes in both themes.

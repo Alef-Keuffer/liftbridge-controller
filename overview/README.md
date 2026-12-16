@@ -13,7 +13,7 @@ illustrate movement only. The car and boat mark occupied sensor zones.
 
 The Process examples cite reviewed main at f0df2e7. Check the linked excerpts
 again before changing that revision. Capture links follow the run metadata.
-Run `node --test --test-name-pattern=Overview pages/browser.test.js` for the
+Run `node --test --test-name-pattern=Overview overview/browser.test.js` for the
 local browser checks.
 
 For a self-contained presentation and its Chrome check, see [Review the report offline](../pages/README.md).

@@ -17,5 +17,5 @@ python3 -m py_compile tracecheck/tracecheck.py
 for suite in safetycheck scenariocheck finishsession nextwave site pages process; do
     python3 -m unittest discover "$suite"
 done
-node --test 'site/*.test.js' 'traceability/*.test.js'
-node --test pages/browser.test.js
+node --test 'site/*.test.js' traceability/trace-core.test.js
+node --test pages/browser.test.js '*/browser.test.js'
