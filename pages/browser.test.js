@@ -396,3 +396,71 @@ test("the live form plays an ad-hoc scenario with its safetycheck verdict only",
   }
   assert.deepEqual(browser.errors, []);
 });
+
+// Verifies: S1, J1, J2, D8. The prototype sits beside site/, outside the Pages build.
+test("Overview distinguishes scenarios, repeated runs and revisions", { skip }, async (t) => {
+  const { browser, base } = await staticSite(t, REPO);
+  await browser.go(base + "overview/index.html");
+  await browser.until("document.querySelector('#revision') !== null");
+  const facts = await browser.eval("document.querySelector('#facts')?.innerText");
+  assert.match(facts, /3\s+implementations/i);
+  assert.match(facts, /19\s+distinct scenarios/i);
+  assert.match(facts, /84\s+captured runs/i);
+  for (const language of ["Ada/SPARK", "Java", "Rust"]) assert.ok(facts.includes(language + " 28"));
+  assert.match(facts, /2026-12-11.*66a6c80/);
+});
+
+// Verifies: J1, J2, S1, P1, P3, P14. Step through the captured commands and confirmations.
+test("Overview holds S1 still under reduced motion and steps through both journeys", { skip }, async (t) => {
+  const { browser, base } = await staticSite(t, REPO);
+  await browser.send("Emulation.setEmulatedMedia", {
+    features: [{ name: "prefers-reduced-motion", value: "reduce" }],
+  }, browser.session);
+  await browser.go(base + "overview/index.html");
+  await browser.until("!!document.querySelector('#revision')");
+  assert.equal(await browser.eval("document.querySelector('#play').textContent"), "Play");
+  assert.match(await browser.eval("document.querySelector('#event').textContent"), /In\(Span, Raised\)/);
+  const step = async n => browser.eval(`(() => {
+    const slider = document.querySelector('input[type=range]');
+    slider.value = ${n};
+    slider.dispatchEvent(new Event('input'));
+    return document.querySelector('#indications').textContent.trim().replace(/\\s+/g,' ');
+  })()`);
+  assert.equal(await step(1), "Road green · Barrier up · Span down · Boat signal red · Car on span");
+  assert.equal(await step(7), "Road red · Barrier moving down · Span down · Boat signal red · Boat at approach");
+  assert.match(await step(12), /Barrier down · Span rising · Boat signal red/);
+  assert.match(await step(17), /Span raised · Boat signal green/);
+  assert.match(await step(21), /Boat signal red · Boat in channel/);
+  assert.match(await step(26), /Span lowering · Boat signal red$/);
+  assert.equal(await step(35), "Road green · Barrier up · Span down · Boat signal red");
+  assert.deepEqual(browser.errors, []);
+});
+
+// Grader experience Q47b, Q48.
+test("Overview fits phones and projectors and remembers a theme override", { skip }, async (t) => {
+  const { browser, base } = await staticSite(t, REPO);
+  const url = base + "overview/index.html";
+  await browser.send("Emulation.setEmulatedMedia", {
+    features: [{ name: "prefers-color-scheme", value: "dark" }],
+  }, browser.session);
+  await browser.go(url);
+  await browser.until("!!document.querySelector('#revision')");
+  const theme = "getComputedStyle(document.documentElement).colorScheme";
+  assert.equal(await browser.eval(theme), "dark");
+  await browser.eval("document.querySelector('#theme').click()");
+  await browser.go(url);
+  await browser.until("!!document.querySelector('#revision')");
+  assert.equal(await browser.eval(theme), "light");
+  for (const [width, height, deviceScaleFactor = 1] of [
+    [360,740], [390,844], [1366,650], [1366,768], [1440,900],
+    [1920,1080], [2560,1600], [1728,1117,2],
+  ]) {
+    await browser.send("Emulation.setDeviceMetricsOverride",
+      { width, height, deviceScaleFactor, mobile: false }, browser.session);
+    assert.ok(await browser.eval("document.documentElement.scrollWidth <= innerWidth"), "overflow at " + width);
+    if (width >= 1366) {
+      assert.ok(await browser.eval("document.querySelector('#event').getBoundingClientRect().bottom <= innerHeight"),
+        "event below fold at " + height);
+    }
+  }
+});
