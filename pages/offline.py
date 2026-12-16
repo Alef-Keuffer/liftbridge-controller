@@ -65,7 +65,8 @@ def process_timeline(text, sha, date):
     """ADR-0016. Fill the Process page's timeline from the records at the process revision sha."""
     def read(path):
         try:
-            return shown(sha, path)
+            return subprocess.check_output(['git', 'show', sha + ':' + path], cwd=REPO, encoding='utf-8',
+                                           stderr=subprocess.DEVNULL)
         except subprocess.CalledProcessError:
             return None
 

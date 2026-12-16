@@ -1,4 +1,5 @@
 import functools
+import json
 import http.server
 import re
 import shutil
@@ -186,7 +187,7 @@ class Offline(unittest.TestCase):
             self.assertIn('waiting-car arrival order', result.stderr)
             before, after = files(reviewed), files(earlier)
             changed = [name for name in before if before[name] != after[name]]
-            self.assertEqual(changed, ['overview/index.html'])
+            self.assertEqual(changed, ['overview/index.html', 'process/index.html'])
             pages = [EVIDENCE.findall(d.decode('utf-8')) for d in (before[changed[0]], after[changed[0]])]
         captured = [[b for b in blocks if 'Capture ' in b] for blocks in pages]
         self.assertEqual(len(captured[0]), 2)
@@ -194,6 +195,18 @@ class Offline(unittest.TestCase):
         arrival = next(b for b in pages[1] if 'arrival order' in b)
         self.assertIn('blob/%s/RETROSPECTIVE.md?plain=1#L39"' % ARRIVAL_EXCERPT_MOVED, arrival)
         self.assertIn('Process 2026-12-10 / 96f683b', arrival)
+
+    def test_process_timeline_cites_every_committed_record_at_the_process_revision(self):
+        records = json.loads((build.REPO / 'process/timeline.json').read_text(encoding='utf-8'))
+        with tempfile.TemporaryDirectory() as tmp:
+            result = offline(tmp, 'HEAD')
+            self.assertEqual(result.returncode, 0, result.stderr)
+            page = (Path(tmp) / 'process/index.html').read_text(encoding='utf-8')
+        head = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=build.REPO, text=True).strip()
+        blocks = EVIDENCE.findall(page)
+        self.assertEqual(len(blocks), sum(len(record['evidence']) for record in records))
+        self.assertTrue(all('/blob/%s/' % head in block for block in blocks))
+        self.assertIn('Week of 30 November 2026', page)
 
     def test_missing_cited_file_stops_the_build(self):
         page = ('<p data-revision="%s"></p><a data-capture="NOTES.md" data-excerpt="P1">P1</a>' % REVIEWED)
