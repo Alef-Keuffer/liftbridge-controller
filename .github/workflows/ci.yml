@@ -26,11 +26,11 @@ jobs:
       - name: scenariocheck tests
         run: python -m unittest discover scenariocheck
       - name: commentdiff tests
-        run: python -m unittest discover commentdiff
+        run: python -m unittest discover tools/commentdiff
       - name: finishsession tests
-        run: python -m unittest discover finishsession
+        run: python -m unittest discover tools/finishsession
       - name: nextwave tests
-        run: python -m unittest discover nextwave
+        run: python -m unittest discover tools/nextwave
       - name: Showcase capture tests
         run: python -m unittest discover site
       - name: Pages isolation and deterministic offline build tests

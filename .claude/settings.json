@@ -5,7 +5,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"$CLAUDE_PROJECT_DIR/finishsession/finishsession.py\" --hook",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/tools/finishsession/finishsession.py\" --hook",
             "timeout": 60
           }
         ]

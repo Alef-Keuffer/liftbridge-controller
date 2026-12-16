@@ -211,15 +211,15 @@ class Prompts(unittest.TestCase):
 
 class PredictionFormat(unittest.TestCase):
     def test_parses_sha_date_and_writes_with_backticks_and_globs(self):
-        body = "text\n\nPredicted by /plan-waves at {} on 2026-12-16\nWrites: `nextwave/*.py`, docs/agents/\n".format(SHA)
-        self.assertEqual(nextwave.prediction(body), (SHA, "2026-12-16", ["nextwave/*.py", "docs/agents/"]))
+        body = "text\n\nPredicted by /plan-waves at {} on 2026-12-16\nWrites: `tools/nextwave/*.py`, docs/agents/\n".format(SHA)
+        self.assertEqual(nextwave.prediction(body), (SHA, "2026-12-16", ["tools/nextwave/*.py", "docs/agents/"]))
 
     def test_a_note_without_writes_is_no_prediction(self):
         self.assertIsNone(nextwave.prediction("Predicted by /plan-waves at {} on 2026-12-16\n\nmore".format(SHA)))
 
     def test_patterns_match_files_globs_and_folders(self):
-        writes = ["nextwave/*.py", "docs/agents/", "check"]
-        self.assertTrue(nextwave.written("nextwave/nextwave.py", writes))
+        writes = ["tools/nextwave/*.py", "docs/agents/", "check"]
+        self.assertTrue(nextwave.written("tools/nextwave/nextwave.py", writes))
         self.assertTrue(nextwave.written("docs/agents/issue-tracker.md", writes))
         self.assertTrue(nextwave.written("check", writes))
         self.assertFalse(nextwave.written("checks/x", writes))
@@ -228,15 +228,15 @@ class PredictionFormat(unittest.TestCase):
 
 class ConflictHold(unittest.TestCase):
     def test_overlap_with_an_open_pr_holds_the_ticket(self):
-        issues = predicted(370, "`nextwave/*.py`")
-        _, out, _ = run(issues=issues, pr_files={380: ["agent-log/x.md", "nextwave/nextwave.py"]})
+        issues = predicted(370, "`tools/nextwave/*.py`")
+        _, out, _ = run(issues=issues, pr_files={380: ["agent-log/x.md", "tools/nextwave/nextwave.py"]})
         lines = out.splitlines()
         self.assertNotIn(TITLE_370, lines)
         self.assertIn("Held:", lines)
-        self.assertIn("#370 would conflict with PR #380 on nextwave/nextwave.py", lines)
+        self.assertIn("#370 would conflict with PR #380 on tools/nextwave/nextwave.py", lines)
 
     def test_agent_log_alone_is_no_overlap(self):
-        issues = predicted(370, "`nextwave/`, `agent-log/`")
+        issues = predicted(370, "`tools/nextwave/`, `agent-log/`")
         _, out, _ = run(issues=issues, pr_files={380: ["agent-log/x.md"]})
         self.assertIn(TITLE_370, out.splitlines())
         self.assertNotIn("Held:", out)
@@ -244,17 +244,17 @@ class ConflictHold(unittest.TestCase):
 
 class Staleness(unittest.TestCase):
     def test_unrelated_merges_leave_a_prediction_fresh(self):
-        issues = predicted(370, "`nextwave/`")
+        issues = predicted(370, "`tools/nextwave/`")
         _, out, _ = run(issues=issues, main_changes=["rust/src/main.rs", "agent-log/x.md"])
         self.assertIn(TITLE_370, out.splitlines())
 
     def test_stale_when_a_predicted_file_changed_on_main(self):
-        issues = predicted(370, "`nextwave/`")
-        _, out, _ = run(issues=issues, main_changes=["nextwave/test_nextwave.py"])
+        issues = predicted(370, "`tools/nextwave/`")
+        _, out, _ = run(issues=issues, main_changes=["tools/nextwave/test_nextwave.py"])
         self.assertIn(TITLE_370 + " (stale since {})".format(SHA), out.splitlines())
 
     def test_stale_when_a_blocker_closed_since(self):
-        issues = predicted(370, "`nextwave/`")
+        issues = predicted(370, "`tools/nextwave/`")
         issue(370, issues)["blockedBy"]["nodes"] = [
             {"number": 360, "state": "CLOSED", "closedAt": "2026-12-15T23:00:00Z"},
             {"number": 369, "state": "CLOSED", "closedAt": "2026-12-16T09:00:00Z"},
@@ -263,7 +263,7 @@ class Staleness(unittest.TestCase):
         self.assertIn(TITLE_370 + " (stale since {})".format(SHA), out.splitlines())
 
     def test_a_blocker_closed_before_leaves_it_fresh(self):
-        issues = predicted(370, "`nextwave/`")
+        issues = predicted(370, "`tools/nextwave/`")
         issue(370, issues)["blockedBy"]["nodes"] = [{"number": 360, "state": "CLOSED", "closedAt": "2026-12-15T23:00:00Z"}]
         _, out, _ = run(issues=issues)
         self.assertIn(TITLE_370, out.splitlines())
@@ -273,12 +273,12 @@ class Staleness(unittest.TestCase):
         self.assertIn(TITLE_370 + " (stale: no prediction)", out.splitlines())
 
     def test_stale_when_git_does_not_know_the_sha(self):
-        issues = predicted(370, "`nextwave/`", sha="fedcba9")
+        issues = predicted(370, "`tools/nextwave/`", sha="fedcba9")
         _, out, _ = run(issues=issues)
         self.assertIn(TITLE_370 + " (stale since fedcba9)", out.splitlines())
 
     def test_the_last_prediction_counts(self):
         issues = predicted(370, "`rust/`", sha="fedcba9")
-        issue(370, issues)["body"] += "\nPredicted by /plan-waves at {} on 2026-12-16\nWrites: `nextwave/`\n".format(SHA)
+        issue(370, issues)["body"] += "\nPredicted by /plan-waves at {} on 2026-12-16\nWrites: `tools/nextwave/`\n".format(SHA)
         _, out, _ = run(issues=issues, main_changes=["rust/src/main.rs"])
         self.assertIn(TITLE_370, out.splitlines())

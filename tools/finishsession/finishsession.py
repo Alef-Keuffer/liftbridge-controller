@@ -2,7 +2,7 @@
 
 Run it as a session's last step (AGENTS.md, "Agent log"):
 
-    python3 finishsession/finishsession.py [--base BRANCH] [--title T --body-file F]
+    python3 tools/finishsession/finishsession.py [--base BRANCH] [--title T --body-file F]
 
 With --hook it only checks, for the Stop hook in .claude/settings.json, which
 Claude Code and Copilot CLI both run. When commits are being lost (the branch's
@@ -204,7 +204,7 @@ def hook_reply(stdin_text, lost, pending):
         return ""
     message = (
         "finishsession: work not saved yet:\n- " + "\n- ".join(lost + pending)
-        + "\nWhen the session is done, commit and run `python3 finishsession/finishsession.py` "
+        + "\nWhen the session is done, commit and run `python3 tools/finishsession/finishsession.py` "
         "(AGENTS.md, \"Agent log\")."
     )
     return json.dumps({"systemMessage": message})
