@@ -10,9 +10,10 @@ link such as `#diogo-ferreira` opens one account. Links to repository files
 open on GitHub at `main`.
 
 `render.js` writes the accounts into the page's `<section id="accounts">`
-with the vendored `marked`. It is not a `build.py`, because the offline build
-runs only a section's own `build.py` (`showcase/process/build.py`), not a
-page's. Run it from the repository root after any change to RETROSPECTIVE.md:
+with the vendored `marked`. It is not yet a `build.py` rendering at the
+process revision, because a rebuild at another revision may not yet change
+this page (#421). Until then, run it from the repository root after any
+change to RETROSPECTIVE.md:
 
 ```sh
 node showcase/process/retrospectives/render.js
