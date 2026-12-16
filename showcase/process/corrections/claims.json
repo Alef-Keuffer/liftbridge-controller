@@ -19,7 +19,7 @@
    "defect": "It had checked only the verification condition that had failed. Format_Line's contract case was also close to the prover time limit, so the next CI run failed on it.",
    "detection": "The ada-prove job in CI on PR #208, then a scan of the proof attempts of every verification condition.",
    "detected_by": "CI, reported to the agent by Alef Keuffer; then a scan of every verification condition's proof attempts in the same session.",
-   "resolution": "A Line_Of expression function made each contract case a match of two identical calls, the GNATprove cache is now saved when the proof fails, and the proof still uses no pragma Assume.",
+   "resolution": "A Line_Of expression function made each contract case a match of two identical calls, and the proof still uses no pragma Assume. The same pull request also saves the GNATprove cache when the proof fails, to speed up reruns; that change does not address this defect.",
    "evidence": [
      {"path": "agent-log/2026-12-10-2048Z-ada-log-writer-proof-steps.md", "excerpt": "It reported the first push as fixing CI after checking only the one VC that had failed."},
      {"path": "agent-log/2026-12-10-2048Z-ada-log-writer-proof-steps.md", "excerpt": "CI on PR `#208`, reported by the student; then a scan of every VC's proof attempts."},
@@ -50,7 +50,7 @@
    "defect": "On SignalRed in Confirming with a boat still waiting, the river controller kept its state, sent nothing and left confirmed false, although T20 applies whether or not a boat waits and D14 ignores only a message with no transition. S2 does not reach that path.",
    "detection": "Spec review of PR #184 against SPEC.md, section 3.3 (Figure 5), and D14.",
    "detected_by": "Alef Keuffer's review, with artmear's reviews of the same PR.",
-   "resolution": "T20 now sets confirmed in every case and enters one boatWaits choice shared with T12; PR #186 added T24's Request, then Release, when a boat waits.",
+   "resolution": "PR #186, higher in the same stack and written in a controller session before the review, had already set confirmed on this path and added T24's Request, then Release, when a boat waits. The review-fix session then closed the gap in PR #184 itself: T20 sets confirmed in every case and enters one boatWaits choice shared with T12.",
    "note": "The entry names commit ef578bb, which was rewritten when the stack was rebased; the merged change is commit 746a84d, and T24 merged as eb7d7ac.",
    "evidence": [
      {"path": "agent-log/2026-12-09-2250Z-pr184-java-s2-review-fixes.md", "excerpt": "dropped `confirmed = true` on `Confirming` + `SignalRed` when `waiting == true`"},
