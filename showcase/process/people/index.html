@@ -5,15 +5,117 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Lift bridge controller · Shared work and each owner’s workflow</title>
   <link rel="stylesheet" href="../../overview/report.css">
+  <link rel="stylesheet" href="../process.css">
+  <link rel="stylesheet" href="people.css">
   <script defer src="../../overview/report.js"></script>
+  <script defer src="people.js"></script>
 </head>
 <body data-section="Process">
 <header></header>
-<main>
+<main id="people">
   <section class="lead">
     <p class="label">Process / Shared work and each owner’s workflow</p>
-    <h1>Shared work and each owner’s workflow</h1>
-    <p>Planned in #310.</p>
+    <h1>One specification, three owners</h1>
+    <p>The three students wrote one specification and one set of expected logs together. Each then built and tested
+      one implementation of the controller, checked by the same shared tools. This page follows that common path once,
+      then gives each owner the same space: their shared work, their implementation, how they worked with agents, the
+      decisions and corrections they made, their pull requests and reviews, and their own account.</p>
+    <p>Each claim opens the line that supports it at the process revision.</p>
+    <p class="source" id="people-source">Generate this page with showcase/build/offline.py (showcase/build/README.md).</p>
+    <nav aria-label="On this page" class="destinations">
+      <a href="#common-path">Common path</a>
+      <a href="#plan-and-practice">Plan and practice</a>
+      <a href="#owners">Owners</a>
+      <a href="#one-implementation">If one is required</a>
+    </nav>
+  </section>
+
+  <section id="common-path" aria-labelledby="common-path-title">
+    <h2 id="common-path-title">The common path</h2>
+    <p>Every implementation followed the same four stages. Choose a stage to see what it was and the records behind it.</p>
+    <div class="path" role="tablist" aria-label="Common path">
+      <button type="button" role="tab" id="tab-specification" aria-controls="stage-specification">Specification<small>SPEC.md · TEST.md</small></button>
+      <button type="button" role="tab" id="tab-oracles" aria-controls="stage-oracles">Expected logs<small>scenarios/ · oracle sessions</small></button>
+      <button type="button" role="tab" id="tab-implementations" aria-controls="stage-implementations">Three implementations<small>ada/ · java/ · rust/</small></button>
+      <button type="button" role="tab" id="tab-verification" aria-controls="stage-verification">Verification<small>scenariocheck · safetycheck</small></button>
+    </div>
+    <div class="stage" role="tabpanel" id="stage-specification" aria-labelledby="tab-specification">
+      <h3>One specification</h3>
+      <ol class="claims" data-place="path/specification"></ol>
+    </div>
+    <div class="stage" role="tabpanel" id="stage-oracles" aria-labelledby="tab-oracles">
+      <h3>Expected logs written apart from the code</h3>
+      <ol class="claims" data-place="path/oracles"></ol>
+    </div>
+    <div class="stage" role="tabpanel" id="stage-implementations" aria-labelledby="tab-implementations">
+      <h3>Three implementations, one owner each</h3>
+      <ol class="claims" data-place="path/implementations"></ol>
+    </div>
+    <div class="stage" role="tabpanel" id="stage-verification" aria-labelledby="tab-verification">
+      <h3>The same checks for all three</h3>
+      <ol class="claims" data-place="path/verification"></ol>
+    </div>
+  </section>
+
+  <section id="plan-and-practice" aria-labelledby="plan-and-practice-title">
+    <h2 id="plan-and-practice-title">Plan and practice</h2>
+    <p>ADR-0007 described a change of phase as the rotation of roles. The students did not swap implementations:
+      roles changed between agent sessions, not between people.</p>
+    <div class="columns">
+      <div><h3>What ADR-0007 planned</h3><ol class="claims" data-place="plan/plan"></ol></div>
+      <div><h3>What happened</h3><ol class="claims" data-place="plan/practice"></ol></div>
+    </div>
+  </section>
+
+  <section id="owners" aria-labelledby="owners-title">
+    <h2 id="owners-title">Each owner’s work</h2>
+    <p>The owners appear in alphabetical order, each with the same sections.</p>
+    <div class="owners">
+      <article class="owner" id="alef" data-lane="Ada/SPARK" aria-labelledby="alef-name">
+        <p class="label">Ada/SPARK · ada/</p>
+        <h3 id="alef-name">Alef Keuffer</h3>
+        <h4>Shared specification work</h4><ol class="claims" data-place="alef/shared"></ol>
+        <h4>Implementation</h4><ol class="claims" data-place="alef/implementation"></ol>
+        <h4>Workflow</h4><ol class="claims" data-place="alef/workflow"></ol>
+        <h4>Decisions and corrections</h4><ol class="claims" data-place="alef/decisions"></ol>
+        <h4>Pull requests and reviews</h4><ol class="claims" data-place="alef/reviews"></ol>
+        <h4>In his own words</h4><ol class="claims" data-place="alef/account"></ol>
+        <p class="accounts"><a href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/RETROSPECTIVE.md#alef-keuffer">Reflection</a>
+          <a href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/AGENT_LOG.md#alef-keuffer">Corrections in the agent log</a>
+          <a href="https://github.com/Alef-Keuffer/liftbridge-controller/tree/main/ada">ada/</a></p>
+      </article>
+      <article class="owner" id="diogo" data-lane="Java" aria-labelledby="diogo-name">
+        <p class="label">Java · java/</p>
+        <h3 id="diogo-name">Diogo Ferreira</h3>
+        <h4>Shared specification work</h4><ol class="claims" data-place="diogo/shared"></ol>
+        <h4>Implementation</h4><ol class="claims" data-place="diogo/implementation"></ol>
+        <h4>Workflow</h4><ol class="claims" data-place="diogo/workflow"></ol>
+        <h4>Decisions and corrections</h4><ol class="claims" data-place="diogo/decisions"></ol>
+        <h4>Pull requests and reviews</h4><ol class="claims" data-place="diogo/reviews"></ol>
+        <h4>In his own words</h4><ol class="claims" data-place="diogo/account"></ol>
+        <p class="accounts"><a href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/RETROSPECTIVE.md#diogo-ferreira">Reflection</a>
+          <a href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/AGENT_LOG.md#diogo-ferreira">Corrections in the agent log</a>
+          <a href="https://github.com/Alef-Keuffer/liftbridge-controller/tree/main/java">java/</a></p>
+      </article>
+      <article class="owner" id="luis" data-lane="Rust" aria-labelledby="luis-name">
+        <p class="label">Rust · rust/</p>
+        <h3 id="luis-name">Luís Arruda</h3>
+        <h4>Shared specification work</h4><ol class="claims" data-place="luis/shared"></ol>
+        <h4>Implementation</h4><ol class="claims" data-place="luis/implementation"></ol>
+        <h4>Workflow</h4><ol class="claims" data-place="luis/workflow"></ol>
+        <h4>Decisions and corrections</h4><ol class="claims" data-place="luis/decisions"></ol>
+        <h4>Pull requests and reviews</h4><ol class="claims" data-place="luis/reviews"></ol>
+        <h4>In his own words</h4><ol class="claims" data-place="luis/account"></ol>
+        <p class="accounts"><a href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/RETROSPECTIVE.md#lu%C3%ADs-arruda">Reflection</a>
+          <a href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/AGENT_LOG.md#lu%C3%ADs-arruda">Corrections in the agent log</a>
+          <a href="https://github.com/Alef-Keuffer/liftbridge-controller/tree/main/rust">rust/</a></p>
+      </article>
+    </div>
+  </section>
+
+  <section id="one-implementation" aria-labelledby="one-implementation-title">
+    <h2 id="one-implementation-title">If one implementation is required</h2>
+    <ol class="claims" data-place="single/single"></ol>
   </section>
 </main>
 <footer></footer>
