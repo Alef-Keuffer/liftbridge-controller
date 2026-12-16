@@ -15,7 +15,10 @@ profile. Follow Replay S1, then open the
 [captured Ada and SPEC tabs](http://127.0.0.1:8293/site/player.html?run=s1_main#step=5&src=SPEC.md:61:r;ada/src/system/road_controller.adb:92:c&tab=1).
 Check the highlighted Ada, select SPEC.md for its diagrams and go to the
 last event of S1. Open [Simulation](http://127.0.0.1:8293/simulation/)
-to inspect S5, then pick another scenario, language or run. GitHub and the public Classic link require internet.
+to inspect S5, then pick another scenario, language or run, and
+[Compare](http://127.0.0.1:8293/compare/?run=s3_give_up_race&log=run8) for the three languages side by side, and
+[Model checking](http://127.0.0.1:8293/verification/model.html?demo=BrokenBarriers)
+to step through the mutant's counterexample. GitHub and the public Classic link require internet.
 Stop the server with Ctrl+C. The directory can travel to another machine
 with an HTTP server. Live execution still uses the separate site/serve.py.
 

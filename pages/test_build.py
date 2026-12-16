@@ -218,7 +218,7 @@ class Offline(unittest.TestCase):
             self.assertIn('2026-12-16 / 557a95f', overview)
             self.assertEqual(files(first), files(second))
             version = git('rev-parse', 'HEAD').decode().strip()[:12]
-            for section in ('overview', 'simulation', 'traceability', 'site'):
+            for section in ('overview', 'simulation', 'compare', 'specification', 'traceability', 'site'):
                 page = (first / section / 'index.html').read_text(encoding='utf-8')
                 self.assertIn('data-version="%s"' % version, page)
                 self.assertEqual((first / section / 'version.json').read_text(encoding='utf-8'),
@@ -227,6 +227,9 @@ class Offline(unittest.TestCase):
                     self.assertTrue(asset.endswith('?v=' + version), asset)
             self.assertIn('../overview/report.css?v=' + version,
                           (first / 'simulation/index.html').read_text(encoding='utf-8'))
+            self.assertIn('model.js?v=' + version, (first / 'verification/model.html').read_text(encoding='utf-8'))
+            self.assertEqual((first / 'verification/version.json').read_text(encoding='utf-8'),
+                             '{"version": "%s"}\n' % version)
             self.assertEqual(files(first / 'site/runs'), files(build.REPO / 'site/runs'))
 
 

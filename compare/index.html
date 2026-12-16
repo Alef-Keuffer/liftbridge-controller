@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Compare implementations</title>
+  <link rel="stylesheet" href="../overview/report.css">
+  <link rel="stylesheet" href="../overview/inspector.css">
+  <link rel="stylesheet" href="compare.css">
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/highlight.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/languages/ada.min.js"></script>
+  <script defer src="../site/page.js"></script>
+  <script defer src="../site/source-core.js"></script>
+  <script defer src="../site/source.js"></script>
+  <script defer src="../site/compare-core.js"></script>
+  <script defer src="../overview/report.js"></script>
+  <script defer src="../overview/inspector.js"></script>
+  <script defer src="compare.js"></script>
+</head>
+<body>
+<header></header>
+<main>
+  <div class="title">
+    <h1 id="title">Compare implementations</h1>
+    <label>Scenario <select id="scenarioPick"></select></label>
+  </div>
+  <p class="lede">The captured Ada/SPARK, Java and Rust logs of one scenario, lined up by the expected line
+    each matched when <code>tracecheck</code> checked it at capture. Pick each language's run on its own.
+    A shaded row falls in a <code>...</code> gap, where lines are not related across languages; a marked row
+    outside a gap differs between the runs. Open an expected line's source, or a line's step in Simulation.</p>
+  <section id="runs" aria-label="Runs compared"></section>
+  <div class="summary">
+    <p id="alternatives" role="status" hidden></p>
+    <p id="differences" role="status"></p>
+    <label><input type="checkbox" id="onlyDiffers"> Only rows that differ</label>
+  </div>
+  <p id="message" role="status" hidden>Loading capture…</p>
+  <table id="table" hidden>
+    <thead><tr id="head"></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+  <p class="note" id="note">Times are each run's own, in seconds from its start. ↑ and ↓ move between rows.</p>
+</main>
+<footer></footer>
+</body>
+</html>
