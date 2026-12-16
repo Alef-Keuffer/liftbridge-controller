@@ -72,6 +72,14 @@ class Browser {
           this.waiting.delete(msg.id);
           if (msg.error) reject(new Error(msg.error.message));
           else resolve(msg.result);
+        } else if (msg.method === "Fetch.requestPaused") {
+          const { requestId, request } = msg.params;
+          if (new URL(request.url).origin === this.allowedOrigin) {
+            this.send("Fetch.continueRequest", { requestId }, this.session);
+          } else {
+            this.blocked.push(request.url);
+            this.send("Fetch.failRequest", { requestId, errorReason: "BlockedByClient" }, this.session);
+          }
         } else if (msg.method === "Runtime.exceptionThrown") {
           this.errors.push(msg.params.exceptionDetails.exception?.description || msg.params.exceptionDetails.text);
         }
@@ -734,4 +742,34 @@ test("Overview follows the system and allows changes when storage is denied", { 
   assert.equal(await browser.eval(scheme), "dark");
   await chooseTheme(browser, "light");
   assert.equal(await browser.eval(scheme), "light");
+});
+
+// Verifies: S1, D8. A new Chrome profile sees only the generated directory.
+test("offline report renders captured Ada, SPEC diagrams and S1 without external requests", { skip }, async t => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "bridge-offline-"));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  execFileSync("python3", [path.join(__dirname, "offline.py"), root]);
+  const { browser, server, base } = await staticSite(t, root);
+  browser.allowedOrigin = new URL(base).origin;
+  browser.blocked = [];
+  await browser.send("Fetch.enable", {}, browser.session);
+  await browser.go(base + "overview/index.html");
+  await browser.until("document.querySelector('#revision')?.href");
+  assert.match(await browser.eval("getComputedStyle(document.querySelector('#revision'), '::after').content"), /internet/i);
+  await browser.until("document.fonts.ready.then(() => [...document.fonts].some(f => f.status === 'loaded'))");
+  assert.deepEqual(browser.errors, []);
+  const player = base + "site/";
+  await open(browser, player, "player.html?run=s1_main#step=5&src=SPEC.md:61:r;ada/src/system/road_controller.adb:92:c&tab=1");
+  assert.deepEqual(browser.blocked, []);
+  await browser.until("document.querySelector('.src-text .hljs-keyword')?.innerText", "highlighted Ada");
+  assert.doesNotMatch(await browser.eval("getComputedStyle(document.querySelector('#files a'), '::after').content"), /internet/i);
+  assert.match(await browser.eval("getComputedStyle(document.querySelector('.src-github'), '::after').content"), /internet/i);
+  await browser.eval("document.querySelector('.src-pick').click()");
+  await browser.until("document.querySelector('.src-md pre.mermaid svg')?.getBoundingClientRect().width > 0", "SPEC diagram");
+  await replaysToEnd(browser, "s1_main.actual.txt");
+  assert.deepEqual(browser.errors, []);
+  assert.deepEqual(browser.blocked, []);
+  for (const section of ["overview", "site"]) {
+    assert.ok(server.requests.includes("GET " + PREFIX + section + "/version.json"));
+  }
 });

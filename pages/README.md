@@ -1,0 +1,57 @@
+# Review the report offline
+
+From a full checkout with Python 3 and Git, choose a reviewed main commit
+for the process evidence. Check the cited retrospective passages when
+changing this revision (ADR-0016). From the repository root run
+
+```sh
+out=$(mktemp -d)
+python3 pages/offline.py "$out" --process origin/main
+python3 -m http.server 8293 --bind 127.0.0.1 --directory "$out"
+```
+
+Open [Overview](http://127.0.0.1:8293/) with Wi-Fi off in a fresh browser
+profile. Follow Replay S1, then open the
+[captured Ada and SPEC tabs](http://127.0.0.1:8293/site/player.html?run=s1_main#step=5&src=SPEC.md:61:r;ada/src/system/road_controller.adb:92:c&tab=1).
+Check the highlighted Ada, select SPEC.md for its diagrams and go to the
+last event of S1. Open [Simulation](http://127.0.0.1:8293/simulation/)
+to inspect S5. GitHub and the public Classic link require internet.
+Stop the server with Ctrl+C. The directory can travel to another machine
+with an HTTP server. Live execution still uses the separate site/serve.py.
+
+The generator reads the working tree, stamps local assets with HEAD and
+labels process links with the selected commit and its date (default HEAD).
+The build names claims to review on stderr if either cited retrospective
+section differs from the revision pinned in Overview. Capture dates and revisions come from site/runs. Use a new empty directory
+for each build. Pages continues to build only committed site/ and the
+classic-baseline tag in a separate directory.
+
+## Checks
+
+```sh
+python3 -m unittest discover pages
+node --test 'site/*.test.js'
+node --test pages/browser.test.js
+```
+
+The Python tests compare two builds byte for byte and inspect the complete
+Pages artifact against both Git trees. The offline Chrome test allows only
+the local server origin and fails on attempted external requests. Set
+CHROME to the executable if needed. The separate live check needs BRIDGE
+or ada/bin/bridge_main.
+
+## Local dependencies
+
+The generator copies vendor/ unchanged. The JS and CSS files come from
+[cdnjs](https://cdnjs.cloudflare.com/ajax/libs/), at these paths under libs/.
+The adjacent licence files come from the corresponding npm release archives.
+
+| Release | Files | Licence |
+| --- | --- | --- |
+| mermaid/11.6.0 | mermaid.min.js | [MIT](vendor/mermaid.LICENSE) |
+| marked/15.0.12 | marked.min.js | [Marked](vendor/marked.LICENSE) |
+| highlight.js/11.11.1 | highlight.min.js, languages/ada.min.js, styles/github.min.css, styles/github-dark.min.css | [BSD](vendor/highlight.js.LICENSE) |
+| @fontsource/source-serif-4 5.2.5 (npm) | files/source-serif-4-latin-500-normal.woff2 | [OFL](vendor/source-serif-4.LICENSE) |
+
+Body text and code use system fonts. The generated report uses Source Serif
+4 for headings. No package installation or download runs during generation.

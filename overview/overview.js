@@ -95,4 +95,4 @@ function evidence(kind, sha) {
     link.href = repo + "/blob/" + sha + "/" + link.dataset[kind];
   }
 }
-evidence("process", "f0df2e7b74ff65101dde701c1064a1b792080685");
+evidence("process", document.querySelector("[data-revision]").dataset.revision);

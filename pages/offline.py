@@ -1,0 +1,85 @@
+"""Generate a local report from the working tree and a reviewed process revision."""
+
+import argparse
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+from build import REPO, stamp
+
+VENDOR = Path(__file__).resolve().parent / 'vendor'
+CDN = re.compile(r'https://cdnjs.cloudflare.com/ajax/libs/[\w./-]+/([\w.-]+)')
+
+
+def revision(ref):
+    return subprocess.check_output(
+        ['git', 'show', '-s', '--format=%H %cs', ref, '--'], cwd=REPO, text=True
+    ).split()
+
+
+def process_evidence(text, sha, date):
+    """ADR-0016. Check the two Overview citations against their reviewed revision."""
+    reviewed = re.search(r'data-revision="([a-f0-9]+)"', text).group(1)
+
+    def sections(commit):
+        document = subprocess.check_output(
+            ['git', 'show', commit + ':RETROSPECTIVE.md'], cwd=REPO, encoding='utf-8')
+        return dict(part.partition('\n')[::2] for part in document.split('\n## ')[1:])
+
+    before, after = sections(reviewed), sections(sha)
+    for heading, claim in [("Agents' mistakes and how they were caught", 'waiting car arrival order'),
+                           ("What didn't work well", 'scenario suite duration')]:
+        if heading not in after or before.get(heading) != after[heading]:
+            print('Review %s against RETROSPECTIVE.md at %s' % (claim, sha), file=sys.stderr)
+    text = text.replace(reviewed, sha)
+    return re.sub(r'(?<=data-process="RETROSPECTIVE.md">)[^<]+', date + ' / ' + sha[:7], text)
+
+
+def local_page(text, section):
+    text = CDN.sub(r'../vendor/\1', text)
+    assets = '<link rel="stylesheet" href="../offline.css">\n'
+    if section != 'site':
+        assets += '<script src="../site/fresh.js"></script>\n'
+    return text.replace('</head>', assets + '</head>')
+
+
+def generate(out, process):
+    sha, date = revision(process)
+    version = revision('HEAD')[0][:12]
+    out.mkdir(parents=True, exist_ok=True)
+    if any(out.iterdir()):
+        raise SystemExit('Choose an empty output directory.')
+    shutil.copytree(VENDOR, out / 'vendor')
+    css = (REPO / 'pages/offline.css').read_text(encoding='utf-8')
+    (out / 'offline.css').write_text(css.replace('.woff2"', '.woff2?v=%s"' % version), encoding='utf-8')
+    for section in ('overview', 'simulation', 'site'):
+        folder = out / section
+        folder.mkdir()
+        for source in (REPO / section).iterdir():
+            if source.suffix not in ('.html', '.css', '.js') or source.name.endswith('.test.js'):
+                continue
+            text = source.read_text(encoding='utf-8')
+            if source.suffix == '.html':
+                text = local_page(text, section)
+            if source.name == 'source.js':
+                # The drawer loads Marked and Mermaid on demand, relative to the page.
+                text = CDN.sub(r'../vendor/\1?v=' + version, text)
+                # Plain clicks open local captures even though the href is a permalink.
+                hook = 'function link(a, path, line) {'
+                text = text.replace(hook, hook + '\n      a.classList.add("local-capture");')
+            if section == 'overview' and source.name == 'index.html':
+                text = process_evidence(text, sha, date)
+            (folder / source.name).write_text(text, encoding='utf-8')
+        stamp(folder, version)
+    shutil.copytree(REPO / 'site/runs', out / 'site/runs')
+    (out / 'index.html').write_text('<meta http-equiv="refresh" content="0;url=overview/">\n', encoding='utf-8')
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('out', type=Path)
+    parser.add_argument('--process', default='HEAD', help='reviewed main revision (default HEAD)')
+    args = parser.parse_args()
+    generate(args.out, args.process)
