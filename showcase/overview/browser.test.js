@@ -92,6 +92,87 @@ test("Overview fits phones and projectors and remembers a theme override", { ski
   }
 });
 
+const LANGUAGES = { ada: "Ada/SPARK", java: "Java", rust: "Rust" };
+const captured = file => JSON.parse(fs.readFileSync(path.join(REPO, "site", "runs", file + ".json"), "utf8"));
+
+// Verifies: S1
+test("Overview presents the three implementations equally, selects Ada/SPARK and cites each number from the capture", { skip }, async t => {
+  const { browser, base } = await staticSite(t, REPO);
+  await browser.send("Emulation.setEmulatedMedia", {
+    features: [{ name: "prefers-reduced-motion", value: "reduce" }],
+  }, browser.session);
+  await openOverview(browser, base);
+  const summary = captured("summary");
+  const indexes = summary.implementations.map(row => captured(row.dir + "index"));
+  assert.deepEqual(await browser.evalOrNull("Array.from(document.querySelectorAll('#results tr'), row => row.innerText.split(/\\s+/))"),
+    summary.implementations.map(({ name, scenarios }) => [LANGUAGES[name],
+      scenarios.tracecheck + "/" + scenarios.total, scenarios.safetycheck + "/" + scenarios.total]));
+  const runs = indexes.map(index => index.scenarios.reduce((sum, scenario) => sum + scenario.runs, 0));
+  const scenarios = new Set(indexes.flatMap(index => index.scenarios.map(scenario => scenario.name)));
+  const facts = await browser.evalOrNull("document.querySelector('#facts').innerText");
+  assert.match(facts, new RegExp(indexes.length + "\\s+implementations"));
+  assert.match(facts, new RegExp(scenarios.size + "\\s+distinct scenarios"));
+  assert.match(facts, new RegExp(runs.reduce((a, b) => a + b) + "\\s+captured runs"));
+  summary.implementations.forEach(({ name }, i) => assert.ok(facts.includes(LANGUAGES[name] + " " + runs[i]), name));
+  assert.ok(facts.includes(summary.date + " / " + summary.sha.slice(0, 7)));
+  const picker = "Array.from(document.querySelectorAll('#implementations button'), b => b.textContent + ' ' + b.getAttribute('aria-pressed'))";
+  assert.deepEqual(await browser.evalOrNull(picker), ["Ada/SPARK true", "Java false", "Rust false"]);
+  assert.equal(await browser.evalOrNull("document.querySelector('#replay').href"), base + "site/player.html?run=s1_main");
+  for (const [index, name] of [[1, "java"], [2, "rust"], [0, "ada"]]) {
+    await browser.evalOrNull(`document.querySelectorAll('#implementations button')[${index}].click(), true`);
+    await browser.until(`document.querySelectorAll('#implementations button')[${index}].getAttribute('aria-pressed') === 'true'`, name);
+    const replay = base + "site/player.html?run=s1_main" + (name === "ada" ? "" : "&impl=" + name);
+    await browser.until(`document.querySelector('#replay').href === ${JSON.stringify(replay)}`, name + " replay link");
+    assert.match(await browser.evalOrNull("document.querySelector('#event').textContent"), /In\(Span, Raised\)/);
+    assert.equal((await browser.evalOrNull(picker)).filter(state => state.endsWith("true")).length, 1);
+  }
+  assert.deepEqual(browser.errors, []);
+});
+
+const CRITERIA = ["Requirements specification quality", "Design specification quality", "Test specification quality",
+  "Working solution, consistent with specs, passing the tests", "Agent context files and logs", "Retrospective",
+  "Oral discussion and weekly progress"];
+const DELIVERABLES = ["SPEC.md", "TEST.md", "Code and tests", "Agent files", "Retrospective"];
+
+test("Overview maps each assessment criterion and deliverable to its page and evidence and leads to every report page", { skip }, async t => {
+  const { browser, base } = await staticSite(t, REPO);
+  await openOverview(browser, base);
+  const rows = await browser.evalOrNull(`Array.from(document.querySelectorAll('#assessment tbody tr'), row => ({
+    criterion: row.cells[0].innerText, deliverable: row.cells[1].innerText,
+    pages: Array.from(row.cells[2].querySelectorAll('a'), a => a.href),
+    evidence: Array.from(row.cells[3].querySelectorAll('a'), a => a.href),
+  }))`);
+  assert.deepEqual(rows.map(row => row.criterion), CRITERIA);
+  for (const deliverable of DELIVERABLES) assert.ok(rows.some(row => row.deliverable.includes(deliverable)), deliverable);
+  for (const row of rows) {
+    assert.ok(row.pages.length && row.pages.every(href => href.startsWith(base)), row.criterion + " page");
+    assert.ok(row.evidence.length, row.criterion + " evidence");
+  }
+  assert.doesNotMatch(await browser.evalOrNull("document.querySelector('#assessment').innerText"), /%/);
+  const links = await browser.evalOrNull("Array.from(document.querySelectorAll('main a'), a => a.href)");
+  for (const page of ["simulation/", "specification/", "verification/", "process/", "about/"]) {
+    assert.ok(links.includes(base + page), page);
+  }
+  for (const jump of ["#verification", "#process"]) assert.ok(links.includes(base + "overview/index.html" + jump), jump);
+});
+
+const ABOUT = ["Execution data", "Computed statistics", "Review of historical claims", "AI assistance",
+  "Student authorship", "Inspect and reproduce the evidence"];
+
+test("About this site explains the evidence and cites the capture's revision and commands", { skip }, async t => {
+  const { browser, base } = await staticSite(t, REPO);
+  await browser.go(base + "about/");
+  await browser.until("!!document.querySelector('#capture[href]')", "About capture");
+  assert.deepEqual(await browser.evalOrNull("Array.from(document.querySelectorAll('main h2'), h => h.textContent)"), ABOUT);
+  const summary = captured("summary");
+  assert.equal(await browser.evalOrNull("document.querySelector('#capture').textContent"),
+    summary.date + " / " + summary.sha.slice(0, 7));
+  assert.match(await browser.evalOrNull("document.querySelector('#capture').href"), new RegExp("/commit/" + summary.sha + "$"));
+  assert.deepEqual(await browser.evalOrNull("Array.from(document.querySelectorAll('#commands code'), c => c.textContent)"),
+    summary.implementations.map(({ name, command }) => "cd " + name + " && " + command.text));
+  assert.deepEqual(browser.errors, []);
+});
+
 const REPORT_SECTIONS = ["Overview", "Specification", "Simulation", "Verification", "Process", "Demonstration"];
 
 test("Overview, Simulation, Compare, Specification and Process share report destinations, tools and original documents", { skip }, async t => {
@@ -139,7 +220,7 @@ test("Overview and Simulation follow the system and share a keyboard-accessible 
     assert.equal(await browser.evalOrNull(scheme), "light");
     const controls = page === "simulation"
       ? ["Scenario", "Implementation", "Reset", "Play", "Step", "Seek"]
-      : ["Scenarios passed per check ↓", "Replay S1 →", "Process ↓", "Play", "S1 event"];
+      : ["Scenarios passed per check ↓", "Replay S1 →", "Process ↓", "Ada/SPARK", "Java", "Rust", "Play", "S1 event"];
     for (const label of ["Lift bridge", ...REPORT_SECTIONS, "Theme", ...controls]) {
       for (const type of ["keyDown", "keyUp"]) {
         await browser.send("Input.dispatchKeyEvent", { type, key: "Tab", windowsVirtualKeyCode: 9 }, browser.session);

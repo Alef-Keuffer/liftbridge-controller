@@ -5,15 +5,49 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Lift bridge controller · About this site</title>
   <link rel="stylesheet" href="../overview/report.css">
+  <link rel="stylesheet" href="about.css">
+  <script defer src="../site/source-core.js"></script>
   <script defer src="../overview/report.js"></script>
+  <script defer src="about.js"></script>
 </head>
 <body>
 <header></header>
-<main>
+<main id="about">
   <section class="lead">
     <p class="label">About this site</p>
-    <h1>About this site</h1>
-    <p>Planned in #319.</p>
+    <h1>Where each fact on this site comes from</h1>
+    <p>The site replays what the team captured and cites what the team wrote. It runs no controller and decides nothing. Each section below says where one kind of evidence comes from and how to check it yourself.</p>
+  </section>
+  <section>
+    <h2>Execution data</h2>
+    <p>Every replay, log comparison and verdict comes from one capture: <code>site/capture.py</code> ran the one command of each implementation and copied its actual logs, with the <code>tracecheck</code> and <code>safetycheck</code> verdicts computed at capture time. The capture is pinned to one commit, <a id="capture">loading…</a>, and every source shown beside a run is the text of that commit (<a data-process="docs/adr/0015-showcase-replays-captured-runs.md">ADR-0015</a>).</p>
+    <p>The drawings follow only the commands and sensor reports that the log lines state. Intermediate heights and angles illustrate movement only.</p>
+  </section>
+  <section>
+    <h2>Computed statistics</h2>
+    <p>No count is typed by hand. The Overview counts implementations, scenarios and runs from the capture's <a href="../site/runs/summary.json">summary</a> and indexes when the page loads. <a href="../process/metrics/">Metrics</a> counts agent-log entries, decision records, merged pull requests and cited passages when the report is built, at the reviewed revision of <code>main</code> it names. Execution evidence and process evidence keep their own revisions and dates, so a later documentation change never needs the three implementations to run again (<a data-process="docs/adr/0016-separate-execution-and-process-evidence.md">ADR-0016</a>).</p>
+  </section>
+  <section>
+    <h2>Review of historical claims</h2>
+    <p>Each claim about how the project went cites a passage of the repository at the process revision. The build stops when a cited passage is missing, and names a claim for renewed review when its passage changed. Four independent reviews, one per implementation and one for the shared work, compared the claims with their sources; <a href="../process/verified/">How we verified this account</a> reports what they found and what changed.</p>
+  </section>
+  <section>
+    <h2>AI assistance</h2>
+    <p>AI agents wrote most of the code, the drafts of the expected logs and this site. Each bridge session worked in one role, and every session has an entry in <a data-process="agent-log">agent-log/</a> with its tool and model, goal, prompt summary, what was accepted and what was corrected. Sessions that wrote expected logs never saw the code (<a data-process="AGENTS.md">AGENTS.md</a>). <a href="../process/corrections/">Corrections</a> shows agent work the students rejected or fixed.</p>
+  </section>
+  <section>
+    <h2>Student authorship</h2>
+    <p>The students wrote the properties, reviewed the expected logs and each other's pull requests, and made the design decisions recorded in <a data-process="docs/adr">docs/adr/</a>. Each student owns one implementation. The <a href="../process/retrospectives/">retrospectives</a> show each student's own writing verbatim; where the site summarises, the student's account is authoritative.</p>
+  </section>
+  <section>
+    <h2>Inspect and reproduce the evidence</h2>
+    <p>Each claim links to its passage on this site, with a GitHub permalink to the same lines; GitHub needs a connection, the rest of the report does not. Each implementation's one command runs all its tests and checks:</p>
+    <ul id="commands"></ul>
+    <p>From the repository root, run the three commands and capture their runs, then build the report offline into an empty folder:</p>
+    <pre><code>python3 site/capture.py --run
+python3 showcase/build/offline.py OUT
+python3 -m http.server 8293 --bind 127.0.0.1 --directory OUT</code></pre>
+    <p>The <a data-process="README.md">README</a> lists each implementation's requirements.</p>
   </section>
 </main>
 <footer></footer>

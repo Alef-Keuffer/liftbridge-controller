@@ -44,12 +44,12 @@ function showFacts({ sha, date, implementations }, indexes) {
 async function load() {
   const summary = await capture("summary");
   const indexes = await Promise.all(summary.implementations.map(row => capture(row.dir + "index")));
-  const s1 = await capture("s1_main");
-  if ([s1, ...indexes].some(index => index.sha !== summary.sha || index.date !== summary.date)) {
+  const s1 = await Promise.all(summary.implementations.map(row => capture(row.dir + "s1_main")));
+  if ([...s1, ...indexes].some(index => index.sha !== summary.sha || index.date !== summary.date)) {
     throw new Error("Capture revisions differ");
   }
-  replay(s1.runs[0].lines);
   showFacts(summary, indexes);
+  choose(summary.implementations, s1);
   evidence("capture", summary.sha);
 }
 
@@ -57,6 +57,25 @@ load().catch(error => {
   byId("facts").textContent = "Could not load capture. " + error.message;
 });
 
+// Grader experience, Q38.
+function choose(implementations, runs) {
+  const buttons = implementations.map(({ name }, index) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = SourceCore.languageName(name);
+    button.onclick = () => select(index);
+    return button;
+  });
+  byId("implementations").replaceChildren(...buttons);
+  function select(chosen) {
+    buttons.forEach((button, index) => button.setAttribute("aria-pressed", index === chosen));
+    byId("replay").href = "../site/" + SourceCore.playerHref("s1_main", null, null, implementations[chosen].name);
+    replay(runs[chosen].runs[0].lines);
+  }
+  select(0);
+}
+
+let timer;
 function replay(lines) {
   const SPEED = 5;
   byId("speed").textContent = SPEED + "× replay · Long waits shortened";
@@ -66,7 +85,6 @@ function replay(lines) {
   const play = byId("play");
   slider.max = states.length - 1;
   slider.disabled = play.disabled = false;
-  let timer;
 
   function show(index, playing) {
     clearTimeout(timer);

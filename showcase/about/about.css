@@ -1,0 +1,7 @@
+#about { max-width: 48rem }
+#about section { padding: 1.5rem 0; border-top: 1px solid var(--rule) }
+#about .lead { border-top: 0 }
+#about h2 { font-size: 1.6rem; margin: 0 0 .75rem }
+#about p, #about li { color: var(--muted); line-height: 1.6 }
+#about pre { overflow-x: auto; padding: .75rem; border-left: 3px solid var(--accent); font-size: .88rem }
+#about code { overflow-wrap: anywhere }

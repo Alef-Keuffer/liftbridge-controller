@@ -1,6 +1,9 @@
 # About this site
 
-Planned in #319. Until then `showcase/about/index.html` is a stub
-that loads the report navigation and names its ticket. The ticket replaces
-the stub and this README, and writes nothing outside this folder and its
-agent-log entry.
+`index.html` explains where the report's evidence comes from: execution
+data, computed statistics, review of historical claims, AI assistance,
+student authorship, and how to inspect and reproduce the evidence (#319;
+grader experience, Q44). `about.js` fills the capture's revision and each
+implementation's one command from `site/runs/summary.json`, so the page
+types no number by hand. Its checks are in
+`showcase/overview/browser.test.js`.
