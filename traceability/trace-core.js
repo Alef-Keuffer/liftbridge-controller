@@ -18,8 +18,8 @@
 
   // An id's evidence: per language of ids.json's kinds, in their order, the kinds that
   // cite the id, each with its locations precise before unit-level; a language citing
-  // it nowhere keeps no kinds. `lines` are the captured Ada lines that exercise it;
-  // `verifiedBy` the unit tests, proofs and TLA+ actions that cite it.
+  // it nowhere keeps no kinds. `lines` are the captured Ada lines that exercise
+  // it; `verifiedBy` the unit tests, proofs and TLA+ actions that cite it.
   function evidence(index, id) {
     const where = index.ids[id] || {};
     const languages = [...new Set(index.kinds.map((k) => k.language))];
