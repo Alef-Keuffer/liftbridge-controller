@@ -1,6 +1,7 @@
 """Tests for nextwave on `gh` output recorded on 2026-12-16 (testdata/, no network)."""
 
 import json
+import re
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from io import StringIO
@@ -282,3 +283,64 @@ class Staleness(unittest.TestCase):
         issue(370, issues)["body"] += "\nPredicted by /plan-waves at {} on 2026-12-16\nWrites: `tools/nextwave/`\n".format(SHA)
         _, out, _ = run(issues=issues, main_changes=["rust/src/main.rs"])
         self.assertIn(TITLE_370, out.splitlines())
+
+
+def apply(*argv, blockers=None):
+    """Run main with --apply against a fake blocked_by API; return (exit code, stdout, stderr, POSTs).
+    blockers is {issue: [blocker numbers]}; an issue's database id is 7000000000 + its number."""
+    blockers = {n: list(b) for n, b in (blockers or {}).items()}
+    posts = []
+    issue_path = re.compile(r"repos/\{owner\}/\{repo\}/issues/(\d+)$")
+    blocked_by_path = re.compile(r"repos/\{owner\}/\{repo\}/issues/(\d+)/dependencies/blocked_by$")
+
+    def gh(*args):
+        issue_match, blocked_match = issue_path.match(args[1]), blocked_by_path.match(args[1])
+        if args[0] == "api" and issue_match and args[2:] == ("--jq", ".id"):
+            return "{}\n".format(7000000000 + int(issue_match.group(1)))
+        if args[0] == "api" and blocked_match and args[2:4] == ("--method", "POST"):
+            child, blocker = int(blocked_match.group(1)), int(args[5].split("=")[1]) - 7000000000
+            posts.append((child, blocker))
+            blockers.setdefault(child, []).append(blocker)
+            return json.dumps({"number": child})
+        if args[0] == "api" and blocked_match and len(args) == 2:
+            return json.dumps([{"id": 7000000000 + b, "number": b} for b in blockers.get(int(blocked_match.group(1)), [])])
+        raise AssertionError("unexpected gh call: {}".format(args))
+
+    out, err = StringIO(), StringIO()
+    with mock.patch.object(nextwave, "gh", gh), redirect_stdout(out), redirect_stderr(err):
+        try:
+            code = nextwave.main(["--apply", *argv])
+        except SystemExit as stop:
+            code = stop.code
+    return code, out.getvalue(), err.getvalue(), posts
+
+
+class Apply(unittest.TestCase):
+    def test_adds_exactly_the_accepted_links(self):
+        code, out, err, posts = apply("365:364", "368:367")
+        self.assertEqual(code, 0)
+        self.assertEqual(err, "")
+        self.assertEqual(posts, [(365, 364), (368, 367)])
+        self.assertEqual(out.splitlines(), ["#365 blocked by #364: added", "#368 blocked by #367: added"])
+
+    def test_an_existing_link_is_left_alone(self):
+        code, out, _, posts = apply("365:364", blockers={365: [364]})
+        self.assertEqual(code, 0)
+        self.assertEqual(posts, [])
+        self.assertEqual(out.splitlines(), ["#365 blocked by #364: already there"])
+
+    def test_the_same_link_twice_is_added_once(self):
+        _, out, _, posts = apply("365:364,365:364")
+        self.assertEqual(posts, [(365, 364)])
+        self.assertEqual(out.splitlines(), ["#365 blocked by #364: added", "#365 blocked by #364: already there"])
+
+    def test_malformed_link_is_an_error_before_any_write(self):
+        for bad in ("365", "365:x", "365:365"):
+            code, out, err, posts = apply("368:367", bad)
+            self.assertEqual((code, out, posts), (2, "", []), bad)
+            self.assertIn("bad link", err)
+
+    def test_apply_takes_no_selection(self):
+        code, _, err, posts = apply("365:364", "--title", "nextwave")
+        self.assertEqual((code, posts), (2, []))
+        self.assertIn("--apply", err)
