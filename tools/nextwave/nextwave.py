@@ -346,7 +346,7 @@ def waves(candidates):
 
 
 def on_cycle(number, candidates):
-    seen, todo = set(), list(open_blockers(candidates[number]))
+    seen, todo = set(), open_blockers(candidates[number])
     while todo:
         blocker = todo.pop()
         if blocker == number:
@@ -357,7 +357,7 @@ def on_cycle(number, candidates):
     return False
 
 
-def report(issues,prs, pr_files, selected, label, title, template, skill):
+def report(issues, prs, pr_files, selected, label, title, template, skill):
     closing = {ref["number"]: pr["number"] for pr in prs for ref in pr["closingIssuesReferences"]}
     by_number = {issue["number"]: issue for issue in issues}
     lines, skipped = [], []

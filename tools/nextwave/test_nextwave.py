@@ -209,6 +209,14 @@ class Prompts(unittest.TestCase):
         _, out, _ = run("201,202", issues=issues)
         self.assertIn("#201 is in no wave: blocked by a cycle", out.splitlines())
 
+    def test_ticket_behind_a_cycle_names_its_blocker(self):
+        issues = copy_issues()
+        issue(201, issues)["blockedBy"]["nodes"] = [{"number": 202, "state": "OPEN"}]
+        issue(204, issues)["blockedBy"]["nodes"] = [{"number": 202, "state": "OPEN"}]
+        _, out, _ = run("201,202,204", issues=issues)
+        self.assertIn("#202 is in no wave: blocked by a cycle", out.splitlines())
+        self.assertIn("#204 is in no wave: blocked by #202, in no wave", out.splitlines())
+
     def test_chain_behind_a_blocker_outside_the_plan_is_no_cycle(self):
         issues = copy_issues()
         issue(204, issues)["blockedBy"]["nodes"] = [{"number": 202, "state": "OPEN"}]
