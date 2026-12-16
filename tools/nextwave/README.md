@@ -17,7 +17,7 @@ Writes: `tools/nextwave/nextwave.py`, `tools/nextwave/test_*.py`, `docs/agents/`
 - Any other entry is a path or a glob, matched with Python's `fnmatch`: `*`, `?` and `[...]` work, and `*` also matches `/`.
 - `agent-log/` never counts: files under it are no overlap and make no prediction stale.
 
-This is the syntax the `/plan-waves` skill (`.claude/skills/plan-waves/`) writes and `nextwave.py --lint` will read, as it is (wave launcher, Q11, Q3c). When a body holds several notes, the last one counts.
+The `/plan-waves` skill (`.claude/skills/plan-waves/`, linked for Codex from `.agents/skills/`) writes this syntax, and the planned `nextwave.py --lint` will read it as it is (wave launcher, Q11, Q3c). When a body holds several notes, the last one counts.
 
 ## What the listing does with them
 

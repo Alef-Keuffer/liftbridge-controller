@@ -205,7 +205,7 @@ def apply_links(links):
     for child, blocker in links:
         path = "repos/{{owner}}/{{repo}}/issues/{}/dependencies/blocked_by".format(child)
         line = "#{} blocked by #{}: ".format(child, blocker)
-        if blocker in {b["number"] for b in json.loads(gh("api", path))}:
+        if str(blocker) in gh("api", path, "--paginate", "--jq", ".[].number").split():
             yield line + "already there"
             continue
         blocker_id = gh("api", "repos/{{owner}}/{{repo}}/issues/{}".format(blocker), "--jq", ".id").strip()

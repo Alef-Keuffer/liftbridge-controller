@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 The selection is the same one `nextwave.py` takes: issue numbers, comma lists and ranges (`301-303,308`), or `--label`/`--title` filters. The decisions are in `docs/grilling/2026-12-16-wave-launcher.md`, Q11, Q12 and Q13; the `Writes:` format is in `tools/nextwave/README.md`.
 
-Run every command from the repo root. Writing the predictions into the ticket bodies is this skill's job; the user reviews and corrects them there. Blocker links, new tickets and rewordings wait for the user's choice.
+Claude Code reads this skill from `.claude/skills/plan-waves/` and Codex (`$plan-waves`) from `.agents/skills/plan-waves/`, a symlink to it. Run every command from the repo root. Writing the predictions into the ticket bodies is this skill's job; the user reviews and corrects them there. Blocker links, new tickets and rewordings wait for the user's choice.
 
 ## 1. Resolve the selection
 
@@ -17,7 +17,7 @@ python3 tools/nextwave/nextwave.py <selection>
 git rev-parse --short origin/main
 ```
 
-The script fetches `origin/main`. Note its short SHA and today's date (`YYYY-MM-DD`): every note of this run carries them. The tickets to plan are those in a wave of the output. Done when you have the list of tickets and each one's wave.
+The script fetches `origin/main`. Note its short SHA and today's date (`YYYY-MM-DD`): every note of this run carries them. The tickets to plan are every ticket the output places in a wave, skips as `blocked by`, or puts in no wave; closed and in-flight tickets, and those with sub-issues or no `ready-for-agent` label, are left out. Done when you have the list of tickets and each one's wave, or none.
 
 ## 2. Predict each ticket's writes
 
@@ -49,7 +49,7 @@ Done when that prints `('<sha>', '<date>', [...])` with your list, for every tic
 
 ## 4. Find overlaps and hotspots
 
-Paths match as in `nextwave.written`: a folder covers every file under it, and a glob's `*` also matches `/`. Two entries overlap when one file can match both.
+Entries match files as `tools/nextwave/README.md`, *Predicted writes*, says. Two entries overlap when one file can match both.
 
 - **Overlap**: two tickets of one wave whose writes overlap. Check every pair in every wave.
 - **Hotspot**: a file predicted by 3 or more tickets of the selection, in any waves.

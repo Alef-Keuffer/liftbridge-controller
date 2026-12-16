@@ -285,9 +285,12 @@ class Staleness(unittest.TestCase):
         self.assertIn(TITLE_370, out.splitlines())
 
 
+DB_ID_OFFSET = 7000000000
+
+
 def apply(*argv, blockers=None):
     """Run main with --apply against a fake blocked_by API; return (exit code, stdout, stderr, POSTs).
-    blockers is {issue: [blocker numbers]}; an issue's database id is 7000000000 + its number."""
+    blockers is {issue: [blocker numbers]}; an issue's database id is DB_ID_OFFSET + its number."""
     blockers = {n: list(b) for n, b in (blockers or {}).items()}
     posts = []
     issue_path = re.compile(r"repos/\{owner\}/\{repo\}/issues/(\d+)$")
@@ -296,14 +299,14 @@ def apply(*argv, blockers=None):
     def gh(*args):
         issue_match, blocked_match = issue_path.match(args[1]), blocked_by_path.match(args[1])
         if args[0] == "api" and issue_match and args[2:] == ("--jq", ".id"):
-            return "{}\n".format(7000000000 + int(issue_match.group(1)))
+            return "{}\n".format(DB_ID_OFFSET + int(issue_match.group(1)))
         if args[0] == "api" and blocked_match and args[2:4] == ("--method", "POST"):
-            child, blocker = int(blocked_match.group(1)), int(args[5].split("=")[1]) - 7000000000
+            child, blocker = int(blocked_match.group(1)), int(args[5].split("=")[1]) - DB_ID_OFFSET
             posts.append((child, blocker))
             blockers.setdefault(child, []).append(blocker)
             return json.dumps({"number": child})
-        if args[0] == "api" and blocked_match and len(args) == 2:
-            return json.dumps([{"id": 7000000000 + b, "number": b} for b in blockers.get(int(blocked_match.group(1)), [])])
+        if args[0] == "api" and blocked_match and args[2:] == ("--paginate", "--jq", ".[].number"):
+            return "".join("{}\n".format(b) for b in blockers.get(int(blocked_match.group(1)), []))
         raise AssertionError("unexpected gh call: {}".format(args))
 
     out, err = StringIO(), StringIO()
