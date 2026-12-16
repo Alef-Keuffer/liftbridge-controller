@@ -2,7 +2,6 @@ import copy
 import unittest
 
 import build
-from excerpt import GITHUB
 
 DOCUMENTS = {
     'AGENT_LOG.md': '# Agent log\n'
@@ -115,7 +114,7 @@ class Render(unittest.TestCase):
         self.assertIn('<code>ADR-0012</code> <code>S1</code>', rust)
         self.assertIn('<small>Process 2026-12-16 / abcdef0</small>', rust)
         self.assertIn('<code>RETROSPECTIVE.md:1</code> the Rust skeleton <mark>started on 2026-12-02</mark>, before', rust)
-        self.assertIn('href="%s/blob/%s/RETROSPECTIVE.md?plain=1#L1"' % (GITHUB, SHA), rust)
+        self.assertIn('href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/%s/RETROSPECTIVE.md?plain=1#L1"' % SHA, rust)
 
     def test_the_timeline_names_its_process_revision(self):
         self.assertTrue(self.page.startswith('<p class="source">Process evidence 2026-12-16 / abcdef0</p>'))
