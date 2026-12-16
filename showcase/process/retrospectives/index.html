@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Lift bridge controller · Retrospectives</title>
   <link rel="stylesheet" href="../../overview/report.css">
+  <link rel="stylesheet" href="retrospectives.css">
   <script defer src="../../overview/report.js"></script>
 </head>
 <body data-section="Process">
@@ -13,7 +14,209 @@
   <section class="lead">
     <p class="label">Process / Retrospectives</p>
     <h1>Retrospectives</h1>
-    <p>Planned in #311.</p>
+    <p>The team’s shared retrospective and each student’s own account, as they wrote them, followed by what remained difficult.</p>
+    <nav aria-label="Accounts" class="accounts-nav">
+      <a href="#retrospective">Shared retrospective</a>
+      <a href="#alef-keuffer">Alef Keuffer</a>
+      <a href="#diogo-ferreira">Diogo Ferreira</a>
+      <a href="#luís-arruda">Luís Arruda</a>
+      <a href="#difficulties">What remained difficult</a>
+    </nav>
+  </section>
+  <section class="original" aria-labelledby="original-title">
+    <p class="label" id="original-title">Original writing</p>
+    <p>The complete text of <a href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/RETROSPECTIVE.md">RETROSPECTIVE.md ↗</a>, word for word. Its figures are those of the day each part was written and are not updated.</p>
+  </section>
+<section id="accounts">
+<article aria-labelledby="retrospective">
+<h2 id="retrospective">Retrospective</h2>
+<p class="byline">By the team</p>
+<p>Each of us owned one implementation of the lift bridge controller, in a language we write (<a href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/docs/adr/0007-three-implementations-one-owner-each.md">ADR-0007</a>): <strong>Rust</strong> (<a href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/rust/"><code>rust/</code></a>), <strong>Java 21</strong> (<a href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/java/"><code>java/</code></a>) and <strong>Ada/SPARK</strong> (<a href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/ada/"><code>ada/</code></a>). All three run against the same specification (<a href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/SPEC.md"><code>SPEC.md</code></a>), test plan (<a href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/TEST.md"><code>TEST.md</code></a>), glossary (<a href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/GLOSSARY.md"><code>GLOSSARY.md</code></a>), scenario files and expected logs (<a href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/scenarios/"><code>scenarios/</code></a>). Running three implementations against one oracle also cross-checked the specification itself.</p>
+<h3 id="what-worked-well">What worked well</h3>
+<ul>
+<li><strong>Grilling before writing specs or code.</strong> Using Matt Pocock&#39;s <a href="https://github.com/mattpocock/skills/tree/main/skills/engineering/grill-with-docs"><code>grill-with-docs</code></a> skill to interrogate every design question before writing <a href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/SPEC.md"><code>SPEC.md</code></a> prevented vague requirements from leaking into code. We documented our grilling records in <a href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/docs/grilling/"><code>docs/grilling/</code></a>.</li>
+<li><strong>Documentation first.</strong> <a href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/SPEC.md"><code>SPEC.md</code></a>, <a href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/TEST.md"><code>TEST.md</code></a> and <a href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/scenarios/"><code>scenarios/</code></a> came first, but the Rust skeleton (<a href="https://github.com/Alef-Keuffer/liftbridge-controller/issues/25">#25</a>) started on 2026-12-02, before they were frozen. The TLA+ pre-freeze gate (<a href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/docs/adr/0012-tla-model-and-safety-only-checker.md">ADR-0012</a>) froze the controllers&#39; state machines on 2026-12-06 and 2026-12-07, while the implementations were already under way. From then on, Rust, Java and Ada/SPARK were aligned to one frozen specification.</li>
+<li><strong>Shared verification tooling across all three languages.</strong> We kept <a href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/tracecheck/"><code>tracecheck/</code></a> unchanged from <a href="https://github.com/joaopascoalfariafeup/airlock/tree/51eb571"><code>reference/airlock</code></a>, and added one shared Python safety checker (<a href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/safetycheck/"><code>safetycheck/</code></a>) and one unified runner (<a href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/scenariocheck/"><code>scenariocheck/</code></a>). Every implementation was judged by the exact same oracle standard, with no duplicated safety logic in any language.</li>
+<li><strong>Deep PR stacks, small PRs.</strong> Our deepest stack reached 12 pull requests (Ada, <a href="https://github.com/Alef-Keuffer/liftbridge-controller/pull/152">#152</a> to <a href="https://github.com/Alef-Keuffer/liftbridge-controller/pull/163">#163</a>). Each PR stayed small enough for one agent session to review against the specification. The cost was rebasing the whole stack whenever a lower PR changed.</li>
+</ul>
+<h3 id="what-didnt-work-well">What didn&#39;t work well</h3>
+<ul>
+<li><strong>Token limits and review overhead.</strong> In our experience, reviewing pull requests consumed more tokens than generating the implementations themselves, and slowed iteration whenever we hit rate limits.</li>
+<li><strong>Slow scenario suites.</strong> The scenario suites ran at the reference <code>speed = 10</code> (<a href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/TEST.md#34-testing-on-real-threads"><code>TEST.md</code></a>, section 3.4), one scenario at a time, which took about 8 minutes per suite. Ada (<a href="https://github.com/Alef-Keuffer/liftbridge-controller/issues/160">#160</a>, <a href="https://github.com/Alef-Keuffer/liftbridge-controller/pull/162">PR #162</a>) and Rust (<a href="https://github.com/Alef-Keuffer/liftbridge-controller/issues/206">#206</a>, <a href="https://github.com/Alef-Keuffer/liftbridge-controller/pull/207">PR #207</a>) then moved to <code>speed = 20</code>, the safe upper bound, with 4 runs in parallel. The Rust runs went from 484 s to 63 s.</li>
+</ul>
+<h3 id="what-we-would-improve">What we would improve</h3>
+<ul>
+<li><strong>Agree on one agent workflow from the start.</strong> We shared <a href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/AGENTS.md"><code>AGENTS.md</code></a> and the <a href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/agent-log/README.md"><code>agent-log/</code></a> entry format from day one, but not the skills. One member ran every session in Antigravity with no skill, outside the grilling, ticket, implement and review loop the others used (described in <a href="#diogo-ferreira">Diogo Ferreira&#39;s reflection</a>). Agreeing on that loop upfront would likely have made our sessions and cross-member reviews more uniform.</li>
+</ul>
+<h3 id="how-collaboration-between-people-and-agents-worked">How collaboration between people and agents worked</h3>
+<ul>
+<li><strong>Shared contract, isolated roles.</strong> The three of us collaborated on <a href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/SPEC.md"><code>SPEC.md</code></a>, <a href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/TEST.md"><code>TEST.md</code></a>, <a href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/GLOSSARY.md"><code>GLOSSARY.md</code></a>, and <a href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/scenarios/"><code>scenarios/</code></a> during the documentation phase. Then each student owned one implementation (<a href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/rust/"><code>rust/</code></a>, <a href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/java/"><code>java/</code></a>, <a href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/ada/"><code>ada/</code></a>). Each feature became a GitHub issue naming its role, and each agent session served only one role.</li>
+<li><strong>Context files as the shared prompt.</strong> Root <a href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/AGENTS.md"><code>AGENTS.md</code></a> plus per-language <code>AGENTS.md</code> files (<a href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/rust/AGENTS.md"><code>rust/AGENTS.md</code></a>, <a href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/java/AGENTS.md"><code>java/AGENTS.md</code></a>, <a href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/ada/AGENTS.md"><code>ada/AGENTS.md</code></a>) were our standard requirements for agentic work. They pointed agents to <a href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/SPEC.md"><code>SPEC.md</code></a> and <a href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/TEST.md"><code>TEST.md</code></a> as the source of truth and listed the constructs we forbade.</li>
+<li><strong>External skills instead of <code>.github/skills/</code>.</strong> The airlock keeps custom skills in <a href="https://github.com/joaopascoalfariafeup/airlock/tree/51eb571/.github/skills"><code>.github/skills/</code></a>, and <a href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/AGENTS.md"><code>AGENTS.md</code></a> asks us to mirror it. We used external <a href="https://github.com/mattpocock/skills"><code>mattpocock-skills:*</code></a> plugin skills instead, such as <a href="https://github.com/mattpocock/skills/tree/main/skills/engineering/grill-with-docs"><code>grill-with-docs</code></a>, <a href="https://github.com/mattpocock/skills/tree/main/skills/engineering/to-tickets"><code>to-tickets</code></a>, <a href="https://github.com/mattpocock/skills/tree/main/skills/engineering/implement"><code>implement</code></a>, and <a href="https://github.com/mattpocock/skills/tree/main/skills/engineering/code-review"><code>code-review</code></a>. The exact skills used in each session are recorded in <a href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/agent-log/"><code>agent-log/</code></a> and summarized in <a href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/AGENT_LOG.md"><code>AGENT_LOG.md</code></a>.</li>
+<li><strong>Models.</strong> Sessions ran on Claude Opus 5.5 (Claude Code and T3 Code, 113 entries), Gemini 4 Neon (Antigravity, 60 entries) and Gemini 4 Carbon (Antigravity, 1 entry), and three entries name no model. Each entry&#39;s <code>Tools</code> line in <a href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/agent-log/"><code>agent-log/</code></a> names its model and skills.</li>
+<li><strong>Human decisions.</strong> In each grilling the agent proposed a recommended answer and a human chose. The choices are recorded in <a href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/docs/grilling/"><code>docs/grilling/</code></a>, and the decisions that are hard to reverse in <a href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/docs/adr/"><code>docs/adr/</code></a>.</li>
+</ul>
+<h3 id="agents-mistakes-and-how-they-were-caught">Agents&#39; mistakes and how they were caught</h3>
+<p>Each is described in <a href="#alef-keuffer">Alef Keuffer&#39;s reflection</a>:</p>
+<ul>
+<li><code>...</code> gaps written into four expected logs (<a href="https://github.com/Alef-Keuffer/liftbridge-controller/pull/80">PR #80</a>), caught on a reread. See <a href="#what-i-would-change-the-prose-as-the-authority">What I would change</a>.</li>
+<li>A give-up rule that stranded a waiting boat, caught by a question and a grilling. See <a href="#what-i-would-change-the-prose-as-the-authority">What I would change</a>.</li>
+<li>A GNATprove cache saved only on success (<a href="https://github.com/Alef-Keuffer/liftbridge-controller/pull/163">PR #163</a>), caught when a failed run&#39;s rerun started cold. See <a href="#first-drafts-work-but-are-not-tuned">First drafts work, but are not tuned</a>.</li>
+<li>A proof close to the step limit, caught by a CI timeout. See <a href="#first-drafts-work-but-are-not-tuned">First drafts work, but are not tuned</a>.</li>
+<li>A grilling record reported as recorded but never committed, caught later and answered by <a href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/tools/finishsession/finishsession.py"><code>finishsession.py</code></a>. See <a href="#the-overhead-paid-for-itself">The overhead paid for itself</a>.</li>
+</ul>
+<p>Described in <a href="#diogo-ferreira">Diogo Ferreira&#39;s reflection</a>:</p>
+<ul>
+<li>Plan, runtime and test-driver mismatches in the Java stack (<a href="https://github.com/Alef-Keuffer/liftbridge-controller/pull/168">PR #168</a>, <a href="https://github.com/Alef-Keuffer/liftbridge-controller/pull/179">PR #179</a>, <a href="https://github.com/Alef-Keuffer/liftbridge-controller/pull/181">PR #181</a>), including <code>ADR-0007</code> role-boundary slips, <code>null</code> movement state, swallowed <code>InterruptedException</code>s, and broken waiting-car arrival order on <code>Stopped</code> replies; caught by PR reviews and fixed before merging. See <a href="#mistakes-and-running-without-skills">Mistakes and running without skills</a>.</li>
+<li>Controller and traceability drift across the Java PRs (<a href="https://github.com/Alef-Keuffer/liftbridge-controller/pull/183">PR #183</a> to <a href="https://github.com/Alef-Keuffer/liftbridge-controller/pull/188">PR #188</a>), including duplicated transition logic (such as <code>boatWaits</code> across <code>T12</code> and <code>T20</code>), over-claimed traceability tags (<code>P6</code>, <code>P11</code>, <code>D18</code>), and stale test/CI leftovers after rebasing; caught by PR reviews and fixed before merging. See <a href="#mistakes-and-running-without-skills">Mistakes and running without skills</a>.</li>
+</ul>
+</article>
+<h2 id="personal-reflections">Personal reflections</h2>
+<article aria-labelledby="alef-keuffer">
+<h3 id="alef-keuffer">Alef Keuffer</h3>
+<p class="byline">By Alef Keuffer</p>
+<p>I ran most of the agent sessions (140 of the 177 entries in <a href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/agent-log/"><code>agent-log/</code></a>) and own the Ada/SPARK implementation.</p>
+<h4 id="the-process-that-worked">The process that worked</h4>
+<p>Almost every piece of work went through the same loop, built on Matt Pocock&#39;s skills:</p>
+<ol>
+<li>A grilling session (<a href="https://github.com/mattpocock/skills/tree/main/skills/engineering/grill-with-docs"><code>grill-with-docs</code></a>) questioned me on one design question at a time, each with a recommended answer, until nothing was left assumed. It ended by recording the decisions: terms in <a href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/GLOSSARY.md"><code>GLOSSARY.md</code></a>, an ADR when a decision was hard to reverse, and a record in <a href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/docs/grilling/"><code>docs/grilling/</code></a>.</li>
+<li><a href="https://github.com/mattpocock/skills/tree/main/skills/engineering/to-spec"><code>/to-spec</code></a> or <a href="https://github.com/mattpocock/skills/tree/main/skills/engineering/to-tickets"><code>/to-tickets</code></a> cut the decisions into GitHub issues, each naming its role.</li>
+<li>A fresh session per ticket ran <a href="https://github.com/mattpocock/skills/tree/main/skills/engineering/implement"><code>/implement</code></a>, test first, with the role named in the prompt.</li>
+<li>A review session read the pull request against the specification.</li>
+<li>Each session committed its own work, and <a href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/tools/finishsession/finishsession.py"><code>finishsession.py</code></a> pushed it and opened the pull request.</li>
+</ol>
+<p>Grilling and implementation never shared a session, so the design was settled before any code existed, and each implementing agent started from a small, written ticket instead of a long conversation.</p>
+<h4 id="the-specification-was-the-hard-part">The specification was the hard part</h4>
+<p>Writing code was fast; getting the specification right took most of the project. <a href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/SPEC.md"><code>SPEC.md</code></a> has 29 commits, 10 of them on a single day (2026-12-03). Of our 15 ADRs, 10 change or clarify it. We kept finding gaps: a boat that gave up its turn could strand the boat waiting behind it (<a href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/docs/adr/0006-approach-sensor-reports-occupancy.md">ADR-0006</a>). The race bugs behind <a href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/docs/adr/0006-approach-sensor-reports-occupancy.md">ADR-0006</a>, <a href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/docs/adr/0009-span-sensor-starts-at-road-light.md">0009</a>, <a href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/docs/adr/0010-road-keeps-its-minimum-open-time.md">0010</a> and <a href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/docs/adr/0011-channel-starts-at-boat-signal.md">0011</a> were, in <a href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/docs/adr/0012-tla-model-and-safety-only-checker.md">ADR-0012</a>&#39;s words, &quot;found reactively, one at a time, by reading prose&quot;. What ended that was the TLA+ model (<a href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/model/LiftBridge.tla"><code>model/LiftBridge.tla</code></a>) and a pre-freeze gate: no state-machine change enters <a href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/SPEC.md"><code>SPEC.md</code></a> or <a href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/scenarios/"><code>scenarios/</code></a> until TLC passes. After the gate landed, the controllers&#39; state machines in <a href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/SPEC.md"><code>SPEC.md</code></a> did not change. The later edits were wording, property restatements, and the environment&#39;s messages, which the model was aligned to within the hour (2026-12-04).</p>
+<h4 id="what-i-would-change-the-prose-as-the-authority">What I would change: the prose as the authority</h4>
+<p>If I did this again, I would not make a prose document the authority. We did have a formal model: 1226 lines of TLA+, which <a href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/docs/adr/0012-tla-model-and-safety-only-checker.md">ADR-0012</a> calls &quot;the formal specification&quot;, next to the 527 lines of <a href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/SPEC.md"><code>SPEC.md</code></a>. It arrived late, after 24 commits to the prose. And <a href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/AGENTS.md"><code>AGENTS.md</code></a> kept <a href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/SPEC.md"><code>SPEC.md</code></a> as the only source for tickets, so the two had to be kept in step by hand. I would start from an executable model (TLA+, or a machine-readable state table) and derive the prose and the expected logs from it. We rejected exactly that generator in <a href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/docs/adr/0012-tla-model-and-safety-only-checker.md">ADR-0012</a>, because the freeze was days away; at the start of the project it would have been worth it.</p>
+<p>In my experience, agents are also weak at iterating over a written specification. One wrote <code>...</code> gaps into four expected logs (<a href="https://github.com/Alef-Keuffer/liftbridge-controller/pull/80">PR #80</a>) instead of asking whether the design could avoid the race, which I caught only by rereading them. The answer was a fixed message order (<a href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/SPEC.md#35-summary-of-design-decisions">D20</a>), and the gaps went away. The give-up rule that stranded a waiting boat survived until my own question and a grilling exposed it. I might be wrong about the cause: our specification was spread over <a href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/SPEC.md"><code>SPEC.md</code></a>, <a href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/TEST.md"><code>TEST.md</code></a>, the ADRs and the grilling records, and that is many places for any reader, human or agent, to keep consistent.</p>
+<h4 id="my-token-budget-was-the-limit">My token budget was the limit</h4>
+<p>Agents are quick, but my token budget decided how far the Ada implementation went. I wanted SPARK&#39;s platinum level, full functional correctness. <a href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/docs/adr/0014-ada-implementation-is-spark-throughout.md">ADR-0014</a> settled for gold everywhere: each decision function has one contract case per transition, and each property local to one component is a ghost invariant named after its TLA+ invariant. Proof is expensive to iterate on. The project has 2720 checks, and a cold proof of them all takes 239 s of wall time and 2257 s of CPU. Platinum would have taken the tokens I needed for everything else, and I doubt I had enough tokens to reach it at all.</p>
+<p>At delivery (2026-12-10), gold everywhere is decided but not finished. The controllers, the fake hardware, the scenario reader, the environment&#39;s step function and <a href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/ada/src/driver/log_writer.ads"><code>Log_Writer</code></a> are at gold. Four tickets remain open:</p>
+<ul>
+<li><a href="https://github.com/Alef-Keuffer/liftbridge-controller/issues/201">#201</a>: <a href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/ada/src/system/run_context.ads"><code>Run_Context</code></a></li>
+<li><a href="https://github.com/Alef-Keuffer/liftbridge-controller/issues/202">#202</a>: the <a href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/ada/src/system/bridge.ads"><code>Bridge</code></a> tasks, queue endpoints and <a href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/ada/src/system/bridge.ads"><code>Start</code></a></li>
+<li><a href="https://github.com/Alef-Keuffer/liftbridge-controller/issues/203">#203</a>: <a href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/ada/src/driver/bridge_main.adb"><code>Bridge_Main</code></a>&#39;s speed parsing</li>
+<li><a href="https://github.com/Alef-Keuffer/liftbridge-controller/issues/204">#204</a>: <a href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/ada/src/driver/environment.ads"><code>Environment.Run</code></a> and the run sequence</li>
+</ul>
+<h4 id="first-drafts-work-but-are-not-tuned">First drafts work, but are not tuned</h4>
+<p>The agents&#39; CI and tooling setups worked on the first try but were rarely efficient, and I had to ask for each improvement. The first GNATprove cache in CI (<a href="https://github.com/Alef-Keuffer/liftbridge-controller/pull/163">PR #163</a>) used <a href="https://github.com/actions/cache"><code>actions/cache</code></a>, which saves only when the job succeeds, so a failed proof run left nothing for its rerun. That was fixed only on 2026-12-10, in <a href="https://github.com/Alef-Keuffer/liftbridge-controller/pull/208">PR #208</a>. The cache did not help agents working in worktrees on my machine either, until a separate grilling and ticket gave every worktree and CI one shared cache (<a href="https://github.com/Alef-Keuffer/liftbridge-controller/issues/216">#216</a>, <a href="https://github.com/Alef-Keuffer/liftbridge-controller/pull/225">PR #225</a>).</p>
+<p>Proof time behaved the same way. The gold contracts for <a href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/ada/src/driver/log_writer.ads"><code>Log_Writer</code></a> (<a href="https://github.com/Alef-Keuffer/liftbridge-controller/pull/208">PR #208</a>) proved locally. But one loop invariant needed 5975 Z3 steps, close to the level-2 limit, and the slower CI runner timed out. A second session added ghost constants and asserts, each proved, and the invariant then took one step. My question in that session was whether those asserts were cheating. They were not, but checking that the agent made the proof faster without weakening it was my job, as <a href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/docs/adr/0014-ada-implementation-is-spark-throughout.md">ADR-0014</a>&#39;s ban on <code>pragma Annotate</code> intends. I would add a step to <a href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/ada/AGENTS.md"><code>ada/AGENTS.md</code></a>, after <a href="https://github.com/mattpocock/skills/tree/main/skills/engineering/implement"><code>/implement</code></a>, that finds the checks close to the step limit and tightens their proofs before the pull request goes up.</p>
+<h4 id="the-overhead-paid-for-itself">The overhead paid for itself</h4>
+<p>The rules, hooks and logging we added cost time, but each one answered a real failure:</p>
+<ul>
+<li><a href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/tools/finishsession/finishsession.py"><code>finishsession.py</code></a> came after an agent reported a grilling record as recorded but never committed it.</li>
+<li>The shared proof cache cut a fresh proof from 239 s to 3.8 s.</li>
+<li>The TLC gate stopped the specification&#39;s race bugs from being found one at a time.</li>
+</ul>
+</article>
+<article aria-labelledby="diogo-ferreira">
+<h3 id="diogo-ferreira">Diogo Ferreira</h3>
+<p class="byline">By Diogo Ferreira</p>
+<p>I owned the Java 21 implementation (<a href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/java/"><code>java/</code></a>) and ran my sessions in Antigravity without external skills.</p>
+<h4 id="importance-of-documentation">Importance of documentation</h4>
+<p>Having to manage the Java implementation showed me how much faster and simpler agentic coding becomes once the documentation is well defined from the start. Starting after <a href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/SPEC.md"><code>SPEC.md</code></a>, <a href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/TEST.md"><code>TEST.md</code></a>, <a href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/GLOSSARY.md"><code>GLOSSARY.md</code></a>, and <a href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/scenarios/"><code>scenarios/</code></a> were frozen made implementing all 19 scenarios straightforward, but it also showed how easily small contract and specification issues slip past initial test runs.</p>
+<h4 id="mistakes-and-running-without-skills">Mistakes and running without skills</h4>
+<p>Peer reviews on my stacked PRs caught what looked correct when I first checked but was in fact not agreeing with the specs. It seems that human review is the real bottleneck rather than code generation.</p>
+<p>A big reason for the volume of review findings was that I ran every session without skills, outside the <code>grill-with-docs</code>, <code>to-tickets</code>, <code>implement</code>, and <code>code-review</code> loop the others used. Desyncs with <a href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/SPEC.md"><code>SPEC.md</code></a>, <a href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/TEST.md"><code>TEST.md</code></a>, and <a href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/java/AGENTS.md"><code>java/AGENTS.md</code></a> slipped into the stack and meant that many PRs (<a href="https://github.com/Alef-Keuffer/liftbridge-controller/pull/168">PR #168</a>, <a href="https://github.com/Alef-Keuffer/liftbridge-controller/pull/179">#179</a>, <a href="https://github.com/Alef-Keuffer/liftbridge-controller/pull/181">#181</a>, <a href="https://github.com/Alef-Keuffer/liftbridge-controller/pull/183">#183</a>–<a href="https://github.com/Alef-Keuffer/liftbridge-controller/pull/188">#188</a>) needed dedicated review-fix sessions:</p>
+<ul>
+<li><strong>Plan desyncs (<a href="https://github.com/Alef-Keuffer/liftbridge-controller/pull/168">PR #168</a>):</strong> <code>ADR-0007</code> role boundaries were mixed (controller loops placed in a <code>test driver</code> ticket and tests in <code>controller</code> tickets), and <code>D15</code> timer rules were incomplete.</li>
+<li><strong>Runtime and driver bugs hidden behind passing tests (<a href="https://github.com/Alef-Keuffer/liftbridge-controller/pull/179">PR #179</a>, <a href="https://github.com/Alef-Keuffer/liftbridge-controller/pull/181">PR #181</a>):</strong> The code used <code>null</code> movement state against <a href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/java/AGENTS.md"><code>java/AGENTS.md</code></a>, swallowed <code>InterruptedException</code>s on active runs, omitted <code>hwBarriers</code> and <code>hwSpanPos</code> tracking (<a href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/SPEC.md"><code>SPEC.md</code></a>), and appended <code>Stopped</code> cars to the back of the waiting list instead of preserving arrival order.</li>
+<li><strong>Controller and traceability drift (<a href="https://github.com/Alef-Keuffer/liftbridge-controller/pull/183">PR #183</a>–<a href="https://github.com/Alef-Keuffer/liftbridge-controller/pull/188">PR #188</a>):</strong> Without a <code>code-review</code> skill enforcing Criterion 4, the agent over-claimed traceability tags (<code>P6</code>, <code>P11</code>, <code>D18</code>), duplicated transition logic across arms (such as <code>boatWaits</code> in <code>T12</code> and <code>T20</code>), and left stale test and CI artifacts after rebasing.</li>
+</ul>
+<p>Because the PRs were stacked, every fix near the bottom of the stack had to be rebased and re-verified all the way up. Adopting the same skill-driven review loop before pushing would have hopefully caught most of these desyncs locally instead of shifting the cost onto peer reviewers.</p>
+<h4 id="changing-of-models">Changing of models</h4>
+<p>I noticed a huge difference in quality when moving from the free tier of GitHub Copilot to the Plus plan in Gemini (Antigravity), as well as between the Carbon and Neon models inside Gemini. The stronger models followed the frozen specification, <a href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/java/AGENTS.md"><code>java/AGENTS.md</code></a> rules, and multi-file refactoring instructions much more reliably, cutting down the number of manual corrections needed per session.</p>
+</article>
+<article aria-labelledby="luís-arruda">
+<h3 id="luís-arruda">Luís Arruda</h3>
+<p class="byline">By Luís Arruda</p>
+<p>I owned the Rust implementation (<a href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/rust">rust/</a>). I used to-tickets to cut the work into GitHub issues, and later rewrote them by hand when the specification froze. I used implement to build each ticket, starting from a failing scenario, and code-review at the end of each ticket. The review was where most corrections came from: two sub-agents checked each change, one against the repository&#39;s standards and one against the ticket and the specification.</p>
+<h4 id="programming-was-the-fast-part">Programming was the fast part</h4>
+<p>Once the specification was frozen, the Rust implementation moved quickly. The code itself was rarely the bottleneck. The car-on-the-span ticket (#31, scenarios S5 and S16) needed only small corrections from the review: a traceability tag that claimed too much, and two unit tests that checked too little. No logic changed.</p>
+<p>The same was true across the group. Because SPEC.md, TEST.md and the scenario files were shared and language-independent, the same behavior was implemented in Rust, Ada and Java without rewriting the specification for each language.</p>
+<h4 id="controlling-the-context-was-the-hard-part">Controlling the context was the hard part</h4>
+<p>I started a Rust skeleton before the specification was frozen. The specification kept changing, so that work went stale. I had to reformulate the Rust tickets and rebuild the skeleton against the frozen version. If I did this again, I would wait for the freeze before writing any implementation code, or keep the early skeleton to the parts that could not change: threads, queues and the log.</p>
+<p>The harder problem was deciding what the agent should read. The specification was spread over SPEC.md, TEST.md, GLOSSARY.md, the ADRs, the grilling records and rust/AGENTS.md. Giving the agent everything made sessions slow and expensive, and giving it too little meant it guessed. Small tickets that named the ids they served (T1 to T36, S1 to S21) worked best. Each session got one ticket, one role (controller or test driver), the ids it served and rust/AGENTS.md, and started with only what it needed.</p>
+<h4 id="the-agents-mistake-i-caught">The agent&#39;s mistake I caught</h4>
+<p>The first scenario runner was correct but slow. It ran the 28 scenario runs one after the other at 10 times real time, so the scenarios took about 8 minutes in CI, against about 1.5 minutes for the Ada implementation. The agent had chosen this to be safe: runs at the same time might delay each other&#39;s threads. It never checked the cost. I noticed it from the CI check on a pull request. A separate session made two changes, as the Ada test driver does:</p>
+<ul>
+<li>it raised the speed to 20, the safe upper bound in TEST.md;</li>
+<li>it ran 4 scenario runs at a time.</li>
+</ul>
+<p>The Rust CI job went from about 8.5 minutes to about 1.5, with the same 28 runs judged.</p>
+</article>
+</section>
+  <section id="difficulties" aria-labelledby="difficulties-title">
+    <p class="label">Editorial summary, written for this site</p>
+    <h2 id="difficulties-title">What remained difficult</h2>
+    <p>This summary is not part of the retrospective. Each point opens the line of RETROSPECTIVE.md it rests on; where they differ, the accounts above are the authority.</p>
+    <div class="themes">
+      <article>
+        <h3>Review effort</h3>
+        <dl>
+          <dt>Effect</dt>
+          <dd><a data-process="RETROSPECTIVE.md" data-excerpt="reviewing pull requests consumed more tokens than generating the implementations themselves">Reviewing pull requests took more tokens than generating the implementations (shared)</a></dd>
+          <dd><a data-process="RETROSPECTIVE.md" data-excerpt="needed dedicated review-fix sessions">Many Java pull requests needed dedicated review-fix sessions (Diogo Ferreira)</a></dd>
+          <dt>Change</dt>
+          <dd><a data-process="RETROSPECTIVE.md" data-excerpt="two sub-agents checked each change">Each Rust ticket ended with a review by two sub-agents, against the standards and against the ticket and specification (Luís Arruda)</a></dd>
+          <dt>Still open</dt>
+          <dd><a data-process="RETROSPECTIVE.md" data-excerpt="human review is the real bottleneck rather than code generation">Human review, not code generation, was the bottleneck (Diogo Ferreira)</a></dd>
+          <dd><a data-process="RETROSPECTIVE.md" data-excerpt="rebasing the whole stack whenever a lower PR changed">A stack of pull requests had to be rebased whenever a lower one changed (shared)</a></dd>
+        </dl>
+      </article>
+      <article>
+        <h3>Different workflows</h3>
+        <dl>
+          <dt>Effect</dt>
+          <dd><a data-process="RETROSPECTIVE.md" data-excerpt="One member ran every session in Antigravity with no skill">One member ran every session without skills, outside the loop the others used (shared)</a></dd>
+          <dd><a data-process="RETROSPECTIVE.md" data-excerpt="slipped into the stack and meant that many PRs">Desyncs with the specification slipped into the Java stack (Diogo Ferreira)</a></dd>
+          <dt>Still open</dt>
+          <dd><a data-process="RETROSPECTIVE.md" data-excerpt="Agreeing on that loop upfront">The team names one agreed agent workflow from the start as what it would improve (shared)</a></dd>
+        </dl>
+      </article>
+      <article>
+        <h3>Token limits</h3>
+        <dl>
+          <dt>Effect</dt>
+          <dd><a data-process="RETROSPECTIVE.md" data-excerpt="my token budget decided how far the Ada implementation went">The token budget decided how far the Ada/SPARK implementation went (Alef Keuffer)</a></dd>
+          <dd><a data-process="RETROSPECTIVE.md" data-excerpt="Giving the agent everything made sessions slow and expensive">Giving the agent every document made sessions slow and expensive (Luís Arruda)</a></dd>
+          <dt>Change</dt>
+          <dd><a data-process="RETROSPECTIVE.md" data-excerpt="settled for gold everywhere">The Ada/SPARK target settled at gold everywhere instead of platinum (Alef Keuffer)</a></dd>
+          <dd><a data-process="RETROSPECTIVE.md" data-excerpt="Small tickets that named the ids they served">Small tickets naming the ids they served worked best for the Rust sessions (Luís Arruda)</a></dd>
+          <dt>Still open</dt>
+          <dd><a data-process="RETROSPECTIVE.md" data-excerpt="Four tickets remain open">At delivery on 2026-12-10, four tickets for gold remained open (Alef Keuffer)</a></dd>
+        </dl>
+      </article>
+      <article>
+        <h3>Test duration</h3>
+        <dl>
+          <dt>Effect</dt>
+          <dd><a data-process="RETROSPECTIVE.md" data-excerpt="which took about 8 minutes per suite">At speed 10, one scenario at a time, a scenario suite took about 8 minutes (shared)</a></dd>
+          <dt>Change</dt>
+          <dd><a data-process="RETROSPECTIVE.md" data-excerpt="The Rust runs went from 484 s to 63 s.">Ada and Rust moved to speed 20 with 4 runs in parallel; the Rust runs went from 484 s to 63 s (shared)</a></dd>
+          <dd><a data-process="RETROSPECTIVE.md" data-excerpt="went from about 8.5 minutes to about 1.5">The Rust CI job went from about 8.5 to about 1.5 minutes (Luís Arruda)</a></dd>
+          <dd><a data-process="RETROSPECTIVE.md" data-excerpt="cut a fresh proof from 239 s to 3.8 s">A shared proof cache cut a fresh Ada/SPARK proof from 239 s to 3.8 s (Alef Keuffer)</a></dd>
+        </dl>
+      </article>
+      <article>
+        <h3>Ambiguous requirements</h3>
+        <dl>
+          <dt>Effect</dt>
+          <dd><a data-process="RETROSPECTIVE.md" data-excerpt="getting the specification right took most of the project">Getting the specification right took most of the project (Alef Keuffer)</a></dd>
+          <dd><a data-process="RETROSPECTIVE.md" data-excerpt="found reactively, one at a time, by reading prose">Race bugs were found one at a time, by reading prose (Alef Keuffer, quoting ADR-0012)</a></dd>
+          <dd><a data-process="RETROSPECTIVE.md" data-excerpt="so that work went stale">A Rust skeleton started before the freeze went stale (Luís Arruda)</a></dd>
+          <dd><a data-process="RETROSPECTIVE.md" data-excerpt="small contract and specification issues slip past initial test runs">Small contract and specification issues slipped past the first Java test runs (Diogo Ferreira)</a></dd>
+          <dt>Change</dt>
+          <dd><a data-process="RETROSPECTIVE.md" data-excerpt="What ended that was the TLA+ model">A TLA+ model and a pre-freeze TLC gate ended that (Alef Keuffer)</a></dd>
+          <dt>Still open</dt>
+          <dd><a data-process="RETROSPECTIVE.md" data-excerpt="I would not make a prose document the authority">A prose document stayed the authority, kept in step with the model by hand (Alef Keuffer)</a></dd>
+          <dd><a data-process="RETROSPECTIVE.md" data-excerpt="that is many places for any reader">The specification was spread over many documents for any reader to keep consistent (Alef Keuffer)</a></dd>
+        </dl>
+      </article>
+    </div>
+    <p class="source" data-revision="7fadd5efce89f50e0a72b30f931cc9a3e593fbeb">Process evidence <a data-process="RETROSPECTIVE.md">2026-12-16 / 7fadd5e</a></p>
   </section>
 </main>
 <footer></footer>
