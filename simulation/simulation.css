@@ -111,7 +111,7 @@ mark { background: var(--ink); color: var(--paper); font-weight: bold }
 #scrub { width: 100%; accent-color: var(--accent); margin: 0 0 .35rem }
 .tools label { display: flex; align-items: center; gap: .35rem; font-size: .85rem; color: var(--muted) }
 .tools select { padding: .2rem .3rem; font-size: .85rem }
-#skip { margin-right: auto; font: .8rem var(--mono); color: var(--muted) }
+#skip { flex: 1 1 0; min-width: 0; font: .8rem var(--mono); color: var(--muted) }
 #match { margin: .35rem 0 0; height: 2.8em; overflow: auto; font: .82rem/1.4 var(--mono); color: var(--muted); overflow-wrap: anywhere }
 #ids { color: var(--accent); font-weight: bold }
 #diagram .timer { grid-column: 2; font: .75rem var(--mono); color: var(--muted) }
