@@ -21,8 +21,14 @@ with an HTTP server. Live execution still uses the separate site/serve.py.
 
 The generator reads the working tree, stamps local assets with HEAD and
 labels process links with the selected commit and its date (default HEAD).
-The build names claims to review on stderr if either cited retrospective
-section differs from the revision pinned in Overview. Capture dates and revisions come from site/runs. Use a new empty directory
+Each Overview claim with a `data-passage` becomes an evidence control: the
+one line that holds the passage, its line permalink on GitHub, and the date
+and commit of its source. Execution passages come from the capture in
+site/runs, process passages from the selected commit. A passage missing at
+its revision, or found on more than one line, stops the build. A process
+passage whose line differs from the revision pinned in Overview is named
+for review on stderr. A documentation-only rebuild changes only the process
+evidence in overview/index.html. Use a new empty directory
 for each build. Pages continues to build only committed site/ and the
 classic-baseline tag in a separate directory.
 

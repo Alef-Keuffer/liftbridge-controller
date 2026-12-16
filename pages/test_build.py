@@ -153,15 +153,64 @@ def get(url):
         return res.read()
 
 
+REVIEWED = 'f0df2e7b74ff65101dde701c1064a1b792080685'  # the process revision Overview cites
+EARLIER = '96f683b7d41b40b9dd5be14ef4a53befe93cb620'  # its arrival-order passage reads differently, two lines up
+UNWRITTEN = '92351a5e5ab9b338c33e64cb2dc7c4e1d11decff'  # before the arrival-order passage was written
+CAPTURE = '66a6c80c9ef1fcd2043d3103434eb1a8ab281a86'  # site/runs/summary.json
+EVIDENCE = re.compile(r'<details class="evidence">.*?</details>', re.S)
+
+
+def offline(out, process):
+    return subprocess.run(['python3', str(build.REPO / 'pages/offline.py'), str(out), '--process', process],
+                          capture_output=True, text=True)
+
+
 class Offline(unittest.TestCase):
-    def test_changed_process_evidence_names_claim_for_review(self):
-        # The first retrospective predates the reviewed account.
+    # Verifies: D10. Grader experience Q13, Q45: each claim beside its passage, at its own revision.
+    def test_each_claim_cites_its_passage_at_its_own_revision(self):
         with tempfile.TemporaryDirectory() as tmp:
-            result = subprocess.run(['python3', str(build.REPO / 'pages/offline.py'), tmp,
-                                     '--process', 'ecbf18fb4b1d20407cba4d8c8eb4b054b4b9c26f'],
-                                    capture_output=True, text=True)
+            self.assertEqual(offline(tmp, REVIEWED).returncode, 0)
+            page = (Path(tmp) / 'overview/index.html').read_text(encoding='utf-8')
+        blocks = EVIDENCE.findall(page)
+        self.assertEqual(len(blocks), 4)
+        p1 = next(b for b in blocks if 'P1' in b)
+        self.assertIn('href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/%s/SPEC.md?plain=1#L61"'
+                      % CAPTURE, p1)
+        self.assertIn('Capture 2026-12-11 / 66a6c80', p1)
+        self.assertIn('SPEC.md:61', p1)
+        self.assertIn('<mark>| P1 | safety |</mark> ALWAYS when the span&#x27;s position', p1)
+        arrival = next(b for b in blocks if 'arrival order' in b)
+        self.assertIn('blob/%s/RETROSPECTIVE.md?plain=1#L41"' % REVIEWED, arrival)
+        self.assertIn('Process 2026-12-16 / f0df2e7', arrival)
+        self.assertIn('RETROSPECTIVE.md:41', arrival)
+
+    # Verifies: D8, D10. Grader experience Q43: a documentation-only rebuild leaves execution evidence alone.
+    def test_documentation_only_rebuild_changes_process_evidence_only(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            reviewed, earlier = Path(tmp) / 'reviewed', Path(tmp) / 'earlier'
+            self.assertEqual(offline(reviewed, REVIEWED).stderr, '')
+            result = offline(earlier, EARLIER)
+            self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn('Review', result.stderr)
-            self.assertIn('waiting car', result.stderr)
+            self.assertIn('RETROSPECTIVE.md:39', result.stderr)
+            self.assertIn('waiting-car arrival order', result.stderr)
+            before, after = files(reviewed), files(earlier)
+            changed = [name for name in before if before[name] != after[name]]
+            self.assertEqual(changed, ['overview/index.html'])
+            pages = [EVIDENCE.findall(d.decode('utf-8')) for d in (before[changed[0]], after[changed[0]])]
+        captured = [[b for b in blocks if 'Capture ' in b] for blocks in pages]
+        self.assertEqual(len(captured[0]), 2)
+        self.assertEqual(captured[0], captured[1])
+        arrival = next(b for b in pages[1] if 'arrival order' in b)
+        self.assertIn('blob/%s/RETROSPECTIVE.md?plain=1#L39"' % EARLIER, arrival)
+        self.assertIn('Process 2026-12-10 / 96f683b', arrival)
+
+    def test_missing_reference_stops_the_build(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            result = offline(tmp, UNWRITTEN)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('RETROSPECTIVE.md at 92351a5', result.stderr)
+        self.assertIn('waiting-car arrival order', result.stderr)
 
     def test_repeatable_review_with_nested_versions(self):
         with tempfile.TemporaryDirectory() as tmp:
