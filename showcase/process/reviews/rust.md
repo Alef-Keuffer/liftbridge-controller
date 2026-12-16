@@ -16,7 +16,7 @@ Agent-log entries are the sessions' own reports of their work, written by the ag
   - Git: `c0c1d12` 2026-12-02 09:14:56 +0000, author artmear, "Apply review fixes to the Rust skeleton and log the session (#25)"; 15 commits touched `SPEC.md` between 2026-12-02 and 2026-12-08.
   - PR #33 `createdAt`: "2026-12-02T10:10:08Z"; `author`: "artmear" (GitHub name "Luis Arruda").
 - **Finding:** None
-- **Resolution:**
+- **Resolution:** published unchanged.
 
 ## timeline/rust-skeleton-rebuilt
 
@@ -27,7 +27,7 @@ Agent-log entries are the sessions' own reports of their work, written by the ag
   - `RETROSPECTIVE.md:133`: "I had to reformulate the Rust tickets and rebuild the skeleton against the frozen version." (testimony)
   - PR #33 `title`: "Rust skeleton for the frozen spec, every scenario running and failing (#25)"; `mergedAt`: "2026-12-07T09:03:14Z".
 - **Finding:** None
-- **Resolution:**
+- **Resolution:** published unchanged.
 
 ## timeline/rust-give-up-race
 
@@ -38,7 +38,7 @@ Agent-log entries are the sessions' own reports of their work, written by the ag
   - `TEST.md:27`: "Give-up race (`boat_enter` = `BOAT_GIVE_UP`, 10 runs, 4 allowed orders / 3 outcomes)"; `TEST.md:44`: "Gapless 3-opening run"
   - PR #148 `title`: "Rust: judge every scenario, the give-up race (S3) and the combined run (S20) (#30)"; `mergedAt`: "2026-12-07T21:42:55Z".
 - **Finding:** None
-- **Resolution:**
+- **Resolution:** published unchanged.
 
 ## timeline/rust-faster-runs
 
@@ -49,7 +49,7 @@ Agent-log entries are the sessions' own reports of their work, written by the ag
   - `agent-log/2026-12-09-1901Z-rust-faster-scenario-runs.md:10`: "Runs go `RUNS_AT_A_TIME` (4) at a time on `std::thread::scope` workers" (testimony, self-report)
   - Issue #206 `createdAt`: "2026-12-09T18:52:40Z"; PR #207 `title`: "Rust: faster scenario runs, speed 20 and 4 runs at a time (#206)"; `mergedAt`: "2026-12-09T19:22:32Z".
 - **Finding:** None
-- **Resolution:**
+- **Resolution:** published unchanged.
 
 ## corrections/rust-span-occupancy
 
@@ -66,7 +66,7 @@ Agent-log entries are the sessions' own reports of their work, written by the ag
   - `AGENT_LOG.md:125`: "2026-12-07, accepted after fixes: [Rust S1 decision functions (T1/T2 initially kept only in `Open`)]"
   - PR #126 body: "`PENDING` loses `s1_main` and `s16_road_traffic` (S16 passes once T1 and T2 are in every state; noted on #31)."; `title`: "Rust: the main scenario S1 passes (#26)"; `mergedAt`: "2026-12-07T16:38:39Z".
 - **Finding:** None
-- **Resolution:**
+- **Resolution:** published unchanged.
 
 ## corrections/rust-give-up-race
 
@@ -82,7 +82,7 @@ Agent-log entries are the sessions' own reports of their work, written by the ag
   - `SPEC.md:62`: "| P2 | safety | ALWAYS when the channel is occupied"; "the span's position is raised"; `SPEC.md:400`: "Confirming --> Passing: T19 ChannelOccupied"; `SPEC.md:402`: "boatWaits --> Waiting: T24 [waiting] / Request, Release"
   - PR #131 body: "Ticketed for #30; done here because without it the give-up path could give the span back with a boat in the channel." and "T24 was ticketed for #32; done here because without it a boat still waiting after a give-up stalled the river in `Confirming`."; commit `1a16c2d` "Add T19 and the boatWaits choice with T24, apply review fixes, and lo…" authored 2026-12-07T08:11:46Z.
 - **Finding:** None
-- **Resolution:**
+- **Resolution:** published unchanged.
 
 ## people/luis-rust-ownership
 
@@ -91,7 +91,7 @@ Agent-log entries are the sessions' own reports of their work, written by the ag
   - `docs/adr/0007-three-implementations-one-owner-each.md:7`: "| `rust/` | Rust (stable) | Luís Arruda | cargo test | Clippy |"
   - Git: `da37ab0` 2026-12-02 19:47:52 +0000 "Record the implementation languages and owners (#12)", the ADR's first commit.
 - **Finding:** None
-- **Resolution:**
+- **Resolution:** published unchanged.
 
 ## people/luis-skeleton-rebuilt
 
@@ -104,7 +104,7 @@ Agent-log entries are the sessions' own reports of their work, written by the ag
   - `RETROSPECTIVE.md:123`: "I used to-tickets to cut the work into GitHub issues, and later rewrote them by hand when the specification froze." (testimony)
   - Issue #25 `title`: "Rust: skeleton for the frozen spec, every scenario running and failing"; `createdAt`: "2026-12-02T08:37:03Z"; `author`: "artmear".
 - **Finding:** None
-- **Resolution:**
+- **Resolution:** published unchanged.
 
 ## people/luis-every-scenario-judged
 
@@ -115,7 +115,7 @@ Agent-log entries are the sessions' own reports of their work, written by the ag
   - `agent-log/2026-12-07-0952Z-rust-every-scenario-judged.md:8`: "S3 and S20 already passed with `ALL_SCENARIOS=1` after #32" (testimony, self-report)
   - `mergedAt` on GitHub, all 2026-12-07: PR #33 "2026-12-07T09:03:14Z", PR #126 "2026-12-07T16:38:39Z", PR #131 "2026-12-07T16:39:35Z", PR #133 "2026-12-07T20:52:41Z", PR #146 "2026-12-07T21:40:34Z", PR #147 "2026-12-07T21:42:34Z", PR #148 "2026-12-07T21:42:55Z".
 - **Finding:** None
-- **Resolution:**
+- **Resolution:** published unchanged.
 
 ## people/luis-tickets-implement-review
 
@@ -129,7 +129,7 @@ Agent-log entries are the sessions' own reports of their work, written by the ag
   - `agent-log/2026-12-07-0952Z-rust-every-scenario-judged.md:8`: "Not test first in the strict sense, then: the red for S3 and S20 was seen in #26 to #124's `ALL_SCENARIOS=1` runs, not in this session." (testimony, self-report)
   - `agent-log/2026-12-07-0651Z-rust-tickets-reformulated.md:4`: "Claude Code (Claude Opus 5.5), no skill" (testimony, self-report)
 - **Finding:** The claim generalizes to every ticket, but not every ticket fits. Ticket #206 was built without implement (code-review only), and #30 was, by its own entry, not started from a scenario failing in that session; #28 (the CI job) did not start from a failing scenario either. The two-axis review (Standards, Spec) is confirmed by every implement entry. No agent-log entry records the to-tickets session that created #24 to #32 on 2026-12-02. The retrospective says he "rewrote them by hand", while the #24 entry records a Claude Code session rewriting them: conflicting accounts, though this claim does not depend on it. The claim is dated 2026-12-10, but its only source was committed on 2026-12-11 02:38:30 +0000. Re-review after narrowing: `RETROSPECTIVE.md:123`, `AGENT_LOG.md:75`, `agent-log/2026-12-07-0952Z-rust-every-scenario-judged.md:8` and `agent-log/2026-12-07-0651Z-rust-tickets-reformulated.md:4`.
-- **Resolution:**
+- **Resolution:** narrowed in `9a86208`: attributed to his reflection, in its wording. The claim keeps the delivery date, 2026-12-10, of the other reflection claims; his section was committed at 02:38 UTC the next night. Re-review in a fresh context for this scope: supported.
 
 ## people/luis-rust-role-sessions
 
@@ -145,7 +145,7 @@ Agent-log entries are the sessions' own reports of their work, written by the ag
   - `agent-log/2026-12-07-2215Z-readme-rust.md:3`: "Luís Arruda, test driver role (how to run the Rust implementation's one command)" (testimony, self-report)
   - `agent-log/2026-12-07-0651Z-rust-tickets-reformulated.md:3`: "Luís Arruda, no bridge role (planning the Rust tickets; no code written, `rust/` not opened in this session)" (testimony, self-report)
 - **Finding:** The Rust ticket session for #24 names no bridge role, so not every Rust session names one. The split is also not exact: #30, which judged every scenario (S3 on 10 runs, S20) and changed only the pending list, was a controller session, not a test driver one. The CI job (#28) and README sessions were test driver sessions outside the two kinds of work the claim gives the test driver role. Skeleton, #206 and the decision-function sessions match the claim. Re-review after narrowing: line 3 of each agent-log entry listed above, `agent-log/2026-12-07-0651Z-rust-tickets-reformulated.md:3` and `agent-log/2026-12-07-0952Z-rust-every-scenario-judged.md:3` first.
-- **Resolution:**
+- **Resolution:** narrowed in `9a86208` to his implementation sessions, with CI and the README under the test driver and judging every scenario under the controller, each cited. Re-review in a fresh context for this scope: supported. The claim's date, 2026-12-07, predates the 2026-12-09 session it also covers, as before.
 
 ## people/luis-road-occupancy
 
@@ -156,7 +156,7 @@ Agent-log entries are the sessions' own reports of their work, written by the ag
   - `SPEC.md:343`: "Open : T1 SpanOccupied / clear = false"; `SPEC.md:344`: "Open : T2 SpanClear / clear = true"; `SPEC.md:370`: "**Figure 4.** *UML state machine diagram M1, of the road controller"
   - `AGENT_LOG.md:125`: "Rust S1 decision functions (T1/T2 initially kept only in `Open`)"
 - **Finding:** None
-- **Resolution:**
+- **Resolution:** published unchanged.
 
 ## people/luis-give-up-race
 
@@ -168,7 +168,7 @@ Agent-log entries are the sessions' own reports of their work, written by the ag
   - `agent-log/2026-12-07-0811Z-rust-give-up.md:10`: "After the review: T19 (`Confirming` → `Passing` on `ChannelOccupied`), with its mandatory unit test (TEST.md, criterion 1)" (testimony, self-report)
   - PR #131 commit `1a16c2d` "Add T19 and the boatWaits choice with T24, apply review fixes, and lo…" `authoredDate`: "2026-12-07T08:11:46Z"; PR #131 `createdAt`: "2026-12-07T08:11:55Z".
 - **Finding:** None
-- **Resolution:**
+- **Resolution:** published unchanged.
 
 ## people/luis-faster-runs
 
@@ -183,7 +183,7 @@ Agent-log entries are the sessions' own reports of their work, written by the ag
   - Issue #206 body: "run at `speed = 20`, the safe upper bound in TEST.md section 3.4"; "run up to 4 scenario runs at a time, on standard-library threads."
   - PR #207 body: "**4 runs at a time** (`RUNS_AT_A_TIME`)"; `mergedAt`: "2026-12-09T19:22:32Z".
 - **Finding:** None
-- **Resolution:**
+- **Resolution:** published unchanged.
 
 ## people/luis-rust-stack
 
@@ -195,7 +195,7 @@ Agent-log entries are the sessions' own reports of their work, written by the ag
   - PR bodies: PR #126 "**Stacked on #33** (#25)"; PR #131 "**Stacked on #126** (#26, itself on #33)"; PR #133 "**Stacked on #131**"; PR #146 "**Stacked on #133**"; PR #147 "**Stacked on #146**"; PR #148 "**Stacked on #147**".
   - `baseRefName` of PR #33, #126, #131, #133, #146, #147 and #148: "main" for each; the timelines show one `base_ref_changed` event, on PR #146 at 2026-12-07T21:39:43Z.
 - **Finding:** None
-- **Resolution:**
+- **Resolution:** published unchanged.
 
 ## people/luis-review-sub-agents
 
@@ -206,7 +206,7 @@ Agent-log entries are the sessions' own reports of their work, written by the ag
   - `AGENT_LOG.md:23`, `43`–`49`, `59`: every Luís Arruda row with `mattpocock-skills:implement` also lists `mattpocock-skills:code-review`.
   - PR #33 `reviews`: none recorded; `mergedAt`: "2026-12-07T09:03:14Z", merged by "artmear".
 - **Finding:** None
-- **Resolution:**
+- **Resolution:** published unchanged.
 
 ## people/luis-account-wait-for-freeze
 
@@ -217,4 +217,4 @@ Agent-log entries are the sessions' own reports of their work, written by the ag
   - `RETROSPECTIVE.md:133`: "If I did this again, I would wait for the freeze before writing any implementation code, or keep the early skeleton to the parts that could not change: threads, queues and the log." (testimony)
   - Git: `c05298b` "Luis retrospective", authored and committed 2026-12-11 02:38:30 +0000, the only commit that adds these lines.
 - **Finding:** The content matches the testimony. Two details differ. The reflection allows an alternative, "or keep the early skeleton to the parts that could not change", which the claim leaves out. The claim is dated 2026-12-10, but the reflection was committed on 2026-12-11 02:38:30 +0000. Re-review after narrowing: `RETROSPECTIVE.md:133` and the section that starts at `RETROSPECTIVE.md:131`.
-- **Resolution:**
+- **Resolution:** narrowed in `9a86208`: the alternative, "or keep the early skeleton to the parts that could not change", is quoted and cited. The date stays 2026-12-10, as for `people/luis-tickets-implement-review`. Re-review in a fresh context for this scope: supported.

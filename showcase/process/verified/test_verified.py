@@ -1,0 +1,77 @@
+import json
+import re
+import unittest
+from collections import Counter
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+PROCESS = HERE.parent
+REVIEWS = PROCESS / 'reviews'
+SCOPES = ('ada', 'java', 'rust', 'shared')
+PAGE = (HERE / 'index.html').read_text(encoding='utf-8')
+CLAIMS = {claim['id'] for path in ('claims.json', 'people/claims.json', 'corrections/claims.json')
+          for claim in json.loads((PROCESS / path).read_text(encoding='utf-8'))}
+
+
+def sections(scope):
+    """Each reviewed claim or passage of a record: its heading, verdict and resolution's first word."""
+    text = (REVIEWS / (scope + '.md')).read_text(encoding='utf-8')
+    found = []
+    for part in re.split(r'^#{2,3} ', text, flags=re.M)[1:]:
+        verdict = re.search(r'^- \*\*Verdict:\*\* (.+)$', part, re.M)
+        if verdict:
+            outcome = re.search(r'^- \*\*Resolution:\*\* (\w+)', part, re.M)
+            found.append((part.split('\n', 1)[0], verdict.group(1), outcome and outcome.group(1)))
+    return found
+
+
+def shown(attribute):
+    """The page's counts marked with data-<attribute>, keyed by (scope, value)."""
+    pattern = r'<[^>]*data-scope="(\w+)"[^>]*data-%s="([\w ]+)"[^>]*>(\d+)<' % attribute
+    return {(scope, value): int(n) for scope, value, n in re.findall(pattern, PAGE)}
+
+
+class VerifiedPage(unittest.TestCase):
+    def test_every_review_section_is_resolved(self):
+        for scope in SCOPES:
+            for heading, _, outcome in sections(scope):
+                self.assertIn(outcome, ('published', 'narrowed', 'corrected', 'removed'), (scope, heading))
+
+    def test_verdict_counts_match_the_review_records(self):
+        expected = {}
+        for scope in SCOPES:
+            counts = Counter(verdict for _, verdict, _ in sections(scope))
+            for verdict in ('supported', 'partly supported', 'contradicted', 'unverifiable'):
+                expected[(scope, verdict)] = counts[verdict]
+            expected[(scope, 'all')] = sum(counts.values())
+        self.assertEqual(shown('verdict'), expected)
+
+    def test_outcome_counts_match_the_resolutions(self):
+        expected = {}
+        for scope in SCOPES:
+            counts = Counter(outcome for _, _, outcome in sections(scope))
+            for outcome in ('published', 'narrowed', 'corrected', 'removed'):
+                expected[(scope, outcome)] = counts[outcome]
+        self.assertEqual(shown('outcome'), expected)
+
+    def test_each_cited_claim_is_a_claim_resolved_as_the_page_says(self):
+        cited = re.findall(r'data-claim="([^"]+)" data-scope="(\w+)" data-outcome="(\w+)"', PAGE)
+        self.assertTrue(cited)
+        for claim, scope, outcome in cited:
+            self.assertIn(claim, CLAIMS)
+            resolved = {heading: found for heading, _, found in sections(scope)}
+            self.assertEqual(resolved.get(claim), outcome, claim)
+
+    def test_every_changed_claim_is_cited(self):
+        changed = {(heading, scope) for scope in SCOPES for heading, _, outcome in sections(scope)
+                   if outcome != 'published' and heading in CLAIMS}
+        cited = set(re.findall(r'data-claim="([^"]+)" data-scope="(\w+)"', PAGE))
+        self.assertEqual(cited, changed)
+
+    def test_links_to_review_records_resolve(self):
+        for link in re.findall(r'href="\.\./reviews/([^"#]+)"', PAGE):
+            self.assertTrue((REVIEWS / link).is_file(), link)
+
+
+if __name__ == '__main__':
+    unittest.main()
