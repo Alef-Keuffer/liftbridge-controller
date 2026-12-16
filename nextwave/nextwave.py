@@ -3,8 +3,9 @@
     python3 nextwave/nextwave.py [SELECTION ...] [--label TEXT] [--title TEXT]
                                  [--provider claude|codex] [--template TEXT]
 
-Decisions in docs/grilling/2026-12-16-wave-launcher.md (Q1, Q2, Q4, Q5, Q5b,
-Q6, Q9, Q10). It reads GitHub through `gh` and launches nothing.
+Decisions in docs/grilling/2026-12-16-wave-launcher.md (Q1, Q2, Q3b, Q4, Q5,
+Q5b, Q6, Q9, Q10, Q11, Q16, Q18). It reads GitHub through `gh`, fetches
+origin/main, and launches nothing.
 
 A ticket is ready when it is open, labelled `ready-for-agent`, has no open
 blocker, has no sub-issues, and is not in flight: no open PR lists it in
@@ -15,14 +16,19 @@ A selection is issue numbers, comma lists and ranges, mixed (`301-303,308`);
 text. With no selection every ready ticket is listed. A selected ticket that is
 not ready is reported with its reason; a blocked one still goes in a later wave.
 
+A wave 1 ticket whose predicted writes overlap an open PR is held, and a ready
+ticket whose prediction is stale is marked so; README.md has the rules and the
+`Writes:` format.
+
 Wave 1 is the ready tickets; wave N+1 is the tickets blocked only by earlier
 waves. Only wave 1 can be launched, so only its tickets get a prompt. A ticket
 blocked by one outside the plan is in no wave.
 
-Exit 0: listed. Exit 2: bad arguments, or gh failed.
+Exit 0: listed. Exit 2: bad arguments, or gh or git failed.
 """
 
 import argparse
+import fnmatch
 import json
 import re
 import string
@@ -37,6 +43,12 @@ DEFAULT_TEMPLATE = "{skill}implement #{n} as {role}, then {skill}pr"
 PLACEHOLDERS = {"n", "role", "skill", "title"}
 SKILL_PREFIX = {"claude": "/", "codex": "$"}
 WAVE_WARNING = 8
+IGNORED = "agent-log/"
+PREDICTION = re.compile(
+    r"^Predicted by /plan-waves at ([0-9a-f]{7,40}) on (\d{4}-\d{2}-\d{2})[ \t\r]*\n"
+    r"(?:[ \t\r]*\n)*Writes: (.+?)[ \t\r]*$",
+    re.M,
+)
 ISSUES_QUERY = """
 query($owner: String!, $name: String!, $endCursor: String) {
   repository(owner: $owner, name: $name) {
@@ -46,7 +58,7 @@ query($owner: String!, $name: String!, $endCursor: String) {
         number title body
         labels(first: 50) { nodes { name } }
         subIssuesSummary { total }
-        blockedBy(first: 50) { nodes { number state } }
+        blockedBy(first: 50) { nodes { number state closedAt } }
       }
     }
   }
@@ -58,23 +70,90 @@ class ToolError(Exception):
     """gh failed (exit 2)."""
 
 
-def gh(*args):
-    done = subprocess.run(("gh",) + args, capture_output=True, text=True)
+def run_tool(*command):
+    done = subprocess.run(command, capture_output=True, text=True)
     if done.returncode != 0:
-        raise ToolError("gh {} failed: {}".format(args[0], done.stderr.strip()))
+        raise ToolError("{} {} failed: {}".format(command[0], command[1], done.stderr.strip()))
     return done.stdout
 
 
+def gh(*args):
+    return run_tool("gh", *args)
+
+
+def git(*args):
+    return run_tool("git", *args)
+
+
+def changed_since(sha):
+    """Files changed on origin/main since sha, or None when git does not know sha."""
+    try:
+        return git("diff", "--name-only", sha, "origin/main").split()
+    except ToolError:
+        return None
+
+
 def fetch():
-    """The open issues and the open PRs, as gh gives them."""
+    """The open issues, the open PRs, and the files each open PR changed; fetches origin/main."""
     issues = gh(
         "api", "graphql", "--paginate",
         "-F", "owner={owner}", "-F", "name={repo}",
         "-f", "query=" + ISSUES_QUERY,
         "--jq", ".data.repository.issues.nodes[]",
     )
-    prs = gh("pr", "list", "--state", "open", "--limit", "1000", "--json", "number,closingIssuesReferences")
-    return [json.loads(line) for line in issues.splitlines() if line.strip()], json.loads(prs)
+    prs = json.loads(
+        gh("pr", "list", "--state", "open", "--limit", "1000", "--json", "number,closingIssuesReferences")
+    )
+    pr_files = {pr["number"]: gh("pr", "diff", str(pr["number"]), "--name-only").split() for pr in prs}
+    git("fetch", "--quiet", "origin", "main")
+    return [json.loads(line) for line in issues.splitlines() if line.strip()], prs, pr_files
+
+
+def prediction(body):
+    """(sha, date, writes) from a ticket body's last `Writes:` line, or None."""
+    found = PREDICTION.findall(body)
+    if not found:
+        return None
+    sha, date, line = found[-1]
+    writes = [p.strip().strip("`") for p in line.split(",")]
+    return sha, date, [p for p in writes if p]
+
+
+def written(path, writes):
+    """Whether path is one of writes: a folder ending in `/`, or a path or glob."""
+    return any(path.startswith(p) if p.endswith("/") else fnmatch.fnmatchcase(path, p) for p in writes)
+
+
+def without_agent_log(files):
+    return sorted(f for f in files if not f.startswith(IGNORED))
+
+
+def conflict(issue, pr_files):
+    """Why a ticket's writes would conflict with an open PR, or None."""
+    predicted = prediction(issue["body"] or "")
+    if predicted is None:
+        return None
+    _, _, writes = predicted
+    for pr in sorted(pr_files):
+        overlap = [f for f in without_agent_log(pr_files[pr]) if written(f, writes)]
+        if overlap:
+            return "would conflict with PR #{} on {}".format(pr, overlap[0])
+    return None
+
+
+def staleness(issue):
+    """The listing's stale mark for a ticket, or None when its prediction is fresh."""
+    predicted = prediction(issue["body"] or "")
+    if predicted is None:
+        return "stale: no prediction"
+    sha, date, writes = predicted
+    files = changed_since(sha)
+    blocker_closed = any(
+        b["state"] == "CLOSED" and (b.get("closedAt") or "")[:10] >= date for b in issue["blockedBy"]["nodes"]
+    )
+    if files is None or blocker_closed or any(written(f, writes) for f in without_agent_log(files)):
+        return "stale since " + sha
+    return None
 
 
 def parse_selection(items):
@@ -143,7 +222,7 @@ def waves(candidates):
         left = [n for n in left if n not in placed]
 
 
-def report(issues, prs, selected, label, title, template, skill):
+def report(issues, prs, pr_files, selected, label, title, template, skill):
     closing = {ref["number"]: pr["number"] for pr in prs for ref in pr["closingIssuesReferences"]}
     by_number = {issue["number"]: issue for issue in issues}
     lines, skipped = [], []
@@ -169,20 +248,28 @@ def report(issues, prs, selected, label, title, template, skill):
         skipped += [(n, "closed, or not an issue") for n in selected if n not in by_number]
 
     plan, unplaced = waves(candidates)
-    first = plan[0] if plan else []
+    wave_one = plan[0] if plan else []
+    conflicts = [(n, conflict(candidates[n], pr_files)) for n in wave_one]
+    first = [n for n, reason in conflicts if reason is None]
+    held = [(n, reason) for n, reason in conflicts if reason]
 
     lines.append("Ready:")
     for number in first:
         issue = candidates[number]
-        lines.append("#{} {}".format(number, issue["title"]))
+        mark = staleness(issue)
+        lines.append("#{} {}".format(number, issue["title"]) + (" ({})".format(mark) if mark else ""))
         prompt = template.format(n=number, role=role(issue), skill=skill, title=issue["title"])
         lines.append("  prompt: " + prompt)
     if not first:
         lines.append("(none)")
 
+    if held:
+        lines.append("Held:")
+        lines += ["#{} {}".format(n, reason) for n, reason in held]
+
     if selected is not None:
         skipped += [(n, "blocked by " + ", ".join("#{}".format(b) for b in open_blockers(candidates[n])))
-                    for n in candidates if n not in first]
+                    for n in candidates if n not in wave_one]
         if skipped:
             lines.append("Skipped:")
             lines += ["#{} {}".format(n, reason) for n, reason in sorted(skipped)]
@@ -219,12 +306,12 @@ def main(argv=None):
     try:
         selected = parse_selection(args.selection) if args.selection else None
         check_template(args.template)
-        issues, prs = fetch()
+        issues, prs, pr_files = fetch()
     except (ValueError, ToolError) as error:
         print("nextwave: {}".format(error), file=sys.stderr)
         return 2
     lines, warnings = report(
-        issues, prs, selected, args.label, args.title, args.template, SKILL_PREFIX[args.provider]
+        issues, prs, pr_files, selected, args.label, args.title, args.template, SKILL_PREFIX[args.provider]
     )
     print("\n".join(lines))
     for warning in warnings:
