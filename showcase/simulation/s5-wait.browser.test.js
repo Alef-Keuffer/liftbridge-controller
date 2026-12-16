@@ -1,7 +1,5 @@
 "use strict";
 
-// The S5 wait page's tests, beside its folder: the browser glob of ./check and ci.yml,
-// showcase/*/*browser.test.js, does not reach showcase/simulation/s5-wait/.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -48,7 +46,7 @@ test("S5 wait steps from BarriersDown to Motor(Raise) offline, inspects source, 
   const SEEN = `(() => {
     const text = id => document.getElementById(id).textContent;
     return { event: text('event'), transition: text('transition'), indications: text('indications'),
-      expected: text('expected'), p1: text('p1State'),
+      expected: text('expected'), verifies: text('verifies'), p1: text('p1State'),
       clauses: [...document.querySelectorAll('#p1 li')].map(li => li.className),
       step: !document.getElementById('step').disabled };
   })()`;
@@ -59,11 +57,12 @@ test("S5 wait steps from BarriersDown to Motor(Raise) offline, inspects source, 
   }
   assert.deepEqual(seen.map(s => s.event), ["In(Road, BarriersDown)", "Out(Road, StopTimer)",
     "In(Road, SpanClear)", "Out(Road, Release)", "Out(Span, Motor(Raise))"]);
-  assert.deepEqual(seen.map(s => s.transition), ["T5", "", "T6", "", "T14"]);
+  assert.deepEqual(seen.map(s => s.transition), ["T5", "T5", "T6", "T6", "T14"]);
   assert.deepEqual(seen.map(s => s.expected.match(/expected line (\d+)/)[1]), ["17", "18", "19", "20", "21"]);
   assert.match(seen[0].indications, /Barrier down · Span down .*Car on span/);
   assert.deepEqual(seen[0].clauses, ["holds", "holds", "fails"]);
   assert.match(seen[0].p1, /span is down/);
+  assert.match(seen[3].verifies, /line 7: # Verifies: A1, .*D11/);
   assert.deepEqual(seen[4].clauses, ["holds", "holds", "holds"]);
   assert.match(seen[4].indications, /Span rising/);
   assert.match(seen[4].p1, /applies/);
@@ -87,11 +86,15 @@ test("S5 wait steps from BarriersDown to Motor(Raise) offline, inspects source, 
   await browser.until("document.querySelector('.src-drawer')?.hidden === true", "back to the stretch");
   assert.equal(await browser.evalOrNull("document.getElementById('event').textContent"), event);
 
+  const step = await browser.evalOrNull("location.hash.match(/step=(\\d+)/)[1]");
+  const run = capture("java");
+  assert.equal(run.lines[step - 1][1], event);
   const full = await browser.evalOrNull("document.getElementById('full').href");
-  assert.match(full, /site\/player\.html\?run=s5_car_stays&impl=java#step=\d+$/);
+  assert.match(full, new RegExp("site/player\\.html\\?run=s5_car_stays&impl=java#step=" + step + "$"));
   await browser.go(full);
   await browser.until(READY.player, "full player ready");
-  assert.match(await browser.evalOrNull("document.querySelector('#log .current').textContent"), new RegExp(event.replace(/[()]/g, "\\$&")));
+  assert.match(await browser.evalOrNull("document.getElementById('stepcount').textContent"), new RegExp("^" + step + "\\b"));
+  assert.ok((await browser.evalOrNull("document.querySelector('#log .current').textContent")).includes(event));
   await browser.send("Fetch.disable", {}, browser.session);
   assert.deepEqual(browser.errors, []);
   assert.deepEqual(browser.blocked, []);

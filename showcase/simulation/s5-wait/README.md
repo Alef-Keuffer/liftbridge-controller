@@ -13,8 +13,8 @@ the same line. Continue in full player opens `site/player.html` at the same
 event of the same implementation. The implementation picker keeps the
 matched expected line.
 
-Below, one row per implementation gives the captured times, the passages
-that take T5, T6, T14 and D11 (from `site/runs/ids.json`) and the capture's
+Below, one row per implementation gives the captured times, the code
+lines that take T5, T6, T14 and D11 (from `site/runs/ids.json`) and the capture's
 own tracecheck and safetycheck results. The last section measures the car's
 stay and the boat's wait from the shown capture and explains why AS4 lifts
 P4's bound while P1 still applies.

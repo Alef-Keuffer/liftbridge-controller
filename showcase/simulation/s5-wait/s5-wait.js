@@ -5,7 +5,7 @@ const RUNS = "../../site/runs/";
 const SCENARIO = "s5_car_stays";
 const EXPECTED = "scenarios/" + SCENARIO + ".expected.txt";
 const PLAY_MS = 1500;
-const PASSAGES = ["T5", "T6", "T14", "D11"];
+const SOURCE_IDS = ["T5", "T6", "T14", "D11"];
 
 async function capture(file, json) {
   const response = await fetch(RUNS + file, { cache: "no-cache" });
@@ -16,9 +16,8 @@ async function capture(file, json) {
 const seconds = ms => (ms / 1000).toFixed(1) + " s";
 const timeOf = (run, line) => run.lines.find(([, l]) => l === line)[0];
 
-// The captured line ids.json cites as the precise place an implementation provides id.
-function passages(idIndex, language) {
-  return PASSAGES.flatMap(id => (idIndex.ids[id][language] || [])
+function preciseSources(idIndex, language) {
+  return SOURCE_IDS.flatMap(id => (idIndex.ids[id][language] || [])
     .filter(([, , kind]) => kind === "precise").slice(0, 1).map(([path, line]) => ({ id, path, line })));
 }
 
@@ -33,7 +32,7 @@ function languageRow(inspector, idIndex, impl, data) {
   cell(seconds(timeOf(run, "In(Road, BarriersDown)")));
   cell(seconds(timeOf(run, "In(Road, SpanClear)")) + " · " + seconds(timeOf(run, "Out(Road, Release)")));
   cell(seconds(timeOf(run, "Out(Span, Motor(Raise))")));
-  cell(...passages(idIndex, impl.name).map(({ id, path, line }) => {
+  cell(...preciseSources(idIndex, impl.name).map(({ id, path, line }) => {
     const a = document.createElement("a");
     a.textContent = id + " " + path.split("/").pop() + ":" + line;
     inspector.link(a, path, line, "c");
@@ -48,8 +47,7 @@ function languageRow(inspector, idIndex, impl, data) {
   return row;
 }
 
-// Implements: AS4, P4, P1. The stay and the wait are measured from the shown capture.
-function why(impl, run) {
+function explainWait(impl, run) {
   const stay = WaitCore.carStay(run), wait = WaitCore.boatWait(run);
   const paragraphs = [
     "In " + impl.title + "'s capture the car stays on the span " + seconds(stay) + ", from SpanOccupied to SpanClear. " +
@@ -73,6 +71,9 @@ function stepThrough(impl, data, idIndex, expectedLines, inspector) {
   const run = data.runs[0];
   const states = Bridge.snapshots(run.lines);
   const { from, to } = WaitCore.stretch(run);
+  const verifies = expectedLines.findIndex(line => line.includes("# Verifies:"));
+  const transitions = [];
+  run.ids.forEach((ids, i) => { transitions[i] = ids.filter(id => /^T\d+$/.test(id)).join(" · ") || transitions[i - 1] || ""; });
   let index = from;
   let timer;
 
@@ -82,6 +83,13 @@ function stepThrough(impl, data, idIndex, expectedLines, inspector) {
     byId("play").textContent = "Play";
   }
 
+  function expectedLink(line, prefix) {
+    const a = document.createElement("a");
+    a.textContent = prefix + line + ": " + expectedLines[line - 1].trim();
+    inspector.link(a, EXPECTED, line, "c");
+    return a;
+  }
+
   function show(next, playing = false) {
     pause();
     index = Math.max(from, Math.min(to, next));
@@ -89,7 +97,7 @@ function stepThrough(impl, data, idIndex, expectedLines, inspector) {
     const state = states[index + 1];
     draw(state, false);
     byId("time").textContent = seconds(ms);
-    byId("transition").textContent = run.ids[index].filter(id => /^T\d+$/.test(id)).join(" · ");
+    byId("transition").textContent = transitions[index];
     byId("event").textContent = line;
     byId("count").textContent = (index - from + 1) + " / " + (to - from + 1);
     byId("note").textContent = WaitCore.NOTES[line] || "";
@@ -102,11 +110,10 @@ function stepThrough(impl, data, idIndex, expectedLines, inspector) {
       li.textContent = (holds ? "✓ " : "✗ ") + text;
       return li;
     }));
-    const exp = run.expected[index];
-    const a = document.createElement("a");
-    a.textContent = "expected line " + exp.line + ": " + expectedLines[exp.line - 1].trim();
-    inspector.link(a, EXPECTED, exp.line, "c");
-    byId("expected").replaceChildren(a);
+    const match = run.expected[index];
+    byId("expected").replaceChildren(expectedLink(match.line, "expected line "));
+    byId("verifies").replaceChildren("The expected log names A1 and D11 among the ids it verifies: ",
+      expectedLink(verifies + 1, "line "));
     const ids = [...new Set(run.ids[index].concat("D11", "A1"))];
     byId("ids").replaceChildren(...ids.map(id => inspector.idChip(id, idIndex)));
     byId("full").href = "../../site/" + SourceCore.playerHref(SCENARIO, run.file, index + 1, impl.name);
@@ -169,7 +176,7 @@ async function main() {
     location.assign("?impl=" + implPick.value + "#step=" + SourceCore.stepIn(data.runs[0], to, stepper.step()));
   };
   byId("languages").tBodies[0].replaceChildren(...impls.map((i, n) => languageRow(inspector, idIndex, i, captures[n])));
-  why(impl, data.runs[0]);
+  explainWait(impl, data.runs[0]);
   stepper = stepThrough(impl, data, idIndex, expected.split("\n"), inspector);
   inspector.persist(null, tab => (tab.view === "s" ? Boolean(idIndex.ids[tab.path]) : !tab.path.includes("..")));
 }

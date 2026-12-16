@@ -13,10 +13,10 @@
     return { from: at(run, "In(Road, BarriersDown)"), to: at(run, "Out(Span, Motor(Raise))") };
   }
 
-  // Implements: AS4. How long the car stayed on the span, in ms of the capture.
+  // How long the car stayed on the span, in ms of the capture (AS4).
   const carStay = run => between(run, "In(Road, SpanOccupied)", "In(Road, SpanClear)");
 
-  // Implements: P4. How long the boat waited at the approach for the green, in ms of the capture.
+  // How long the boat waited at the approach for its green, in ms of the capture (P4).
   const boatWait = run => between(run, "In(River, ApproachOccupied)", "Out(River, Signal(Green))");
 
   // P1's three conditions, read from a Bridge snapshot: shown, never judged (D8).
@@ -28,7 +28,6 @@
     ];
   }
 
-  // P1 constrains the bridge whenever the span's position is not down.
   const p1Applies = state => state.span !== "down";
 
   // What each line of the stretch shows, keyed by its log line.
