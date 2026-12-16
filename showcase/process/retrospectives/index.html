@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Lift bridge controller · Retrospectives</title>
   <link rel="stylesheet" href="../../overview/report.css">
+  <link rel="stylesheet" href="retrospectives.css">
   <script defer src="../../overview/report.js"></script>
 </head>
 <body data-section="Process">
@@ -13,8 +14,92 @@
   <section class="lead">
     <p class="label">Process / Retrospectives</p>
     <h1>Retrospectives</h1>
-    <p>Planned in #311.</p>
+    <p>The team’s shared retrospective and each student’s own account, as they wrote them, after a short editorial summary of what remained difficult.</p>
+    <nav aria-label="Accounts" class="accounts-nav">
+      <a href="#difficulties">What remained difficult</a>
+      <a href="#retrospective">Shared retrospective</a>
+      <a href="#alef-keuffer">Alef Keuffer</a>
+      <a href="#diogo-ferreira">Diogo Ferreira</a>
+      <a href="#luís-arruda">Luís Arruda</a>
+    </nav>
   </section>
+  <section id="difficulties" aria-labelledby="difficulties-title">
+    <p class="label">Editorial summary, written for this site</p>
+    <h2 id="difficulties-title">What remained difficult</h2>
+    <p>This summary is not part of the retrospective. Each point opens the line of RETROSPECTIVE.md it rests on, at the same revision as the accounts below; where they differ, the accounts are the authority.</p>
+    <div class="themes">
+      <article>
+        <h3>Review effort</h3>
+        <dl>
+          <dt>Effect</dt>
+          <dd><a data-quote="reviewing pull requests consumed more tokens than generating the implementations themselves">Reviewing pull requests took more tokens than generating the implementations (shared)</a></dd>
+          <dd><a data-quote="needed dedicated review-fix sessions">Many Java pull requests needed dedicated review-fix sessions (Diogo Ferreira)</a></dd>
+          <dt>Response</dt>
+          <dd><a data-quote="two sub-agents checked each change">The Rust workflow ended each ticket with a review by two sub-agents, against the standards and against the ticket and specification (Luís Arruda)</a></dd>
+          <dt>Still open</dt>
+          <dd><a data-quote="human review is the real bottleneck rather than code generation">It seems that human review, not code generation, is the real bottleneck (Diogo Ferreira)</a></dd>
+        </dl>
+      </article>
+      <article>
+        <h3>Different workflows</h3>
+        <dl>
+          <dt>Effect</dt>
+          <dd><a data-quote="One member ran every session in Antigravity with no skill">One member ran every session without skills, outside the loop the others used (shared)</a></dd>
+          <dd><a data-quote="slipped into the stack and meant that many PRs">Desyncs with the specification slipped into the Java stack (Diogo Ferreira)</a></dd>
+          <dt>Response</dt>
+          <dd class="none">None recorded in the retrospective</dd>
+          <dt>Still open</dt>
+          <dd><a data-quote="Agreeing on that loop upfront">The team names one agreed agent workflow from the start as what it would improve (shared)</a></dd>
+        </dl>
+      </article>
+      <article>
+        <h3>Token limits</h3>
+        <dl>
+          <dt>Effect</dt>
+          <dd><a data-quote="my token budget decided how far the Ada implementation went">The token budget decided how far the Ada/SPARK implementation went (Alef Keuffer)</a></dd>
+          <dd><a data-quote="Giving the agent everything made sessions slow and expensive">Giving the agent every document made sessions slow and expensive (Luís Arruda)</a></dd>
+          <dt>Response</dt>
+          <dd><a data-quote="settled for gold everywhere">The Ada/SPARK target settled at gold everywhere instead of platinum (Alef Keuffer)</a></dd>
+          <dd><a data-quote="Small tickets that named the ids they served">Small tickets naming the ids they served worked best for the Rust sessions (Luís Arruda)</a></dd>
+          <dt>Still open</dt>
+          <dd><a data-quote="Four tickets remain open">At delivery on 2026-12-10, four tickets for gold remained open (Alef Keuffer)</a></dd>
+        </dl>
+      </article>
+      <article>
+        <h3>Test duration</h3>
+        <dl>
+          <dt>Effect</dt>
+          <dd><a data-quote="which took about 8 minutes per suite">At speed 10, one scenario at a time, a scenario suite took about 8 minutes (shared)</a></dd>
+          <dt>Response</dt>
+          <dd><a data-quote="The Rust runs went from 484 s to 63 s.">Ada and Rust moved to speed 20 with 4 runs in parallel; the Rust runs went from 484 s to 63 s (shared)</a></dd>
+          <dd><a data-quote="went from about 8.5 minutes to about 1.5">The Rust CI job went from about 8.5 to about 1.5 minutes (Luís Arruda)</a></dd>
+          <dd><a data-quote="cut a fresh proof from 239 s to 3.8 s">A shared proof cache cut a fresh Ada/SPARK proof from 239 s to 3.8 s (Alef Keuffer)</a></dd>
+          <dt>Still open</dt>
+          <dd class="none">None recorded in the retrospective</dd>
+        </dl>
+      </article>
+      <article>
+        <h3>Ambiguous requirements</h3>
+        <dl>
+          <dt>Effect</dt>
+          <dd><a data-quote="getting the specification right took most of the project">Getting the specification right took most of the project (Alef Keuffer)</a></dd>
+          <dd><a data-quote="found reactively, one at a time, by reading prose">Race bugs were found one at a time, by reading prose (Alef Keuffer, quoting ADR-0012)</a></dd>
+          <dd><a data-quote="so that work went stale">A Rust skeleton started before the freeze went stale (Luís Arruda)</a></dd>
+          <dd><a data-quote="small contract and specification issues slip past initial test runs">Small contract and specification issues slipped past the first Java test runs (Diogo Ferreira)</a></dd>
+          <dt>Response</dt>
+          <dd><a data-quote="What ended that was the TLA+ model">A TLA+ model and a pre-freeze TLC gate ended that (Alef Keuffer)</a></dd>
+          <dt>Still open</dt>
+          <dd><a data-quote="I would not make a prose document the authority">A prose document stayed the authority, kept in step with the model by hand (Alef Keuffer)</a></dd>
+          <dd><a data-quote="that is many places for any reader">The specification was spread over many documents for any reader to keep consistent (Alef Keuffer)</a></dd>
+        </dl>
+      </article>
+    </div>
+  </section>
+  <section class="original" aria-labelledby="original-title">
+    <p class="label" id="original-title">Original writing</p>
+    <p>The complete text of RETROSPECTIVE.md at the process revision, word for word. Its figures are those of the day each part was written and are not updated.</p>
+  </section>
+<section id="accounts"><p>Generate the accounts with showcase/build/offline.py (showcase/build/README.md).</p></section>
 </main>
 <footer></footer>
 </body>
