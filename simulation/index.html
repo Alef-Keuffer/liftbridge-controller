@@ -5,11 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Lift bridge simulation</title>
   <link rel="stylesheet" href="../overview/report.css">
+  <link rel="stylesheet" href="../overview/inspector.css">
   <link rel="stylesheet" href="simulation.css">
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/highlight.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/languages/ada.min.js"></script>
+  <script defer src="../site/page.js"></script>
   <script defer src="../site/source-core.js"></script>
+  <script defer src="../site/source.js"></script>
   <script defer src="../site/bridge.js"></script>
   <script defer src="../overview/shared.js"></script>
   <script defer src="../overview/report.js"></script>
+  <script defer src="../overview/inspector.js"></script>
   <script defer src="simulation.js"></script>
 </head>
 <body>
@@ -57,12 +63,5 @@
   </section>
 </main>
 <footer></footer>
-<dialog id="source" aria-labelledby="origin">
-  <form method="dialog"><button autofocus>Close</button></form>
-  <h2 class="label" id="origin">Captured source</h2>
-  <p id="file"></p>
-  <pre></pre>
-  <div id="transitions"></div>
-</dialog>
 </body>
 </html>

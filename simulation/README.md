@@ -22,9 +22,14 @@ alignment, with each controller's running timer from its timer lines.
 Under the diagram are the line's ids and the expected line it matched,
 with any bounds. The verdicts are the capture's own.
 
-Inspect source pauses on the matched expected line and shows any
-corresponding transitions in the captured SPEC.md. Close or Escape leaves
-the same event selected. Replay starts paused in both motion settings.
+Inspect source pauses playback and opens the matched expected line in the
+source inspector (overview/inspector.js). Click an id chip or its ▾ menu to
+open linked Markdown, Mermaid diagrams, TLA+ or implementation code at the
+cited range, with the capture revision and GitHub permalink; tabs and deep
+links (`#step=…&src=…&tab=…`) follow the player's format. Wide screens inspect
+side by side; narrow screens use a focused view. Close, Escape or Back returns
+to the same scenario, language, run, step and focus without resuming playback.
+Replay starts paused in both motion settings.
 Run `node --test --test-name-pattern=Simulation pages/browser.test.js`
 for the browser checks; one plays every captured run of each language
 from the offline build. Live runs stay in the player, through site/serve.py.

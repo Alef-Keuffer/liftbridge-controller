@@ -3,6 +3,7 @@
 // Implements: D8. Every line, id, expected match and verdict comes from the capture;
 // the page decides nothing and rechecks nothing.
 const RUNS = "../site/runs/";
+const REPO = "https://github.com/Alef-Keuffer/liftbridge-controller";
 const DEFAULT_RUN = "s5_car_stays";
 async function capture(file, json) {
   const response = await fetch(RUNS + file, { cache: "no-cache" });
@@ -67,23 +68,7 @@ function matchText(e) {
   return parts.join(" · ");
 }
 
-function inspect(data, run, expected, machines, index) {
-  const line = run.expected[index - 1].line;
-  byId("file").textContent = data.name + ".expected.txt · L" + line + " · " + data.sha.slice(0, 7);
-  const mark = document.createElement("mark");
-  mark.textContent = expected[line - 1];
-  const start = Math.max(0, line - 4);
-  const excerpt = expected.slice(start, line + 3).map((text, i) => start + i + 1 === line ? mark : text);
-  document.querySelector("dialog pre").replaceChildren(...excerpt.flatMap(row => [row, "\n"]));
-  const arrows = Object.values(machines).join("\n").split("\n");
-  const transitions = arrows.filter(row => run.ids[index - 1].some(id =>
-    id.startsWith("T") && row.trim().split(/\s+/).includes(id)));
-  byId("transitions").textContent = transitions.length ? "SPEC.md §3.3\n" + transitions.join("\n") : "";
-  byId("source").showModal();
-  mark.scrollIntoView({ block: "nearest" });
-}
-
-function replay(impl, data, run, spec, expected, start) {
+function replay(impl, data, run, spec, idIndex, start) {
   const states = Bridge.snapshots(run.lines);
   const timers = SourceCore.runningTimers(run.lines);
   const machines = SourceCore.stateMachines(spec);
@@ -95,6 +80,29 @@ function replay(impl, data, run, spec, expected, start) {
   const last = run.lines.length;
   let index = 0;
   let timer;
+
+  function pause() {
+    if (!timer) return;
+    clearTimeout(timer);
+    timer = undefined;
+    byId("play").textContent = "Play";
+    byId("skip").textContent = "Long waits shortened";
+    draw(states[index], false);
+  }
+
+  const permalink = (path, n) => (idIndex ? idIndex.base : REPO + "/blob/" + data.sha + "/") + path + "#L" + n;
+  const inspector = SourceInspector.create({
+    fetchText: SourceDrawer.fetcher(RUNS + "src/"),
+    permalink,
+    revision: "Capture " + data.date + " · " + data.sha.slice(0, 7),
+    panes: idIndex ? (id) => SourceCore.sideBySide(idIndex.ids[id], idIndex.kinds) : null,
+    onOpen: pause,
+    onPopState() {
+      const target = Math.min(SourceCore.stepOf(location.hash.slice(1)) || 0, last);
+      if (target !== index) show(target);
+    },
+    fallbackFocus: () => (byId("inspect").disabled ? byId("step") : byId("inspect")),
+  });
 
   const checks = SourceCore.runVerdict(run, data.alternatives).checks;
   const problems = (run.tracecheck ? run.tracecheck.problems : []).concat(run.safetycheck);
@@ -134,14 +142,23 @@ function replay(impl, data, run, spec, expected, start) {
     byId("time").textContent = index ? seconds(state) + " s" : "Start";
     byId("event").textContent = state.line || "At rest";
     byId("count").textContent = index + " / " + last;
-    byId("ids").textContent = (run.ids[index - 1] || []).join(" ");
-    byId("expected").textContent = matchText(run.expected[index - 1]);
+    const lineIds = run.ids[index - 1] || [];
+    byId("ids").replaceChildren(...lineIds.map(id => inspector.idChip(id, idIndex)));
+    const exp = run.expected[index - 1];
+    if (exp) {
+      const a = document.createElement("a");
+      a.textContent = matchText(exp);
+      inspector.link(a, "scenarios/" + data.name + ".expected.txt", exp.line, "c");
+      byId("expected").replaceChildren(a);
+    } else {
+      byId("expected").replaceChildren();
+    }
     byId("revision").href = "../site/" + SourceCore.playerHref(data.name, run.file, index || null, impl.name);
     scrub.value = String(index);
-    byId("inspect").disabled = !run.expected[index - 1];
+    byId("inspect").disabled = !exp;
     byId("back").disabled = index === 0;
     byId("step").disabled = index === last;
-    history.replaceState(history.state, "", "#" + SourceCore.withStep(location.hash.slice(1), index));
+    SourceDrawer.writeHash(SourceCore.withStep(location.hash.slice(1), index));
     let skip = "Long waits shortened";
     if (playing && index < last) {
       const frame = Bridge.nextFrame(states, index, Number(byId("speed").value));
@@ -154,7 +171,8 @@ function replay(impl, data, run, spec, expected, start) {
 
   byId("inspect").onclick = () => {
     show(index);
-    inspect(data, run, expected, machines, index);
+    const exp = run.expected[index - 1];
+    if (exp) inspector.open("scenarios/" + data.name + ".expected.txt", exp.line, "c", byId("inspect"));
   };
   byId("step").onclick = () => show(index + 1);
   byId("back").onclick = () => show(index - 1);
@@ -165,7 +183,7 @@ function replay(impl, data, run, spec, expected, start) {
   scrub.oninput = () => show(Number(scrub.value));
   // Keys: ← → step, Home and End, space plays or pauses. A focused field keeps its own keys.
   document.addEventListener("keydown", event => {
-    if (event.altKey || event.ctrlKey || event.metaKey || byId("source").open ||
+    if (event.altKey || event.ctrlKey || event.metaKey || inspector.isOpen() ||
       event.target.closest("input, select, textarea")) return;
     const to = { ArrowLeft: index - 1, ArrowRight: index + 1, Home: 0, End: last }[event.key];
     if (to !== undefined) show(to);
@@ -176,6 +194,7 @@ function replay(impl, data, run, spec, expected, start) {
   byId("reset").disabled = byId("play").disabled = scrub.disabled = false;
   reduced.onchange = () => show(index);
   show(start);
+  inspector.persist(null, tab => (tab.view === "s" ? Boolean(idIndex && idIndex.ids[tab.path]) : !tab.path.includes("..")));
 }
 
 // Nothing to replay: say why, and leave every control disabled.
@@ -214,14 +233,24 @@ async function main() {
     scenarioPick.prepend(option("", "Pick a scenario", true));
     return missing("No such run", "No run named “" + run + "” was captured.");
   }
-  const [data, spec, expected, scenario] = await Promise.all([
+  const [data, spec, scenario, idIndex] = await Promise.all([
     capture(impl.dir + encodeURIComponent(name) + ".json", true), capture("src/SPEC.md"),
-    capture("src/scenarios/" + name + ".expected.txt"), capture("src/scenarios/" + name + ".txt")]);
+    capture("src/scenarios/" + name + ".txt"),
+    capture("ids.json", true).catch(error => {
+      console.warn("Simulation: no ids.json, so id chips cannot link to source", error);
+      return null;
+    })]);
   const files = data.runs.map(r => r.file);
   const shown = data.runs[SourceCore.runIndex(files, name, params.get("log"))];
   const runPick = byId("runPick");
   runPick.append(...files.map(file => option(file, SourceCore.runLabel(name, file), file === shown.file)));
   runPick.hidden = files.length < 2;
+  window.addEventListener("pageshow", event => {
+    if (!event.persisted) return;
+    scenarioPick.value = name;
+    implPick.value = impl.name;
+    runPick.value = shown.file;
+  });
   const step = () => SourceCore.stepOf(location.hash.slice(1)) || 0;
   runPick.onchange = () => {
     const to = data.runs[files.indexOf(runPick.value)];
@@ -246,7 +275,7 @@ async function main() {
   document.title = id + " · " + impl.title + " · Lift bridge simulation";
   byId("revision").textContent = SourceCore.languageName(data.implementation) +
     " · " + data.date + " · " + data.sha.slice(0, 7) + " · Full player ↗";
-  replay(impl, data, shown, spec, expected.split("\n"), Math.min(start, shown.lines.length));
+  replay(impl, data, shown, spec, idIndex, Math.min(start, shown.lines.length));
 }
 
 main().catch(error => { byId("event").textContent = error.message; });
