@@ -12,6 +12,8 @@ jobs:
     container: python:3.8
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # the Pages build tests read the classic-baseline tag
       - name: Lint
         run: pip install ruff==0.8.6 && ruff check
       - name: Compile tracecheck (copied unchanged, so compiled but not linted)
@@ -24,6 +26,12 @@ jobs:
         run: python -m unittest discover finishsession
       - name: Showcase capture tests
         run: python -m unittest discover site
+      - name: Pages build tests
+        # The container runs as another user than the checkout's owner, so git
+        # refuses the repository unless it is marked safe.
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          python -m unittest discover pages
 
   source-panel:
     # The showcase's source panel logic, with Node's built-in test runner and
