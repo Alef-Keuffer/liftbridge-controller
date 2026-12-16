@@ -22,8 +22,10 @@ document.querySelector("header").innerHTML = `
 function markDestination() {
   const links = document.querySelectorAll("header nav a");
   const current = overview ? location.hash || "#overview" : "";
+  const page = path => path.replace(/index\.html$/, "");
   for (const link of links) {
-    if (link.hash === current) link.setAttribute("aria-current", current ? "location" : "page");
+    const here = page(link.pathname) === page(location.pathname) && link.hash === current;
+    if (here) link.setAttribute("aria-current", current ? "location" : "page");
     else link.removeAttribute("aria-current");
   }
 }
@@ -33,7 +35,7 @@ window.addEventListener("hashchange", markDestination);
 document.querySelector("footer").innerHTML = `
   <nav aria-label="Tools">
     <a href="../site/player.html">Player</a>
-    <a href="../site/compare.html">Compare logs</a>
+    <a href="../compare/index.html">Compare logs</a>
     <a href="../site/trace.html">Traceability</a>
     <a href="../site/model.html">Model checking</a>
   </nav>

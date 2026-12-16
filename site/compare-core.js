@@ -3,11 +3,13 @@
 
   // Rows across the columns, one column per captured run in `runs` (null for a language
   // with no captured run), in the expected log's order. An expected line gets one row,
-  // holding each run's log line that matched it ({ ms, text }, null where a run has
+  // holding each run's log line that matched it ({ ms, text, step }, step its 1-based
+  // line number in its run, null where a run has
   // none); a `...` gap gets as many rows (gap: true) as the most lines any run logged
   // in it, stacked in each run's order, the lines of a row in a gap being unrelated.
   // `first` marks an expected line's first row; each row carries that line's narration
-  // (its comment) and label. A log line that matched none (its run
+  // (its comment) and label, and `differs` when the captured runs' cells are not all the
+  // same text (a run with no line there counts as different). A log line that matched none (its run
   // passed no alternative) goes to its column's `unaligned` list instead.
   function alignRuns(runs) {
     const byLine = new Map(), unaligned = runs.map(() => []);
@@ -16,20 +18,24 @@
       run.lines.forEach(([ms, text], i) => {
         const entry = run.expected[i];
         if (!entry) {
-          unaligned[column].push({ ms, text });
+          unaligned[column].push({ ms, text, step: i + 1 });
           return;
         }
         if (!byLine.has(entry.line)) {
           byLine.set(entry.line, { gap: entry.gap, narration: entry.narration, label: entry.label, columns: runs.map(() => []) });
         }
-        byLine.get(entry.line).columns[column].push({ ms, text });
+        byLine.get(entry.line).columns[column].push({ ms, text, step: i + 1 });
       });
     });
     const rows = [];
     for (const line of [...byLine.keys()].sort((a, b) => a - b)) {
       const { gap, narration, label, columns } = byLine.get(line);
       const height = Math.max(...columns.map((c) => c.length));
-      for (let k = 0; k < height; k++) rows.push({ line, gap, narration, label, first: k === 0, cells: columns.map((c) => c[k] || null) });
+      for (let k = 0; k < height; k++) {
+        const cells = columns.map((c) => c[k] || null);
+        const texts = cells.filter((c, column) => runs[column]).map((c) => (c ? c.text : null));
+        rows.push({ line, gap, narration, label, first: k === 0, cells, differs: new Set(texts).size > 1 });
+      }
     }
     return { rows, unaligned };
   }
