@@ -5,15 +5,192 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Lift bridge controller · How the account was verified</title>
   <link rel="stylesheet" href="../../overview/report.css">
+  <link rel="stylesheet" href="../process.css">
+  <link rel="stylesheet" href="verified.css">
   <script defer src="../../overview/report.js"></script>
 </head>
 <body data-section="Process">
 <header></header>
-<main>
+<main id="verified-page">
   <section class="lead">
     <p class="label">Process / How the account was verified</p>
-    <h1>How the account was verified</h1>
-    <p>Planned in #318.</p>
+    <h1>How we verified this account</h1>
+    <p>Every statement about how the team worked is a claim with an id, its students, a date and the lines of the
+      records that support it. Machines check the form of each claim on every change. Four independent agent reviews
+      compared each claim with its sources, and every finding was resolved before this page reports it. No student
+      signed each claim off separately; the usual review of each pull request still applies.</p>
+  </section>
+
+  <section aria-labelledby="checksTitle">
+    <h2 id="checksTitle">Checks on every change</h2>
+    <p>CI runs these checks on each pull request that changes Process, and the offline report runs the same code
+      when it is generated.</p>
+    <ul>
+      <li><strong>Each claim's form.</strong> A claim needs an id of the form <code>section/slug</code>, used once, a
+        valid date, students of the team, a lane and evidence. Each excerpt must sit on exactly one line of its file.
+        A dated agent-log entry, grilling record or overview row must carry the claim's date. An id of SPEC.md,
+        TEST.md or an ADR must exist. A number needs a count that the records reproduce.</li>
+      <li><strong>Cited passages that change.</strong> The review record keeps, for each claim, the lines its last
+        review compared. When one of those lines changes, the Metrics page lists the claim for another review and
+        the test fails until it is reviewed again.</li>
+      <li><strong>Rendered pages.</strong> The corrections page must be exactly what its records render, and the
+        numbers quoted from the reflections must each sit on one line, as the students wrote them.</li>
+      <li><strong>This page.</strong> Its counts and its list of changed claims are checked against the four
+        review records below.</li>
+    </ul>
+  </section>
+
+  <section aria-labelledby="reviewsTitle">
+    <h2 id="reviewsTitle">Four independent reviews</h2>
+    <p>Each review ran in a fresh agent context that had written none of the claims and read none of the other
+      reviews. It compared each claim in its scope with the passages it cites, and with GitHub's records of the
+      issues and pull requests it names, at one revision of main. First-person accounts were marked as testimony;
+      git history, GitHub records and file contents were taken as established. Each finding cites its sources as
+      <code>path:line</code> with the quoted text.</p>
+    <div class="table">
+    <table>
+      <thead><tr><th scope="col">Review</th><th scope="col">Scope</th><th scope="col">Reviewed</th>
+        <th scope="col">Supported</th><th scope="col">Partly supported</th><th scope="col">Contradicted</th>
+        <th scope="col">Unverifiable</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><a href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/showcase/process/reviews/ada.md">Ada/SPARK</a> (#314)</th><td>The Ada/SPARK lane and the safety checker's timing helper</td>
+          <td data-scope="ada" data-verdict="all">13</td><td data-scope="ada" data-verdict="supported">8</td>
+          <td data-scope="ada" data-verdict="partly supported">5</td><td data-scope="ada" data-verdict="contradicted">0</td>
+          <td data-scope="ada" data-verdict="unverifiable">0</td></tr>
+        <tr><th scope="row"><a href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/showcase/process/reviews/java.md">Java</a> (#315)</th><td>The Java lane</td>
+          <td data-scope="java" data-verdict="all">17</td><td data-scope="java" data-verdict="supported">10</td>
+          <td data-scope="java" data-verdict="partly supported">7</td><td data-scope="java" data-verdict="contradicted">0</td>
+          <td data-scope="java" data-verdict="unverifiable">0</td></tr>
+        <tr><th scope="row"><a href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/showcase/process/reviews/rust.md">Rust</a> (#316)</th><td>The Rust lane</td>
+          <td data-scope="rust" data-verdict="all">17</td><td data-scope="rust" data-verdict="supported">14</td>
+          <td data-scope="rust" data-verdict="partly supported">3</td><td data-scope="rust" data-verdict="contradicted">0</td>
+          <td data-scope="rust" data-verdict="unverifiable">0</td></tr>
+        <tr><th scope="row"><a href="https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/showcase/process/reviews/shared.md">Shared</a> (#317)</th><td>Shared claims, chronology, specification evolution, assignment alignment, counts and the give-up page</td>
+          <td data-scope="shared" data-verdict="all">42</td><td data-scope="shared" data-verdict="supported">32</td>
+          <td data-scope="shared" data-verdict="partly supported">10</td><td data-scope="shared" data-verdict="contradicted">0</td>
+          <td data-scope="shared" data-verdict="unverifiable">0</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p>Two claims on the safety checker's timing helper fall in both the Ada/SPARK and the shared scope, and were
+      reviewed in each. The give-up page's six passages have no claim ids; the shared review named them by heading.</p>
+  </section>
+
+  <section aria-labelledby="methodTitle">
+    <h2 id="methodTitle">How findings were resolved</h2>
+    <ul>
+      <li>A <strong>supported</strong> claim is published as it stands.</li>
+      <li>A <strong>partly supported</strong> claim is narrowed to what its sources show, or a personal account is
+        attributed to its author, in their own words.</li>
+      <li>A <strong>contradicted</strong> claim is corrected or removed; an <strong>unverifiable</strong> one is left
+        out.</li>
+      <li>Every claim whose wording changed was reviewed again in a fresh context for its scope, and changed again
+        until that review found it supported. Each review record keeps the resolution of every claim and the
+        outcome of its re-review.</li>
+    </ul>
+  </section>
+
+  <section aria-labelledby="foundTitle">
+    <h2 id="foundTitle">What the reviews found and what changed</h2>
+    <p>No claim was contradicted or unverifiable, so none was removed. The partly supported ones mostly stated a
+      student's own account as fact, generalised from most sessions to all of them, or merged two events.</p>
+    <div class="table">
+    <table>
+      <thead><tr><th scope="col">Review</th><th scope="col">Published unchanged</th><th scope="col">Narrowed</th>
+        <th scope="col">Corrected</th><th scope="col">Removed</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Ada/SPARK</th><td data-scope="ada" data-outcome="published">9</td>
+          <td data-scope="ada" data-outcome="narrowed">3</td><td data-scope="ada" data-outcome="corrected">1</td>
+          <td data-scope="ada" data-outcome="removed">0</td></tr>
+        <tr><th scope="row">Java</th><td data-scope="java" data-outcome="published">10</td>
+          <td data-scope="java" data-outcome="narrowed">4</td><td data-scope="java" data-outcome="corrected">3</td>
+          <td data-scope="java" data-outcome="removed">0</td></tr>
+        <tr><th scope="row">Rust</th><td data-scope="rust" data-outcome="published">14</td>
+          <td data-scope="rust" data-outcome="narrowed">3</td><td data-scope="rust" data-outcome="corrected">0</td>
+          <td data-scope="rust" data-outcome="removed">0</td></tr>
+        <tr><th scope="row">Shared</th><td data-scope="shared" data-outcome="published">32</td>
+          <td data-scope="shared" data-outcome="narrowed">7</td><td data-scope="shared" data-outcome="corrected">3</td>
+          <td data-scope="shared" data-outcome="removed">0</td></tr>
+      </tbody>
+    </table>
+    </div>
+
+    <h3>Corrected</h3>
+    <ul class="changes">
+      <li data-claim="corrections/gnatprove-near-the-limit" data-scope="ada" data-outcome="corrected"><code>corrections/gnatprove-near-the-limit</code>:
+        the GNATprove cache saved on failure came in the same pull request but does not resolve the defect; only
+        <code>Line_Of</code> does.</li>
+      <li data-claim="corrections/java-t20-confirmation" data-scope="java" data-outcome="corrected"><code>corrections/java-t20-confirmation</code>:
+        a later pull request of the stack had already set <code>confirmed</code> before the review; the review-fix
+        session then closed the gap in PR #184 itself.</li>
+      <li data-claim="people/diogo-run-limit-and-t20" data-scope="java" data-outcome="corrected"><code>people/diogo-run-limit-and-t20</code>:
+        the same order of fixes for T20.</li>
+      <li data-claim="people/diogo-java-ci-path-filter" data-scope="java" data-outcome="corrected"><code>people/diogo-java-ci-path-filter</code>:
+        the Java job moved after main split CI into one workflow per job group (#195), which artmear's review also
+        asked for.</li>
+      <li data-claim="people/alef-tla-gate" data-scope="shared" data-outcome="corrected"><code>people/alef-tla-gate</code>:
+        the grilling decided on the TLA+ model; a later session built it and checked it with TLC.</li>
+      <li data-claim="people/alef-rejected-role-fencing" data-scope="shared" data-outcome="corrected"><code>people/alef-rejected-role-fencing</code>:
+        Alef Keuffer's own agent session opened PR #41, which he then reviewed and rejected.</li>
+      <li>The give-up page's Ada/SPARK review panel: the design review there was the sub-agent's own audit, not an
+        independent review.</li>
+    </ul>
+
+    <h3>Narrowed</h3>
+    <ul class="changes">
+      <li data-claim="people/alef-ada-ownership" data-scope="ada" data-outcome="narrowed"><code>people/alef-ada-ownership</code>:
+        GNATprove on every unit came with ADR-0014, after the ownership.</li>
+      <li data-claim="people/alef-proof-asserts-question" data-scope="ada" data-outcome="narrowed"><code>people/alef-proof-asserts-question</code>:
+        the asserts he questioned may only have been proposed.</li>
+      <li data-claim="people/alef-ada-stack" data-scope="ada" data-outcome="narrowed"><code>people/alef-ada-stack</code>:
+        the stack's range is dropped, and its size per pull request is the team's account.</li>
+      <li data-claim="people/diogo-antigravity-without-skills" data-scope="java" data-outcome="narrowed"><code>people/diogo-antigravity-without-skills</code>:
+        his account, beside one session with a skill and his move from GitHub Copilot.</li>
+      <li data-claim="people/diogo-java-role-sessions" data-scope="java" data-outcome="narrowed"><code>people/diogo-java-role-sessions</code>:
+        his implementation sessions only; the planning sessions name no bridge role.</li>
+      <li data-claim="people/diogo-review-found-desyncs" data-scope="java" data-outcome="narrowed"><code>people/diogo-review-found-desyncs</code>:
+        "looked correct" in his words; no scenario yet judged that driver.</li>
+      <li data-claim="people/diogo-account-review-bottleneck" data-scope="java" data-outcome="narrowed"><code>people/diogo-account-review-bottleneck</code>:
+        his hedge, "it seems", is kept.</li>
+      <li data-claim="people/luis-tickets-implement-review" data-scope="rust" data-outcome="narrowed"><code>people/luis-tickets-implement-review</code>:
+        his account; not every ticket was built with implement from a failing scenario.</li>
+      <li data-claim="people/luis-rust-role-sessions" data-scope="rust" data-outcome="narrowed"><code>people/luis-rust-role-sessions</code>:
+        his implementation sessions of 7 December, with the roles they actually name.</li>
+      <li data-claim="people/luis-account-wait-for-freeze" data-scope="rust" data-outcome="narrowed"><code>people/luis-account-wait-for-freeze</code>:
+        the alternative he gave is restored.</li>
+      <li data-claim="timeline/s1-oracle-session" data-scope="shared" data-outcome="narrowed"><code>timeline/s1-oracle-session</code> and
+        <span data-claim="people/oracles-never-see-code" data-scope="shared" data-outcome="narrowed"><code>people/oracles-never-see-code</code></span>:
+        S1 was written from SPEC.md and TEST.md, not SPEC.md alone.</li>
+      <li data-claim="timeline/pre-freeze-gate" data-scope="shared" data-outcome="narrowed"><code>timeline/pre-freeze-gate</code>:
+        only the Rust implementation was under way when the freeze began.</li>
+      <li data-claim="people/oracles-shared-and-reviewed" data-scope="shared" data-outcome="narrowed"><code>people/oracles-shared-and-reviewed</code>:
+        ADR-0007's plan, not the practice; see below.</li>
+      <li data-claim="people/shared-documentation-phase" data-scope="shared" data-outcome="narrowed"><code>people/shared-documentation-phase</code>,
+        <span data-claim="people/three-implementations-cross-check" data-scope="shared" data-outcome="narrowed"><code>people/three-implementations-cross-check</code></span> and
+        <span data-claim="people/alef-grilling-loop" data-scope="shared" data-outcome="narrowed"><code>people/alef-grilling-loop</code></span>:
+        attributed as the team's or the student's own account.</li>
+    </ul>
+    <p>One claim was added: <code>people/ada-orchestrator-roles</code> sets what the records show beside Alef
+      Keuffer's account of separate agent roles for Ada/SPARK, which is published unchanged in his words.</p>
+
+    <h3>Beyond single claims</h3>
+    <ul>
+      <li>ADR-0007 asks a member other than the author to approve each expected log. Of the expected-log pull requests
+        merged after that rule, only #58 has such a review on record; #78, #80, #112 and #113 do not. The shared safety
+        checker, PR #35, also merged without another member's review.</li>
+      <li>ADR-0007 counts the change of phase, from the shared oracles to each owner's implementation, as the role
+        rotation the assignment asks for. No student changed implementation, and the records show little oracle work
+        by Diogo Ferreira and Luís Arruda before the freeze. The People page sets that plan beside the practice.</li>
+      <li>The give-up page's passages have no claim ids, so changes to the lines they cite are not yet flagged for
+        another review.</li>
+    </ul>
+  </section>
+
+  <section aria-labelledby="limitsTitle">
+    <h2 id="limitsTitle">Limits</h2>
+    <p>The reviewers were agents, and testimony stays testimony: a reflection or an agent-log entry can be compared
+      with other records, not proven. GitHub records were read on 16 December 2026 and can change afterwards. The
+      review records name the revision each review read.</p>
   </section>
 </main>
 <footer></footer>

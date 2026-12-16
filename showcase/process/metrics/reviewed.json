@@ -1,1 +1,778 @@
-{}
+{
+ "corrections/gnatprove-near-the-limit": [
+  [
+   "agent-log/2026-12-10-2048Z-ada-log-writer-proof-steps.md",
+   "- **Where it was wrong:** It reported the first push as fixing CI after checking only the one VC that had failed. The next CI run failed on another VC that was close to the limit."
+  ],
+  [
+   "agent-log/2026-12-10-2048Z-ada-log-writer-proof-steps.md",
+   "- **Caught by:** CI on PR `#208`, reported by the student; then a scan of every VC's proof attempts."
+  ],
+  [
+   "agent-log/2026-12-10-2048Z-ada-log-writer-proof-steps.md",
+   "  - The next CI run failed on another check near the limit: `Format_Line`'s contract case (`medium: contract case might fail`, provers reached the time limit). Locally only Z3 proved it (2902 and 7996 steps); CVC5 and Alt-Ergo timed out. A new expression function `Line_Of (Msg, Bridge_Ms)` (message, `\" # \"`, `Format_Bridge_Ms`, `\" ms\"`), used by both the `Contract_Cases` and the body, makes each case a match of two identical calls: CVC5 and Z3 both prove each in 0.2 s or less. Transparent, so the contract says the same. `Implements: D9`."
+  ],
+  [
+   "agent-log/2026-12-10-2048Z-ada-log-writer-proof-steps.md",
+   "  - The fix: a `declare` block in the loop with two ghost constants (`Old_Buf`, `Old_Rem`) and seven `pragma Assert`s, each proved by GNATprove: the `div`/`mod` identity, the unchanged tail, its unchanged `Parse_Natural`, the new digit's value, one unfolding of `Parse_Natural`, `Pow10 (k + 1) = 10 * Pow10 (k)`, and the product. The invariant now proves in 1 Z3 step. Zero `pragma Assume`, zero `pragma Annotate`, level 2. `Implements: D9` unchanged."
+  ]
+ ],
+ "corrections/java-t20-confirmation": [
+  [
+   "agent-log/2026-12-09-2250Z-pr184-java-s2-review-fixes.md",
+   "- **Where it was wrong:** `RiverController.onInput` duplicated the `boatWaits` (`T25`) release decision in `Passing`/`ChannelClear` (`T12`) and `Confirming`/`SignalRed` (`T20`), dropped `confirmed = true` on `Confirming` + `SignalRed` when `waiting == true` while tagging the whole arm `T20`, and had over-claimed `D18` on `!waiting` arms; `RiverControllerTest.java` over-claimed `P6` and `D18` on pure `onInput` `!waiting` tests, duplicated `waiting = false`/`true` assertions in `t18...`, and duplicated single-step `T35`/`T25` assertions in `t35FollowedByT20...`."
+  ],
+  [
+   "agent-log/2026-12-09-2250Z-pr184-java-s2-review-fixes.md",
+   "- **Caught by:** PR review by Alef-Keuffer (and artmear)."
+  ],
+  [
+   "agent-log/2026-12-09-2250Z-pr184-java-s2-review-fixes.md",
+   "  - **`RiverController.java` (`ef578bb`):** Extracted `private static Decision boatWaits(State state)` mirroring `SPEC.md` Figure 5's `state boatWaits <<choice>>` and called it from both `Passing`/`ChannelClear` (`T12`) and `Confirming`/`SignalRed` (`T20`). `T20` now applies `state.withConfirmed(true)` unconditionally before entering `boatWaits(...)`, keeping `T24` (`[waiting]` → `Waiting` / `Request, Release`) deferred to J-7 (`#176` / PR `#186`) without overclaiming `D18` or mis-tagging the deferred path with `D14`. (`boatWaits` takes `State` in `#184` so the deferred `waiting == true` path preserves `Passing` vs `Confirming`; PR `#186` fills in the single `if (waiting)` branch for `T24` and can narrow the parameter to `boolean waiting`.)"
+  ],
+  [
+   "AGENT_LOG.md",
+   "| 12-09 | Diogo Ferreira | Antigravity (Gemini 4 Neon) | none | PR #184 Java S2 boat give-up review fixes (#174) | corrected | [entry](agent-log/2026-12-09-2250Z-pr184-java-s2-review-fixes.md) |"
+  ]
+ ],
+ "corrections/java-waiting-cars-and-run-limit": [
+  [
+   "agent-log/2026-12-09-2058Z-pr181-java-driver-review-fixes.md",
+   "- **Where it was wrong:** The initial J-2 test driver on PR `#181` ran the waiting-car `continue` path before checking `RUN_LIMIT` (allowing an infinite retry loop past `RUN_LIMIT`), appended `Stopped` cars to the back of `waitingCars` via `addLast` (breaking FIFO arrival order behind later arrivals), used the glossary-avoided word `queue` in `approachQueue`, held nullable action state (`ActionKind nextKind = null`, `CarTracker nextCar = null`, `BoatTracker nextBoat = null`) in a 6-branch scan with feature envy on tracker fields, used unnamed sleep constants (`WAIT_STEP_NANOS`, `RETRY_SLEEP_NANOS`), over-claimed `S1..S21` / `D10` in `BridgeTest` Javadoc while scenarios were `PENDING`, and duplicated `fileName(Path)` and `StartTimer` rescaling expressions."
+  ],
+  [
+   "agent-log/2026-12-09-2058Z-pr181-java-driver-review-fixes.md",
+   "- **Caught by:** PR review by Alef-Keuffer on PR `#181`."
+  ],
+  [
+   "agent-log/2026-12-09-2058Z-pr181-java-driver-review-fixes.md",
+   "  2. `dd65cd7` — Moved the `RUN_LIMIT` check ahead of the waiting-car branch in `ScenarioRunner.drive()` (and returned `true` immediately if `sendWhileDraining` exits past `runLimitNanos`), replaced the waiting-car `Deque` with `RoadCars` backed by a `PriorityQueue<CarTracker>` ordered by `(arriveNanos, order)` so `Stopped` replies preserve strict FIFO arrival order even with multiple in-flight cars, renamed `approachQueue` to `boatsAtApproach` (`GLOSSARY.md`), replaced the nullable action clump and 6-branch due-time scan with sealed `PlannedAction` + `CarTracker.nextPlannedAction()` / `BoatTracker.nextPlannedAction()` + `ACTION_ORDER`, encapsulated all `CarTracker` and `BoatTracker` state behind private fields and transition methods (removing feature envy), replaced unnamed `WAIT_STEP_NANOS` / `RETRY_SLEEP_NANOS` with `RunContext.POLL_NANOS` (and `Thread.onSpinWait()` when replies were drained), and unified `StartTimer` rescaling in `scaleEntryForLog` with guarded pattern matching and `scaleTimerMs`."
+  ],
+  [
+   "agent-log/2026-12-09-2058Z-pr181-java-driver-review-fixes.md",
+   "- **Harness fix:** Added deterministic unit tests in `java/src/test/java/liftbridge/ScenarioTest.java` (`stoppedCarsKeepArrivalOrderAcrossMultipleInFlightEnters`, `stoppedCarsTieBreakByScenarioOrderWhenArrivalTimesMatch`, `unexpectedRoadRepliesWithoutInFlightCarFail`) covering waiting-car FIFO arrival-order preservation across single and multi-car `Stopped` replies."
+  ]
+ ],
+ "corrections/pr-41-role-fencing": [
+  [
+   "docs/grilling/2026-12-02-role-fencing.md",
+   "- Hard isolation is not possible in a shared repo where `controller` and `test-driver` compile and run the same code (compiler output, test output, shared files, and issue comments all leak)."
+  ],
+  [
+   "docs/grilling/2026-12-02-role-fencing.md",
+   "- A `.claude/` hook only runs in Claude Code, whereas the team uses multiple tools (Claude Code, T3 Code, Copilot), and it blocked normal sessions outside `run-roles`."
+  ],
+  [
+   "docs/grilling/2026-12-02-role-fencing.md",
+   "| Q4 | Close PR #41 unmerged and close Issue #39 as not planned, with an explanation comment. | |"
+  ],
+  [
+   "agent-log/2026-12-02-2053Z-role-fencing-rejected.md",
+   "- **Outcome:** Accepted. Ran a two-axis code review (Standards: 0 hard violations, 4 smells; Spec: 8 findings including `oracles` blocked from `safetycheck` and non-`tests/` test-driver files defaulting to `shared`), then grilled Q1–Q7. Closed PR #41 unmerged and Issue #39 as not planned; recorded the session in `docs/grilling/2026-12-02-role-fencing.md`, added the rejected-alternative note to `docs/adr/0007-three-implementations-one-owner-each.md`, and salvaged only the tool-agnostic `Role: **...**.` ticket convention in `docs/agents/issue-tracker.md`."
+  ],
+  [
+   "docs/adr/0007-three-implementations-one-owner-each.md",
+   "We rejected keeping one owner per role across every implementation, rotating once when the main scenario passes (grilling record, Q3): with three languages and three students, a role owner would work in a language they do not write, while an owner per implementation answers for all of it. We also rejected swapping test drivers between implementations when the main scenario passes: it would cost each member a second language. We also rejected enforcing roles via a parent Claude Code session spawning fenced subagents with a `PreToolUse` hook (issue #39, [grilling record](../grilling/2026-12-02-role-fencing.md)): hard isolation is not possible in a shared repo where both sides compile and run the same code, the hook only covers Claude Code across a multi-tool team, and one session per ticket with each implementation's `<lang>/AGENTS.md` and PR review gives the same practical guardrail without parent-policing machinery. Three implementations running the same expected logs and the same safety checker (ADR-0005) also test the specification more than one does."
+  ]
+ ],
+ "corrections/rust-give-up-race": [
+  [
+   "agent-log/2026-12-07-0811Z-rust-give-up.md",
+   "  - The first version, as the ticket scoped it, left T19 out, so a boat seen in the channel after a give-up was ignored in `Confirming` and the next `SignalRed` gave the span back with that boat still in the channel: a reachable path to breaking P2 (the span lowering on a boat), not yet tested because S3 is pending."
+  ],
+  [
+   "agent-log/2026-12-07-0811Z-rust-give-up.md",
+   "- **Caught by:** the `mattpocock-skills:code-review` sub-agents: the Standards axis found the P2 path, the tags and the copied choice; the Spec axis found the stall and confirmed the transitions against the model. The ticket split (T19 in #30, T24 in #32) was the planner's mistake from this morning's ticket session: those transitions guard safety and liveness on the path #29 opens, so they belong with it."
+  ],
+  [
+   "agent-log/2026-12-07-0811Z-rust-give-up.md",
+   "  - After the review: T19 (`Confirming` → `Passing` on `ChannelOccupied`), with its mandatory unit test (TEST.md, criterion 1); and the choice `boatWaits` after T12 or T20 as one function with both branches, T24 (`Request`, then `Release`, → `Waiting`) and T25."
+  ],
+  [
+   "AGENT_LOG.md",
+   "- 2026-12-07, accepted after fixes: [Rust give-up (missing T19 causing a P2 violation path)](agent-log/2026-12-07-0811Z-rust-give-up.md)"
+  ]
+ ],
+ "corrections/rust-span-occupancy": [
+  [
+   "agent-log/2026-12-07-0743Z-rust-s1-passes.md",
+   "  - The first version kept T1 and T2 in `Open` only, while M1 draws them in five states; found by this session's own conformance check against the diagram before the review."
+  ],
+  [
+   "agent-log/2026-12-07-0743Z-rust-s1-passes.md",
+   "- **Caught by:** the `mattpocock-skills:code-review` sub-agents (the tags and the T35 test by the Spec axis, the tags and the names by the Standards axis); the T1/T2 gap by the session's comparison with M1. Also reported, and left to their tickets: `Confirming` has no way out until T19 and T20 (#29, #30); S21 passes without T22, so #32 needs a unit test of T22 (a comment on #32 says so)."
+  ],
+  [
+   "agent-log/2026-12-07-0743Z-rust-s1-passes.md",
+   "  - `PENDING` loses `s1_main` and `s16_road_traffic`. S16 passes once T1 and T2 are kept in every state; a comment on #31 says so."
+  ]
+ ],
+ "corrections/safety-checker-timing-helper": [
+  [
+   "agent-log/2026-12-02-1741Z-shared-safety-checker.md",
+   "  - The first timing helper put every line of an expected log with no `after` bounds at 0 ms, so P10 failed on six correct expected logs."
+  ],
+  [
+   "agent-log/2026-12-02-1741Z-shared-safety-checker.md",
+   "- **Caught by:** the test that runs every gapless expected log for the first; the spec review sub-agent for the others."
+  ],
+  [
+   "agent-log/2026-12-02-1741Z-shared-safety-checker.md",
+   "- **Harness fix:** the helper also times each `Timeout` no sooner than its `StartTimer` (D15). The three checker faults are fixed, each with a test."
+  ],
+  [
+   "AGENT_LOG.md",
+   "| 12-02 | Alef Keuffer | Claude Code, Opus 5.5 | `mattpocock-skills:implement`, `mattpocock-skills:tdd`, `mattpocock-skills:code-review` | #11: Add the shared Python safety checker | corrected | [entry](agent-log/2026-12-02-1741Z-shared-safety-checker.md) |"
+  ]
+ ],
+ "people/ada-orchestrator-roles": [
+  [
+   "agent-log/2026-12-07-0750Z-wayfinder-121-jorvik-prototype.md",
+   "- **Who:** Alef Keuffer, owner of `ada/` (controller and test driver roles), in a design-only Wayfinder prototyping session: throwaway prototype pushed to unmerged branch `prototype/jorvik-runtime-architecture`, no `ada/` deliverables merged, and no edit to SPEC.md, TEST.md or `scenarios/`"
+  ],
+  [
+   "agent-log/2026-12-07-1009Z-spec-ada-jorvik-alignment.md",
+   "- **Who:** Alef Keuffer, role: oracles"
+  ],
+  [
+   "agent-log/2026-12-07-1037Z-ada-crate-core-runtime.md",
+   "- **Tools:** T3 Code with the Antigravity harness, Gemini 4 Neon (delegated from Orchestrator Neon)"
+  ]
+ ],
+ "people/ada-spark-if-one-required": [
+  [
+   "docs/grilling/2026-12-16-grader-experience.md",
+   "| Q29a | Describe shared specification work, continuous ownership by language and agent roles where documented. Do not claim formal student rotation. | Alef reports the group's agreement that if a single canonical implementation is required, it is Ada/SPARK. |"
+  ]
+ ],
+ "people/alef-account-prose-authority": [
+  [
+   "RETROSPECTIVE.md",
+   "Writing code was fast; getting the specification right took most of the project. [`SPEC.md`](SPEC.md) has 29 commits, 10 of them on a single day (2026-12-03). Of our 15 ADRs, 10 change or clarify it. We kept finding gaps: a boat that gave up its turn could strand the boat waiting behind it ([ADR-0006](docs/adr/0006-approach-sensor-reports-occupancy.md)). The race bugs behind [ADR-0006](docs/adr/0006-approach-sensor-reports-occupancy.md), [0009](docs/adr/0009-span-sensor-starts-at-road-light.md), [0010](docs/adr/0010-road-keeps-its-minimum-open-time.md) and [0011](docs/adr/0011-channel-starts-at-boat-signal.md) were, in [ADR-0012](docs/adr/0012-tla-model-and-safety-only-checker.md)'s words, \"found reactively, one at a time, by reading prose\". What ended that was the TLA+ model ([`model/LiftBridge.tla`](model/LiftBridge.tla)) and a pre-freeze gate: no state-machine change enters [`SPEC.md`](SPEC.md) or [`scenarios/`](scenarios/) until TLC passes. After the gate landed, the controllers' state machines in [`SPEC.md`](SPEC.md) did not change. The later edits were wording, property restatements, and the environment's messages, which the model was aligned to within the hour (2026-12-04)."
+  ],
+  [
+   "RETROSPECTIVE.md",
+   "If I did this again, I would not make a prose document the authority. We did have a formal model: 1226 lines of TLA+, which [ADR-0012](docs/adr/0012-tla-model-and-safety-only-checker.md) calls \"the formal specification\", next to the 527 lines of [`SPEC.md`](SPEC.md). It arrived late, after 24 commits to the prose. And [`AGENTS.md`](AGENTS.md) kept [`SPEC.md`](SPEC.md) as the only source for tickets, so the two had to be kept in step by hand. I would start from an executable model (TLA+, or a machine-readable state table) and derive the prose and the expected logs from it. We rejected exactly that generator in [ADR-0012](docs/adr/0012-tla-model-and-safety-only-checker.md), because the freeze was days away; at the start of the project it would have been worth it."
+  ]
+ ],
+ "people/alef-ada-ownership": [
+  [
+   "docs/adr/0007-three-implementations-one-owner-each.md",
+   "| `ada/` | Ada 2022 with SPARK, built with Alire and GNAT | Alef Keuffer | AUnit | GNAT warnings as errors; GNATprove proves every unit (amended by [ADR-0014](0014-ada-implementation-is-spark-throughout.md)) |"
+  ],
+  [
+   "docs/adr/0014-ada-implementation-is-spark-throughout.md",
+   "`ada/` is written in SPARK and proved by GNATprove everywhere, not only in its decision functions. This amends the Ada row of [ADR-0007](0007-three-implementations-one-owner-each.md), which kept the threads, queues and fake hardware in full Ada. The decisions are in the [grilling record](../grilling/2026-12-06-ada-spark-throughout.md), Q1–Q16."
+  ]
+ ],
+ "people/alef-ada-role-sessions": [
+  [
+   "agent-log/2026-12-07-1037Z-ada-crate-core-runtime.md",
+   "- **Who:** Alef Keuffer, role: test driver"
+  ],
+  [
+   "agent-log/2026-12-07-1136Z-ada-s1-main.md",
+   "- **Who:** Alef Keuffer, role: controller"
+  ]
+ ],
+ "people/alef-ada-scenarios": [
+  [
+   "AGENT_LOG.md",
+   "| 12-07 | Alef Keuffer | T3 Code (Antigravity), Gemini 4 Neon (subagent) | none | Ada/SPARK crate scaffold, proved core runtime, and proved fake hardware (#137) | accepted | [entry](agent-log/2026-12-07-1037Z-ada-crate-core-runtime.md) |"
+  ],
+  [
+   "AGENT_LOG.md",
+   "| 12-07 | Alef Keuffer | T3 Code (Antigravity), Gemini 4 Neon (subagent) | none | #145: Ada/SPARK: give-up race (S3, 10 runs), combined stress (S20), T19 unit test, and final scenariocheck cutover | accepted | [entry](agent-log/2026-12-07-1518Z-ada-s3-s20-t19-cutover.md) |"
+  ]
+ ],
+ "people/alef-ada-stack": [
+  [
+   "RETROSPECTIVE.md",
+   "- **Deep PR stacks, small PRs.** Our deepest stack reached 12 pull requests (Ada, [#152](https://github.com/Alef-Keuffer/liftbridge-controller/pull/152) to [#163](https://github.com/Alef-Keuffer/liftbridge-controller/pull/163)). Each PR stayed small enough for one agent session to review against the specification. The cost was rebasing the whole stack whenever a lower PR changed."
+  ]
+ ],
+ "people/alef-confirms-ada-agent-roles": [
+  [
+   "docs/grilling/2026-12-16-grader-experience.md",
+   "| Q29 | Organise Process around the team, working practices, timeline, design decisions, agent mistakes and retrospective. Each student kept their implementation. Alef reports no rotation between students and confirms separate agent roles for Ada/SPARK. | [ADR-0007](../adr/0007-three-implementations-one-owner-each.md) describes a change of phase as rotation. Distinguish the plan from actual practice. |"
+  ]
+ ],
+ "people/alef-gold-unfinished": [
+  [
+   "RETROSPECTIVE.md",
+   "At delivery (2026-12-10), gold everywhere is decided but not finished. The controllers, the fake hardware, the scenario reader, the environment's step function and [`Log_Writer`](ada/src/driver/log_writer.ads) are at gold. Four tickets remain open:"
+  ]
+ ],
+ "people/alef-grilling-loop": [
+  [
+   "RETROSPECTIVE.md",
+   "I ran most of the agent sessions (140 of the 177 entries in [`agent-log/`](agent-log/)) and own the Ada/SPARK implementation."
+  ],
+  [
+   "RETROSPECTIVE.md",
+   "Almost every piece of work went through the same loop, built on Matt Pocock's skills:"
+  ]
+ ],
+ "people/alef-proof-asserts-question": [
+  [
+   "agent-log/2026-12-10-2048Z-ada-log-writer-proof-steps.md",
+   "- **Prompt (summary):** Why did `ada-prove` fail on `#208`? Are `pragma Assert`s cheating? Then: add the fixes that are not cheating, so that CI passes and `ada-prove` gets faster. Then: CI failed again; continue."
+  ],
+  [
+   "agent-log/2026-12-10-2048Z-ada-log-writer-proof-steps.md",
+   "  - The fix: a `declare` block in the loop with two ghost constants (`Old_Buf`, `Old_Rem`) and seven `pragma Assert`s, each proved by GNATprove: the `div`/`mod` identity, the unchanged tail, its unchanged `Parse_Natural`, the new digit's value, one unfolding of `Parse_Natural`, `Pow10 (k + 1) = 10 * Pow10 (k)`, and the product. The invariant now proves in 1 Z3 step. Zero `pragma Assume`, zero `pragma Annotate`, level 2. `Implements: D9` unchanged."
+  ]
+ ],
+ "people/alef-rejected-role-fencing": [
+  [
+   "agent-log/2026-12-02-2053Z-role-fencing-rejected.md",
+   "- **Outcome:** Accepted. Ran a two-axis code review (Standards: 0 hard violations, 4 smells; Spec: 8 findings including `oracles` blocked from `safetycheck` and non-`tests/` test-driver files defaulting to `shared`), then grilled Q1–Q7. Closed PR #41 unmerged and Issue #39 as not planned; recorded the session in `docs/grilling/2026-12-02-role-fencing.md`, added the rejected-alternative note to `docs/adr/0007-three-implementations-one-owner-each.md`, and salvaged only the tool-agnostic `Role: **...**.` ticket convention in `docs/agents/issue-tracker.md`."
+  ]
+ ],
+ "people/alef-reviewed-java": [
+  [
+   "agent-log/2026-12-09-2058Z-pr181-java-driver-review-fixes.md",
+   "- **Goal:** Apply the PR `#179` restack adaptations and all 10 review fixes from `Alef-Keuffer` on PR `#181` (`feat/171-java-driver`, issue `#171`) while staying strictly inside the `test driver` role (keeping all M1–M3 controller `onInput` methods as stubs) and keeping SpotBugs `Low` clean."
+  ],
+  [
+   "agent-log/2026-12-09-2216Z-pr183-java-s1-review-fixes.md",
+   "- **Caught by:** PR review by `Alef-Keuffer` and `artmear`."
+  ]
+ ],
+ "people/alef-safety-checker-timing": [
+  [
+   "agent-log/2026-12-02-1741Z-shared-safety-checker.md",
+   "  - The first timing helper put every line of an expected log with no `after` bounds at 0 ms, so P10 failed on six correct expected logs."
+  ],
+  [
+   "agent-log/2026-12-02-1741Z-shared-safety-checker.md",
+   "- **Caught by:** the test that runs every gapless expected log for the first; the spec review sub-agent for the others."
+  ]
+ ],
+ "people/alef-spark-throughout": [
+  [
+   "agent-log/2026-12-06-1555Z-ada-spark-throughout.md",
+   "# ADR-0014: the Ada implementation is SPARK throughout"
+  ]
+ ],
+ "people/alef-specified-opening-and-give-up": [
+  [
+   "AGENT_LOG.md",
+   "| 11-30 | Alef Keuffer | Claude Code, Opus 5.5 | `mattpocock-skills:implement`, `mattpocock-skills:code-review` | #6: Specify one opening in SPEC.md | accepted | [entry](agent-log/2026-11-30-1737Z-spec-slice-one-opening.md) |"
+  ],
+  [
+   "AGENT_LOG.md",
+   "| 11-30 | Alef Keuffer | Claude Code, Opus 5.5 | `mattpocock-skills:implement`, `mattpocock-skills:code-review`, `mattpocock-skills:grill-with-docs`, `mattpocock-skills:grilling`, `mattpocock-skills:domain-modeling` | #8: Specify the boat give-up and its race scenario | corrected | [entry](agent-log/2026-11-30-1830Z-spec-slice-boat-give-up.md) |"
+  ],
+  [
+   "AGENT_LOG.md",
+   "| 11-30 | Alef Keuffer | Claude Code, Opus 5.5 | `mattpocock-skills:implement`, `mattpocock-skills:code-review` | #7: Write the main scenario S1 and its expected log | accepted | [entry](agent-log/2026-11-30-1757Z-oracle-s1-main-scenario.md) |"
+  ]
+ ],
+ "people/alef-tla-gate": [
+  [
+   "agent-log/2026-12-03-1755Z-spec-hardening-and-freeze.md",
+   "- **Outcome:** Accepted. Recorded Q1–Q18 in [docs/grilling/2026-12-03-spec-hardening-and-freeze.md](../docs/grilling/2026-12-03-spec-hardening-and-freeze.md) and [docs/adr/0012-tla-model-and-safety-only-checker.md](../docs/adr/0012-tla-model-and-safety-only-checker.md); updated `AGENTS.md` and `docs/agents/triage-labels.md`. Identified missing safety property P14 (road light green only while barriers are confirmed up, closing D13's gap). Closed PR #87, `#76`, and `#82`–`#86` as `wontfix`; filed the TLA+ pre-freeze gate ticket and updated `#88`–`#91` to run in one consolidated pass before freezing `SPEC.md` and `scenarios/`."
+  ],
+  [
+   "agent-log/2026-12-03-1816Z-tla-pre-freeze-gate.md",
+   "- **Outcome:** Accepted. Added [model/LiftBridge.tla](../model/LiftBridge.tla) and [model/LiftBridge.cfg](../model/LiftBridge.cfg) modelling M1–M3, single-thread FIFO road/river/span hardware, nondeterministic timers, cars, boats, and movement faults (`T1`–`T36`, excluding withdrawn `T21`). Verified with TLC (`v1.7.4`, 5,400 distinct states, depth 45): zero safety violations (`P1`–`P3`, `P9`-structure, `P12`, `P13`, `P14`, plus physical counterparts `Inv_Phys_P1`/`P2`/`P3`/`P14` and timer well-formedness `Inv_Timers`), zero deadlocks outside latched `Fault`, all liveness properties satisfied under weak fairness (`Prop_WaitingBoatGetsGreen`, `Prop_RiverRequestServed`, `Prop_RoadReopens`), 100% transition coverage (all 38 transition actions across `T1`–`T36`, including `T30` in `RiverHolds`/`Lowering` and `T31` in `Closed`/`Reopening`/`MinOpen`), and zero unexpected messages reaching any controller outside `Fault`. Mutation-tested against five historic protocol bugs (ADR-0011 `confirmed` check, `P14`, issue #9 `Request` in `Lowering`, `P9` in `MinOpen`, and `T6` deadlock). Added the `tlc` job (with cached and checksum-verified `tla2tools.jar`) to [.github/workflows/ci.yml](../.github/workflows/ci.yml) and `states/` to [.gitignore](../.gitignore). Completed the Gate 2 (sensor/actuator) and Gate 3 (hazard-by-actuator) audits and recorded four findings for `#88` (`T36` id for `SignalRed` in `Passing`, explicit `X` exclusion for non-movement sensor/road-light/message faults, state-invariant wording for `P14` covering both `Light(Green)` and `Barriers(Down)`, and noting the boat-leaves-channel liveness assumption alongside `AS4`). All Python tests and Ruff pass."
+  ]
+ ],
+ "people/diogo-account-review-bottleneck": [
+  [
+   "RETROSPECTIVE.md",
+   "Peer reviews on my stacked PRs caught what looked correct when I first checked but was in fact not agreeing with the specs. It seems that human review is the real bottleneck rather than code generation."
+  ],
+  [
+   "RETROSPECTIVE.md",
+   "Having to manage the Java implementation showed me how much faster and simpler agentic coding becomes once the documentation is well defined from the start. Starting after [`SPEC.md`](SPEC.md), [`TEST.md`](TEST.md), [`GLOSSARY.md`](GLOSSARY.md), and [`scenarios/`](scenarios/) were frozen made implementing all 19 scenarios straightforward, but it also showed how easily small contract and specification issues slip past initial test runs."
+  ]
+ ],
+ "people/diogo-antigravity-without-skills": [
+  [
+   "RETROSPECTIVE.md",
+   "I owned the Java 21 implementation ([`java/`](java/)) and ran my sessions in Antigravity without external skills."
+  ],
+  [
+   "RETROSPECTIVE.md",
+   "I noticed a huge difference in quality when moving from the free tier of GitHub Copilot to the Plus plan in Gemini (Antigravity), as well as between the Carbon and Neon models inside Gemini. The stronger models followed the frozen specification, [`java/AGENTS.md`](java/AGENTS.md) rules, and multi-file refactoring instructions much more reliably, cutting down the number of manual corrections needed per session."
+  ],
+  [
+   "agent-log/2026-12-10-1228Z-java-console-visualizer.md",
+   "- **Tools:** Antigravity (Gemini 4 Carbon), `config:pr`"
+  ]
+ ],
+ "people/diogo-clearance-time-grilling": [
+  [
+   "agent-log/2026-12-03-1305Z-drop-clearance-time.md",
+   "- **Who:** Alef Keuffer, with Diogo Ferreira; oracles"
+  ]
+ ],
+ "people/diogo-console-visualizer": [
+  [
+   "agent-log/2026-12-10-1228Z-java-console-visualizer.md",
+   "- **Goal:** Implement issue `#230` (\"Java: live console simulation visualizer and glossary/SpotBugs alignment\"): add an opt-in live console simulation visualizer and standalone `BridgeConsole` CLI for the Java test driver (`java/src/test/java/liftbridge/`), fix SpotBugs `Low`-threshold `DLS_DEAD_LOCAL_STORE` findings and `GLOSSARY.md` / `SPEC.md` wording and fault-indicator discrepancies found during review of the staged draft, and split the work into small logical commits on `feat/230-java-console-visualizer`."
+  ]
+ ],
+ "people/diogo-java-ci-path-filter": [
+  [
+   "AGENT_LOG.md",
+   "| 12-09 | Diogo Ferreira | Antigravity (Gemini 4 Neon) | none | PR #182 Java CI workflow migration to path-filtered java.yml (#172) | accepted | [entry](agent-log/2026-12-09-2146Z-pr182-java-ci-workflow-split.md) |"
+  ],
+  [
+   "agent-log/2026-12-09-2146Z-pr182-java-ci-workflow-split.md",
+   "- **Goal:** Update PR `#182` (`feat/172-java-ci`, issue `#172`) after rebasing Stack 180 onto `origin/main` (which includes PR `#196` / issue `#195` splitting CI into one path-filtered workflow per job group) and updated `feat/171-java-driver`, moving the `java` CI job out of `.github/workflows/ci.yml` into `.github/workflows/java.yml`."
+  ]
+ ],
+ "people/diogo-java-ownership": [
+  [
+   "docs/adr/0007-three-implementations-one-owner-each.md",
+   "| `java/` | Java 21 | Diogo Ferreira | JUnit 5 | `javac -Xlint:all -Werror`, as in the airlock, and SpotBugs |"
+  ]
+ ],
+ "people/diogo-java-role-sessions": [
+  [
+   "agent-log/2026-12-08-1714Z-java-scaffold-runtime-hardware.md",
+   "- **Who:** Diogo Ferreira (`diogo-febra-ferreira`), role: `test driver`"
+  ],
+  [
+   "agent-log/2026-12-08-1917Z-java-s1-main-t35.md",
+   "- **Who:** Diogo Ferreira (`diogo-febra-ferreira`), role: `controller`"
+  ]
+ ],
+ "people/diogo-java-tickets-to-cutover": [
+  [
+   "AGENT_LOG.md",
+   "| 12-08 | Diogo Ferreira | Antigravity (Gemini 4 Neon) | none | Created GitHub issues for the Java implementation (#169–#178) | accepted | [entry](agent-log/2026-12-08-1648Z-java-tickets-created.md) |"
+  ],
+  [
+   "AGENT_LOG.md",
+   "| 12-08 | Diogo Ferreira | Antigravity, Gemini 4 Neon (Medium) | none | Java give-up race (S3), combined stress (S20), T19 unit test, and final scenariocheck cutover (#178) | accepted | [entry](agent-log/2026-12-08-2148Z-java-s3-s20-cutover.md) |"
+  ]
+ ],
+ "people/diogo-plan-single-role-sessions": [
+  [
+   "agent-log/2026-12-07-1452Z-java-implementation-plan.md",
+   "- **Goal:** Draft `java/implementation-plan.md` breaking the Java 21 implementation into small, single-role, isolated agent sessions starting with GitHub issue creation, following all project and assignment guidelines."
+  ]
+ ],
+ "people/diogo-prs-reviewed": [
+  [
+   "agent-log/2026-12-09-2322Z-pr186-java-contention-review-fixes.md",
+   "- **Caught by:** PR review by Alef-Keuffer and artmear."
+  ],
+  [
+   "AGENT_LOG.md",
+   "| 12-09 | Diogo Ferreira | Antigravity (Gemini 4 Neon) | none | PR #188 Java S3/S20 cutover review fixes (#178) | corrected | [entry](agent-log/2026-12-09-2352Z-pr188-java-s3-s20-cutover-review-fixes.md) |"
+  ]
+ ],
+ "people/diogo-review-found-desyncs": [
+  [
+   "RETROSPECTIVE.md",
+   "Peer reviews on my stacked PRs caught what looked correct when I first checked but was in fact not agreeing with the specs. It seems that human review is the real bottleneck rather than code generation."
+  ],
+  [
+   "RETROSPECTIVE.md",
+   "- **Runtime and driver bugs hidden behind passing tests ([PR #179](https://github.com/Alef-Keuffer/liftbridge-controller/pull/179), [PR #181](https://github.com/Alef-Keuffer/liftbridge-controller/pull/181)):** The code used `null` movement state against [`java/AGENTS.md`](java/AGENTS.md), swallowed `InterruptedException`s on active runs, omitted `hwBarriers` and `hwSpanPos` tracking ([`SPEC.md`](SPEC.md)), and appended `Stopped` cars to the back of the waiting list instead of preserving arrival order."
+  ],
+  [
+   "RETROSPECTIVE.md",
+   "- Plan, runtime and test-driver mismatches in the Java stack ([PR #168](https://github.com/Alef-Keuffer/liftbridge-controller/pull/168), [PR #179](https://github.com/Alef-Keuffer/liftbridge-controller/pull/179), [PR #181](https://github.com/Alef-Keuffer/liftbridge-controller/pull/181)), including `ADR-0007` role-boundary slips, `null` movement state, swallowed `InterruptedException`s, and broken waiting-car arrival order on `Stopped` replies; caught by PR reviews and fixed before merging. See [Mistakes and running without skills](#mistakes-and-running-without-skills)."
+  ]
+ ],
+ "people/diogo-run-limit-and-t20": [
+  [
+   "agent-log/2026-12-09-2058Z-pr181-java-driver-review-fixes.md",
+   "- **Where it was wrong:** The initial J-2 test driver on PR `#181` ran the waiting-car `continue` path before checking `RUN_LIMIT` (allowing an infinite retry loop past `RUN_LIMIT`), appended `Stopped` cars to the back of `waitingCars` via `addLast` (breaking FIFO arrival order behind later arrivals), used the glossary-avoided word `queue` in `approachQueue`, held nullable action state (`ActionKind nextKind = null`, `CarTracker nextCar = null`, `BoatTracker nextBoat = null`) in a 6-branch scan with feature envy on tracker fields, used unnamed sleep constants (`WAIT_STEP_NANOS`, `RETRY_SLEEP_NANOS`), over-claimed `S1..S21` / `D10` in `BridgeTest` Javadoc while scenarios were `PENDING`, and duplicated `fileName(Path)` and `StartTimer` rescaling expressions."
+  ],
+  [
+   "agent-log/2026-12-09-2250Z-pr184-java-s2-review-fixes.md",
+   "- **Where it was wrong:** `RiverController.onInput` duplicated the `boatWaits` (`T25`) release decision in `Passing`/`ChannelClear` (`T12`) and `Confirming`/`SignalRed` (`T20`), dropped `confirmed = true` on `Confirming` + `SignalRed` when `waiting == true` while tagging the whole arm `T20`, and had over-claimed `D18` on `!waiting` arms; `RiverControllerTest.java` over-claimed `P6` and `D18` on pure `onInput` `!waiting` tests, duplicated `waiting = false`/`true` assertions in `t18...`, and duplicated single-step `T35`/`T25` assertions in `t35FollowedByT20...`."
+  ]
+ ],
+ "people/diogo-scenariocheck-coauthor": [
+  [
+   "agent-log/2026-12-03-1350Z-scenariocheck.md",
+   "- **Who:** Alef Keuffer, with Diogo Ferreira as coauthor; test driver"
+  ]
+ ],
+ "people/independence-from-sessions": [
+  [
+   "docs/adr/0007-three-implementations-one-owner-each.md",
+   "Independence comes from sessions, not people: each agent session serves one role and names it in its log entry, oracle sessions never see code, and no session writes both an implementation's controller and its tests. The expected logs are the oracle, written before the code and reviewed by another member, so the controller and the test driver of one implementation are checked against a reference neither of them wrote alone."
+  ]
+ ],
+ "people/luis-account-wait-for-freeze": [
+  [
+   "RETROSPECTIVE.md",
+   "I started a Rust skeleton before the specification was frozen. The specification kept changing, so that work went stale. I had to reformulate the Rust tickets and rebuild the skeleton against the frozen version. If I did this again, I would wait for the freeze before writing any implementation code, or keep the early skeleton to the parts that could not change: threads, queues and the log."
+  ],
+  [
+   "RETROSPECTIVE.md",
+   "I started a Rust skeleton before the specification was frozen. The specification kept changing, so that work went stale. I had to reformulate the Rust tickets and rebuild the skeleton against the frozen version. If I did this again, I would wait for the freeze before writing any implementation code, or keep the early skeleton to the parts that could not change: threads, queues and the log."
+  ],
+  [
+   "RETROSPECTIVE.md",
+   "### Controlling the context was the hard part"
+  ]
+ ],
+ "people/luis-ada-owner-showcase-tickets": [
+  [
+   "agent-log/2026-12-11-0230Z-site-for-grading-built.md",
+   "- **Who:** Luís Arruda, test driver, working the Ada owner's test-driver tickets of #255 (no file in `ada/src/`, `java/`, `rust/`, `SPEC.md` or `scenarios/` touched)"
+  ]
+ ],
+ "people/luis-agent-log-overview": [
+  [
+   "AGENT_LOG.md",
+   "| 12-02 | Luís Arruda | Claude Code, Opus 5.5 | none | Bring the week 3 overview of the agent log up to date | accepted | [entry](agent-log/2026-12-02-0803Z-agent-log-week-3.md) |"
+  ]
+ ],
+ "people/luis-every-scenario-judged": [
+  [
+   "AGENT_LOG.md",
+   "| 12-07 | Luís Arruda | Claude Code, Opus 5.5 | `mattpocock-skills:implement`, `mattpocock-skills:code-review` | #30: Judge every scenario in Rust: the give-up race and the combined run | accepted | [entry](agent-log/2026-12-07-0952Z-rust-every-scenario-judged.md) |"
+  ],
+  [
+   "agent-log/2026-12-07-0952Z-rust-every-scenario-judged.md",
+   "- **Outcome:** accepted by the review sub-agents; the pull request is stacked on PR #147 (#124). No controller code was needed: T19 and its mandatory unit test came with #29, and S3 and S20 already passed with `ALL_SCENARIOS=1` after #32. Not test first in the strict sense, then: the red for S3 and S20 was seen in #26 to #124's `ALL_SCENARIOS=1` runs, not in this session."
+  ]
+ ],
+ "people/luis-faster-runs": [
+  [
+   "AGENT_LOG.md",
+   "| 12-09 | Luís Arruda | Claude Code, Opus 5.5 | `mattpocock-skills:code-review` | #206: Faster Rust scenario runs: speed 20, 4 runs at a time | accepted | [entry](agent-log/2026-12-09-1901Z-rust-faster-scenario-runs.md) |"
+  ],
+  [
+   "RETROSPECTIVE.md",
+   "The first scenario runner was correct but slow. It ran the 28 scenario runs one after the other at 10 times real time, so the scenarios took about 8 minutes in CI, against about 1.5 minutes for the Ada implementation. The agent had chosen this to be safe: runs at the same time might delay each other's threads. It never checked the cost. I noticed it from the CI check on a pull request. A separate session made two changes, as the Ada test driver does:"
+  ]
+ ],
+ "people/luis-give-up-race": [
+  [
+   "AGENT_LOG.md",
+   "- 2026-12-07, accepted after fixes: [Rust give-up (missing T19 causing a P2 violation path)](agent-log/2026-12-07-0811Z-rust-give-up.md)"
+  ],
+  [
+   "agent-log/2026-12-07-0811Z-rust-give-up.md",
+   "  - The first version, as the ticket scoped it, left T19 out, so a boat seen in the channel after a give-up was ignored in `Confirming` and the next `SignalRed` gave the span back with that boat still in the channel: a reachable path to breaking P2 (the span lowering on a boat), not yet tested because S3 is pending."
+  ]
+ ],
+ "people/luis-give-up-wording": [
+  [
+   "agent-log/2026-12-02-0817Z-e1-wording-fixed.md",
+   "- **Outcome:** accepted, pending the oracles' owner's approval in the pull request. [SPEC.md](../SPEC.md): E1 and D16 now separate the give-up's two outcomes: no boat enters during the channel clearance time (T20; P7, P6), and the opening ends with no boat passing; or a boat that was passing the signal as it turned red enters then and passes as in J2 (T19, then T12; P2, P5). [GLOSSARY.md](../GLOSSARY.md): **Opening** (\"the boat passes, unless the give-up time ends before it reaches the boat signal\") and **Give-up time** say the same. Wording only: no property, transition, scenario or expected log changed. The phrase \"the opening ends with no boat passing\" stays where it describes a T20 case only: TEST.md's S2 and S8 rows, and the comment of S3's second alternative. The grilling records and earlier agent-log entries are history and were left unchanged."
+  ]
+ ],
+ "people/luis-review-sub-agents": [
+  [
+   "agent-log/2026-12-07-0716Z-rust-skeleton-frozen-spec.md",
+   "- **Outcome:** accepted by the review sub-agents after fixes; awaits review in PR #33. In `rust/`:"
+  ]
+ ],
+ "people/luis-road-occupancy": [
+  [
+   "agent-log/2026-12-07-0743Z-rust-s1-passes.md",
+   "- **Caught by:** the `mattpocock-skills:code-review` sub-agents (the tags and the T35 test by the Spec axis, the tags and the names by the Standards axis); the T1/T2 gap by the session's comparison with M1. Also reported, and left to their tickets: `Confirming` has no way out until T19 and T20 (#29, #30); S21 passes without T22, so #32 needs a unit test of T22 (a comment on #32 says so)."
+  ]
+ ],
+ "people/luis-rust-ownership": [
+  [
+   "docs/adr/0007-three-implementations-one-owner-each.md",
+   "| `rust/` | Rust (stable) | Luís Arruda | cargo test | Clippy |"
+  ]
+ ],
+ "people/luis-rust-role-sessions": [
+  [
+   "agent-log/2026-12-07-0716Z-rust-skeleton-frozen-spec.md",
+   "- **Who:** Luís Arruda, test driver role (the run context, the start function with the controllers' threads, the fake hardware, the test driver and the system test; the decision functions still decide nothing, which is issue #26, for the controller role)"
+  ],
+  [
+   "agent-log/2026-12-07-0743Z-rust-s1-passes.md",
+   "- **Who:** Luís Arruda, controller role (the three decision functions and their unit tests; the threads, hardware and test driver were not changed)"
+  ],
+  [
+   "agent-log/2026-12-07-2130Z-rust-ci-job.md",
+   "- **Who:** Luís Arruda, test driver role (the CI job that runs the Rust one command)"
+  ],
+  [
+   "agent-log/2026-12-07-0952Z-rust-every-scenario-judged.md",
+   "- **Who:** Luís Arruda, controller role (the pending list, and a final review of the decision functions against TEST.md's criteria)"
+  ]
+ ],
+ "people/luis-rust-stack": [
+  [
+   "agent-log/2026-12-07-0743Z-rust-s1-passes.md",
+   "- **Outcome:** accepted by the review sub-agents after fixes; the pull request is stacked on PR #33 (#25). Test first: unit tests for each transition were written before the decision functions and failed to compile; the earlier `ALL_SCENARIOS=1` run showed S1 failing at `Out(River, Request)`."
+  ],
+  [
+   "agent-log/2026-12-07-0811Z-rust-give-up.md",
+   "- **Outcome:** accepted by the review sub-agents after fixes; the pull request is stacked on PR #126 (#26). Test first: the T18 and T20 tests were written first and failed."
+  ]
+ ],
+ "people/luis-skeleton-rebuilt": [
+  [
+   "AGENT_LOG.md",
+   "| 12-07 | Luís Arruda | Claude Code, Opus 5.5 | none | #24: Reformulate the Rust tickets for the frozen spec | accepted | [entry](agent-log/2026-12-07-0651Z-rust-tickets-reformulated.md) |"
+  ],
+  [
+   "agent-log/2026-12-07-0716Z-rust-skeleton-frozen-spec.md",
+   "- **Goal:** Issue #25 as reformulated on 2026-12-07: rework PR #33 for SPEC.md and TEST.md as frozen by ADR-0012, so that every scenario runs end to end and fails in scenariocheck for the right reason."
+  ]
+ ],
+ "people/luis-tickets-implement-review": [
+  [
+   "RETROSPECTIVE.md",
+   "I owned the Rust implementation ([rust/](https://github.com/Alef-Keuffer/liftbridge-controller/blob/main/rust)). I used to-tickets to cut the work into GitHub issues, and later rewrote them by hand when the specification froze. I used implement to build each ticket, starting from a failing scenario, and code-review at the end of each ticket. The review was where most corrections came from: two sub-agents checked each change, one against the repository's standards and one against the ticket and the specification."
+  ]
+ ],
+ "people/no-rotation-between-students": [
+  [
+   "RETROSPECTIVE.md",
+   "Each of us owned one implementation of the lift bridge controller, in a language we write ([ADR-0007](docs/adr/0007-three-implementations-one-owner-each.md)): **Rust** ([`rust/`](rust/)), **Java 21** ([`java/`](java/)) and **Ada/SPARK** ([`ada/`](ada/)). All three run against the same specification ([`SPEC.md`](SPEC.md)), test plan ([`TEST.md`](TEST.md)), glossary ([`GLOSSARY.md`](GLOSSARY.md)), scenario files and expected logs ([`scenarios/`](scenarios/)). Running three implementations against one oracle also cross-checked the specification itself."
+  ],
+  [
+   "docs/grilling/2026-12-16-grader-experience.md",
+   "| Q29 | Organise Process around the team, working practices, timeline, design decisions, agent mistakes and retrospective. Each student kept their implementation. Alef reports no rotation between students and confirms separate agent roles for Ada/SPARK. | [ADR-0007](../adr/0007-three-implementations-one-owner-each.md) describes a change of phase as rotation. Distinguish the plan from actual practice. |"
+  ]
+ ],
+ "people/no-specification-per-language": [
+  [
+   "RETROSPECTIVE.md",
+   "The same was true across the group. Because SPEC.md, TEST.md and the scenario files were shared and language-independent, the same behavior was implemented in Rust, Ada and Java without rewriting the specification for each language."
+  ]
+ ],
+ "people/oracles-never-see-code": [
+  [
+   "AGENTS.md",
+   "- Oracle sessions never see code. They write scenarios and expected logs from SPEC.md and TEST.md alone; do not open implementation folders in them."
+  ],
+  [
+   "agent-log/2026-11-30-1757Z-oracle-s1-main-scenario.md",
+   "- **Context given:** the issue, GLOSSARY.md, SPEC.md and TEST.md as left by #6, the grilling record, the previous agent-log entry, the airlock's `TEST.md` (sections 2 and 3), its `scenarios/s1_main.txt`, `s1_main.expected.txt` and `s2_stuck_closing.txt`, and `tracecheck/README.md`. No implementation folder was opened, the airlock's included."
+  ],
+  [
+   "agent-log/2026-11-30-1757Z-oracle-s1-main-scenario.md",
+   "- **Context given:** the issue, GLOSSARY.md, SPEC.md and TEST.md as left by #6, the grilling record, the previous agent-log entry, the airlock's `TEST.md` (sections 2 and 3), its `scenarios/s1_main.txt`, `s1_main.expected.txt` and `s2_stuck_closing.txt`, and `tracecheck/README.md`. No implementation folder was opened, the airlock's included."
+  ]
+ ],
+ "people/oracles-shared-and-reviewed": [
+  [
+   "docs/adr/0007-three-implementations-one-owner-each.md",
+   "The owner of an implementation holds its controller and test driver roles. The oracles (SPEC.md, TEST.md, `scenarios/` and the expected logs) are shared by every member: anyone may write them, in an oracle session, and a member other than the author approves them in the pull request's review. The roles rotate once, by phase: every member worked as an oracle in the documentation phase (weeks 1 to 3), and then works as controller and test driver of their own implementation."
+  ],
+  [
+   "agent-log/2026-12-02-1947Z-languages-chosen.md",
+   "- **Prompt (summary):** `/implement #12`. The agent asked the decisions back: Rust, Java and Ada/SPARK; the teachers approved Ada/SPARK; owners Luís Arruda (Rust), Diogo Ferreira (Java), Alef Keuffer (Ada/SPARK); each owner holds the controller and test driver roles of their implementation; SpotBugs for Java; Alire, AUnit and GNATprove for Ada/SPARK. After the review, the user chose to count the move from oracles (docs phase) to controller and test driver (own implementation) as the rotation the brief asks for, and to share the oracles with no single owner."
+  ]
+ ],
+ "people/plan-rotation-by-phase": [
+  [
+   "docs/adr/0007-three-implementations-one-owner-each.md",
+   "The owner of an implementation holds its controller and test driver roles. The oracles (SPEC.md, TEST.md, `scenarios/` and the expected logs) are shared by every member: anyone may write them, in an oracle session, and a member other than the author approves them in the pull request's review. The roles rotate once, by phase: every member worked as an oracle in the documentation phase (weeks 1 to 3), and then works as controller and test driver of their own implementation."
+  ],
+  [
+   "agent-log/2026-12-02-1947Z-languages-chosen.md",
+   "- **Prompt (summary):** `/implement #12`. The agent asked the decisions back: Rust, Java and Ada/SPARK; the teachers approved Ada/SPARK; owners Luís Arruda (Rust), Diogo Ferreira (Java), Alef Keuffer (Ada/SPARK); each owner holds the controller and test driver roles of their implementation; SpotBugs for Java; Alire, AUnit and GNATprove for Ada/SPARK. After the review, the user chose to count the move from oracles (docs phase) to controller and test driver (own implementation) as the rotation the brief asks for, and to share the oracles with no single owner."
+  ]
+ ],
+ "people/scenariocheck-judges-every-implementation": [
+  [
+   "agent-log/2026-12-03-1350Z-scenariocheck.md",
+   "- **Outcome:** accepted. `scenariocheck/scenariocheck.py SCENARIOS ACTUALS` pairs each expected log with `<name>.actual.txt` or, for an expected log with alternatives, with `<name>.run1.actual.txt` to `<name>.run10.actual.txt`. It runs `tracecheck.check` and `safetycheck.check` on each, both imported, and prints how often each alternative matched. It fails on fewer than 10 runs, on an expected log with no actual log and on an actual log with no expected log. It exits 0, 1 or 2 (D10). Its 13 tests use hand-made logs and cover every case the issue lists, with each exit code. CI runs them on Python 3.8, and they also pass in a local `python:3.8` container. Ruff 0.8.6 passes and tracecheck is unchanged. Nothing was copied from the airlock: the airlock has no such step (ADR-0008 departs from it on purpose)."
+  ],
+  [
+   "AGENTS.md",
+   "- Every actual log is also checked whole against the safety properties by the shared Python checker alone (`safetycheck/`), which `scenariocheck/` runs on each implementation's actual logs as the last test of its one command (TEST.md, section 3.2); no implementation has a safety check of its own (ADR-0008). `safetycheck/` checks pure whole-log safety invariants only — no bounded-response \"unless\" excuse engine (ADR-0012); bounded responses are checked by `tracecheck`'s `within` bounds in the expected logs."
+  ]
+ ],
+ "people/shared-documentation-phase": [
+  [
+   "RETROSPECTIVE.md",
+   "- **Shared contract, isolated roles.** The three of us collaborated on [`SPEC.md`](SPEC.md), [`TEST.md`](TEST.md), [`GLOSSARY.md`](GLOSSARY.md), and [`scenarios/`](scenarios/) during the documentation phase. Then each student owned one implementation ([`rust/`](rust/), [`java/`](java/), [`ada/`](ada/)). Each feature became a GitHub issue naming its role, and each agent session served only one role."
+  ]
+ ],
+ "people/specification-is-the-reference": [
+  [
+   "AGENTS.md",
+   "Read `GLOSSARY.md` first, then `SPEC.md`, then `TEST.md`. SPEC.md and TEST.md are the reference: if the code and the specification disagree, stop and say so, and do not change a property to make a test pass. The decisions behind them are in `docs/adr/` and `docs/grilling/`."
+  ],
+  [
+   "agent-log/2026-11-26-1210Z-agents-md-and-log.md",
+   "- **Goal:** Issue #4: one complete AGENTS.md for every tool, and the agent log in the LES two-layer convention."
+  ]
+ ],
+ "people/three-implementations-cross-check": [
+  [
+   "RETROSPECTIVE.md",
+   "Each of us owned one implementation of the lift bridge controller, in a language we write ([ADR-0007](docs/adr/0007-three-implementations-one-owner-each.md)): **Rust** ([`rust/`](rust/)), **Java 21** ([`java/`](java/)) and **Ada/SPARK** ([`ada/`](ada/)). All three run against the same specification ([`SPEC.md`](SPEC.md)), test plan ([`TEST.md`](TEST.md)), glossary ([`GLOSSARY.md`](GLOSSARY.md)), scenario files and expected logs ([`scenarios/`](scenarios/)). Running three implementations against one oracle also cross-checked the specification itself."
+  ]
+ ],
+ "people/three-implementations-same-oracle": [
+  [
+   "docs/adr/0007-three-implementations-one-owner-each.md",
+   "Each student implements the controller in a language of their own, against the same SPEC.md, TEST.md, scenarios and expected logs. Each implementation has its own folder at the root, as the airlock has `rust/` and `java/`:"
+  ]
+ ],
+ "timeline/ada-give-up-race": [
+  [
+   "AGENT_LOG.md",
+   "| 12-07 | Alef Keuffer | T3 Code (Antigravity), Gemini 4 Neon (subagent) | none | #145: Ada/SPARK: give-up race (S3, 10 runs), combined stress (S20), T19 unit test, and final scenariocheck cutover | accepted | [entry](agent-log/2026-12-07-1518Z-ada-s3-s20-t19-cutover.md) |"
+  ]
+ ],
+ "timeline/ada-spark-throughout": [
+  [
+   "agent-log/2026-12-06-1555Z-ada-spark-throughout.md",
+   "# ADR-0014: the Ada implementation is SPARK throughout"
+  ]
+ ],
+ "timeline/agents-md-and-log": [
+  [
+   "agent-log/2026-11-26-1210Z-agents-md-and-log.md",
+   "- **Goal:** Issue #4: one complete AGENTS.md for every tool, and the agent log in the LES two-layer convention."
+  ]
+ ],
+ "timeline/first-decisions-grilled": [
+  [
+   "agent-log/2026-11-26-1138Z-initial-decisions-recorded.md",
+   "- **Goal:** Settle the decisions that shape SPEC.md, TEST.md and the process, from 2026-11-12 to 2026-11-26, before any spec or code."
+  ],
+  [
+   "agent-log/2026-11-26-1138Z-initial-decisions-recorded.md",
+   "- **Outcome:** accepted. [GLOSSARY.md](../GLOSSARY.md), ADRs [0001](../docs/adr/0001-span-controller-drives-the-span.md) to [0005](../docs/adr/0005-shared-safety-checker.md), and the [grilling record](../docs/grilling/2026-11-26-initial-decisions.md), merged in #1."
+  ]
+ ],
+ "timeline/java-driver-review-fixes": [
+  [
+   "agent-log/2026-12-09-2058Z-pr181-java-driver-review-fixes.md",
+   "- **Goal:** Apply the PR `#179` restack adaptations and all 10 review fixes from `Alef-Keuffer` on PR `#181` (`feat/171-java-driver`, issue `#171`) while staying strictly inside the `test driver` role (keeping all M1–M3 controller `onInput` methods as stubs) and keeping SpotBugs `Low` clean."
+  ],
+  [
+   "AGENT_LOG.md",
+   "| 12-09 | Diogo Ferreira | Antigravity (Gemini 4 Neon) | none | #179: PR #181 Java test driver review fixes (#171) | corrected | [entry](agent-log/2026-12-09-2058Z-pr181-java-driver-review-fixes.md) |"
+  ]
+ ],
+ "timeline/java-give-up-race": [
+  [
+   "AGENT_LOG.md",
+   "| 12-08 | Diogo Ferreira | Antigravity, Gemini 4 Neon (Medium) | none | Java give-up race (S3), combined stress (S20), T19 unit test, and final scenariocheck cutover (#178) | accepted | [entry](agent-log/2026-12-08-2148Z-java-s3-s20-cutover.md) |"
+  ]
+ ],
+ "timeline/java-plan": [
+  [
+   "agent-log/2026-12-07-1452Z-java-implementation-plan.md",
+   "- **Goal:** Draft `java/implementation-plan.md` breaking the Java 21 implementation into small, single-role, isolated agent sessions starting with GitHub issue creation, following all project and assignment guidelines."
+  ]
+ ],
+ "timeline/pre-freeze-gate": [
+  [
+   "RETROSPECTIVE.md",
+   "- **Documentation first.** [`SPEC.md`](SPEC.md), [`TEST.md`](TEST.md) and [`scenarios/`](scenarios/) came first, but the Rust skeleton ([#25](https://github.com/Alef-Keuffer/liftbridge-controller/issues/25)) started on 2026-12-02, before they were frozen. The TLA+ pre-freeze gate ([ADR-0012](docs/adr/0012-tla-model-and-safety-only-checker.md)) froze the controllers' state machines on 2026-12-06 and 2026-12-07, while the implementations were already under way. From then on, Rust, Java and Ada/SPARK were aligned to one frozen specification."
+  ],
+  [
+   "RETROSPECTIVE.md",
+   "- **Documentation first.** [`SPEC.md`](SPEC.md), [`TEST.md`](TEST.md) and [`scenarios/`](scenarios/) came first, but the Rust skeleton ([#25](https://github.com/Alef-Keuffer/liftbridge-controller/issues/25)) started on 2026-12-02, before they were frozen. The TLA+ pre-freeze gate ([ADR-0012](docs/adr/0012-tla-model-and-safety-only-checker.md)) froze the controllers' state machines on 2026-12-06 and 2026-12-07, while the implementations were already under way. From then on, Rust, Java and Ada/SPARK were aligned to one frozen specification."
+  ]
+ ],
+ "timeline/pre-freeze-scenarios": [
+  [
+   "agent-log/2026-12-06-1344Z-scenarios-s16-to-s21.md",
+   "- **Goal:** Author the six additive pre-freeze coverage scenarios (`S16`–`S21`: `.txt` and gapless `.expected.txt`) from [SPEC.md](../SPEC.md) and [TEST.md](../TEST.md) for issue `#96`"
+  ]
+ ],
+ "timeline/rust-faster-runs": [
+  [
+   "AGENT_LOG.md",
+   "| 12-09 | Luís Arruda | Claude Code, Opus 5.5 | `mattpocock-skills:code-review` | #206: Faster Rust scenario runs: speed 20, 4 runs at a time | accepted | [entry](agent-log/2026-12-09-1901Z-rust-faster-scenario-runs.md) |"
+  ]
+ ],
+ "timeline/rust-give-up-race": [
+  [
+   "agent-log/2026-12-07-0952Z-rust-every-scenario-judged.md",
+   "- **Outcome:** accepted by the review sub-agents; the pull request is stacked on PR #147 (#124). No controller code was needed: T19 and its mandatory unit test came with #29, and S3 and S20 already passed with `ALL_SCENARIOS=1` after #32. Not test first in the strict sense, then: the red for S3 and S20 was seen in #26 to #124's `ALL_SCENARIOS=1` runs, not in this session."
+  ]
+ ],
+ "timeline/rust-skeleton-before-freeze": [
+  [
+   "agent-log/2026-12-02-0912Z-rust-skeleton.md",
+   "- **Goal:** Issue #25: the minimum test infrastructure of the Rust implementation, so that every scenario runs end to end on real threads and fails in tracecheck for the right reason."
+  ],
+  [
+   "RETROSPECTIVE.md",
+   "- **Documentation first.** [`SPEC.md`](SPEC.md), [`TEST.md`](TEST.md) and [`scenarios/`](scenarios/) came first, but the Rust skeleton ([#25](https://github.com/Alef-Keuffer/liftbridge-controller/issues/25)) started on 2026-12-02, before they were frozen. The TLA+ pre-freeze gate ([ADR-0012](docs/adr/0012-tla-model-and-safety-only-checker.md)) froze the controllers' state machines on 2026-12-06 and 2026-12-07, while the implementations were already under way. From then on, Rust, Java and Ada/SPARK were aligned to one frozen specification."
+  ],
+  [
+   "AGENT_LOG.md",
+   "| 12-02 | Luís Arruda | Claude Code, Opus 5.5 | `mattpocock-skills:implement`, `mattpocock-skills:code-review` | #25: Build the Rust skeleton, with every scenario running and failing | accepted | [entry](agent-log/2026-12-02-0912Z-rust-skeleton.md) |"
+  ]
+ ],
+ "timeline/rust-skeleton-rebuilt": [
+  [
+   "agent-log/2026-12-07-0716Z-rust-skeleton-frozen-spec.md",
+   "- **Goal:** Issue #25 as reformulated on 2026-12-07: rework PR #33 for SPEC.md and TEST.md as frozen by ADR-0012, so that every scenario runs end to end and fails in scenariocheck for the right reason."
+  ],
+  [
+   "RETROSPECTIVE.md",
+   "I started a Rust skeleton before the specification was frozen. The specification kept changing, so that work went stale. I had to reformulate the Rust tickets and rebuild the skeleton against the frozen version. If I did this again, I would wait for the freeze before writing any implementation code, or keep the early skeleton to the parts that could not change: threads, queues and the log."
+  ]
+ ],
+ "timeline/s1-oracle-session": [
+  [
+   "agent-log/2026-11-30-1757Z-oracle-s1-main-scenario.md",
+   "- **Context given:** the issue, GLOSSARY.md, SPEC.md and TEST.md as left by #6, the grilling record, the previous agent-log entry, the airlock's `TEST.md` (sections 2 and 3), its `scenarios/s1_main.txt`, `s1_main.expected.txt` and `s2_stuck_closing.txt`, and `tracecheck/README.md`. No implementation folder was opened, the airlock's included."
+  ],
+  [
+   "agent-log/2026-11-30-1757Z-oracle-s1-main-scenario.md",
+   "- **Context given:** the issue, GLOSSARY.md, SPEC.md and TEST.md as left by #6, the grilling record, the previous agent-log entry, the airlock's `TEST.md` (sections 2 and 3), its `scenarios/s1_main.txt`, `s1_main.expected.txt` and `s2_stuck_closing.txt`, and `tracecheck/README.md`. No implementation folder was opened, the airlock's included."
+  ]
+ ],
+ "timeline/shared-safety-checker": [
+  [
+   "agent-log/2026-12-02-1741Z-shared-safety-checker.md",
+   "- **Goal:** Issue #11: a shared Python checker, next to tracecheck, that reads an actual log whole and reports every violation of the safety properties (D10, ADR-0005)."
+  ],
+  [
+   "AGENT_LOG.md",
+   "| 12-02 | Alef Keuffer | Claude Code, Opus 5.5 | `mattpocock-skills:implement`, `mattpocock-skills:tdd`, `mattpocock-skills:code-review` | #11: Add the shared Python safety checker | corrected | [entry](agent-log/2026-12-02-1741Z-shared-safety-checker.md) |"
+  ]
+ ],
+ "timeline/showcase-frontend": [
+  [
+   "AGENT_LOG.md",
+   "| 12-09 | Alef Keuffer | T3 Code (Claude Code), Opus 5.5 | `mattpocock-skills:implement-spec`, `mattpocock-skills:tdd`, `mattpocock-skills:code-review` | #210: Showcase frontend built: replay player, traceability, model page, TLA+ demos, live mode | accepted | [entry](agent-log/2026-12-09-2201Z-showcase-frontend-built.md) |"
+  ]
+ ],
+ "timeline/site-for-teacher": [
+  [
+   "docs/grilling/2026-12-16-grader-experience.md",
+   "| Q1 | Design first for a teacher reviewing the project independently. Give the oral demonstration its own guided route. | Revises Site for grading Q1. |"
+  ]
+ ],
+ "timeline/spec-hardening-grilling": [
+  [
+   "agent-log/2026-12-03-1755Z-spec-hardening-and-freeze.md",
+   "- **Outcome:** Accepted. Recorded Q1–Q18 in [docs/grilling/2026-12-03-spec-hardening-and-freeze.md](../docs/grilling/2026-12-03-spec-hardening-and-freeze.md) and [docs/adr/0012-tla-model-and-safety-only-checker.md](../docs/adr/0012-tla-model-and-safety-only-checker.md); updated `AGENTS.md` and `docs/agents/triage-labels.md`. Identified missing safety property P14 (road light green only while barriers are confirmed up, closing D13's gap). Closed PR #87, `#76`, and `#82`–`#86` as `wontfix`; filed the TLA+ pre-freeze gate ticket and updated `#88`–`#91` to run in one consolidated pass before freezing `SPEC.md` and `scenarios/`."
+  ],
+  [
+   "docs/adr/0012-tla-model-and-safety-only-checker.md",
+   "# Verify the protocol in TLA+, keep `safetycheck/` safety-only, and freeze the spec"
+  ]
+ ],
+ "timeline/three-languages-one-owner": [
+  [
+   "AGENT_LOG.md",
+   "| 12-02 | Alef Keuffer | Claude Code, Opus 5.5 | `mattpocock-skills:implement`, `mattpocock-skills:code-review` | #12: Choose the implementation languages: Rust, Java and Ada/SPARK | corrected | [entry](agent-log/2026-12-02-1947Z-languages-chosen.md) |"
+  ],
+  [
+   "docs/adr/0007-three-implementations-one-owner-each.md",
+   "# Three implementations, in Rust, Java and Ada/SPARK, one owner each"
+  ]
+ ],
+ "timeline/tla-model-checked": [
+  [
+   "agent-log/2026-12-03-1816Z-tla-pre-freeze-gate.md",
+   "- **Outcome:** Accepted. Added [model/LiftBridge.tla](../model/LiftBridge.tla) and [model/LiftBridge.cfg](../model/LiftBridge.cfg) modelling M1–M3, single-thread FIFO road/river/span hardware, nondeterministic timers, cars, boats, and movement faults (`T1`–`T36`, excluding withdrawn `T21`). Verified with TLC (`v1.7.4`, 5,400 distinct states, depth 45): zero safety violations (`P1`–`P3`, `P9`-structure, `P12`, `P13`, `P14`, plus physical counterparts `Inv_Phys_P1`/`P2`/`P3`/`P14` and timer well-formedness `Inv_Timers`), zero deadlocks outside latched `Fault`, all liveness properties satisfied under weak fairness (`Prop_WaitingBoatGetsGreen`, `Prop_RiverRequestServed`, `Prop_RoadReopens`), 100% transition coverage (all 38 transition actions across `T1`–`T36`, including `T30` in `RiverHolds`/`Lowering` and `T31` in `Closed`/`Reopening`/`MinOpen`), and zero unexpected messages reaching any controller outside `Fault`. Mutation-tested against five historic protocol bugs (ADR-0011 `confirmed` check, `P14`, issue #9 `Request` in `Lowering`, `P9` in `MinOpen`, and `T6` deadlock). Added the `tlc` job (with cached and checksum-verified `tla2tools.jar`) to [.github/workflows/ci.yml](../.github/workflows/ci.yml) and `states/` to [.gitignore](../.gitignore). Completed the Gate 2 (sensor/actuator) and Gate 3 (hazard-by-actuator) audits and recorded four findings for `#88` (`T36` id for `SignalRed` in `Passing`, explicit `X` exclusion for non-movement sensor/road-light/message faults, state-invariant wording for `P14` covering both `Light(Green)` and `Barriers(Down)`, and noting the boat-leaves-channel liveness assumption alongside `AS4`). All Python tests and Ruff pass."
+  ]
+ ]
+}

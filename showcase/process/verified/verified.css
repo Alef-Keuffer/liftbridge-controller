@@ -1,0 +1,6 @@
+#verified-page section + section { margin-top: 2rem }
+#verified-page .table { overflow-x: auto }
+#verified-page table { border-collapse: collapse; width: 100%; font-size: .92rem }
+#verified-page th, #verified-page td { padding: .35rem .6rem; border-bottom: 1px solid var(--rule); text-align: left; vertical-align: top }
+#verified-page td[data-scope] { font-family: var(--mono); text-align: right }
+#verified-page .changes li { margin-bottom: .4rem }

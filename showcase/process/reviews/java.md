@@ -23,7 +23,7 @@ Scope: every claim with lane `Java` in `showcase/process/claims.json`,
   - `agent-log/2026-12-07-1452Z-java-implementation-plan.md:5`: "Draft `java/implementation-plan.md` breaking the Java 21 implementation into small, single-role, isolated agent sessions starting with GitHub issue creation"
   - `AGENT_LOG.md:57`: "| 12-07 | Diogo Ferreira | Antigravity (Gemini 4 Neon) | none | Java implementation plan written for isolated agent sessions | accepted |"
 - **Finding:** None.
-- **Resolution:**
+- **Resolution:** published unchanged.
 
 ## timeline/java-give-up-race
 
@@ -36,7 +36,7 @@ Scope: every claim with lane `Java` in `showcase/process/claims.json`,
   stacked branch; the cutover reached `main` with PR #188 on 2026-12-10,
   after the review fixes of 2026-12-09. The date follows the agent-log
   entry, as every timeline claim does.
-- **Resolution:**
+- **Resolution:** published unchanged.
 
 ## timeline/java-driver-review-fixes
 
@@ -53,7 +53,7 @@ Scope: every claim with lane `Java` in `showcase/process/claims.json`,
   but at least one finding only artmear raised was not applied: the
   `PYTHON` override is still in `BridgeTest.java` at the revision. Do not
   widen the claim to artmear's review.
-- **Resolution:**
+- **Resolution:** published unchanged.
 
 ## corrections/java-waiting-cars-and-run-limit
 
@@ -71,7 +71,7 @@ Scope: every claim with lane `Java` in `showcase/process/claims.json`,
   `8b481f4` and `af8e6ff`, which carry the same subjects. artmear's
   review adds that the log was not affected ("`Enter` carries no car id");
   the claim does not say otherwise.
-- **Resolution:**
+- **Resolution:** published unchanged.
 
 ## corrections/java-t20-confirmation
 
@@ -95,7 +95,7 @@ Scope: every claim with lane `Java` in `showcase/process/claims.json`,
   "PR #186 added T24's Request, then Release" is right; a reader may still
   take the review-fix session as the first fix. The claim's `note` field
   is accurate: `ef578bb` is not in the repository at the revision.
-- **Resolution:**
+- **Resolution:** corrected in `9a86208`: the resolution now says PR #186 had already set `confirmed` upstack, in a controller session before the review, and the review-fix session then closed the gap in PR #184. Re-review of `9a86208` in a fresh context for this scope: supported.
 
 ## people/alef-reviewed-java
 
@@ -106,7 +106,7 @@ Scope: every claim with lane `Java` in `showcase/process/claims.json`,
   - GitHub: Alef-Keuffer commented on PRs #168, #179 and #181 to #188 between 2026-12-09T07:33:56Z and 07:37:53Z, and approved #168 at 07:12:58Z.
 - **Finding:** None. The PRs' comments establish the reviews
   independently of the entries.
-- **Resolution:**
+- **Resolution:** published unchanged.
 
 ## people/diogo-java-ownership
 
@@ -116,7 +116,7 @@ Scope: every claim with lane `Java` in `showcase/process/claims.json`,
   - The ADR was added in commit `da37ab0`, 2026-12-02T19:47:52Z.
   - `RETROSPECTIVE.md:99` (testimony, Diogo Ferreira): "I owned the Java 21 implementation"
 - **Finding:** None.
-- **Resolution:**
+- **Resolution:** published unchanged.
 
 ## people/diogo-java-tickets-to-cutover
 
@@ -127,7 +127,7 @@ Scope: every claim with lane `Java` in `showcase/process/claims.json`,
   - GitHub: issues #169 to #178 were all opened by diogo-febra-ferreira on 2026-12-08 between 16:38:26Z and 16:46:14Z.
 - **Finding:** None. As for `timeline/java-give-up-race`, the cutover is
   dated by its session; it merged on 2026-12-10 (PR #188).
-- **Resolution:**
+- **Resolution:** published unchanged.
 
 ## people/diogo-console-visualizer
 
@@ -137,7 +137,7 @@ Scope: every claim with lane `Java` in `showcase/process/claims.json`,
   - GitHub: issue #230 opened by diogo-febra-ferreira on 2026-12-10T12:10:10Z; PR #231 "feat(java): live console simulation visualizer (#230)" merged on 2026-12-10T22:29:32Z.
 - **Finding:** None. `AGENT_LOG.md` has no row for this session at the
   revision; the claim cites the entry, which is enough.
-- **Resolution:**
+- **Resolution:** published unchanged.
 
 ## people/diogo-antigravity-without-skills
 
@@ -155,7 +155,7 @@ Scope: every claim with lane `Java` in `showcase/process/claims.json`,
   reflection mentions moving from GitHub Copilot's free tier, though no
   entry records a Copilot session. Narrow the claim to the sessions the
   entries record, or say what `config:pr` was.
-- **Resolution:**
+- **Resolution:** narrowed in `9a86208` and `add207d`: attributed to his reflection, with the `config:pr` entry and the move from GitHub Copilot's free tier (`RETROSPECTIVE.md:119`) cited beside it. The first re-review left the Copilot point open; the second, of `add207d`: supported.
 
 ## people/diogo-plan-single-role-sessions
 
@@ -164,7 +164,7 @@ Scope: every claim with lane `Java` in `showcase/process/claims.json`,
   - `agent-log/2026-12-07-1452Z-java-implementation-plan.md:5`: "breaking the Java 21 implementation into small, single-role, isolated agent sessions"
   - No earlier agent-log entry by Diogo concerns Java; his two earlier entries (`2026-12-03-1305Z-drop-clearance-time.md`, `2026-12-03-1350Z-scenariocheck.md`) are shared sessions run by Alef Keuffer.
 - **Finding:** None.
-- **Resolution:**
+- **Resolution:** published unchanged.
 
 ## people/diogo-java-role-sessions
 
@@ -179,7 +179,7 @@ Scope: every claim with lane `Java` in `showcase/process/claims.json`,
   sessions name one agent role each" is too wide: four Java sessions
   (the plan, its two review fixes and the ticket creation) name no bridge
   role. Narrow to his implementation sessions.
-- **Resolution:**
+- **Resolution:** narrowed in `9a86208` to his implementation sessions. Re-review of `9a86208` in a fresh context for this scope: supported.
 
 ## people/diogo-review-found-desyncs
 
@@ -198,7 +198,7 @@ Scope: every claim with lane `Java` in `showcase/process/claims.json`,
   while every scenario was `PENDING` and `scenariocheck` was skipped"), so
   no scenario judged the driver. Attribute "passed its tests" to Diogo's
   reflection, or say no test covered the waiting-car order.
-- **Resolution:**
+- **Resolution:** narrowed in `9a86208`: attributed to his reflection, with "looked correct" from `RETROSPECTIVE.md:107` in place of "passed its tests". Re-review of `9a86208` in a fresh context for this scope: supported.
 
 ## people/diogo-run-limit-and-t20
 
@@ -214,7 +214,7 @@ Scope: every claim with lane `Java` in `showcase/process/claims.json`,
   before the review, as found under `corrections/java-t20-confirmation`.
   Say that the T20 gap was found on #184 after a later PR of the stack
   had already closed it.
-- **Resolution:**
+- **Resolution:** corrected in `9a86208`: the review-fix session is credited with the run limit; the T20 gap had already been closed by a later pull request of the stack before PR #184 was fixed too. Re-review of `9a86208` in a fresh context for this scope: supported.
 
 ## people/diogo-java-ci-path-filter
 
@@ -233,7 +233,7 @@ Scope: every claim with lane `Java` in `showcase/process/claims.json`,
   "review comments from `Alef-Keuffer` and `artmear`". Say the move
   followed the split of CI on `main` (#195), which artmear's review also
   asked for.
-- **Resolution:**
+- **Resolution:** corrected in `9a86208`: the move followed the split of CI on main (#195), which artmear's review also asked for; the cited line is now the rebase. Re-review of `9a86208` in a fresh context for this scope: supported.
 
 ## people/diogo-prs-reviewed
 
@@ -245,7 +245,7 @@ Scope: every claim with lane `Java` in `showcase/process/claims.json`,
 - **Finding:** None. The reviews are PR comments, not GitHub review
   objects; artmear's end "_Automated review by Claude Code (code-review
   skill)._".
-- **Resolution:**
+- **Resolution:** published unchanged.
 
 ## people/diogo-account-review-bottleneck
 
@@ -256,5 +256,5 @@ Scope: every claim with lane `Java` in `showcase/process/claims.json`,
 - **Finding:** Testimony, attributed as "In his reflection", but the
   source hedges ("It seems that") and the claim states it flat. Keep the
   hedge, since Q42 asks to preserve the wording of personal accounts.
-- **Resolution:**
+- **Resolution:** narrowed in `9a86208`: "it seems that" is kept from his reflection. Re-review of `9a86208` in a fresh context for this scope: supported.
 
