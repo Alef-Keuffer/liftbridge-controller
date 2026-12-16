@@ -4,10 +4,10 @@
 // page's: the body is drawn by the `draw` it is given, so that a run shows SPEC.md's
 // diagrams and a TLA+ trace (#264) can show the model's variables in the same panel.
 //
-//   const panel = ControllerPanel.create(host, { draw: (who, body) => {} });
-//   panel.show(actor);  // the step's acting controller ("Road", "Span", "River" or null):
+//   const panel = ControllerPanel.create(host, { draw: (who, body) => {} })
+//   panel.show(actor)   // the step's acting controller ("Road", "Span", "River" or null):
 //                       // switches to it unless a tab is pinned, then draws the tab
-//   panel.shown();      // the tab shown
+//   panel.shown()       // the tab shown
 //
 // ControllerPanel.diagrams(sources) draws SPEC.md's Mermaid source of each machine
 // (SourceCore.stateMachines) once, with the mermaid the drawer loads; its .place(who,

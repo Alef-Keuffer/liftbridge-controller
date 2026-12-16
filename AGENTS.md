@@ -48,6 +48,17 @@ The teachers' worked example is at `reference/airlock` (a submodule pinned at `5
 - Traceability: every item in SPEC.md and TEST.md has an id (J journeys, A and E flows, P properties, C constraints, AS assumptions, X exclusions, T transitions, D decisions, S scenarios). Code that provides one carries `Implements: P1`, and a test that checks one carries `Verifies: P1`, in the language's comment syntax. Say which ids each change serves.
 - Name domain concepts with the glossary's terms in code, logs and docs, and none of the words it says to avoid.
 
+### Comments
+
+Write a comment only for:
+- a license header;
+- behaviour forced by something outside the repo (browser, platform, library, protocol) that the code cannot make obvious;
+- a public contract: an exported function's inputs, outputs and errors;
+- a traceability id (`Implements:`, `Verifies:`);
+- a bare pointer to an ADR, grilling question or issue, where the code enforces a decision a reader would otherwise undo.
+
+Anything else (narration, restating the code, history, commented-out code, TODO/FIXME/XXX/HACK, justification for our own surprises) is a reason to rename, extract or retype instead. Lint suppressions need a rule that is faulty or style-only. CI catches the mechanical cases (ruff `ERA001`, `FIX001`–`FIX004`, `PGH004`; `site/` comment check). Review catches the rest.
+
 ## Forbidden, in any language
 
 - state shared between components other than the run context (clock, event log, stop flag): send a message instead

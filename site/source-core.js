@@ -194,8 +194,8 @@
     });
   }
 
-  // The index of the token whose range holds line n; on a blank line, the next block;
-  // past the last block, the last one; -1 when there is no block at all.
+  // The index of the token whose range holds line n; on a blank line, the next
+  // block; past the last block, the last one; -1 when there is no block at all.
   function tokenAt(ranges, n) {
     let last = -1;
     for (let i = 0; i < ranges.length; i++) {
@@ -244,8 +244,8 @@
   // in order: SPEC.md, the model, then Ada's, Java's and Rust's tags, as site/capture.py's
   // KINDS lists them): `groups` as [label, [[path, line], …], unit], language by
   // language, each language's precise locations grouped by kind (a SPEC.md row being
-  // precise), then its unit-level ones in one "<language>, unit-level" row (unit true);
-  // `first` the location the chip opens, the first precise one, else the first
+  // precise), then its unit-level ones in one "<language>, unit-level" row (unit
+  // true); `first` the location the chip opens, the first precise one, else the first
   // unit-level one, else null. Nothing is dropped; with no ids.json (no kinds), nothing
   // is found.
   function idLocations(where, kinds = []) {
@@ -349,8 +349,8 @@
   const implOf = (names, asked) => askedOf(names, asked, DEFAULT_IMPLEMENTATION);
 
   // The step of run `to` that the implementation picker keeps for step n of run `from`,
-  // two languages' runs of one scenario (Site for grading, Q15): the rest stays the rest;
-  // a line that matched an expected line goes to the line of `to` that matched the same
+  // two languages' runs of one scenario (Site for grading, Q15): the rest stays the
+  // rest; a line that matched an expected line goes to the line of `to` that matched the same
   // one, as the compare page lines them up; any other line (in a ... gap, an expected
   // line `to` never matched, as when the runs matched different alternatives, or a run
   // with no expected log) keeps its number, at most the last line of `to`.
@@ -381,8 +381,8 @@
   }
 
   // A scenario's `Verifies:` ids, as capture.py expanded them (`verifies_ids`), grouped
-  // by kind in SPEC.md's order for the run header's chips (player traceability, Q4, Q15);
-  // `range` is the text of the range ("P1 to P5") in the list as written that an id came
+  // by kind in SPEC.md's order for the run header's chips (player traceability, Q4,
+  // Q15); `range` is the text of the range ("P1 to P5") in the list as written that an id came
   // from, else null. The page expands nothing: it only finds each range's text.
   const ID_KINDS = [["J", "Journeys"], ["A", "Alternative flows"], ["E", "Exception flows"], ["P", "Properties"],
     ["C", "Constraints"], ["AS", "Assumptions"], ["X", "Exclusions"], ["T", "Transitions"], ["D", "Decisions"],
@@ -698,8 +698,8 @@
   }
 
   // ---- A TLA+ trace in the same panel (Site for grading, Q22). model/LiftBridge.tla names
-  // each controller action after its transitions, "T<n>[a-z]_…" ("T12_T24_…" for both;
-  // T31a to T31c are SPEC.md's one T31): those prefixes are its Tn.
+  // each controller action after its transitions, "T<n>[a-z]_…" ("T12_T24_…" for
+  // both; T31a to T31c are SPEC.md's one T31): those prefixes are its Tn.
   function actionIds(action) {
     const ids = [];
     let rest = String(action), m;
@@ -722,8 +722,8 @@
   // Each tab's model variables (Q22): `own`, the controller's as model/LiftBridge.tla's
   // roadVars, spanVars and riverVars list them, its state first; `hardware`, the fake
   // hardware it alone commands, split out of hwVars. The environment's (envVars, the cars
-  // and boats) show in the drawing and the scene's line, as the hardware's positions do too;
-  // the ghost log variables (logVars), the invariants' bookkeeping, show nowhere.
+  // and boats) show in the drawing and the scene's line, as the hardware's positions do
+  // too; the ghost log variables (logVars), the invariants' bookkeeping, show nowhere.
   const MODEL_VARS = {
     Road: { own: ["roadCtrl", "clear", "revoked", "roadTimer", "roadInbox"], hardware: ["hwRoadLight", "hwBarriers", "hwRoadInbox"] },
     Span: { own: ["spanCtrl", "requested", "spanTimer", "spanInbox"], hardware: ["hwSpanPos", "hwSpanInbox"] },
@@ -761,8 +761,8 @@
   // acting controller's, else the tab shown, the road controller's at first.
   const panelTab = (pinned, actor, shown) => pinned || actor || shown || "Road";
 
-  // An implementation's name on the pages, from IMPLEMENTATIONS (Site for grading, Q23);
-  // a key not in the list is shown as captured.
+  // An implementation's name on the pages, from IMPLEMENTATIONS (Site for grading,
+  // Q23); a key not in the list is shown as captured.
   const languageName = (key) => (IMPLEMENTATIONS.find((i) => i.key === key) || { name: key }).name;
 
   const api = {

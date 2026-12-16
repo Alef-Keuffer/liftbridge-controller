@@ -1,7 +1,7 @@
 // bridge: the drawing of the bridge, shared by the pages that show a captured run (Site for
 // grading, Q24). Its pure part says what each captured line says about the bridge (SAYS,
-// REST, apply, snapshots) and how the landing page's S1 opener plays (stillStep, nextFrame);
-// markup() is the drawing's SVG and show() sets a scene to a state, its look in bridge.css.
+// REST, apply, snapshots) and how the landing page's S1 opener plays (stillStep,
+// nextFrame); markup() is the drawing's SVG and show() sets a scene to a state, its look in bridge.css.
 // It follows the captured lines only: it does not decide, and it rechecks nothing.
 // `node --test 'site/*.test.js'` tests it (bridge.test.js).
 // The player (player.html) and the landing page's opener (index.html) both draw with it.

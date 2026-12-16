@@ -4,23 +4,22 @@
 // source-core.js; its styles are in site.css (.src-*). highlight.js is optional:
 // without it the code shows uncoloured.
 //
-//   const drawer = SourceDrawer.create({
+//   const drawer = SourceDrawer.create(options), options holding
 //     fetchText: (path) => Promise<string>,   // the captured file, rejects when it cannot load
 //     permalink: (path, line) => url,         // the pinned GitHub permalink
 //     onChange: (state) => {},                // optional, after every open, switch and close
 //     panes: (id) => [{ language, name, label, path, line }],  // optional, SourceCore.sideBySide's panes
-//   });
-//   drawer.open(path, line, view);  // opens or switches to path's tab and moves the highlight;
-//                                   // view (optional) only sets a new tab's view
-//   drawer.link(a, path, line);  // a plain click on a opens path at line; a modified one follows a.href
-//   drawer.sideBySide(id);   // opens or switches to id's tab: its panes' files, in columns when
+//   drawer.open(path, line, view)   // opens or switches to path's tab and moves the
+//                                   // highlight; view (optional) only sets a new tab's view
+//   drawer.link(a, path, line)   // a plain click on a opens path at line; a modified one follows a.href
+//   drawer.sideBySide(id)    // opens or switches to id's tab: its panes' files, in columns when
 //                            // the drawer is wide enough, else one above the other
-//   drawer.close(index);      // closes a tab; closing the last closes the drawer
-//   drawer.state();           // { tabs: [{ path, line, view }], active }, active -1 when closed
-//   drawer.persist(key, keep);  // restores the state from the hash, else localStorage[key],
-//                               // keeping the tabs keep(tab) accepts, then saves every change;
-//                               // key null: the hash only (the player, Site for grading Q13)
-//   SourceDrawer.mermaid();   // mermaid, loaded once from cdnjs and set up (a Promise)
+//   drawer.close(index)       // closes a tab; closing the last closes the drawer
+//   drawer.state()            // { tabs: [{ path, line, view }], active }, active -1 when closed
+//   drawer.persist(key, keep)   // restores the state from the hash, else localStorage[key],
+//                               // keeping the tabs keep(tab) accepts, then saves every
+//                               // change; key null: the hash only (the player, Site for grading Q13)
+//   SourceDrawer.mermaid()    // mermaid, loaded once from cdnjs and set up (a Promise)
 //
 // It makes its elements with Page.el (page.js), which every page loads before it.
 //
@@ -184,8 +183,8 @@
     return mermaid().then((m) => m.run({ nodes }));
   }
 
-  // The rendered view: one element per top-level block, its source lines in data-lines="a-b";
-  // the cited line's block gets the light band, and in a table its row the strong one.
+  // The rendered view: one element per top-level block, its source lines in
+  // data-lines="a-b"; the cited line's block gets the light band, and in a table its row the strong one.
   function renderedView(tab, body) {
     if (!root.marked) {
       const wait = el("p", "src-error", "Loading the rendered view…");
@@ -401,8 +400,8 @@
       draw();
     }
 
-    // A hash with tabs wins over localStorage, so a shared link reopens its panel (Q14, Q18, Q19);
-    // one with no well-formed tab (only the player's step, say) leaves the saved tabs in force.
+    // A hash with tabs wins over localStorage, so a shared link reopens its panel (Q14, Q18,
+    // Q19); one with no well-formed tab (only the player's step, say) leaves the saved tabs in force.
     // With key null, localStorage is neither read nor written (Site for grading, Q13).
     let key = null, persistCalled = false;
     function persist(storageKey, keep) {
