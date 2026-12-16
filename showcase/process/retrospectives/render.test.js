@@ -72,6 +72,12 @@ test("a point whose text is not on exactly one line, and a link to an absent acc
   ]);
 });
 
+test("every summary point and in-page link resolves in the current RETROSPECTIVE.md: update a reworded data-quote", () => {
+  const warned = [];
+  fill(fs.readFileSync(path.join(__dirname, "index.html"), "utf8"), SOURCE, CONTEXT, (message) => warned.push(message));
+  assert.deepEqual(warned, []);
+});
+
 test("a page with no accounts section is refused", () => {
   assert.throws(() => fill("<main></main>", SOURCE, CONTEXT, quiet), /no <section id="accounts">/);
 });

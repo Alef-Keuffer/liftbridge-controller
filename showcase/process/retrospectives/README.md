@@ -38,7 +38,11 @@ node --test showcase/process/retrospectives/browser.test.js
 
 `render.test.js` checks that the accounts' text equals the source with the
 Markdown syntax removed, their headings and authors, links at the revision,
-a summary point's evidence, and the points and links left for review.
+a summary point's evidence, and the points and links left for review. It
+also fills the committed page from the current RETROSPECTIVE.md and fails on
+any `Review` line, so a change that rewords a quoted line fails in its own
+pull request, naming the `data-quote` to update; only an older process
+revision builds with points left out.
 `browser.test.js` builds the offline report and checks, with every external
 request blocked, that the four accounts and the 23 evidence excerpts are
 there, that Tab and Enter reach an account from the navigation with visible
