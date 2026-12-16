@@ -9,7 +9,7 @@ async function capture(file) {
 }
 
 function showFacts({ sha, date, implementations }, indexes) {
-  // D10. The capture counts passing scenarios, including all their runs.
+  // Implements: D10. The capture counts passing scenarios, including all their runs.
   for (const { name, scenarios } of implementations) {
     const row = byId("results").insertRow();
     const language = document.createElement("th");

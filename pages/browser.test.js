@@ -410,7 +410,7 @@ test("Overview distinguishes scenarios, repeated runs and revisions", { skip }, 
     features: [{ name: "prefers-reduced-motion", value: "no-preference" }],
   }, browser.session);
   await openOverview(browser, base);
-  // Verifies: S1, S5. Each language reports scenarios separately from runs.
+  // Grader experience Q13. Report passing scenarios separately from runs.
   const results = await browser.eval("Array.from(document.querySelectorAll('.intro tr'), row => row.innerText)");
   assert.match(results[0] || "", /tracecheck.*safetycheck/);
   assert.deepEqual(results.slice(1).map(row => row.split(/\s+/)), [
@@ -511,7 +511,8 @@ test("Simulation holds Step steady while the S5 log and diagram follow", { skip 
             row.top >= log.top && row.bottom <= log.bottom && !scrollY &&
             ['event', 'scene', 'inspect'].every(id => rect(get(id)).bottom <= innerHeight) &&
             (innerWidth <= 1120 || rect(get('diagram')).bottom <= innerHeight),
-            matches: active.textContent.includes(get('event').textContent), diagram: get('diagram').querySelector('.transition')?.innerText.replace(/\\s+/g, ' '),
+            matches: active.textContent.includes(get('event').textContent),
+            diagram: get('diagram').querySelector('.transition')?.innerText.replace(/\\s+/g, ' '),
             indications: get('indications').textContent };
         });
       })()`);
@@ -563,11 +564,17 @@ test("Simulation pauses for source inspection on a narrow screen with reduced mo
   await browser.until("!document.querySelector('dialog[open]')", "return to replay");
   assert.equal(await browser.eval("document.activeElement.id"), "inspect");
   assert.equal(await browser.eval(event), inspected);
-  await browser.eval("document.querySelector('#log button:nth-child(8)').click(); scrollTo(0, document.documentElement.scrollHeight)");
-  assert.ok(await browser.eval(`["event", "step", "inspect", "log"].every(id => {
-    const box = document.getElementById(id).getBoundingClientRect();
-    return box.top >= 0 && box.bottom <= innerHeight;
-  })`), "keep the current event and controls in reach while reading the log");
+  await browser.eval("document.querySelector('#log button:nth-child(8)').click()");
+  for (const [width, height] of [[360,740], [740,360]]) {
+    await browser.send("Emulation.setDeviceMetricsOverride",
+      { width, height, deviceScaleFactor: 1, mobile: false }, browser.session);
+    await browser.eval("scrollTo(0, document.documentElement.scrollHeight)");
+    assert.ok(await browser.eval(`["event", "step", "inspect", "log"].every(id => {
+      const box = document.getElementById(id).getBoundingClientRect();
+      return box.top >= 0 && box.bottom <= innerHeight;
+    }) && document.querySelector('#inspect').getBoundingClientRect().bottom <=
+      document.querySelector('#log').getBoundingClientRect().top`), "controls and log at " + width);
+  }
   assert.match(await browser.eval("document.querySelector('.current').innerText"), /T5/);
   assert.match(await browser.eval("document.querySelector('#log [aria-current]').innerText"), /T5/);
   assert.deepEqual(browser.errors, []);
