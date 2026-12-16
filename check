@@ -1,0 +1,21 @@
+#!/bin/sh
+set -e
+
+ruff_version=0.8.6
+if [ "$(ruff --version 2>/dev/null)" = "ruff $ruff_version" ]; then
+    set -- ruff
+elif pipx run "ruff==$ruff_version" --version >/dev/null; then
+    set -- pipx run "ruff==$ruff_version"
+else
+    echo "Install pipx or run 'python3 -m pip install ruff==$ruff_version' in a virtual environment." >&2
+    exit 1
+fi
+
+"$@" check
+python3 .github/check_comments.py "$@"
+python3 -m py_compile tracecheck/tracecheck.py
+for suite in safetycheck scenariocheck finishsession site pages; do
+    python3 -m unittest discover "$suite"
+done
+node --test 'site/*.test.js'
+node --test pages/browser.test.js
