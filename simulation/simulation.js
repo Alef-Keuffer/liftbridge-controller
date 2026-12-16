@@ -1,7 +1,7 @@
 "use strict";
 
-// Implements: D8. Every line, id, expected match and verdict comes from the capture;
-// the page decides nothing and rechecks nothing.
+// Implements: D8. Every line, id, expected match and verdict comes from the
+// capture; the page decides nothing and rechecks nothing.
 const RUNS = "../site/runs/";
 const REPO = "https://github.com/Alef-Keuffer/liftbridge-controller";
 const DEFAULT_RUN = "s5_car_stays";
