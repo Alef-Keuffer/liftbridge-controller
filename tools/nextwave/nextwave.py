@@ -5,8 +5,8 @@
     python3 tools/nextwave/nextwave.py --apply CHILD:BLOCKER ...
     python3 tools/nextwave/nextwave.py --lint
 
-Decisions in docs/grilling/2026-12-16-wave-launcher.md (Q1, Q2, Q3b, Q4, Q5,
-Q5b, Q6, Q9, Q10, Q11, Q16, Q18). It reads GitHub through `gh`, fetches
+Decisions in docs/grilling/2026-12-16-wave-launcher.md (Q1, Q2, Q3b, Q3c, Q4,
+Q5, Q5b, Q6, Q9, Q10, Q11, Q12, Q14, Q16, Q18). It reads GitHub through `gh`, fetches
 origin/main, and launches nothing.
 
 A ticket is ready when it is open, labelled `ready-for-agent`, has no open
@@ -194,18 +194,20 @@ def writes_of(issue):
 
 def shared_write(a, b):
     """An entry of one writes list that the other covers, or None. Two globs that share a file
-    only through wildcards on both sides (`a/*.py`, `a/x*`) are not seen as overlapping."""
+    only through wildcards on both sides (`a/*.py` and `a/x*`, or `tools/` and `*.py`) are not seen as overlapping."""
     return next((w for w in a if written(w, b)), None) or next((w for w in b if written(w, a)), None)
 
 
 def missing_links(issues):
     """Lines for every pair of ready tickets whose writes overlap with no blocker link between them (Q3c)."""
-    ready = {i["number"]: i for i in issues if READY_LABEL in labels(i) and writes_of(i)}
+    writes = {i["number"]: writes_of(i) for i in issues if READY_LABEL in labels(i)}
+    writes = {n: w for n, w in writes.items() if w}
+    blockers = {i["number"]: {b["number"] for b in i["blockedBy"]["nodes"]} for i in issues}
     lines = []
-    for a in sorted(ready):
-        for b in sorted(n for n in ready if n > a):
-            linked = {a, b} & {x["number"] for x in ready[a]["blockedBy"]["nodes"] + ready[b]["blockedBy"]["nodes"]}
-            shared = shared_write(writes_of(ready[a]), writes_of(ready[b]))
+    for a in sorted(writes):
+        for b in sorted(n for n in writes if n > a):
+            linked = a in blockers[b] or b in blockers[a]
+            shared = shared_write(writes[a], writes[b])
             if shared and not linked:
                 lines.append("#{} and #{} both write {}".format(a, b, shared))
     return lines

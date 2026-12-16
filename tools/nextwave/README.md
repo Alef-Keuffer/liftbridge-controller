@@ -28,5 +28,5 @@ The `/plan-waves` skill (`.claude/skills/plan-waves/`, linked for Codex from `.a
 
 `nextwave.py --lint` changes nothing and always exits 0 once GitHub answers. `./check` does not run it, since it needs the network.
 
-- **Missing links** (Q3c): `#A and #B both write <entry>` for every pair of open `ready-for-agent` tickets whose writes overlap with no blocker link between them, in either direction. Writes overlap when an entry of one is covered by the other's: `tools/` and `tools/nextwave/x.py` overlap, but two globs that share a file only through wildcards on both sides do not.
+- **Missing links** (Q3c): `#A and #B both write <entry>` for every pair of open `ready-for-agent` tickets whose writes overlap with no blocker link between them, in either direction. Writes overlap when an entry of one is covered by the other's: `tools/` and `tools/nextwave/x.py` overlap, but two entries that share files only through wildcards (`a/*.py` and `a/x*`, or `tools/` and `*.py`) do not.
 - **Prediction misses** (Q14): `PR #M (#N): <files>` for each merged PR whose tickets have a prediction, listing the files it changed outside their writes. A PR's first 100 files are read.
