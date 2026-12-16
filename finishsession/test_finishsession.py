@@ -6,6 +6,8 @@ import os
 import subprocess
 import tempfile
 import unittest
+from contextlib import redirect_stderr, redirect_stdout
+from io import StringIO
 from unittest import mock
 
 import finishsession
@@ -202,8 +204,13 @@ class AutoMergeAgentLog(unittest.TestCase):
         self.git("add", relpath, cwd=repo)
         self.git("commit", "-q", "-m", relpath, cwd=repo)
 
-    def finish_args(self, base=None):
-        return argparse.Namespace(base=base, title=None, body_file=None, hook=False)
+    def finish(self, base=None):
+        args = argparse.Namespace(base=base, title=None, body_file=None, hook=False)
+        with mock.patch.object(finishsession, "prs_for", return_value=[]):
+            with redirect_stdout(StringIO()) as stdout, redirect_stderr(StringIO()) as stderr:
+                finishsession.finish(args)
+        self.assertEqual(stderr.getvalue(), "")
+        return stdout.getvalue()
 
     def test_agent_log_only_merges_and_pushes_to_main(self):
         self.git("checkout", "-q", "-b", "chore/log-only")
@@ -212,8 +219,8 @@ class AutoMergeAgentLog(unittest.TestCase):
         self.commit(self.other, "other.txt", "concurrent\n")
         self.git("push", "-q", "origin", "main", cwd=self.other)
 
-        with mock.patch.object(finishsession, "prs_for", return_value=[]):
-            finishsession.finish(self.finish_args())
+        output = self.finish()
+        self.assertIn("merged chore/log-only into origin/main", output)
 
         head = self.git("rev-parse", "HEAD")
         remote_main = self.git("rev-parse", "refs/heads/main", cwd=self.remote)
@@ -223,8 +230,7 @@ class AutoMergeAgentLog(unittest.TestCase):
         self.assertEqual(self.git("branch", "--list", "chore/log-only", cwd=self.remote), "")
 
         # Running finish() a second time is a no-op.
-        with mock.patch.object(finishsession, "prs_for", return_value=[]):
-            finishsession.finish(self.finish_args())
+        self.assertIn("HEAD is already on origin/main", self.finish())
 
     def test_non_agent_log_still_requires_pr(self):
         self.git("checkout", "-q", "-b", "feat/mixed")
@@ -232,9 +238,8 @@ class AutoMergeAgentLog(unittest.TestCase):
         self.commit(self.work, "notes.txt", "not a log\n")
         before = self.git("rev-parse", "refs/heads/main", cwd=self.remote)
 
-        with mock.patch.object(finishsession, "prs_for", return_value=[]):
-            with self.assertRaisesRegex(Stop, "has no PR"):
-                finishsession.finish(self.finish_args())
+        with self.assertRaisesRegex(Stop, "has no PR"):
+            self.finish()
 
         self.assertEqual(self.git("rev-parse", "refs/heads/main", cwd=self.remote), before)
 
@@ -243,9 +248,8 @@ class AutoMergeAgentLog(unittest.TestCase):
         self.commit(self.work, "agent-log/README.md", "# Template\n")
         before = self.git("rev-parse", "refs/heads/main", cwd=self.remote)
 
-        with mock.patch.object(finishsession, "prs_for", return_value=[]):
-            with self.assertRaisesRegex(Stop, "has no PR"):
-                finishsession.finish(self.finish_args())
+        with self.assertRaisesRegex(Stop, "has no PR"):
+            self.finish()
 
         self.assertEqual(self.git("rev-parse", "refs/heads/main", cwd=self.remote), before)
 
@@ -257,9 +261,8 @@ class AutoMergeAgentLog(unittest.TestCase):
         self.commit(self.work, "agent-log/2026-12-07-0800Z-stacked.md", "# Stacked\n")
         before = self.git("rev-parse", "refs/heads/main", cwd=self.remote)
 
-        with mock.patch.object(finishsession, "prs_for", return_value=[]):
-            with self.assertRaisesRegex(Stop, "has no PR"):
-                finishsession.finish(self.finish_args(base="feat/base"))
+        with self.assertRaisesRegex(Stop, "has no PR"):
+            self.finish(base="feat/base")
 
         self.assertEqual(self.git("rev-parse", "refs/heads/main", cwd=self.remote), before)
 
