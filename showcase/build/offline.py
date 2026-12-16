@@ -105,11 +105,12 @@ def copy_pages(source, folder, version, sha, date, fresh=True, recursive=True):
 
 
 def build_section(source, folder, version, sha, date):
-    """Copy a section with its sub-folders, run its own build.py on the copy, then stamp it."""
+    """Copy a section with its sub-folders, run each build.py in it on its copied folder,
+    parents before children, then stamp it."""
     copy_pages(source, folder, version, sha, date)
-    script = source / 'build.py'
-    if script.is_file():
-        done = subprocess.run([sys.executable, str(script), str(folder), sha, date])
+    for script in sorted(source.rglob('build.py'), key=lambda path: path.parent.parts):
+        page = folder / script.parent.relative_to(source)
+        done = subprocess.run([sys.executable, str(script), str(page), sha, date])
         if done.returncode != 0:
             raise SystemExit('%s failed' % script)
     stamp(folder, version)
