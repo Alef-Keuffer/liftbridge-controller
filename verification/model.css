@@ -25,7 +25,8 @@ svg { width: 100%; height: auto }
 .current { display: flex; gap: .75rem; align-items: baseline; border-block: 1px solid var(--rule); padding: .4rem 0 }
 #action { overflow-wrap: anywhere }
 #changes { font: .85rem/1.45 var(--mono); margin: .4rem 0; overflow-wrap: anywhere; min-height: 2.9em }
-#verdict { font-weight: 700; border-left: 4px solid var(--red); padding: .3rem .6rem }
+#verdict { font-weight: 700; border-left: 4px solid var(--rule); padding: .3rem .6rem }
+#verdict.mutant { border-color: var(--red) }
 .controls { display: flex; gap: .5rem; margin: .75rem 0 .4rem }
 .controls button { width: 5.2rem; padding-inline: .25rem }
 button:disabled { opacity: .55; cursor: default }
@@ -40,7 +41,7 @@ button:disabled { opacity: .55; cursor: default }
 #steps { max-height: 18rem; overflow: auto; border-block: 1px solid var(--rule); margin-top: .4rem }
 #steps button { display: grid; grid-template-columns: 2.2rem 1fr; width: 100%; text-align: left; border: 0; font: .86rem/1.45 var(--mono); padding: .3rem .65rem; overflow-wrap: anywhere }
 #steps button[aria-current] { box-shadow: inset 4px 0 var(--accent); font-weight: 700 }
-#steps button.mutated { color: var(--accent) }
+#steps button.mutated { color: var(--accent); border-left: 4px solid var(--red) }
 @media (max-width: 900px) {
   .trace { display: block }
   .controls button { flex: 1; width: auto }

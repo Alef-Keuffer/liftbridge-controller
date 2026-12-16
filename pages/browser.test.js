@@ -1103,7 +1103,7 @@ test("Model checking steps through TLC witnesses and the BrokenBarriers countere
   assert.match(listed.trace, new RegExp(catalog.sha.slice(0, 7)));
   assert.deepEqual(listed.demos, catalog.demos.map((d) => d.demo));
   assert.equal(await browser.evalOrNull("document.querySelector('header [aria-current]')?.textContent"), "Verification");
-  for (const [width, height] of [[360, 740], [390, 844], [1366, 768], [1920, 1080]]) {
+  for (const [width, height] of [[360, 740], [390, 844], [1366, 650], [1366, 768], [1440, 900], [1920, 1080]]) {
     await browser.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false }, browser.session);
     assert.ok(await browser.evalOrNull("document.documentElement.scrollWidth <= innerWidth"), "overflow at " + width);
   }
@@ -1132,7 +1132,8 @@ test("Model checking steps through TLC witnesses and the BrokenBarriers countere
     assert.deepEqual(seen.map((s) => s.action), trace.steps.map((s) => s.action), demo.demo);
     assert.equal(seen.at(-1).count, last + " / " + last);
     assert.deepEqual(seen[0].controllers, ["Road", "River", "Span"]);
-    assert.deepEqual(seen.map((s) => s.verdict), [...Array(last).fill(null), demo.invariant + " fails at step " + last], demo.demo);
+    const verdict = demo.kind === "mutant" ? " fails at step " + last : " breaks at step " + last + ": the unchanged model reaches this behaviour";
+    assert.deepEqual(seen.map((s) => s.verdict), [...Array(last).fill(null), demo.invariant + verdict], demo.demo);
     assert.match(seen[0].kind, demo.kind === "mutant" ? /Mutant model/ : /Witness .*unchanged model/, demo.demo);
     if (demo.demo === "BoatPasses") {
       assert.match(seen.at(-1).indications, /Span raised · Boat signal green · Boat in channel/);

@@ -1,7 +1,6 @@
 "use strict";
 
-// ADR-0015: every count, state and verdict comes from a TLC capture, model.json for the
-// run of the unchanged model and model/*.json for the traces TLC printed. Nothing is rechecked.
+// ADR-0015.
 const RUNS = "../site/runs/";
 const REPO = "https://github.com/Alef-Keuffer/liftbridge-controller";
 const MODEL = "model/LiftBridge.tla";
@@ -13,7 +12,7 @@ async function capture(file, json) {
   return json ? response.json() : response.text();
 }
 
-// ADR-0015: the drawing reads only the model's physical variables.
+// ADR-0015.
 const SPAN = { Down: "down", Raising: "rising", Raised: "raised", Lowering: "lowering" };
 const BARRIERS = { Up: "up", Lowering: "moving-down", Raising: "moving-up", Down: "down" };
 const occupancy = n => (n > 0 ? "occupied" : "clear");
@@ -23,12 +22,7 @@ const picture = s => ({
   car: occupancy(s.spanCars), approach: occupancy(s.approachBoats), channel: occupancy(s.channelBoats),
 });
 
-const el = (tag, cls, text) => {
-  const e = document.createElement(tag);
-  if (cls) e.className = cls;
-  if (text !== undefined) e.textContent = text;
-  return e;
-};
+const el = Page.el;
 const shortDate = day => new Date(day + "T00:00:00Z").toLocaleDateString("en-GB",
   { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 const definedAt = (text, name) => text.split("\n").findIndex(line => line.startsWith(name + " ==")) + 1;
@@ -164,8 +158,9 @@ async function main() {
     byId("changes").textContent = index ? (moved.length ? "Changed: " + moved.join(", ") : "No variable changed") : "Initial state";
     const verdict = byId("verdict");
     verdict.hidden = index !== last;
+    verdict.className = demo.kind;
     verdict.replaceChildren(sourceLink(trace.invariant, invariantFile, definedAt(invariantSource, trace.invariant), from),
-      " fails at step " + last);
+      demo.kind === "mutant" ? " fails at step " + last : " breaks at step " + last + ": the unchanged model reaches this behaviour");
     scrub.value = String(index);
     byId("back").disabled = index === 0;
     byId("step").disabled = index === last;
