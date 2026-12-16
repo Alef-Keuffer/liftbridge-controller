@@ -53,9 +53,14 @@ test("prose comments and code are not offences", () => {
   assert.deepEqual(offences('// The drawer opens a tab.\nconst s = "http://x/TODO;";\nf({});\n'), []);
 });
 
-test("no site/*.js file has a TODO-style or code-like comment line", () => {
-  const files = fs.readdirSync(__dirname).filter((f) => f.endsWith(".js"));
-  assert.ok(files.includes("source.js"));
-  const found = files.flatMap((f) => offences(fs.readFileSync(path.join(__dirname, f), "utf8")).map((o) => `${f}:${o}`));
-  assert.deepEqual(found, []);
-});
+for (const [folder, required] of [["site", "source.js"], ["pages", "browser.test.js"]]) {
+  test(`no ${folder}/*.js file has a TODO-style or code-like comment line`, () => {
+    const dir = path.join(__dirname, "..", folder);
+    const files = fs.readdirSync(dir).filter((f) => f.endsWith(".js"));
+    assert.ok(files.includes(required));
+    const found = files.flatMap((f) =>
+      offences(fs.readFileSync(path.join(dir, f), "utf8")).map((o) => `${folder}/${f}:${o}`)
+    );
+    assert.deepEqual(found, []);
+  });
+}
