@@ -1,0 +1,75 @@
+"use strict";
+
+// The report sections still live on Overview until their own pages land.
+const overview = document.getElementById("overview");
+const report = overview ? "" : "../overview/index.html";
+document.querySelector("header").innerHTML = `
+  <a class="brand" href="${report}#overview">Lift bridge</a>
+  <nav aria-label="Report">
+    <a href="${report}#overview">Overview</a>
+    <a href="${report}#specification">Specification</a>
+    <a href="../simulation/index.html">Simulation</a>
+    <a href="${report}#verification">Verification</a>
+    <a href="${report}#process">Process</a>
+    <a href="${report}#demonstration">Demonstration</a>
+  </nav>
+  <select id="theme" aria-label="Theme">
+    <option value="system">System theme</option>
+    <option value="light">Light mode</option>
+    <option value="dark">Dark mode</option>
+  </select>`;
+
+function markDestination() {
+  const links = document.querySelectorAll("header nav a");
+  const current = overview ? location.hash || "#overview" : "";
+  for (const link of links) {
+    if (link.hash === current) link.setAttribute("aria-current", current ? "location" : "page");
+    else link.removeAttribute("aria-current");
+  }
+}
+markDestination();
+window.addEventListener("hashchange", markDestination);
+
+document.querySelector("footer").innerHTML = `
+  <nav aria-label="Tools">
+    <a href="../site/player.html">Player</a>
+    <a href="../site/compare.html">Compare logs</a>
+    <a href="../site/trace.html">Traceability</a>
+    <a href="../site/model.html">Model checking</a>
+  </nav>
+  <nav aria-label="Captured documents">
+    <a href="../site/runs/src/SPEC.md">SPEC.md</a>
+    <a href="../site/runs/src/TEST.md">TEST.md</a>
+  </nav>
+  <a href="https://alef-keuffer.github.io/liftbridge-controller/classic/">Classic version</a>`;
+
+const theme = document.getElementById("theme");
+const system = matchMedia("(prefers-color-scheme: dark)");
+function applyTheme() {
+  const preferred = system.matches ? "dark" : "light";
+  document.documentElement.dataset.theme = theme.value === "system" ? preferred : theme.value;
+}
+function restoreTheme() {
+  try {
+    theme.value = localStorage.getItem("overview-theme") || "system";
+  } catch (error) {
+    if (!(error instanceof DOMException)) throw error;
+    theme.value = "system";
+  }
+  applyTheme();
+}
+theme.onchange = () => {
+  applyTheme();
+  try {
+    if (theme.value === "system") localStorage.removeItem("overview-theme");
+    else localStorage.setItem("overview-theme", theme.value);
+  } catch (error) {
+    if (!(error instanceof DOMException)) throw error;
+    console.warn("Theme applies to this page only.", error);
+  }
+};
+system.addEventListener("change", applyTheme);
+window.addEventListener("pageshow", event => {
+  if (event.persisted) restoreTheme();
+});
+restoreTheme();

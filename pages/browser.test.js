@@ -468,7 +468,7 @@ test("Overview fits phones and projectors and remembers a theme override", { ski
   await openOverview(browser, base);
   const theme = "getComputedStyle(document.documentElement).colorScheme";
   assert.equal(await browser.eval(theme), "dark");
-  await browser.eval("document.querySelector('#theme').click()");
+  await chooseTheme(browser, "light");
   await openOverview(browser, base);
   assert.equal(await browser.eval(theme), "light");
   for (const [width, height, deviceScaleFactor = 1] of [
@@ -494,7 +494,7 @@ test("Simulation holds Step steady while the S5 log and diagram follow", { skip 
     await browser.send("Emulation.setDeviceMetricsOverride",
       { width, height, deviceScaleFactor: 1, mobile: false }, browser.session);
     for (const theme of ["light", "dark"]) {
-      await browser.eval(`if (document.documentElement.dataset.theme !== '${theme}') document.querySelector('#theme').click()`);
+      await chooseTheme(browser, theme);
       assert.equal(await browser.eval("getComputedStyle(document.documentElement).colorScheme"), theme);
       const positions = await browser.eval(`(() => {
         const get = id => document.getElementById(id);
@@ -597,4 +597,141 @@ test("Simulation respects motion preference during a recorded raise", { skip }, 
       value === "no-preference");
     await browser.eval("document.querySelector('#reset').click()");
   }
+});
+
+const REPORT_SECTIONS = ["Overview", "Specification", "Simulation", "Verification", "Process", "Demonstration"];
+
+// Grader experience Q8, Q16. Exercise the links served from the repository root.
+test("Overview and Simulation share report destinations, tools and original documents", { skip }, async t => {
+  const { browser, base } = await staticSite(t, REPO);
+  for (const page of ["overview", "simulation"]) {
+    await browser.go(base + page + "/index.html");
+    await browser.until("!!document.querySelector('header nav')", "report navigation");
+    const links = await browser.eval("Array.from(document.querySelectorAll('header nav a'), a => [a.textContent, a.href])");
+    assert.deepEqual(links.map(([name]) => name), REPORT_SECTIONS);
+    for (const [name, href] of links) {
+      await browser.go(href);
+      const target = name === "Simulation" ? "#step:enabled" : "#" + name.toLowerCase();
+      await browser.until(`!!document.querySelector('${target}') && document.querySelector('header [aria-current]')?.textContent === '${name}'`, href);
+    }
+    await browser.go(base + page + "/index.html");
+    await browser.until("!!document.querySelector('header nav')", "report navigation");
+    const footer = await browser.eval("Array.from(document.querySelectorAll('footer a'), a => a.href)");
+    for (const file of ["player.html", "compare.html", "trace.html", "model.html", "runs/src/SPEC.md", "runs/src/TEST.md"]) {
+      assert.ok(footer.includes(base + "site/" + file), file);
+      assert.equal((await fetch(base + "site/" + file)).status, 200);
+    }
+    assert.ok(footer.includes("https://alef-keuffer.github.io/liftbridge-controller/classic/"));
+  }
+});
+
+async function chooseTheme(browser, value) {
+  await browser.eval(`document.querySelector('#theme').value = '${value}';
+    document.querySelector('#theme').dispatchEvent(new Event('change'))`);
+}
+
+// Verifies: S1, S5. Grader experience Q47–48.
+test("Overview and Simulation follow the system and share a keyboard-accessible theme choice", { skip }, async t => {
+  const { browser, base } = await staticSite(t, REPO);
+  const scheme = "getComputedStyle(document.documentElement).colorScheme";
+  const prefer = value => browser.send("Emulation.setEmulatedMedia", { features: [
+    { name: "prefers-color-scheme", value }, { name: "prefers-reduced-motion", value: "reduce" },
+  ] }, browser.session);
+  await prefer("light");
+  await openOverview(browser, base);
+  assert.equal(await browser.eval(scheme), "light");
+  await prefer("dark");
+  await browser.until(scheme + " === 'dark'", "system theme change");
+  await chooseTheme(browser, "light");
+  assert.equal(await browser.eval(scheme), "light");
+  for (const [page, width] of [["simulation", 1366], ["overview", 360]]) {
+    await browser.send("Emulation.setDeviceMetricsOverride",
+      { width, height: 768, deviceScaleFactor: 1, mobile: false }, browser.session);
+    await browser.go(base + page + "/index.html");
+    await browser.until("!!document.querySelector('#play:enabled')", page);
+    assert.equal(await browser.eval(scheme), "light");
+    const controls = page === "simulation"
+      ? ["player.html?run=s5_car_stays", "Reset", "Play", "Step"]
+      : ["Scenarios passed per check ↓", "Replay S1 →", "Process ↓", "Play", "S1 event"];
+    for (const label of ["Lift bridge", ...REPORT_SECTIONS, "Theme", ...controls]) {
+      for (const type of ["keyDown", "keyUp"]) {
+        await browser.send("Input.dispatchKeyEvent", { type, key: "Tab", windowsVirtualKeyCode: 9 }, browser.session);
+      }
+      assert.equal(await browser.eval(`(() => {
+        const el = document.activeElement;
+        const rect = el.getBoundingClientRect();
+        if (getComputedStyle(el).outlineStyle === 'none' || rect.top < 0 || rect.bottom > innerHeight) return null;
+        if (el.id === 'revision') return el.href.split('/').pop();
+        return el.getAttribute('aria-label') || el.textContent;
+      })()`), label);
+    }
+    await chooseTheme(browser, "system");
+    assert.equal(await browser.eval(scheme), "dark");
+    await chooseTheme(browser, "light");
+  }
+});
+
+// Verifies: S1, S5, T5. Measure rendered colours, including the selected transition.
+test("Overview and Simulation keep text and diagram cues distinct in both themes", { skip }, async t => {
+  const { browser, base } = await staticSite(t, REPO);
+  for (const page of ["overview", "simulation"]) {
+    await browser.go(base + page + "/index.html");
+    await browser.until("!!document.querySelector('#play:enabled')", page);
+    if (page === "simulation") await browser.eval("document.querySelector('#log button:nth-child(8)').click()");
+    for (const theme of ["light", "dark"]) {
+      await chooseTheme(browser, theme);
+      const ratios = await browser.eval(`(() => {
+        const ctx = document.createElement('canvas').getContext('2d');
+        function luminance(color) {
+          ctx.fillStyle = color;
+          ctx.fillRect(0, 0, 1, 1);
+          const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data.slice(0, 3);
+          const linear = v => v <= 10 ? v / 3294.6 : ((v / 255 + .055) / 1.055) ** 2.4;
+          return .2126 * linear(r) + .7152 * linear(g) + .0722 * linear(b);
+        }
+        function contrast(a, b) {
+          const x = luminance(a), y = luminance(b);
+          return (Math.max(x, y) + .05) / (Math.min(x, y) + .05);
+        }
+        const style = selector => getComputedStyle(document.querySelector(selector));
+        const paper = style('html').backgroundColor;
+        const ratios = {};
+        for (const selector of ['header [aria-current]', 'footer a', '#indications', '#speed']) {
+          ratios[selector] = contrast(style(selector).color, paper);
+        }
+        for (const selector of ['#road', '#signal']) {
+          ratios[selector] = contrast(style(selector).fill, style(selector).stroke);
+        }
+        if (document.querySelector('#diagram')) {
+          const target = style('.transition .target');
+          ratios.target = contrast(target.color, target.backgroundColor);
+          ratios.transition = contrast(style('.transition b').color, style('.transition').backgroundColor);
+          ratios.event = contrast(style('#event').color, style('.current').backgroundColor);
+        } else ratios.event = contrast(style('#event').color, paper);
+        return ratios;
+      })()`);
+      for (const [key, ratio] of Object.entries(ratios)) {
+        const minimum = ["#road", "#signal"].includes(key) ? 3 : 4.5;
+        assert.ok(ratio >= minimum, [page, theme, key, ratio].join(" "));
+      }
+    }
+  }
+});
+
+test("Overview follows the system and allows changes when storage is denied", { skip }, async t => {
+  const { browser, base } = await staticSite(t, REPO);
+  await browser.send("Page.enable", {}, browser.session);
+  await browser.send("Page.addScriptToEvaluateOnNewDocument", {
+    source: `Object.defineProperty(window, 'localStorage', {
+      get() { throw new DOMException('Storage blocked', 'SecurityError'); }
+    })`,
+  }, browser.session);
+  await browser.send("Emulation.setEmulatedMedia", {
+    features: [{ name: "prefers-color-scheme", value: "dark" }],
+  }, browser.session);
+  await openOverview(browser, base);
+  const scheme = "getComputedStyle(document.documentElement).colorScheme";
+  assert.equal(await browser.eval(scheme), "dark");
+  await chooseTheme(browser, "light");
+  assert.equal(await browser.eval(scheme), "light");
 });
