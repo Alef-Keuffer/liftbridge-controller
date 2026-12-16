@@ -53,15 +53,20 @@ import tracecheck  # noqa: E402
 
 EXPECTED = '.expected.txt'
 REPO = 'https://github.com/Alef-Keuffer/liftbridge-controller'
-ID = re.compile(r'\b(?:AS|[JAEPCXTDSM])\d+\b')
+ID_KIND = r'AS|[JAEPCXTDSM]'
+ID = re.compile(rf'\b(?:{ID_KIND})\d+\b')
 SPEC_ROW = re.compile(r'^\|\s*((?:AS|[A-Z])\d+)\s*\||:\s(T\d+)\b')
-WITHDRAWN = re.compile(r'^\|\s*((?:AS|[A-Z])\d+)\s*\|[^|]*\|\s*Withdrawn\b|\b((?:AS|[A-Z])\d+)`? is withdrawn\b')
-RANGE = re.compile(r'\b(AS|[JAEPCXTDSM])(\d+)(?: to |\s*–\s*)\1(\d+)\b')
+WITHDRAWN_ROW = r'^\|\s*((?:AS|[A-Z])\d+)\s*\|[^|]*\|\s*Withdrawn\b'
+WITHDRAWN_TEXT = r'\b((?:AS|[A-Z])\d+)`? is withdrawn\b'
+WITHDRAWN = re.compile(f'{WITHDRAWN_ROW}|{WITHDRAWN_TEXT}')
+RANGE_SEPARATOR = r'(?: to |\s*–\s*)'
+RANGE = re.compile(rf'\b({ID_KIND})(\d+){RANGE_SEPARATOR}\1(\d+)\b')
 ADA_UNIT = re.compile(r'^\s*(?:(?:not\s+)?overriding\s+)?(?:generic|package|procedure|function)\b')
 JAVA_ACCESS = r'(?:public|protected|private)'
 JAVA_MODIFIERS = r'(?:(?:static|final|abstract|sealed|non-sealed|strictfp|synchronized|native|default)\s+)*'
 JAVA_CLASS_LIKE = r'(?:class|interface|enum|record|@interface)\b'
-JAVA_TYPE = r'(?!(?:return|new|throw|yield|case|else|assert)\b)[\w$.]+(?:<[^=;()]*>)?(?:\[\])*'
+JAVA_NOT_KEYWORD = r'(?!(?:return|new|throw|yield|case|else|assert)\b)'
+JAVA_TYPE = rf'{JAVA_NOT_KEYWORD}[\w$.]+(?:<[^=;()]*>)?(?:\[\])*'
 JAVA_METHOD = rf'(?:<[^>]*>\s+)?{JAVA_TYPE}\s+\w+\s*\('
 JAVA_CONSTRUCTOR = rf'{JAVA_ACCESS}\s+{JAVA_MODIFIERS}\w+\s*\('
 JAVA_UNIT = re.compile(rf'^\s*(?:{JAVA_CONSTRUCTOR}|(?:{JAVA_ACCESS}\s+)?{JAVA_MODIFIERS}(?:{JAVA_CLASS_LIKE}|{JAVA_METHOD}))')
@@ -187,21 +192,21 @@ def matched_lines(expected, log, matched):
         return entries
     comments = [raw.partition('#')[2].strip() for raw in expected.read_text(encoding='utf-8').splitlines()]
     alternative = tracecheck.read_expected(expected)[matched - 1]
-    times, gap, unfilled = {}, None, 0
+    times, gap, first_unfilled = {}, None, 0
     for line, at in zip(alternative, tracecheck.align(log, alternative)):
         entry = {'line': line.number, 'narration': comments[line.number - 1], 'label': line.label,
                  'bounds': [], 'gap': at is None}
         if at is None:
             gap = entry
             continue
-        entries[unfilled:at] = [gap] * (at - unfilled)
+        entries[first_unfilled:at] = [gap] * (at - first_unfilled)
         ms_at = log[at][0]
         if line.label:
             times[line.label] = ms_at
         entry['bounds'] = [{'kind': 'after' if is_after else 'within', 'ms': ms, 'of': of, 'measured': ms_at - times[of]}
                            for is_after, ms, of in line.bounds]
-        entries[at], unfilled = entry, at + 1
-    entries[unfilled:] = [gap] * (len(log) - unfilled)
+        entries[at], first_unfilled = entry, at + 1
+    entries[first_unfilled:] = [gap] * (len(log) - first_unfilled)
     return entries
 
 

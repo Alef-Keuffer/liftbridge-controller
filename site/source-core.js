@@ -4,12 +4,13 @@
 
   // The three implementations, in the
   // columns' and panes' order: `key` is the folder and the language the capture names
-  // (summary.json's `name`, impl=), `name` the name every page gives it, `dir` the folder of its runs under runs/
+  // (summary.json's `name`, impl=), `label` the language ids.json's kinds name it by
+  // (capture.py's Language.label), `name` the name every page gives it, `dir` the folder of its runs under runs/
   // (capture.py's Language.out).
   const IMPLEMENTATIONS = [
-    { key: "ada", name: "Ada/SPARK", dir: "" },
-    { key: "java", name: "Java", dir: "java/" },
-    { key: "rust", name: "Rust", dir: "rust/" },
+    { key: "ada", label: "Ada", name: "Ada/SPARK", dir: "" },
+    { key: "java", label: "Java", name: "Java", dir: "java/" },
+    { key: "rust", label: "Rust", name: "Rust", dir: "rust/" },
   ];
 
   // The three controllers, in the controller panel's order,
@@ -26,9 +27,9 @@
     const mark = open[1];
     for (let j = i + 1; j < lines.length; j++) {
       const close = CLOSE.exec(lines[j]);
-      if (close && close[1][0] === mark[0] && close[1].length >= mark.length) return { end: j, closed: true, lang: open[2].toLowerCase() };
+      if (close && close[1][0] === mark[0] && close[1].length >= mark.length) return { endIndex: j, closed: true, lang: open[2].toLowerCase() };
     }
-    return { end: lines.length - 1, closed: false, lang: open[2].toLowerCase() };
+    return { endIndex: lines.length - 1, closed: false, lang: open[2].toLowerCase() };
   }
 
   // Blank-line-bounded blocks; a fence is always one block, blank lines inside it included.
@@ -39,7 +40,7 @@
       const fence = fenceAt(lines, i);
       if (fence || lines[i].trim() !== "") {
         if (start < 0) start = i;
-        if (fence) i = fence.end;
+        if (fence) i = fence.endIndex;
         continue;
       }
       if (start >= 0) out.push([start + 1, i]);
@@ -64,11 +65,11 @@
     for (let i = 0; i < lines.length; i++) {
       const fence = fenceAt(lines, i);
       if (!fence) continue;
-      const bodyEnd = fence.closed ? fence.end : fence.end + 1;
+      const lastBodyLine = fence.closed ? fence.endIndex : fence.endIndex + 1;
       out.push({ lang: "markdown", start, end: i + 1 });
-      if (bodyEnd > i + 1) out.push({ lang: fence.lang, start: i + 2, end: bodyEnd });
-      start = bodyEnd + 1;
-      i = fence.end;
+      if (lastBodyLine > i + 1) out.push({ lang: fence.lang, start: i + 2, end: lastBodyLine });
+      start = lastBodyLine + 1;
+      i = fence.endIndex;
     }
     if (start <= lines.length) out.push({ lang: "markdown", start, end: lines.length });
     return out;
@@ -261,10 +262,8 @@
   // idLocations' `first` among its other kinds. `name` is the language's name on the
   // pages (languageName), `label` the row the location comes from ("Java, unit-level",
   // "JUnit"); path and line null when the language cites the id nowhere. No pane is dropped.
-  // `language` is capture.py's Language.label ("Ada"), which ids.json's kinds name it by.
   function sideBySide(where, kinds) {
-    return IMPLEMENTATIONS.map(({ key, name }) => {
-      const language = key[0].toUpperCase() + key.slice(1);
+    return IMPLEMENTATIONS.map(({ key, label: language, name }) => {
       const own = kinds.filter((k) => k.language === language);
       const code = idLocations(where, own.filter((k) => k.key === key));
       const { first, groups } = code.first ? code : idLocations(where, own);
@@ -546,10 +545,10 @@
     for (let i = 0; i < lines.length; i++) {
       const f = fenceAt(lines, i);
       if (!f) continue;
-      const body = lines.slice(i + 1, f.end).join("\n");
+      const body = lines.slice(i + 1, f.endIndex).join("\n");
       const m = f.lang === "mermaid" && MACHINE.exec(body);
       if (m) found[m[1]] = body;
-      i = f.end;
+      i = f.endIndex;
     }
     return found;
   }

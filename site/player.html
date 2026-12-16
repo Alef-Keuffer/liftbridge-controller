@@ -10,17 +10,15 @@
 <link rel="stylesheet" href="bridge.css">
 <script src="fresh.js"></script>
 <style>
-  body { padding: 12px 20px calc(var(--bar-h, 56px) + 12px); }
+  body { --pad-top: 12px; --bar-gap: 12px; padding: var(--pad-top) 20px calc(var(--bar-h, 56px) + var(--bar-gap)); }
   .player { max-width: 880px; container-type: inline-size; }
-  /* The two-column breakpoint, in three places that change together (a custom property
-     cannot stand in a media or container query): this @media's 1100px of window, and
-     the 1060px of .player, which is 1100px less the body's 2 * 20px side padding, in the
-     @container just below and in the one that keeps the Verifies list in the page. */
+  /* The two-column breakpoint is 1100px of window, written in three queries here because
+     a custom property cannot stand in a media or container query. */
   @media (min-width: 1100px) { .player { max-width: 1640px; } }
   .frame { display: flex; flex-direction: column; gap: 12px; }
   .stage, .side { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-  @container (min-width: 1060px) {
-    .frame { height: calc(100dvh - 24px - var(--bar-h, 56px)); }
+  @container (min-width: calc(1100px - 2 * 20px)) {
+    .frame { height: calc(100dvh - var(--pad-top) - var(--bar-gap) - var(--bar-h, 56px)); }
     .frame .sheet { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 34rem; }
     .stage #scene { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
     #scene svg.bridge { flex: 1 1 0; min-height: 0; height: 100%; }
@@ -84,7 +82,7 @@
     font-size: 12px;
     color: var(--muted-foreground, var(--muted));
   }
-  .chips { display: none; flex-wrap: wrap; gap: 6px; align-content: flex-start; margin-top: 8px; }
+  .chips { --chip-row: 24px; --chip-gap: 6px; display: none; flex-wrap: wrap; gap: var(--chip-gap); align-content: flex-start; margin-top: 8px; }
   .chip {
     font-size: 12px;
     line-height: 16px;
@@ -96,7 +94,7 @@
   }
   @container (width < 500px) {
     .sentence { min-height: 4.2em; }
-    .chips { display: flex; min-height: calc(4 * 24px + 3 * 6px); }
+    .chips { display: flex; min-height: calc(4 * var(--chip-row) + 3 * var(--chip-gap)); }
   }
   .chip strong { font-weight: 600; }
   .bar {
@@ -112,11 +110,7 @@
     font-size: 15px;
   }
   .bar[hidden] { display: none; }
-  body.src-open .bar { right: var(--src-width); }
-  @media (max-width: 700px) {
-    body.src-open .bar { right: 0; }
-    body.src-open .src-drawer { bottom: var(--bar-h, 56px); }
-  }
+  body.src-open .bar { right: var(--src-beside, var(--src-width)); }
   .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; max-width: 1640px; margin: 0 auto; }
   .controls input[type="range"] { flex: 1 1 140px; min-width: 120px; accent-color: var(--primary); }
   .skip { font-variant-numeric: tabular-nums; font-size: 13px; color: var(--muted-foreground); min-width: 3.5em; }
@@ -247,7 +241,7 @@
     border-radius: var(--radius);
     box-shadow: 0 4px 16px color-mix(in srgb, var(--foreground) 12%, transparent);
   }
-  @container (width < 1060px) {  /* the two-column breakpoint: see .player */
+  @container (width < calc(1100px - 2 * 20px)) {
     .verifies[open] { flex-basis: 100%; }
     .verifies .list { position: static; width: auto; max-height: none; margin-top: 6px; padding: 0; border: 0; box-shadow: none; }
   }
@@ -392,7 +386,7 @@ async function loadMachines() {
   render();
 }
 
-function render() {
+function drawStep() {
   const s = snaps[index];
   Bridge.show(scene, s);
 
@@ -421,25 +415,32 @@ function render() {
 
   panel.show((machineViews[index] || {}).actor || null);
 
-  $("idChips").replaceChildren(...(lineIds[index - 1] || []).map(idChip));
+  $("idChips").replaceChildren(...(lineIds[index - 1] || []).map((id) => idChip(id)));
   for (const r of log.querySelectorAll("[data-i]")) r.classList.toggle("current", Number(r.dataset.i) === index);
   scrub.value = String(index);
   $("stepcount").textContent = index === 0 ? "Rest" : (index + " / " + (snaps.length - 1));
   if (modelView) modelView(s);
-  // Last, once the controllers above the log have their height (Q17).
-  const current = log.querySelector(".current");
-  if (current) {
-    const r = current.getBoundingClientRect(), b = log.getBoundingClientRect();
-    if (r.top < b.top) log.scrollTop += r.top - b.top;
-    else if (r.bottom > b.bottom) log.scrollTop += r.bottom - b.bottom;
-  }
+}
+
+function render() {
+  drawStep();
+  scrollWithinLog(log.querySelector(".current"));
+}
+
+function scrollWithinLog(row) {
+  if (!row) return;
+  const r = row.getBoundingClientRect(), b = log.getBoundingClientRect();
+  if (r.top < b.top) log.scrollTop += r.top - b.top;
+  else if (r.bottom > b.bottom) log.scrollTop += r.bottom - b.bottom;
 }
 
 function go(n) {
   index = Math.max(0, Math.min(snaps.length - 1, n));
   render();
-  SourceDrawer.writeHash(SourceCore.withStep(location.hash.slice(1), index + (MODEL_MODE ? 1 : 0)));
+  SourceDrawer.writeHash(SourceCore.withStep(location.hash.slice(1), shownStep(index)));
 }
+
+const shownStep = (i) => i + (MODEL_MODE ? 1 : 0);
 
 function stop() {
   if (playing) clearTimeout(playing);
@@ -466,14 +467,12 @@ function fileLink(text, path, n, cls) {
 const scenarioFile = (name) => "scenarios/" + name + ".txt";
 const expectedLog = (name) => "scenarios/" + name + ".expected.txt";
 let popovers = 0;
-function idChip(id) {
+function idChip(id, title) {
   const { first, groups } = SourceCore.idLocations(idIndex.ids[id], idIndex.kinds);
   const chip = el("span", "idchip");
-  if (!first) {
-    chip.appendChild(el("span", "", id + " (no location)"));
-    return chip;
-  }
-  chip.appendChild(fileLink(id, first[0], first[1]));
+  const head = chip.appendChild(first ? fileLink(id, first[0], first[1]) : el("span", "", id + " (no location)"));
+  if (title) head.title = title;
+  if (!first) return chip;
   const pop = el("div", "idpop");
   pop.id = "idpop" + ++popovers;
   pop.popover = "auto";
@@ -566,11 +565,7 @@ function provenance() {
   const list = v.appendChild(el("div", "list"));
   for (const [label, ids] of SourceCore.verifiesGroups(data.verifies, data.verifies_ids)) {
     const chips = el("div");
-    for (const { id, range } of ids) {
-      const c = idChip(id);
-      if (range) c.firstChild.title = "From " + range;
-      chips.appendChild(c);
-    }
+    for (const { id, range } of ids) chips.appendChild(idChip(id, range && "From " + range));
     const p = el("div", "kindrow");
     p.append(el("span", "", label), chips);
     list.appendChild(p);
@@ -640,8 +635,7 @@ function implementationPicker(impls, impl) {
   return implPick;
 }
 
-async function main() {
-  const start = SourceCore.stepOf(location.hash.slice(1));  // read before go(0) rewrites it
+async function main(start) {
   const params = new URLSearchParams(location.search);
   const asked = params.get("run"), askedImpl = params.get("impl");
   const live = asked === "live";
@@ -667,10 +661,10 @@ async function main() {
     o.selected = s.name === name;
     pick.appendChild(o);
   }
-  const there = (run, lang) => { location.href = SourceCore.playerHref(run, null, null, lang); };
-  pick.addEventListener("change", () => there(pick.value, impl && impl.name));
+  const openWithoutHash = (run, lang) => { location.href = SourceCore.playerHref(run, null, null, lang); };
+  pick.addEventListener("change", () => openWithoutHash(pick.value, impl && impl.name));
   if (impl === null) {
-    implPick.addEventListener("change", () => there(name || "", implPick.value));
+    implPick.addEventListener("change", () => openWithoutHash(name || "", implPick.value));
     nothingShown("No such implementation", "No implementation named “" + askedImpl + "” was captured. Pick an implementation above.");
     return;
   }
@@ -712,8 +706,7 @@ async function main() {
     for (const path of [scenarioFile(name), expectedLog(name), "TEST.md"]) captured.add(path);
     await files(name);
   }
-  // Site for grading, Q13
-  drawer.persist(null, (tab) => captured.has(tab.path));
+  drawer.persistInHash((tab) => captured.has(tab.path));
   go(start || 0);
 }
 
@@ -782,8 +775,7 @@ function modelTab(who, body) {
   placeDiagram(who, body, view);
 }
 
-async function mainModel() {
-  const start = SourceCore.stepOf(location.hash.slice(1));
+async function mainModel(start) {
   const catalog = await Page.json("runs/model/index.json");
   const name = new URLSearchParams(location.search).get("model") || catalog.demos[0].demo;
   const pick = $("scenarioPick");
@@ -801,7 +793,7 @@ async function mainModel() {
 
   trace = await Page.json("runs/model/" + encodeURIComponent(name) + ".json", "no captured trace for " + name);
   traceSha = trace.sha;
-  drawer.persist(null, (tab) => SourceCore.modelShips(tab.path));  // Site for grading, Q13
+  drawer.persistInHash((tab) => SourceCore.modelShips(tab.path));
   document.title = name + " · TLA+ trace";
   $("title").textContent = name + " · " + trace.module + ".tla";
   playBtn.hidden = true;
@@ -863,7 +855,8 @@ async function mainModel() {
   go((start || 1) - 1);
 }
 
-(MODEL_MODE ? mainModel() : main()).catch((e) => {
+const startStep = SourceCore.stepOf(location.hash.slice(1));
+(MODEL_MODE ? mainModel(startStep) : main(startStep)).catch((e) => {
   $("title").textContent = "Could not load the run";
   $("sentence").textContent = String(e.message || e);
 });

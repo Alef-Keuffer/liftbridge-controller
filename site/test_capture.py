@@ -10,7 +10,7 @@ from pathlib import Path
 
 import capture
 import capture_run
-from test_capture_run import git_repo
+from test_capture_run import committed_repo_sha
 
 CROSSING = 'In(Road, SpanOccupied)\nIn(Road, SpanClear)\n'
 CROSSED = 'In(Road, SpanOccupied)  # 0 ms\nIn(Road, SpanClear)  # 5000 ms\n'
@@ -279,13 +279,15 @@ class IdIndex(unittest.TestCase):
 
     def test_a_tag_on_a_package_or_subprogram_is_unit_level_and_any_other_is_precise(self):
         ads = 'ada/src/system/road_controller.ads'
+        on_package = '--  Implements: P1, P2, P3, P4\npackage Road_Controller is\n'
+        on_function_past_a_comment = '   --  Implements: T1\n\n   --  more comment\n   function Step\n'
+        continued_on_procedure = '   --  Implements: T2,\n   --  T3\n   procedure Run;\n'
+        on_generic_package = '   --  Implements: T4\n   generic\n   package Fifos is\n'
+        on_overriding_procedure = '   --  Implements: T5\n   not overriding procedure Tear_Down;\n'
+        on_contract_case = '      --  Implements: T6\n      Event = Revoke =>\n'
         index = self.index_of({
-            ads: '--  Implements: P1, P2, P3, P4\npackage Road_Controller is\n'
-                  '   --  Implements: T1\n\n   --  more comment\n   function Step\n'
-                  '   --  Implements: T2,\n   --  T3\n   procedure Run;\n'
-                  '   --  Implements: T4\n   generic\n   package Fifos is\n'
-                  '   --  Implements: T5\n   not overriding procedure Tear_Down;\n'
-                  '      --  Implements: T6\n      Event = Revoke =>\n',
+            ads: (on_package + on_function_past_a_comment + continued_on_procedure + on_generic_package
+                  + on_overriding_procedure + on_contract_case),
             'ada/src/system/road_controller.adb': '--  Implements: T7\npackage body Road_Controller is\n'
                                                   '   --  Implements: T8\n   if Ok then\n',
             'model/LiftBridge.tla': '\\* Implements: T9\nT9_Road ==\n',
@@ -529,7 +531,7 @@ class CaptureAll(unittest.TestCase):
             path.write_text(json.dumps({**json.loads(path.read_text(encoding='utf-8')), 'sha': sha}), encoding='utf-8')
 
     def ran_at_an_older_commit(self, change):
-        ran = git_repo(self.root, {'SPEC.md': '| P1 | safety |\n', 'site/capture.py': 'v1\n'})
+        ran = committed_repo_sha(self.root, {'SPEC.md': '| P1 | safety |\n', 'site/capture.py': 'v1\n'})
         self.stamp_all(ran)
         self.commit('later', change)
         return ran
@@ -550,7 +552,7 @@ class CaptureAll(unittest.TestCase):
                 self.assertFalse(self.out.exists())
 
     def test_an_uncommitted_change_to_a_run_input_writes_nothing(self):
-        ran = git_repo(self.root, {})
+        ran = committed_repo_sha(self.root, {})
         self.stamp_all(ran)
         (self.root / 'java' / 'Road.java').write_text('changed\n', encoding='utf-8')
         with self.assertRaisesRegex(capture.CaptureError, r'(?s)uncommitted.*java/Road\.java'):
@@ -558,7 +560,7 @@ class CaptureAll(unittest.TestCase):
         self.assertFalse(self.out.exists())
 
     def test_runs_at_a_commit_that_is_not_an_ancestor_of_head_write_nothing(self):
-        base = git_repo(self.root, {})
+        base = committed_repo_sha(self.root, {})
         subprocess.run(['git', '-C', str(self.root), 'checkout', '-qb', 'aside'], check=True)
         aside = self.commit('aside', {'site/capture.py': 'aside\n'})
         subprocess.run(['git', '-C', str(self.root), 'checkout', '-q', base], check=True)

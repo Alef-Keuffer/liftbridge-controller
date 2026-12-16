@@ -20,17 +20,18 @@ import tempfile
 import urllib.parse
 from pathlib import Path
 
-import capture
+from capture import safetycheck, tracecheck
+from capture_run import ROOT, head_sha
 
 SITE = Path(__file__).resolve().parent
-BRIDGE = capture.ROOT / 'ada' / 'bin' / 'bridge_main'
-HOST = '127.0.0.1'  # local only: the form runs a program on this machine
+BRIDGE = ROOT / 'ada' / 'bin' / 'bridge_main'
+LOOPBACK_ONLY_HOST = '127.0.0.1'
 PORT = 8000
-MAX_BODY = 16384
 SPEED = 10
-RUN_TIMEOUT = 300
-MAX_SCENARIO = 4096
-SCENARIO = 'live.txt'  # fixed name: nothing the form sends becomes a path
+RUN_TIMEOUT_S = 300
+MAX_SCENARIO_BYTES = 4096
+MAX_BODY = 4 * MAX_SCENARIO_BYTES
+FIXED_SCENARIO_FILENAME = 'live.txt'
 CONTROL = re.compile(r'[\x00-\x08\x0b-\x1f\x7f]')
 
 
@@ -38,13 +39,13 @@ def write_scenario(text, folder):
     """Write the form's scenario text into `folder` and return its path.
     Raises ValueError for a scenario too long or with control characters."""
     text = text.replace('\r\n', '\n')
-    if len(text.encode('utf-8')) > MAX_SCENARIO:
-        raise ValueError(f'the scenario is longer than {MAX_SCENARIO} bytes')
+    if len(text.encode('utf-8')) > MAX_SCENARIO_BYTES:
+        raise ValueError(f'the scenario is longer than {MAX_SCENARIO_BYTES} bytes')
     if CONTROL.search(text):
         raise ValueError('the scenario has control characters')
     if not text.endswith('\n'):
         text += '\n'
-    path = folder / SCENARIO
+    path = folder / FIXED_SCENARIO_FILENAME
     path.write_text(text, encoding='utf-8')
     return path
 
@@ -62,12 +63,12 @@ def live_run(bridge, text, folder, sha, date):
     scenario = write_scenario(text, folder)
     output = folder / 'live.actual.txt'
     done = subprocess.run([str(bridge)], input=bridge_stdin(scenario, output), text=True,
-                          capture_output=True, timeout=RUN_TIMEOUT, check=False)
+                          capture_output=True, timeout=RUN_TIMEOUT_S, check=False)
     if done.returncode != 0 or not output.exists():
         raise RuntimeError(f'bridge_main exited with {done.returncode}: check the scenario. '
                            + (done.stdout + done.stderr).strip())
-    lines = [list(line) for line in capture.tracecheck.read_actual(output)]
-    safety = [str(v) for v in capture.safetycheck.check(output)]
+    lines = [list(line) for line in tracecheck.read_actual(output)]
+    safety = [str(v) for v in safetycheck.check(output)]
     return {'name': 'live', 'sha': sha, 'date': date, 'alternatives': 0,
             'runs': [{'file': output.name, 'lines': lines, 'tracecheck': None, 'safetycheck': safety}]}
 
@@ -102,12 +103,12 @@ FORM = '''<!DOCTYPE html>
 
 def form_page(text=EXAMPLE, error=''):
     shown = f'<p class="note" role="alert">{html.escape(error)}</p>' if error else ''
-    return FORM.format(speed=SPEED, error=shown, limit=MAX_SCENARIO, text=html.escape(text))
+    return FORM.format(speed=SPEED, error=shown, limit=MAX_SCENARIO_BYTES, text=html.escape(text))
 
 
 def commit():
     try:
-        return capture.head_sha() or 'unknown'
+        return head_sha() or 'unknown'
     except (OSError, subprocess.CalledProcessError):
         return 'unknown'
 
@@ -167,7 +168,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
 def make_server(port=PORT, bridge=BRIDGE):
     """The server on 127.0.0.1:`port`; one request at a time, so one run at a time."""
-    server = http.server.HTTPServer((HOST, port), functools.partial(Handler, directory=str(SITE)))
+    server = http.server.HTTPServer((LOOPBACK_ONLY_HOST, port), functools.partial(Handler, directory=str(SITE)))
     server.bridge, server.live = bridge, None
     return server
 
@@ -177,7 +178,7 @@ def main():
         print(f'ERROR {BRIDGE}: not built; run `alr build` in ada/ first', file=sys.stderr)
         return 2
     server = make_server(int(sys.argv[1]) if len(sys.argv) > 1 else PORT)
-    print(f'live mode at http://{HOST}:{server.server_address[1]}/live (Ctrl-C stops)')
+    print(f'live mode at http://{LOOPBACK_ONLY_HOST}:{server.server_address[1]}/live (Ctrl-C stops)')
     try:
         server.serve_forever()
     except KeyboardInterrupt:

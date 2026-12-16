@@ -37,10 +37,12 @@ def extract(ref, out):
                 path.write_bytes(archive.extractfile(member).read())
 
 
-def stamp(folder, version):
-    pages = list(folder.rglob('*.html'))
-    for parent in {folder, *(page.parent for page in pages)}:
+def write_version_files(page_dirs, version):
+    for parent in page_dirs:
         (parent / 'version.json').write_text('{"version": "%s"}\n' % version, encoding='utf-8')
+
+
+def stamp_assets(pages, version):
     for page in pages:
         text = page.read_bytes().decode('utf-8')  # bytes, so line endings stay as committed
         text = OWN_FILE.sub(lambda m: '%s="%s?v=%s"' % (m.group(1), m.group(2), version), text)
@@ -48,6 +50,12 @@ def stamp(folder, version):
         if 'data-version="%s"' % version not in text:
             raise SystemExit('%s: not stamped' % page)
         page.write_bytes(text.encode('utf-8'))
+
+
+def stamp(folder, version):
+    pages = list(folder.rglob('*.html'))
+    write_version_files({folder, *(page.parent for page in pages)}, version)
+    stamp_assets(pages, version)
 
 
 def build(out, version):

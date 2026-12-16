@@ -48,11 +48,7 @@
   }
 
   const BOAT = '<path class="boat-hull" d="M28 4 L48 16 L44 28 L12 28 L8 16 Z"/>';
-  function markup() {
-    return '<svg class="bridge" viewBox="0 0 640 340" role="img" aria-labelledby="bridgeTitle">'
-      // Its <title> is the tooltip on hover and, by aria-labelledby, its accessible name.
-      + '<title id="bridgeTitle">Lift bridge, top view, cars from the left, boats from below</title>'
-      + '<rect class="canal" x="248" y="0" width="144" height="340"/>'
+  const BELOW_SPAN = '<rect class="canal" x="248" y="0" width="144" height="340"/>'
       + '<rect class="bank" x="0" y="0" width="248" height="340"/>'
       + '<rect class="bank" x="392" y="0" width="248" height="340"/>'
       + '<rect class="road" x="0" y="148" width="248" height="52"/>'
@@ -65,14 +61,13 @@
       + '<line class="cable" x1="397" y1="28" x2="390" y2="148"/>'
       + '<g id="approachBoat" transform="translate(292 278)">' + BOAT + '</g>'
       + '<rect class="road-cut" x="231" y="146" width="7" height="56"/>'
-      + '<rect class="road-cut" x="402" y="146" width="7" height="56"/>'
-      + '<rect id="spanShadow" class="span-shadow" x="242" y="148" width="156" height="52" rx="3"/>'
+      + '<rect class="road-cut" x="402" y="146" width="7" height="56"/>';
+  const SPAN = '<rect id="spanShadow" class="span-shadow" x="242" y="148" width="156" height="52" rx="3"/>'
       + '<g id="spanBody"><rect class="span-body" x="242" y="148" width="156" height="52" rx="3"/>'
       + '<line class="lane" x1="250" y1="174" x2="390" y2="174"/>'
       + '<text class="on-span" x="320" y="170" text-anchor="middle">span</text></g>'
-      + '<text class="span-word" id="spanWord" x="320" y="138" text-anchor="middle"></text>'
-      // Over the span, which in a top view would hide a boat passing under it raised.
-      + '<g id="channelBoat" transform="translate(292 156)">' + BOAT + '</g>'
+      + '<text class="span-word" id="spanWord" x="320" y="138" text-anchor="middle"></text>';
+  const ABOVE_SPAN = '<g id="channelBoat" transform="translate(292 156)">' + BOAT + '</g>'
       + '<g id="car" transform="translate(300 158)"><rect class="car-body" x="0" y="0" width="36" height="16" rx="3"/>'
       + '<circle cx="8" cy="16" r="3" fill="var(--foreground)"/><circle cx="28" cy="16" r="3" fill="var(--foreground)"/></g>'
       + '<g id="barrier" transform="translate(230 148)"><g id="barrierArm" transform="rotate(0)">'
@@ -88,7 +83,13 @@
       + '<text class="label" x="320" y="328" text-anchor="middle">approach ↑</text>'
       + '<text class="label" x="320" y="18" text-anchor="middle">channel</text>'
       + '<g id="alarmMark"><rect class="alarm-box" x="12" y="12" width="128" height="40" rx="6"/>'
-      + '<text class="alarm-text" x="76" y="32" text-anchor="middle" dominant-baseline="central">Alarm</text></g>'
+      + '<text class="alarm-text" x="76" y="32" text-anchor="middle" dominant-baseline="central">Alarm</text></g>';
+
+  function markup() {
+    return '<svg class="bridge" viewBox="0 0 640 340" role="img" aria-labelledby="bridgeTitle">'
+      // Its <title> is the tooltip on hover and, by aria-labelledby, its accessible name.
+      + '<title id="bridgeTitle">Lift bridge, top view, cars from the left, boats from below</title>'
+      + BELOW_SPAN + SPAN + ABOVE_SPAN
       + '</svg>';
   }
 

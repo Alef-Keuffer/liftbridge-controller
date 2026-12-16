@@ -15,18 +15,27 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+from typing import NamedTuple
 
 import capture
 import capture_model
 
 ROOT = Path(__file__).resolve().parent.parent
 
+class Demo(NamedTuple):
+    name: str
+    module: str
+    invariant: str
+    kind: str
+    title: str
+
+
 DEMOS = [
-    ('BoatPasses', 'Traps', 'Trap_NoBoatPasses', 'witness',
+    Demo('BoatPasses', 'Traps', 'Trap_NoBoatPasses', 'witness',
      'A boat asks for the span, the road closes, the span rises and the boat passes.'),
-    ('SpanFault', 'Traps', 'Trap_NoSpanFault', 'witness',
+    Demo('SpanFault', 'Traps', 'Trap_NoSpanFault', 'witness',
      'The span gets stuck rising: the movement timer runs out and the span controller latches Fault.'),
-    ('BrokenBarriers', 'BrokenBarriers', 'Inv_Phys_P1', 'mutant',
+    Demo('BrokenBarriers', 'BrokenBarriers', 'Inv_Phys_P1', 'mutant',
      'A broken road controller releases the span before the barriers are down; TLC finds the span rising while the barriers are still up.'),
 ]
 
