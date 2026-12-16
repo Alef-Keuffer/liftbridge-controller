@@ -14,8 +14,31 @@ fi
 "$@" check
 python3 .github/check_comments.py "$@"
 python3 -m py_compile tracecheck/tracecheck.py
-for suite in safetycheck scenariocheck tools/finishsession tools/nextwave site showcase/build showcase/process; do
-    python3 -m unittest discover "$suite"
+
+out=$(mktemp -d)
+trap 'rm -rf "$out"' EXIT
+suites=
+run() {
+    name=$1
+    shift
+    suites="$suites $name"
+    (if "$@" >"$out/$name.log" 2>&1; then echo 0; else echo $?; fi >"$out/$name.status") &
+}
+for suite in safetycheck scenariocheck tools/commentdiff tools/finishsession tools/nextwave site showcase/build showcase/process; do
+    run "$(echo "$suite" | tr / -)" python3 -m unittest discover "$suite"
 done
-node --test 'site/*.test.js' showcase/traceability/trace-core.test.js
-node --test 'showcase/*/browser.test.js'
+run node-units node --test 'site/*.test.js' showcase/traceability/trace-core.test.js
+run browser node --test 'showcase/*/*browser.test.js'
+wait
+
+failed=
+for name in $suites; do
+    echo "=== $name"
+    cat "$out/$name.log"
+    [ "$(cat "$out/$name.status")" = 0 ] || failed="$failed $name"
+done
+if [ -n "$failed" ]; then
+    echo "FAILED:$failed" >&2
+    exit 1
+fi
+echo "All suites passed."
