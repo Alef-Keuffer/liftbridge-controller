@@ -478,3 +478,102 @@ test("Overview fits phones and projectors and remembers a theme override", { ski
     }
   }
 });
+
+// Verifies: S5, D8, T5, T6. Follow all events, including equal timestamps.
+test("Simulation holds Step steady while the S5 log and diagram follow", { skip }, async t => {
+  const { browser, base } = await staticSite(t, REPO);
+  await browser.go(base + "simulation/index.html");
+  await browser.until("document.querySelector('#step')?.disabled === false", "S5 ready");
+  for (const height of [650, 768]) {
+    await browser.send("Emulation.setDeviceMetricsOverride",
+      { width: 1366, height, deviceScaleFactor: 1, mobile: false }, browser.session);
+    for (const theme of ["light", "dark"]) {
+      await browser.eval(`if (document.documentElement.dataset.theme !== '${theme}') document.querySelector('#theme').click()`);
+      assert.equal(await browser.eval("getComputedStyle(document.documentElement).colorScheme"), theme);
+      const positions = await browser.eval(`(() => {
+        const get = id => document.getElementById(id);
+        get('reset').click();
+        const rect = el => el.getBoundingClientRect();
+        const start = rect(get('step'));
+        const log = rect(get('log'));
+        return Array.from({length: 37}, () => {
+          get('step').click();
+          const active = get('log').querySelector('[aria-current]');
+          const row = rect(active);
+          const step = rect(get('step'));
+          return { steady: start.x === step.x && start.y === step.y && step.bottom <= innerHeight &&
+            row.top >= log.top && row.bottom <= log.bottom && !scrollY &&
+            ['event','diagram','scene'].every(id => rect(get(id)).bottom <= innerHeight),
+            matches: active.textContent.includes(get('event').textContent), diagram: get('diagram').innerText,
+            indications: get('indications').textContent };
+        });
+      })()`);
+      positions.forEach(({ steady, matches }, i) => assert.ok(steady && matches, [height, theme, i+1].join(" ")));
+      assert.match(positions[7].diagram, /T5.*WaitingClear/);
+      assert.match(positions[9].diagram, /T6.*Closed/);
+      assert.match(positions[7].indications, /Barrier down · Span down · Boat signal red · Car on span/);
+      assert.match(positions[11].indications, /Span rising/);
+      assert.match(positions[13].indications, /Span raised · Boat signal red/);
+      assert.match(positions[16].indications, /Boat signal green/);
+      assert.match(positions[25].indications, /Span lowering/);
+      assert.match(positions[32].indications, /Road red · Barrier up · Span down/);
+      assert.match(positions[34].indications, /Road green/);
+    }
+  }
+  assert.deepEqual(browser.errors, []);
+});
+
+// Verifies: S5, D8, T5. Keyboard inspection keeps the S5 selection paused.
+test("Simulation pauses for source inspection on a narrow screen with reduced motion", { skip }, async t => {
+  const { browser, base } = await staticSite(t, REPO);
+  await browser.send("Emulation.setEmulatedMedia", {
+    features: [{ name: "prefers-reduced-motion", value: "reduce" }],
+  }, browser.session);
+  await browser.send("Emulation.setDeviceMetricsOverride",
+    { width: 360, height: 740, deviceScaleFactor: 1, mobile: false }, browser.session);
+  const key = async (key, windowsVirtualKeyCode) => {
+    for (const type of ["keyDown", "keyUp"]) {
+      await browser.send("Input.dispatchKeyEvent", { type, key, windowsVirtualKeyCode,
+        text: type === "keyDown" && key === "Enter" ? "\r" : "" }, browser.session);
+    }
+  };
+  await browser.go(base + "simulation/index.html");
+  await browser.until("document.querySelector('#step')?.disabled === false", "S5 ready");
+  assert.equal(await browser.eval("document.querySelector('#event').textContent"), "At rest");
+  await browser.eval("document.querySelector('#log button:nth-child(7)').click(); document.querySelector('#step').focus()");
+  await key("Enter", 13);
+  const event = "document.querySelector('#event').textContent";
+  assert.equal(await browser.eval(event), "In(Road, BarriersDown)");
+  await browser.eval("document.querySelector('#play').click(); document.querySelector('#inspect')?.focus()");
+  assert.equal(await browser.eval("document.activeElement.id"), "inspect");
+  await key("Enter", 13);
+  assert.equal(await browser.eval("document.querySelector('#play').textContent"), "Play");
+  assert.equal(await browser.eval("document.getAnimations().length"), 0);
+  assert.ok(await browser.eval("document.querySelector('dialog[open] mark').textContent.includes(" + event + ")"));
+  assert.ok(await browser.eval("document.documentElement.scrollWidth <= innerWidth"));
+  const inspected = await browser.eval(event);
+  await key("Escape", 27);
+  await browser.until("!document.querySelector('dialog[open]')", "return to replay");
+  assert.equal(await browser.eval("document.activeElement.id"), "inspect");
+  assert.equal(await browser.eval(event), inspected);
+  assert.deepEqual(browser.errors, []);
+});
+
+// Verifies: S5, D8, T14. Play across the command, before the Raised report.
+test("Simulation respects motion preference during a recorded raise", { skip }, async t => {
+  const { browser, base } = await staticSite(t, REPO);
+  await browser.go(base + "simulation/index.html");
+  await browser.until("document.querySelector('#step')?.disabled === false", "S5 ready");
+  for (const value of ["reduce", "no-preference"]) {
+    await browser.send("Emulation.setEmulatedMedia", {
+      features: [{ name: "prefers-reduced-motion", value }],
+    }, browser.session);
+    await browser.eval("document.querySelector('#log button:nth-child(11)').click()");
+    await browser.eval("new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))");
+    await browser.eval("document.querySelector('#play').click()");
+    await browser.until("document.querySelector('#indications').textContent.includes('Span rising')", "raise");
+    assert.equal(await browser.eval("document.querySelector('#span').getAnimations().length > 0"),
+      value === "no-preference");
+    await browser.eval("document.querySelector('#reset').click()");
+  }
+});
