@@ -17,7 +17,8 @@ sys.path.insert(0, str(REPO / 'showcase/build'))
 from excerpt import excerpt_html, lines_holding  # noqa: E402
 
 LANES = ('Shared', 'Ada/SPARK', 'Java', 'Rust')
-FIELDS = ('date', 'claim', 'who', 'lane', 'evidence')
+FIELDS = ('id', 'date', 'claim', 'who', 'lane', 'evidence')
+CLAIM_ID = re.compile(r'[a-z]+(?:-[a-z]+)*/[a-z0-9]+(?:-[a-z0-9]+)*')
 ISO = re.compile(r'\d{4}-\d\d-\d\d')
 ID = re.compile(r'ADR-\d{4}|AS\d+|[JAEPCXTDS]\d+')
 DATED_FILE = re.compile(r'(?:agent-log|docs/grilling)/(\d{4}-\d\d-\d\d)-')
@@ -95,10 +96,27 @@ def check_evidence(record, evidence, read):
     return []
 
 
+def check_ids(claims):
+    """Every problem with the claims' ids: each is <section>/<slug> and no two claims share one
+    (parallel tickets, Q8). A claim without an id is reported by check as an absent field."""
+    problems, seen = [], set()
+    for n, claim in enumerate(claims, 1):
+        claim_id = claim.get('id')
+        if claim_id is None:
+            continue
+        if not isinstance(claim_id, str) or not CLAIM_ID.fullmatch(claim_id):
+            problems.append('Record %d: id %r is not <section>/<slug>' % (n, claim_id))
+        elif claim_id in seen:
+            problems.append('Record %d: duplicate id %r' % (n, claim_id))
+        else:
+            seen.add(claim_id)
+    return problems
+
+
 def check(records, read, paths):
     """Every problem with records against the documents at one revision: read(path) gives
     a file's text or None, paths lists its files. An empty list means publishable."""
-    problems = []
+    problems = check_ids(records)
     students = team(read)
     for n, record in enumerate(records, 1):
         found = []
@@ -174,7 +192,7 @@ def fill(folder, sha, date):
         except subprocess.CalledProcessError:
             return None
 
-    records = read('showcase/process/timeline.json') or read('process/timeline.json')  # #389
+    records = read('showcase/process/claims.json')
     if records is None:
         rendered = '<p>No timeline records at %s.</p>' % sha[:7]
     else:
