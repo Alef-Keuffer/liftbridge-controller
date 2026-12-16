@@ -89,3 +89,14 @@ footer > a { margin-left: auto }
   header nav { flex-basis: 100% }
   :root { scroll-padding-top: 1rem }
 }
+
+/* Evidence beside a claim (pages/offline.py): the excerpt at its own revision. */
+.evidence summary { cursor: pointer; color: var(--accent); font-weight: 650 }
+.evidence summary small { display: block; margin-left: 1.1em; font: .8rem/1.5 var(--mono); color: var(--muted) }
+.evidence blockquote {
+  margin: .6rem 0; padding: .1rem 0 .1rem .8rem; border-left: 3px solid var(--accent);
+  font-size: .86rem; color: var(--muted); overflow-wrap: anywhere;
+}
+.evidence blockquote code { display: block; color: var(--ink) }
+.evidence mark { background: none; color: var(--ink); font-weight: 650 }
+.evidence a { font-size: .86rem }

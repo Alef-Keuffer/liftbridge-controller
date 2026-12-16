@@ -10,7 +10,7 @@ document.querySelector("header").innerHTML = `
     <a href="${report}#specification">Specification</a>
     <a href="../simulation/index.html">Simulation</a>
     <a href="${report}#verification">Verification</a>
-    <a href="${report}#process">Process</a>
+    <a href="../process/index.html">Process</a>
     <a href="${report}#demonstration">Demonstration</a>
   </nav>
   <select id="theme" aria-label="Theme">
@@ -19,11 +19,12 @@ document.querySelector("header").innerHTML = `
     <option value="dark">Dark mode</option>
   </select>`;
 
+const page = url => url.pathname.replace(/index\.html$/, "");
 function markDestination() {
   const links = document.querySelectorAll("header nav a");
   const current = overview ? location.hash || "#overview" : "";
   for (const link of links) {
-    if (link.hash === current) link.setAttribute("aria-current", current ? "location" : "page");
+    if (page(link) === page(location) && link.hash === current) link.setAttribute("aria-current", current ? "location" : "page");
     else link.removeAttribute("aria-current");
   }
 }

@@ -1,0 +1,17 @@
+main { padding: 2rem 0 3rem }
+main h1 { font-size: clamp(2.2rem, 4vw, 3.4rem); margin: .4rem 0 1rem }
+main section { padding: 1.5rem 0; border-top: 1px solid var(--rule) }
+main h2 { font-size: 1.9rem; margin-bottom: .6rem }
+main section > p { max-width: 46rem; color: var(--muted) }
+.destinations { flex-wrap: wrap; gap: .4rem 1.2rem; margin-bottom: 1rem }
+.source { font: .82rem var(--mono); color: var(--muted); margin-top: .8rem }
+.week { margin-top: 1.6rem }
+.week h3 { font-size: 1.35rem; margin-bottom: .6rem }
+.lanes { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 1rem 1.5rem }
+.lane h4 { font: bold .8rem var(--mono); text-transform: uppercase; letter-spacing: .07em; color: var(--accent);
+  border-bottom: 2px solid; padding-bottom: .2rem; margin: 0 0 .5rem }
+.lane ol { list-style: none; padding: 0; margin: 0 }
+.lane li { padding: .5rem 0 .7rem; border-bottom: 1px solid var(--rule) }
+.lane time { font: .8rem var(--mono); color: var(--muted) }
+.claim { margin: .15rem 0 }
+.who { font-size: .85rem; color: var(--muted); margin: 0 0 .3rem }
