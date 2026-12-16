@@ -5,15 +5,76 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Lift bridge controller · S5: waiting for SpanClear</title>
   <link rel="stylesheet" href="../../overview/report.css">
+  <link rel="stylesheet" href="../../overview/inspector.css">
+  <link rel="stylesheet" href="s5-wait.css">
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/highlight.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/languages/ada.min.js"></script>
+  <script defer src="../../site/page.js"></script>
+  <script defer src="../../site/source-core.js"></script>
+  <script defer src="../../site/source.js"></script>
+  <script defer src="../../site/bridge.js"></script>
+  <script defer src="../../overview/shared.js"></script>
   <script defer src="../../overview/report.js"></script>
+  <script defer src="../../overview/inspector.js"></script>
+  <script defer src="s5-wait-core.js"></script>
+  <script defer src="s5-wait.js"></script>
 </head>
 <body data-section="Simulation">
 <header></header>
 <main>
   <section class="lead">
     <p class="label">Simulation / S5: waiting for SpanClear</p>
-    <h1>S5: waiting for SpanClear</h1>
-    <p>Planned in #305.</p>
+    <h1>S5: the road keeps the span until the car leaves</h1>
+    <p>A car is on the span when a boat arrives, and stays 40 s. The barriers go down,
+      yet the road does not give the span back: P1 forbids moving a span with a car on it.
+      Step from BarriersDown to Motor(Raise) in any of the three implementations.</p>
+    <label class="pick"><span>Implementation</span> <select id="implPick"></select></label>
+  </section>
+  <section class="stage" aria-label="S5 from BarriersDown to Motor(Raise)">
+    <div class="console">
+      <div id="scene"></div>
+      <div id="indications"></div>
+      <div class="current" aria-live="polite">
+        <span class="label" id="time"></span>
+        <strong id="transition"></strong>
+        <code id="event">Loading capture…</code>
+      </div>
+      <div class="controls">
+        <button id="reset" disabled>Reset</button>
+        <button id="play" disabled>Play</button>
+        <button id="back" disabled>Back</button>
+        <button id="step" disabled>Step</button>
+        <span id="count"></span>
+      </div>
+      <div class="tools">
+        <button id="inspect" disabled>Inspect source</button>
+        <a id="full" href="../../site/player.html?run=s5_car_stays">Continue in full player ↗</a>
+      </div>
+    </div>
+    <div class="reading">
+      <p id="note"></p>
+      <h2 class="label">P1 at this line</h2>
+      <p id="p1State"></p>
+      <ul id="p1"></ul>
+      <h2 class="label">Independent expected log</h2>
+      <p id="expected"></p>
+      <p id="ids"></p>
+      <p id="verifies"></p>
+    </div>
+  </section>
+  <section aria-labelledby="languagesTitle">
+    <h2 id="languagesTitle">The same wait in three languages</h2>
+    <p>Each implementation's capture, the code lines that take T5, T6 and T14 and decide D11, and the capture's own checker results.</p>
+    <div class="scroll">
+      <table id="languages">
+        <thead><tr><th>Implementation</th><th>BarriersDown</th><th>SpanClear and Release</th><th>Motor(Raise)</th><th>Source</th><th>Checks</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+  <section id="why" aria-labelledby="whyTitle">
+    <h2 id="whyTitle">Why the boat's wait has no bound here</h2>
+    <p>Loading capture…</p>
   </section>
 </main>
 <footer></footer>
