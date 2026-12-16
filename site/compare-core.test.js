@@ -1,19 +1,14 @@
-// Tests of the compare page's pure part (Site for grading, Q6, Q15).
-// Run with `node --test 'site/*.test.js'`.
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { alignRuns } = require("./compare-core.js");
 
-// A captured run as capture.py writes it: [ms, line] pairs and, for each, the expected
-// line it matched (a `...` gap's entry for the lines in that gap, null if none matched).
 const at = (line) => ({ line, narration: "", label: null, bounds: [], gap: false });
 const gap = (line) => ({ line, narration: "", label: null, bounds: [], gap: true });
 const run = (pairs) => ({ file: "s.actual.txt", lines: pairs.map(([ms, text]) => [ms, text]), expected: pairs.map(([, , e]) => e) });
 const texts = (rows) => rows.map((r) => r.cells.map((c) => (c ? c.text : null)));
 
-// Verifies: the three logs line up by the expected line each log line matched, a gap's
-// lines stacked and unrelated, a run that matched nothing set apart (Site for grading, Q6/Q15).
+// Site for grading, Q6, Q15
 test("lines that matched the same expected line share one row", () => {
   const ada = run([[10, "In(Road, SpanOccupied)", at(9)], [20, "In(Road, SpanClear)", at(10)]]);
   const java = run([[11, "In(Road, SpanOccupied)", at(9)], [22, "In(Road, SpanClear)", at(10)]]);
@@ -56,8 +51,7 @@ test("a run that matched no expected line is set apart, unaligned, and a missing
   assert.deepEqual(unaligned, [[], [{ ms: 10, text: "In(Road, SpanOccupied)" }, { ms: 15, text: "Out(Road, Light(Red))" }], []]);
 });
 
-// Verifies: runs of an `or` scenario that matched different alternatives share no row,
-// and the page says why instead of lining them up (Site for grading, Q6/Q15).
+// Site for grading, Q6, Q15
 const { alternativesNote } = require("./compare-core.js");
 
 const verdicts = (matched, violations) => ({ tracecheck: { matched, problems: [] }, safetycheck: violations });

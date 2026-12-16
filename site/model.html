@@ -33,15 +33,12 @@
   <ul class="names" id="properties"></ul>
   <p class="note" id="note">The run is captured by <code>site/capture_model.py</code>, which runs TLC on the unchanged model.</p>
 </main>
-<!-- Source panel (ADR-0015): highlight.js 11.11.1, then the drawer. -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/highlight.min.js"></script>
 <script src="page.js"></script>
 <script src="source-core.js"></script>
 <script src="source.js"></script>
 <script>
   "use strict";
-  // A plain click opens the module as captured in runs/model/src/ in the source
-  // drawer; a modified click follows the permalink, pinned to the model's commit.
   let model = null;
   const drawer = SourceDrawer.create({
     fetchText: SourceDrawer.fetcher("runs/model/src/"),

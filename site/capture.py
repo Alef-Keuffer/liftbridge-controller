@@ -8,7 +8,7 @@
 `mvn verify`, `cargo test && cargo clippy ...`) in its folder, all three if none
 is named, and stamps each run with the commit SHA it ran at (capture_run.py). The
 capture, with or without `--run`, refuses a language with no stamped run, a mix of
-commit SHAs, and an actual log written outside its stamped run (Q7). It also refuses
+commit SHAs, and an actual log written outside its stamped run. It also refuses
 a SHA that is neither HEAD nor an ancestor of it, and a SHA before which the runs'
 inputs (ada/, java/, rust/, scenarios/, tracecheck/, safetycheck/, scenariocheck/)
 or the files it copies and cites changed, committed or not; a later commit elsewhere,
@@ -17,9 +17,9 @@ and every permalink are pinned to the runs' SHA. It reads every `<name>.expected
 in scenarios/ and each language's actual logs in `<language>/target/scenarios/`
 (`<name>.actual.txt`, or `<name>.run<k>.actual.txt` for a scenario with
 alternatives), and writes a copy of each actual log, one `<name>.json` per
-scenario and `index.json` (ADR-0015) into site/runs/ for Ada, where the player
+scenario and `index.json` into site/runs/ for Ada, where the player
 reads them, and into site/runs/java/ and site/runs/rust/; `summary.json` holds
-the summary table's numbers per language (Q23). Each run gets its tracecheck and
+the summary table's numbers per language. Each run gets its tracecheck and
 safetycheck verdicts, computed here by importing both packages unchanged; the
 player rechecks nothing. The snapshot carries the commit SHA and the date of each
 run (its stamp's end). Each line carries the expected line it matched
@@ -27,10 +27,10 @@ run (its stamp's end). Each line carries the expected line it matched
 line's ids, each scenario its `Verifies:` list and its ids with ranges
 expanded, and `ids.json` says where each id lives, as GitHub permalinks pinned
 to that SHA: its SPEC.md row, its TLA+ actions, and the `Implements:` and
-`Verifies:` tags of Ada (SPARK proofs apart from AUnit tests), Java and Rust (Q8),
+`Verifies:` tags of Ada (SPARK proofs apart from AUnit tests), Java and Rust,
 each tag marked unit-level or precise, and leaves out every id SPEC.md or TEST.md
 says is withdrawn; it also lists the lines of Ada's runs that
-exercise each id. `summary.json` counts each language's tags (Q23). Every file it cites, and each scenario file, its expected
+exercise each id. `summary.json` counts each language's tags. Every file it cites, and each scenario file, its expected
 log and TEST.md, is copied into site/runs/src/<path> for the source panel. Only
 the Python standard library is used.
 """
@@ -45,45 +45,38 @@ from typing import NamedTuple, Tuple
 
 from capture_run import (ACTUAL, ROOT, CaptureError, actuals_of, command_text, read_stamps, run_inputs,
                          run_language, unchanged_since, write_json)
-from capture_run import head_sha, uncommitted  # noqa: F401  (capture_model.py, serve.py and tlctrace.py use them)
+from capture_run import head_sha, uncommitted  # noqa: F401
 
 sys.path[:0] = [str(ROOT / 'tracecheck'), str(ROOT / 'safetycheck')]
 import safetycheck  # noqa: E402
 import tracecheck  # noqa: E402
 
 EXPECTED = '.expected.txt'
-REPO = 'https://github.com/Alef-Keuffer/liftbridge-controller'  # where the permalinks point
-ID = re.compile(r'\b(?:AS|[JAEPCXTDSM])\d+\b')  # the id kinds of SPEC.md and TEST.md
-SPEC_ROW = re.compile(r'^\|\s*((?:AS|[A-Z])\d+)\s*\||:\s(T\d+)\b')  # a table row, or a transition in a figure
-# A withdrawn id: its table row says "Withdrawn" ("| P7 | — | Withdrawn (...)"), or the text
-# says it is ("T21 is withdrawn").
+REPO = 'https://github.com/Alef-Keuffer/liftbridge-controller'
+ID = re.compile(r'\b(?:AS|[JAEPCXTDSM])\d+\b')
+SPEC_ROW = re.compile(r'^\|\s*((?:AS|[A-Z])\d+)\s*\||:\s(T\d+)\b')
 WITHDRAWN = re.compile(r'^\|\s*((?:AS|[A-Z])\d+)\s*\|[^|]*\|\s*Withdrawn\b|\b((?:AS|[A-Z])\d+)`? is withdrawn\b')
-# "P1 to P5" in a `Verifies:` list, or "S1–S3" (an en dash) in a Java tag
 RANGE = re.compile(r'\b(AS|[JAEPCXTDSM])(\d+)(?: to |\s*–\s*)\1(\d+)\b')
-# An Ada unit's declaration: a package, package body or subprogram.
 ADA_UNIT = re.compile(r'^\s*(?:(?:not\s+)?overriding\s+)?(?:generic|package|procedure|function)\b')
-# A Java type or method declaration, its parts named. A statement is not one.
 JAVA_ACCESS = r'(?:public|protected|private)'
 JAVA_MODIFIERS = r'(?:(?:static|final|abstract|sealed|non-sealed|strictfp|synchronized|native|default)\s+)*'
-JAVA_CLASS_LIKE = r'(?:class|interface|enum|record|@interface)\b'  # a class, interface, enum, record or annotation type
-# A type, its type arguments and array brackets; not a statement's keyword (`return x(`, `new X(`).
+JAVA_CLASS_LIKE = r'(?:class|interface|enum|record|@interface)\b'
 JAVA_TYPE = r'(?!(?:return|new|throw|yield|case|else|assert)\b)[\w$.]+(?:<[^=;()]*>)?(?:\[\])*'
-JAVA_METHOD = rf'(?:<[^>]*>\s+)?{JAVA_TYPE}\s+\w+\s*\('  # its type parameters, its type, its name and "("
-JAVA_CONSTRUCTOR = rf'{JAVA_ACCESS}\s+{JAVA_MODIFIERS}\w+\s*\('  # an access modifier (no type), its name and "("
+JAVA_METHOD = rf'(?:<[^>]*>\s+)?{JAVA_TYPE}\s+\w+\s*\('
+JAVA_CONSTRUCTOR = rf'{JAVA_ACCESS}\s+{JAVA_MODIFIERS}\w+\s*\('
 JAVA_UNIT = re.compile(rf'^\s*(?:{JAVA_CONSTRUCTOR}|(?:{JAVA_ACCESS}\s+)?{JAVA_MODIFIERS}(?:{JAVA_CLASS_LIKE}|{JAVA_METHOD}))')
-# A Rust item: a function, module, impl, struct, enum, trait, type or macro.
 RUST_UNIT = re.compile(r'^\s*(?:pub(?:\([^)]*\))?\s+)?(?:(?:const|async|unsafe|default|extern(?:\s+"[^"]*")?)\s+)*'
                        r'(?:fn|mod|impl|struct|enum|trait|type|union|macro_rules!)\b')
-NOTHING = re.compile(r'(?!)')  # matches no line
+NOTHING = re.compile(r'(?!)')
 
 
 class Syntax(NamedTuple):
     """How a language writes its comments and units: the one description from which
     both line counting (`code_lines`) and tag reading (`tags`) work, so they cannot drift."""
-    line_comment: str  # what starts a comment that runs to the end of the line
-    block_comment: Tuple[str, ...]  # what opens and closes a block comment, or () if it has none
-    unit: 're.Pattern[str]'  # a unit's declaration, the code a unit-level tag annotates
-    annotation: 're.Pattern[str]' = NOTHING  # a line between a tag and its code: an annotation, an attribute
+    line_comment: str
+    block_comment: Tuple[str, ...]
+    unit: 're.Pattern[str]'
+    annotation: 're.Pattern[str]' = NOTHING
 
     @property
     def comment(self):
@@ -94,33 +87,33 @@ class Syntax(NamedTuple):
 
 
 ADA = Syntax('--', (), ADA_UNIT)
-TLA = Syntax('\\*', ('(*', '*)'), NOTHING)  # a TLA+ action is no unit: each of its tags is precise
+TLA = Syntax('\\*', ('(*', '*)'), NOTHING)
 JAVA = Syntax('//', ('/*', '*/'), JAVA_UNIT, re.compile(r'^\s*@(?!interface\b)\w'))
 RUST = Syntax('//', ('/*', '*/'), RUST_UNIT, re.compile(r'^\s*#!?\['))
 
 
-IMPLEMENTS, VERIFIES = 'Implements:', 'Verifies:'  # the two tag markers (AGENTS.md, Traceability)
+IMPLEMENTS, VERIFIES = 'Implements:', 'Verifies:'
 
 
 class Tag(NamedTuple):
-    """One kind of traceability tag a language carries (Q8)."""
-    kind: str  # its kind in ids.json
-    label: str  # what the popover and the trace page call it
-    marker: str  # IMPLEMENTS or VERIFIES
-    globs: Tuple[str, ...]  # the files that carry it
+    """One kind of traceability tag a language carries."""
+    kind: str
+    label: str
+    marker: str
+    globs: Tuple[str, ...]
 
 
 class Language(NamedTuple):
-    """One implementation, as the capture sees it (Q7, Q8, Q23)."""
-    name: str  # its folder, and the language the snapshot names: 'ada', 'java' or 'rust'
-    label: str  # 'Ada', 'Java' or 'Rust': the key Kind.language and sideBySide match on (the pages name it by languageName)
-    out: str  # its folder under site/runs/: Ada's runs stay at the top, where the player reads them
-    commands: Tuple[Tuple[str, ...], ...]  # its one command (TEST.md, section 3.2), run in its folder
-    checks: Tuple[str, ...]  # what the one command checks, for the summary table, in TEST.md's words (section 3.2)
-    controllers: Tuple[str, ...]  # the files of its road, river and span controllers
-    syntax: Syntax  # its comments and units
-    tests_start: str  # a line that starts with it starts the file's inline tests ('' if none)
-    tags: Tuple[Tag, ...] = ()  # its traceability tags (Q8)
+    """One implementation, as the capture sees it."""
+    name: str
+    label: str
+    out: str
+    commands: Tuple[Tuple[str, ...], ...]
+    checks: Tuple[str, ...]
+    controllers: Tuple[str, ...]
+    syntax: Syntax
+    tests_start: str
+    tags: Tuple[Tag, ...] = ()
 
 
 ADA_SOURCES, JAVA_SOURCES = ('ada/src/**/*.ad[sb]',), ('java/src/**/*.java',)
@@ -132,7 +125,6 @@ LANGUAGES = (
              tuple(f'ada/src/system/{unit}_controller.{ext}' for unit in ('road', 'river', 'span')
                    for ext in ('ads', 'adb')),
              ADA, '',
-             # A `Verifies:` tag in ada/src/ is a SPARK proof (Q11), in ada/tests/src/ an AUnit test.
              (Tag('ada', 'Ada', IMPLEMENTS, ADA_SOURCES), Tag('proof', 'SPARK proof', VERIFIES, ADA_SOURCES),
               Tag('aunit', 'AUnit', VERIFIES, ('ada/tests/src/**/*.ad[sb]',)))),
     Language('java', 'Java', 'java', (('mvn', 'verify'),),
@@ -149,13 +141,12 @@ LANGUAGES = (
 
 
 class Kind(NamedTuple):
-    """A kind of location in ids.json, which ids.json lists so the pages keep no list of their own (Q8)."""
-    key: str  # its key in each id's entry
-    label: str  # what the popover and the trace page call it
-    language: str  # the popover groups an id's locations by it: SPEC.md and TLA+ are each their own
+    """A kind of location in ids.json, which ids.json lists so the pages keep no list of their own."""
+    key: str
+    label: str
+    language: str
 
 
-# The kinds of ids.json, in the popover's order: SPEC.md, the model, then each language's tags.
 KINDS = (Kind('spec', 'SPEC.md', 'SPEC.md'), Kind('tla', 'TLA+', 'TLA+')) + tuple(
     Kind(tag.kind, tag.label, language.label) for language in LANGUAGES for tag in language.tags)
 
@@ -190,14 +181,13 @@ def matched_lines(expected, log, matched):
     """For each log line, the expected line `tracecheck.align` matched it to: its line
     number, narration (its comment), label, and bounds with the time measured from the
     two lines' `ms`, or the `...` whose gap it fell in (`gap`). All None if no
-    alternative matched. Display data only: nothing is rechecked
-    (player traceability, Q2)."""
+    alternative matched. Display data only: nothing is rechecked."""
     entries = [None] * len(log)
     if not matched:
         return entries
     comments = [raw.partition('#')[2].strip() for raw in expected.read_text(encoding='utf-8').splitlines()]
     alternative = tracecheck.read_expected(expected)[matched - 1]
-    times, gap, unfilled = {}, None, 0  # unfilled: the first log line with no entry yet
+    times, gap, unfilled = {}, None, 0
     for line, at in zip(alternative, tracecheck.align(log, alternative)):
         entry = {'line': line.number, 'narration': comments[line.number - 1], 'label': line.label,
                  'bounds': [], 'gap': at is None}
@@ -248,8 +238,7 @@ def tags(path, marker, syntax):
     in parentheses are notes, and a range ("S1–S3") gives all its ids. The level is
     'unit' when the next line of code (an annotation line, such as Java's `@Test` or
     Rust's `#[test]`, skipped) declares a unit (an Ada package, package body or
-    subprogram; a Java class or method; a Rust item), and 'precise' otherwise: a branch, a statement, a contract case
-    (player traceability, Q12; site for grading, Q8)."""
+    subprogram; a Java class or method; a Rust item), and 'precise' otherwise: a branch, a statement, a contract case."""
     lines = path.read_text(encoding='utf-8').splitlines()
     comment = syntax.comment
     for number, raw in enumerate(lines, 1):
@@ -267,7 +256,7 @@ def tags(path, marker, syntax):
 
 def language_tags(root, language):
     """(kind, path, line number, ids, level) of each tag of `language` (a `Language`)
-    under `root`, kind by kind, each kind's files in path order (Q8)."""
+    under `root`, kind by kind, each kind's files in path order."""
     for tag in language.tags:
         for path in sorted({path for glob in tag.globs for path in root.glob(glob)}):
             for number, found, level in tags(path, tag.marker, language.syntax):
@@ -276,7 +265,7 @@ def language_tags(root, language):
 
 def tag_counts(root, language):
     """How many `Implements:` and `Verifies:` tags `language` carries, and how many of
-    each kind (Q23): a tag continued over several lines counts once."""
+    each kind: a tag continued over several lines counts once."""
     kinds = dict.fromkeys((tag.kind for tag in language.tags), 0)
     for kind, *_ in language_tags(root, language):
         kinds[kind] += 1
@@ -289,11 +278,11 @@ def tag_counts(root, language):
 def id_index(root):
     """Where each id lives: its SPEC.md (or TEST.md) row, its TLA+ actions
     (`\\* Implements:`), and each language's tags (`Language.tags`): Ada's code
-    (`Implements:`), SPARK proofs (`Verifies:` in ada/src/, Q11) and AUnit tests
-    (`Verifies:` in ada/tests/src/); Java's code and JUnit tests; Rust's code and tests
-    (Q8). Each is a list of [path, line] pairs relative to `root`, each tag's pair
+    (`Implements:`), SPARK proofs (`Verifies:` in ada/src/) and AUnit tests
+    (`Verifies:` in ada/tests/src/); Java's code and JUnit tests; Rust's code and tests.
+    Each is a list of [path, line] pairs relative to `root`, each tag's pair
     followed by its level (`tags`), under its kind (`KINDS`). An id SPEC.md or TEST.md
-    withdraws (`WITHDRAWN`) is no id of the specification and is left out (Q10)."""
+    withdraws (`WITHDRAWN`) is no id of the specification and is left out."""
     index = {}
 
     def add(kind, path, number, found, *level):
@@ -316,7 +305,7 @@ def id_index(root):
 
 
 def code_lines(path, language):
-    """The non-blank, non-comment lines of a controller's file in `language` (Q23),
+    """The non-blank, non-comment lines of a controller's file in `language`,
     a `Language`: no line or block comment of its own (its `Syntax`: Ada's `--`; Java's
     and Rust's `//` and `/* */`, doc comments included). A file ends at its inline tests
     (`tests_start`: Rust's `#[cfg(test)]` module), which test the controller and are
@@ -356,13 +345,13 @@ def cited_paths(index):
 
 def scenario_paths(root):
     """TEST.md, then each scenario file and its expected log, in number order, relative
-    to `root`: the files the drawer opens from a run's header (player traceability, Q10)."""
+    to `root`: the files the drawer opens from a run's header."""
     return ['TEST.md'] + [f'scenarios/{name}{suffix}' for name in scenario_names(root / 'scenarios') for suffix in ('.txt', EXPECTED)]
 
 
 def copy_sources(root, paths, out):
     """Copy each path, relative to `root`, into `out` at the same path, so the source
-    panel shows the captured text offline (Source panel, Q1, Q8). `out` is cleared
+    panel shows the captured text offline. `out` is cleared
     first, so a file no longer cited does not linger."""
     if out.exists():
         shutil.rmtree(out)
@@ -375,7 +364,7 @@ def capture(scenarios, actuals, out, sha, date, language):
     """Write the snapshot of `actuals`, the actual logs of `language` (a `Language`),
     into `out`, and return the scenarios its `index.json` lists and the reverse index:
     for each id, every captured line that exercises it, as [scenario, run file, step],
-    step 1 being the log's first line (player traceability, Q3). An expected log with
+    step 1 being the log's first line. An expected log with
     no actual log raises FileNotFoundError, so a capture is never partial."""
     out.mkdir(parents=True, exist_ok=True)
     index, exercised = [], {}
@@ -422,7 +411,7 @@ def utc_date(seconds):
 def capture_all(root, languages, out, cited=None):
     """Capture the stamped run of each of `languages` at their one commit SHA
     (`read_stamps`) into its folder of `out` (`Language.out`), and write
-    `out/summary.json`, the summary table's numbers (Q23): per language, in order, its
+    `out/summary.json`, the summary table's numbers: per language, in order, its
     folder, the date of its run, its one command with what it checks and its exit
     status, how many scenarios passed tracecheck, safetycheck and both, how many runs,
     its decision-function lines, per controller file, and its tag counts
@@ -488,7 +477,6 @@ def main(argv=None):
         index = id_index(ROOT)
         sources = list(dict.fromkeys(cited_paths(index) + scenario_paths(ROOT)))
         counted = [path for language in LANGUAGES for path in language.controllers]
-        # The copies, the counts and the permalinks must be the files at the runs' SHA.
         sha, exercised, summary = capture_all(ROOT, LANGUAGES, out, cited=sources + counted)
     except CaptureError as error:
         print(f'ERROR {error}', file=sys.stderr)

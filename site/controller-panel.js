@@ -1,9 +1,3 @@
-// The player's controller panel (Site for grading, Q3, Q11, Q16, Q17): one tab per
-// controller, Road, Span and River. The tab follows the acting controller; a click pins
-// it until a click on it again, or on "Follow", unpins it. What a tab shows is the
-// page's: the body is drawn by the `draw` it is given, so that a run shows SPEC.md's
-// diagrams and a TLA+ trace (#264) can show the model's variables in the same panel.
-//
 //   const panel = ControllerPanel.create(host, { draw: (who, body) => {} })
 //   panel.show(actor)   // the step's acting controller ("Road", "Span", "River" or null):
 //                       // switches to it unless a tab is pinned, then draws the tab
@@ -37,7 +31,7 @@
       b.id = "ctlTab" + who;
       b.setAttribute("aria-controls", body.id);
       b.addEventListener("click", () => {
-        pinned = pinned === who ? null : who;  // a click on the pinned tab unpins it
+        pinned = pinned === who ? null : who;
         refresh();
       });
       tabs[who] = b;
@@ -103,15 +97,12 @@
         if (!box) return;
         body.appendChild(box);
         const s = box.querySelector("svg");
-        // At least 3/4 of its own size, so that its text stays legible; the box scrolls.
         s.style.width = Math.max(box.clientWidth, 0.75 * Number(s.dataset.width)) + "px";
         for (const e of s.querySelectorAll(".tn, .lit")) e.classList.remove("tn", "lit");
         const states = (name) => s.querySelectorAll("g.node[data-state='" + CSS.escape(name) + "']");
         for (const g of states(view.lit || "")) g.classList.add("lit");
         for (const i of view.edges) for (const e of s.querySelectorAll("[data-edge='" + i + "']")) e.classList.add("tn");
         for (const name of view.boxes) for (const g of states(name)) g.classList.add("tn");
-        // Scroll the drawing's box only, never the window, to the highlight and the lit
-        // state together, or, when they do not fit in the box, to the lit state alone.
         const around = (els) => els.map((e) => e.getBoundingClientRect()).reduce((a, b) => ({
           left: Math.min(a.left, b.left), top: Math.min(a.top, b.top),
           right: Math.max(a.right, b.right), bottom: Math.max(a.bottom, b.bottom),

@@ -1,5 +1,3 @@
-// Tests of the landing page's pure part: the summary table's rows (Site for grading, Q23) and
-// the guided path's headline facts (Q9). Run with `node --test 'site/*.test.js'`.
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -34,7 +32,7 @@ const RUST = {
 };
 const SUMMARY = { sha: "f9806faefd845bb3e186c3c0498b7cd0cdf1e3c9", date: "2026-12-10", implementations: [ADA, JAVA, RUST] };
 
-// Verifies: Site for grading, Q23: one row per language, every column, from the capture.
+// Site for grading, Q23
 test("each language gets a row with its command, checks, verdict counts, decision lines and tags", () => {
   const [ada, java, rust] = summaryRows(SUMMARY);
   assert.deepEqual(java, {
@@ -47,8 +45,7 @@ test("each language gets a row with its command, checks, verdict counts, decisio
   assert.deepEqual([rust.language, rust.exit, rust.tracecheck, rust.safetycheck, rust.passed], ["Rust", 1, "20 of 21", "21 of 21", false]);
 });
 
-// Verifies: Site for grading, Q23: Ada's count covers its .ads specs, where its SPARK
-// contracts are, so the row splits it from its bodies and does not mislead.
+// Site for grading, Q23
 test("Ada's decision lines are split into bodies and specs with their SPARK contracts", () => {
   const [ada] = summaryRows(SUMMARY);
   assert.equal(ada.decisionLines, 900);
@@ -58,7 +55,7 @@ test("Ada's decision lines are split into bodies and specs with their SPARK cont
   ]);
 });
 
-// Verifies: Site for grading, Q23: with no capture, the table has no row to draw.
+// Site for grading, Q23
 test("no capture, no rows", () => {
   assert.deepEqual(summaryRows(null), []);
   assert.deepEqual(summaryRows({ implementations: [] }), []);
@@ -73,8 +70,7 @@ const INDEX = { sha: SUMMARY.sha, scenarios: [{ name: "s1_main", runs: 1, passed
 const MODEL = { passed: true, distinct: 3442, invariants: new Array(14).fill({}), properties: new Array(4).fill({}) };
 const S1 = { runs: [{ lines: [[45, "In(Road, SpanOccupied)"], [5158, "In(Road, SpanClear)"], [71000, "Out(River, Signal(Red))"]] }] };
 
-// Verifies: Site for grading, Q9: each of the seven stops has one headline fact, read from
-// the capture.
+// Site for grading, Q9
 test("each stop's headline fact is read from the capture", () => {
   const facts = headlineFacts({ summary: SUMMARY, ids: IDS, index: INDEX, model: MODEL, s1: S1 });
   assert.deepEqual(facts, {
@@ -88,16 +84,14 @@ test("each stop's headline fact is read from the capture", () => {
   });
 });
 
-// Verifies: Site for grading, Q9: a stop whose data is missing says so, not a stale number.
+// Site for grading, Q9
 test("a fact whose data is not captured says so", () => {
   const facts = headlineFacts({});
   assert.equal(Object.keys(facts).length, 7);
   for (const fact of Object.values(facts)) assert.equal(fact, "Not captured yet.");
 });
 
-// Verifies: Site for grading, Q9: the opening stop names the language whose run it counts:
-// the one the scenario file names, or, in a capture from before files named it, the one
-// whose runs are in runs/ itself (summary.json's folder ""). Never Ada by assumption.
+// Site for grading, Q9
 test("the problem stop names the language of the S1 run it counts", () => {
   const java = { ...S1, implementation: "java" };
   assert.match(headlineFacts({ summary: SUMMARY, s1: java }).problem, /in the captured Java run\.$/);
@@ -106,9 +100,7 @@ test("the problem stop names the language of the S1 run it counts", () => {
   assert.equal(headlineFacts({ s1: S1 }).problem, "Not captured yet.");
 });
 
-// Verifies: Site for grading, Q9, Q10: on the committed capture, the Requirements stop counts
-// SPEC.md's 12 temporal properties (P1 to P14, with P7 and P10 withdrawn), and the Tests stop's
-// scenarios are TEST.md's scenario ids (S1 to S21, with S4 and S6 withdrawn).
+// Site for grading, Q9, Q10
 test("the committed capture counts no withdrawn id", (t) => {
   const runs = path.join(__dirname, "runs");
   if (!fs.existsSync(path.join(runs, "ids.json")) || !fs.existsSync(path.join(runs, "index.json"))) return t.skip("no capture");

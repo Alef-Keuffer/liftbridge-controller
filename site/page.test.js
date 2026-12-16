@@ -1,12 +1,8 @@
-// Tests of the pages' shared helpers (page.js): a captured JSON file, fetched as every page
-// fetches it (ADR-0015: revalidated, as a cached copy may predate the deploy).
-// Run with `node --test 'site/*.test.js'`.
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { json } = require("./page.js");
 
-// A fetch that answers `status` with `body`, and records what it was asked.
 function fakeFetch(t, status, body) {
   const asked = [];
   const real = globalThis.fetch;

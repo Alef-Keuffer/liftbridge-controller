@@ -1,13 +1,3 @@
-// The current site's compatibility check (grader experience, Q2, Q17, Q50, Q51): real
-// bookmarks, captured replay and the local live mode, played in headless Chrome. Chrome is
-// driven over --remote-debugging-pipe with Node's own modules, so no npm package is used.
-// It lives outside site/, so nothing of it is published (Q52a).
-//
-//   node --test pages/browser.test.js
-//
-// CHROME names the browser; otherwise the usual macOS and Linux places are tried. Without
-// a browser the tests are skipped, except in CI, where they fail. The live test plays the
-// built ada/bin/bridge_main (or BRIDGE) and is skipped when there is none (`alr build` in ada/).
 "use strict";
 
 const test = require("node:test");
@@ -20,10 +10,10 @@ const { spawn, execFileSync } = require("node:child_process");
 
 const REPO = path.resolve(__dirname, "..");
 const SITE = path.join(REPO, "site");
-const PREFIX = "/liftbridge-controller/";  // the site's address on Pages
+const PREFIX = "/liftbridge-controller/";
 const BOOKMARKS = JSON.parse(fs.readFileSync(path.join(__dirname, "bookmarks.json"), "utf8"));
-const WAIT = 15000;  // ms a page may take to show what a bookmark expects
-const POLL = 50;  // ms between two looks at the page while waiting
+const WAIT = 15000;
+const POLL = 50;
 // Navigation drops the page's context under an evaluation; any other CDP error is a failure.
 const CONTEXT_LOST = /Cannot find context|context was destroyed|navigated or closed/;
 
@@ -34,7 +24,6 @@ function findChrome() {
   return candidates.find((c) => c && fs.existsSync(c)) || null;
 }
 
-// ---- The browser: one headless Chrome, one tab, CDP messages over its pipe (fd 3 in, fd 4 out).
 class Browser {
   static async launch(executable) {
     if (!executable) throw new Error("no Chrome found: set CHROME to the browser's path");
@@ -54,8 +43,7 @@ class Browser {
     this.profile = profile;
     this.next = 1;
     this.waiting = new Map();
-    this.errors = [];  // uncaught page errors since the last navigation
-    // A browser that dies fails every message still waiting for its answer.
+    this.errors = [];
     proc.once("exit", (code) => {
       for (const { reject } of this.waiting.values()) reject(new Error("Chrome exited with " + code));
       this.waiting.clear();
@@ -95,8 +83,6 @@ class Browser {
     });
   }
 
-  // The value of `expr` in the page; null while the page is between documents, or when
-  // `expr` throws there because what it reads is not drawn yet.
   async eval(expr) {
     let r;
     try {
@@ -108,7 +94,6 @@ class Browser {
     return r.exceptionDetails ? null : r.result.value;
   }
 
-  // Waits at most `wait` ms until `expr` is truthy in the page, and returns its value.
   async until(expr, what, wait = WAIT) {
     const end = Date.now() + wait;
     for (;;) {
@@ -137,11 +122,9 @@ class Browser {
   }
 }
 
-// ---- The static site: `root` at PREFIX on 127.0.0.1, as Pages serves it, and nothing else.
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json",
   ".svg": "image/svg+xml", ".png": "image/png", ".ico": "image/x-icon" };
 
-// server.requests lists each request's method and path.
 function serveStatic(root) {
   const server = http.createServer((req, res) => {
     const url = new URL(req.url, "http://localhost");
@@ -151,7 +134,7 @@ function serveStatic(root) {
       rel = decodeURIComponent(url.pathname).slice(PREFIX.length);
     } catch (e) {
       if (!(e instanceof URIError)) throw e;
-      rel = null;  // a bad %-escape names no file: 404
+      rel = null;
     }
     const file = path.join(root, rel || "index.html");
     if (rel === null || !url.pathname.startsWith(PREFIX) || !file.startsWith(root + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
@@ -165,7 +148,6 @@ function serveStatic(root) {
   return new Promise((resolve) => server.listen(0, "127.0.0.1", () => resolve(server)));
 }
 
-// ---- What a page shows: its selection and its evidence, read from the DOM only.
 const READY = {
   player: "document.querySelectorAll('#log [data-i]').length > 1",
   compare: "!document.getElementById('table').hidden",
@@ -198,8 +180,6 @@ function pageOf(url) {
   return url.startsWith("compare") ? "compare" : url.startsWith("trace") ? "trace" : url.startsWith("model") ? "model" : "player";
 }
 
-// Opens bookmark `url` (relative to the site) and returns what its page shows, the
-// drawer's text waited for when the bookmark opens one.
 async function open(browser, base, url) {
   await browser.go(base + url);
   return shown(browser, url);
@@ -208,7 +188,6 @@ async function open(browser, base, url) {
 async function shown(browser, url) {
   const page = pageOf(url);
   await browser.until(READY[page], page + " of " + url);
-  // The player draws the log at rest before it goes to the bookmark's step, its last act.
   const step = /[#&]step=(\d+)/.exec(url);
   if (page === "player" && step) await browser.until("/^(Step )?" + step[1] + " \\//.test(" + STEPCOUNT + ")", "step " + step[1] + " of " + url);
   if (url.includes("src="))await browser.until(DRAWER, "the drawer of " + url);
@@ -216,14 +195,11 @@ async function shown(browser, url) {
   return browser.eval(SHOWN[page]);
 }
 
-// A URL as its path and query, and its hash's fields in order of name.
 function addressOf(url) {
   const [rest, hash = ""] = url.split("#");
   return [rest, hash.split("&").filter(Boolean).sort()];
 }
 
-// Every bookmark of bookmarks.json, opened at `base`: the failures, none when the site
-// still shows what each one recorded, its location kept (no redirect, no lost hash).
 async function checkBookmarks(browser, base) {
   const failures = [];
   for (const b of BOOKMARKS.bookmarks) {
@@ -231,7 +207,6 @@ async function checkBookmarks(browser, base) {
       const got = await open(browser, base, b.url);
       if (process.env.RECORD) b.shows = got;
       assert.deepEqual(got, b.shows, "shows " + JSON.stringify(got));
-      // The page may reorder its hash fields as it rewrites them, never drop or change one.
       const href = await browser.eval("location.href");
       assert.deepEqual(addressOf(href), addressOf(base + b.url), "the address became " + href);
       assert.deepEqual(browser.errors, [], b.url + " threw");
@@ -242,16 +217,13 @@ async function checkBookmarks(browser, base) {
   return failures;
 }
 
-// ---- Actions on a page, and what it shows, as expressions evaluated in it.
 const END = "document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true })), true";
 const CURRENT = "document.querySelector('#log .current').textContent";
 const STEPCOUNT = "document.getElementById('stepcount').textContent";
-// Picker `id` set to the option `which` finds, as a reader picks it.
 const pick = (id, which) => "(() => { const p = document.getElementById('" + id + "');" +
   " p.value = [...p.options].find(" + which + ").value; p.dispatchEvent(new Event('change')); return true; })()";
 const regexpOf = (text) => new RegExp(text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
 
-// The player, at its last step, shows the last line of the captured log `file` (runs/).
 async function replaysToEnd(browser, file) {
   await browser.eval(END);
   const lines = fs.readFileSync(path.join(SITE, "runs", file), "utf8").trim().split("\n");
@@ -259,7 +231,6 @@ async function replaysToEnd(browser, file) {
   assert.match(await browser.eval(CURRENT), regexpOf(lines.at(-1).split(" # ")[0]));
 }
 
-// Chrome on a static server of `root`, each closed after the test `t`.
 async function staticSite(t, root) {
   const server = await serveStatic(root);
   t.after(() => server.close());
@@ -268,7 +239,6 @@ async function staticSite(t, root) {
   return { server, browser, base: "http://127.0.0.1:" + server.address().port + PREFIX };
 }
 
-// ---- The tests.
 const CHROME = findChrome();
 const skip = CHROME ? false : (process.env.CI ? false : "no Chrome: set CHROME to run the site check");
 
@@ -281,7 +251,6 @@ test("the current site", { skip }, async (t) => {
     assert.deepEqual(failures, []);
   });
 
-  // Leaving a bookmark by a picker or a link, then Back, shows the bookmark again.
   const leave = {
     "a scenario picker": pick("scenarioPick", "(o) => o.value && !o.selected"),
     "an implementation picker": pick("implPick", "(o) => o.value && !o.selected"),
@@ -312,7 +281,6 @@ test("the current site", { skip }, async (t) => {
     });
   }
 
-  // A captured run replays from its JSON alone: the static server is asked for files only (ADR-0015).
   await t.test("S1's capture replays to its last line", async () => {
     server.requests = [];
     await open(browser, base, "player.html?run=s1_main");
@@ -330,15 +298,12 @@ test("the current site", { skip }, async (t) => {
     assert.deepEqual(server.requests.filter((r) => !r.startsWith("GET ")), []);
   });
 
-  // Only site/serve.py makes the live run: on the static site run=live has nothing to play.
   await t.test("the static site has no live run", async () => {
     await browser.go(base + "player.html?run=live");
     assert.equal(await browser.until("document.getElementById('title').textContent === 'Could not load the run' && 'shown'"), "shown");
   });
 });
 
-// The check fails on a broken site: a copy of site/ without compare.html, and whose player
-// ignores log=, the run a bookmark names.
 test("a broken route fails the bookmark check", { skip }, async (t) => {
   const copy = fs.mkdtempSync(path.join(os.tmpdir(), "bridge-site-"));
   t.after(() => fs.rmSync(copy, { recursive: true, force: true }));
@@ -353,15 +318,11 @@ test("a broken route fails the bookmark check", { skip }, async (t) => {
     ["player.html?run=s3_give_up_race&log=run8#step=4", "compare.html?run=s3_give_up_race&log=run8"]);
 });
 
-// ---- The local live mode (site/serve.py): the form on 127.0.0.1 runs the Ada build on an
-// ad-hoc scenario, and the player shows its safetycheck verdict only, with no expected
-// log to match and so no ids (SPEC.md D8, D10; ADR-0015).
 const BRIDGE = process.env.BRIDGE || path.join(REPO, "ada", "bin", "bridge_main");
-const ADHOC = "boat 1 at 0\ncar 1 at 2000\n";  // in no file of scenarios/
-const LIVE_WAIT = 120000;  // ms: bridge_main plays the scenario's minute at speed 10
-const LIVE_SETUP = 30000;  // ms for Chrome and serve.py to start, beyond LIVE_WAIT
+const ADHOC = "boat 1 at 0\ncar 1 at 2000\n";
+const LIVE_WAIT = 120000;
+const LIVE_SETUP = 30000;
 
-// serve.py on a free port of 127.0.0.1, its port read from its first line.
 function serveLive() {
   const code = "import sys, serve\ns = serve.make_server(0, sys.argv[1])\nprint(s.server_address[1], flush=True)\ns.serve_forever()";
   const proc = spawn("python3", ["-c", code, BRIDGE], { cwd: SITE, stdio: ["ignore", "pipe", "inherit"] });
@@ -395,7 +356,6 @@ test("the live form plays an ad-hoc scenario with its safetycheck verdict only",
   assert.equal(got.scenario, "live");
   assert.deepEqual(got.verdicts, ["pass: safetycheck ✓"]);
   assert.equal(await browser.eval("document.getElementById('files').hidden && document.getElementById('compareLink').hidden"), true);
-  // No line matched an expected line, so none carries an id or an expected line.
   assert.equal(await browser.eval("/expected line/.test(document.getElementById('log').textContent)"), false);
   const steps = await browser.eval("document.querySelectorAll('#log [data-i]').length");
   for (let i = 1; i < steps; i++) {
@@ -405,20 +365,17 @@ test("the live form plays an ad-hoc scenario with its safetycheck verdict only",
   assert.deepEqual(browser.errors, []);
 });
 
-// The prototype sits beside site/, outside the Pages build.
 async function openOverview(browser, base) {
   await browser.go(base + "overview/index.html");
   await browser.until("!!document.querySelector('#revision')", "Overview capture");
 }
 
-// Grader experience Q9, Q13. Include repeated runs and separate process evidence.
 test("Overview distinguishes scenarios, repeated runs and revisions", { skip }, async (t) => {
   const { browser, base } = await staticSite(t, REPO);
   await browser.send("Emulation.setEmulatedMedia", {
     features: [{ name: "prefers-reduced-motion", value: "no-preference" }],
   }, browser.session);
   await openOverview(browser, base);
-  // Grader experience Q13. Report passing scenarios separately from runs.
   const results = await browser.eval("Array.from(document.querySelectorAll('.intro tr'), row => row.innerText)");
   assert.match(results[0] || "", /tracecheck.*safetycheck/);
   assert.deepEqual(results.slice(1).map(row => row.split(/\s+/)), [
@@ -437,7 +394,7 @@ test("Overview distinguishes scenarios, repeated runs and revisions", { skip }, 
   await browser.until("document.querySelector('input[type=range]').valueAsNumber > 0", "S1 autoplay");
 });
 
-// Verifies: J1, J2, S1. Step through the captured commands and confirmations.
+// Verifies: J1, J2, S1
 test("Overview holds S1 still under reduced motion and steps through both journeys", { skip }, async (t) => {
   const { browser, base } = await staticSite(t, REPO);
   await browser.send("Emulation.setEmulatedMedia", {
@@ -467,7 +424,6 @@ test("Overview holds S1 still under reduced motion and steps through both journe
   assert.deepEqual(browser.errors, []);
 });
 
-// Grader experience Q47b, Q48.
 test("Overview fits phones and projectors and remembers a theme override", { skip }, async (t) => {
   const { browser, base } = await staticSite(t, REPO);
   await browser.send("Emulation.setEmulatedMedia", {
@@ -493,7 +449,7 @@ test("Overview fits phones and projectors and remembers a theme override", { ski
   }
 });
 
-// Verifies: S5, D8, T5, T6. Follow all events, including equal timestamps.
+// Verifies: S5, D8, T5, T6
 test("Simulation holds Step steady while the S5 log and diagram follow", { skip }, async t => {
   const { browser, base } = await staticSite(t, REPO);
   await browser.go(base + "simulation/index.html");
@@ -539,7 +495,7 @@ test("Simulation holds Step steady while the S5 log and diagram follow", { skip 
   assert.deepEqual(browser.errors, []);
 });
 
-// Verifies: S5, D8, T5. Keyboard inspection keeps the S5 selection paused.
+// Verifies: S5, D8, T5
 test("Simulation pauses for source inspection on a narrow screen with reduced motion", { skip }, async t => {
   const { browser, base } = await staticSite(t, REPO);
   await browser.send("Emulation.setEmulatedMedia", {
@@ -594,7 +550,7 @@ test("Simulation pauses for source inspection on a narrow screen with reduced mo
   assert.deepEqual(browser.errors, []);
 });
 
-// Verifies: S5, D8, T14. Play across the command, before the Raised report.
+// Verifies: S5, D8, T14
 test("Simulation respects motion preference during a recorded raise", { skip }, async t => {
   const { browser, base } = await staticSite(t, REPO);
   await browser.go(base + "simulation/index.html");
@@ -613,8 +569,6 @@ test("Simulation respects motion preference during a recorded raise", { skip }, 
   }
 });
 
-// What Simulation says of the bridge at state s, from Bridge.snapshots: the commands and
-// sensor reports alone (D8), never the time since a command.
 const indicationsOf = (s) => ["Road " + s.roadLight, "Barrier " + s.barriers.replace("-", " "),
   "Span " + s.span, "Boat signal " + s.boatSignal]
   .concat(s.car === "occupied" ? ["Car on span"] : [], s.approach === "occupied" ? ["Boat at approach"] : [],
@@ -638,8 +592,7 @@ const SIMULATED = `(() => {
     verdicts: [...document.querySelectorAll('#verdicts .verdict')].map(v => v.className.split(' ').pop() + ': ' + v.textContent) };
 })()`;
 
-// Verifies: J1, J2, E3, D8, S3. Grader experience Q19, Q20, Q50. Every captured run of each
-// language, picked by its address in the offline report, against Bridge.snapshots.
+// Verifies: J1, J2, E3, D8, S3
 test("Simulation replays every captured run offline from commands and sensor reports", { skip, timeout: 600000 }, async t => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "bridge-offline-"));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
@@ -651,7 +604,7 @@ test("Simulation replays every captured run offline from commands and sensor rep
   const Bridge = require("../site/bridge.js");
   const SourceCore = require("../site/source-core.js");
   const summary = JSON.parse(fs.readFileSync(path.join(SITE, "runs/summary.json"), "utf8"));
-  const SIZES = [[1366, 768], [360, 740], [1440, 900]];  // projector, phone, desktop (Q47)
+  const SIZES = [[1366, 768], [360, 740], [1440, 900]];
   let played = 0;
   for (const [width, height] of SIZES) {
     await browser.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false }, browser.session);
@@ -673,7 +626,6 @@ test("Simulation replays every captured run offline from commands and sensor rep
           assert.deepEqual(got.verdicts, SourceCore.runVerdict(run, data.alternatives).checks
             .map((c) => (c.pass ? "pass" : "fail") + ": " + c.short), url);
           if (data.name === "s14_span_stuck_raising") {
-            // E3: the raise is never confirmed, so the span stays rising beside the alarm.
             assert.match(got.seen.at(-1), /Span rising .*Alarm$/, url);
             assert.ok(!got.seen.some((s) => s.includes("Span raised")), url);
           }
@@ -687,8 +639,7 @@ test("Simulation replays every captured run offline from commands and sensor rep
   assert.deepEqual(browser.blocked, []);
 });
 
-// Verifies: S3, S5, D8. Grader experience Q2, Q17, Q47, Q50. Bookmarked choices survive
-// picking, stepping, seeking and playing, and the full player opens the same event.
+// Verifies: S3, S5, D8
 test("Simulation keeps bookmarked choices as the reader picks, steps, seeks and plays", { skip }, async t => {
   const { browser, base } = await staticSite(t, REPO);
   const get = (expr) => browser.eval(expr);
@@ -750,7 +701,6 @@ test("Simulation keeps bookmarked choices as the reader picks, steps, seeks and 
   assert.deepEqual(browser.errors, []);
 });
 
-// Grader experience Q50. An unknown run in the address selects nothing and says so.
 test("Simulation names a run that was not captured", { skip }, async t => {
   const { browser, base } = await staticSite(t, REPO);
   await browser.go(base + "simulation/index.html?run=live");
@@ -759,9 +709,7 @@ test("Simulation names a run that was not captured", { skip }, async t => {
   assert.deepEqual(browser.errors, []);
 });
 
-// Verifies: S3, S5, T5, T19, D8. Grader experience Q17, Q23, Q45, Q47a, Q50.
-// Deep links, tabs, switching Markdown/diagrams/code, side-by-side vs narrow view,
-// revision & permalink, pause, deliberate resume and Browser Back, all offline.
+// Verifies: S3, S5, T5, T19, D8
 test("Simulation inspects Markdown, diagrams and code on S3 Ada run 8 and S5 offline", { skip }, async t => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "bridge-offline-insp-"));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
@@ -777,7 +725,6 @@ test("Simulation inspects Markdown, diagrams and code on S3 Ada run 8 and S5 off
   };
   const ready = (what) => browser.until("document.querySelector('#play:enabled')", what);
 
-  // 1. S3 Ada run 8 deep link at desktop width (side-by-side): two tabs, second active.
   await browser.send("Emulation.setDeviceMetricsOverride",
     { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false }, browser.session);
   await browser.go(base + "simulation/index.html?run=s3_give_up_race&log=run8#step=20&src=SPEC.md:400:r;ada/src/system/river_controller.adb:68:c&tab=1");
@@ -795,7 +742,6 @@ test("Simulation inspects Markdown, diagrams and code on S3 Ada run 8 and S5 off
     /\/blob\/66a6c80c9ef1fcd2043d3103434eb1a8ab281a86\/ada\/src\/system\/river_controller\.adb#L68$/);
   assert.match(await browser.eval("getComputedStyle(document.querySelector('.src-github'), '::after').content"), /internet/i);
   assert.doesNotMatch(await browser.eval("getComputedStyle(document.querySelector('#expected a'), '::after').content"), /internet/i);
-  // Side-by-side: current line stays readable beside the drawer, with no horizontal overflow.
   assert.ok(await browser.eval(`(() => {
     const ev = document.getElementById('event').getBoundingClientRect();
     const dr = document.querySelector('.src-drawer').getBoundingClientRect();
@@ -805,14 +751,12 @@ test("Simulation inspects Markdown, diagrams and code on S3 Ada run 8 and S5 off
       line.top >= body.top && line.bottom <= body.bottom &&
       document.documentElement.scrollWidth <= innerWidth;
   })()`), "side-by-side layout and readable current line");
-  // Switch to SPEC.md tab (rendered Markdown + Mermaid diagram) and toggle Code/Rendered.
   await browser.eval("document.querySelectorAll('.src-pick')[0].click(), true");
   await browser.until("document.querySelector('.src-md .src-on') && document.querySelector('.src-md pre.mermaid svg')?.getBoundingClientRect().width > 0",
     "SPEC.md rendered with Mermaid diagram");
   assert.equal(await browser.eval("document.querySelector('.src-where').textContent"), "SPEC.md:400");
   await browser.eval("[...document.querySelectorAll('.src-view')].find(b => b.textContent === 'Code').click(), true");
   await browser.until("document.querySelector('.src-code .src-line')", "SPEC.md code view");
-  // Open a third source (the matched expected log line), then close the inspector via Close button.
   await browser.eval("document.querySelector('#expected a').click(), true");
   await browser.until("document.querySelector('.src-where').textContent === 'scenarios/s3_give_up_race.expected.txt:107'", "expected log tab");
   assert.equal(await browser.eval("document.querySelectorAll('.src-tab').length"), 3);
@@ -822,7 +766,6 @@ test("Simulation inspects Markdown, diagrams and code on S3 Ada run 8 and S5 off
   assert.equal(await browser.eval("document.getElementById('runPick').selectedOptions[0].textContent"), "run8");
   assert.equal(await browser.eval("document.getElementById('count').textContent"), "20 / 35");
 
-  // 2. S5: start playback, inspect via id chip & popover, switch sources, return via Browser Back.
   await browser.go(base + "simulation/index.html?run=s5_car_stays#step=8");
   await ready("S5 at step 8");
   assert.equal(await browser.eval(`(() => {
@@ -836,16 +779,13 @@ test("Simulation inspects Markdown, diagrams and code on S3 Ada run 8 and S5 off
   await browser.until("document.querySelector('.src-drawer:not([hidden]) .src-md .src-on')", "T5 in SPEC.md");
   assert.equal(await browser.eval("document.getElementById('play').textContent"), "Play", "opening source pauses playback");
   assert.equal(await browser.eval("document.querySelector('.src-where').textContent"), "SPEC.md:350");
-  // Switch to Ada code via the T5 popover.
   await browser.eval("document.querySelector('#ids .idchip-more').click(), true");
   await browser.eval("[...document.querySelectorAll('.idpop a')].find(a => a.textContent === 'ada/src/system/road_controller.adb:92').click(), true");
   await browser.until("document.querySelector('.src-where').textContent === 'ada/src/system/road_controller.adb:92'", "Ada T5 tab");
   assert.equal(await browser.eval("document.querySelectorAll('.src-tab').length"), 2);
-  // Also open Ada/Java/Rust side-by-side tab from the popover.
   await browser.eval("document.querySelector('#ids .idchip-more').click(), true");
   await browser.eval("document.querySelector('.idpop .idpop-side').click(), true");
   await browser.until("document.querySelectorAll('.src-pane').length === 3", "3-language side-by-side tab");
-  // Navigate Back: closes inspector, preserves S5 step 8, restores focus to T5 chip link, stays paused.
   await browser.eval("history.back(), true");
   await browser.until("document.querySelector('.src-drawer').hidden === true", "closed by Browser Back");
   assert.equal(await browser.eval("location.hash"), "#step=8");
@@ -856,7 +796,6 @@ test("Simulation inspects Markdown, diagrams and code on S3 Ada run 8 and S5 off
   assert.equal(await browser.eval("document.getElementById('play').textContent"), "Play", "stays paused after Back");
   assert.equal(await browser.eval("document.getElementById('count').textContent"), "8 / 37");
 
-  // 3. Narrow screen (360×740): focused small-screen view, Escape exit, and closing the last tab ×.
   await browser.send("Emulation.setDeviceMetricsOverride",
     { width: 360, height: 740, deviceScaleFactor: 1, mobile: false }, browser.session);
   await browser.eval("document.getElementById('inspect').focus(); document.getElementById('inspect').click(), true");
@@ -870,7 +809,6 @@ test("Simulation inspects Markdown, diagrams and code on S3 Ada run 8 and S5 off
   await browser.until("document.querySelector('.src-drawer').hidden === true", "closed by Escape");
   assert.equal(await browser.eval("document.activeElement.id"), "inspect");
   assert.equal(await browser.eval("document.getElementById('count').textContent"), "8 / 37");
-  // Reopen and close via the tab's × button.
   await browser.eval("document.getElementById('inspect').click(), true");
   await browser.until("document.querySelector('.src-drawer:not([hidden]) .src-x')", "reopen to close via tab ×");
   await browser.eval("document.querySelector('.src-x').click(), true");
@@ -883,7 +821,6 @@ test("Simulation inspects Markdown, diagrams and code on S3 Ada run 8 and S5 off
 
 const REPORT_SECTIONS = ["Overview", "Specification", "Simulation", "Verification", "Process", "Demonstration"];
 
-// Grader experience Q8, Q16. Exercise the links served from the repository root.
 test("Overview and Simulation share report destinations, tools and original documents", { skip }, async t => {
   const { browser, base } = await staticSite(t, REPO);
   for (const page of ["overview", "simulation"]) {
@@ -912,7 +849,7 @@ async function chooseTheme(browser, value) {
     document.querySelector('#theme').dispatchEvent(new Event('change'))`);
 }
 
-// Verifies: S1, S5. Grader experience Q47–48.
+// Verifies: S1, S5
 test("Overview and Simulation follow the system and share a keyboard-accessible theme choice", { skip }, async t => {
   const { browser, base } = await staticSite(t, REPO);
   const scheme = "getComputedStyle(document.documentElement).colorScheme";
@@ -953,7 +890,7 @@ test("Overview and Simulation follow the system and share a keyboard-accessible 
   }
 });
 
-// Verifies: S1, S5, T5. Measure rendered colours, including the selected transition.
+// Verifies: S1, S5, T5
 test("Overview and Simulation keep text and diagram cues distinct in both themes", { skip }, async t => {
   const { browser, base } = await staticSite(t, REPO);
   for (const page of ["overview", "simulation"]) {
@@ -1018,7 +955,7 @@ test("Overview follows the system and allows changes when storage is denied", { 
   assert.equal(await browser.eval(scheme), "light");
 });
 
-// Verifies: S1, D8. A new Chrome profile sees only the generated directory.
+// Verifies: S1, D8
 test("offline report renders captured Ada, SPEC diagrams and S1 without external requests", { skip }, async t => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "bridge-offline-"));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
@@ -1032,7 +969,6 @@ test("offline report renders captured Ada, SPEC diagrams and S1 without external
   assert.match(await browser.eval("getComputedStyle(document.querySelector('#revision'), '::after').content"), /internet/i);
   await browser.until("document.fonts.ready.then(() => [...document.fonts].some(f => f.status === 'loaded'))");
   assert.deepEqual(browser.errors, []);
-  // Grader experience Q45: open each claim's excerpt here; GitHub needs the network.
   await browser.eval("document.querySelector('nav a[href$=\"#process\"]').click(), true");
   await browser.until("location.hash === '#process'", "Process destination");
   const evidence = "[...document.querySelectorAll('details.evidence')].find(d => /arrival order/.test(d.textContent))";

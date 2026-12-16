@@ -8,13 +8,12 @@
 <link rel="stylesheet" href="bridge.css">
 <script src="fresh.js"></script>
 <style>
-  /* The landing page (Site for grading, Q9, Q10, Q23, Q24): wider than the other pages' column, for the table. */
   .landing { max-width: 56rem; margin: 0 auto; }
   .landing .lede { max-width: 40rem; }
-  .opener { margin: 1.75rem 0 0; max-width: 46rem; }  /* the path starts above the fold on a 1366x768 projector */
+  .opener { margin: 1.75rem 0 0; max-width: 46rem; }
   .opener .bridge-scene { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 8px; }
   .opener figcaption { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; align-items: baseline; margin-top: 0.5rem; font-size: 0.9rem; color: var(--muted-foreground); }
-  /* The log line gets its own row, one line high, so the caption keeps its height through the loop (Opener caption, Q1, Q2). */
+  /* Opener caption, Q1, Q2 */
   .opener .now { font-family: var(--font-mono); font-size: 0.8rem; flex: 1 1 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .landing h2 { font-size: 1.35rem; font-weight: 600; margin: 2.75rem 0 0; }
   .path { list-style: none; counter-reset: stop; padding: 0; margin: 1rem 0 0; }
@@ -37,7 +36,6 @@
   .coverage { list-style: none; padding: 0; margin: 1rem 0 0; display: grid; grid-template-columns: 1fr; gap: 0.25rem; font-size: 0.95rem; }
   .coverage li { padding: 0.35rem 0; border-top: 1px solid var(--border); font-variant-numeric: tabular-nums; }
   .landing .entries { margin-top: 1rem; }
-  /* A phone: each language's row becomes a block, each cell labelled. */
   @media (max-width: 640px) {
     .summary thead { display: none; }
     .summary tr { display: block; border-top: 1px solid var(--border); padding: 0.5rem 0; }
@@ -52,7 +50,6 @@
   <h1>Lift bridge</h1>
   <p class="lede">A lift bridge carries a road over a canal. Its span is shared between cars, which need it down, and boats, which need it raised. These pages replay what the Ada/SPARK, Java and Rust implementations did in each scenario, one logged message at a time. They follow the captured logs. They do not decide.</p>
 
-  <!-- The S1 opener (Q24): S1 plays by itself at SPEED times real time and loops; still under prefers-reduced-motion. -->
   <figure class="opener">
     <div class="bridge-scene" id="opener" data-span="down" data-barriers="up" data-road="green" data-signal="red" data-car="clear" data-approach="clear" data-channel="clear" data-alarm="off"></div>
     <figcaption>
@@ -62,7 +59,6 @@
     </figcaption>
   </figure>
 
-  <!-- The guided path, in the brief's order (Q9): each stop two sentences, one headline fact from the capture, its evidence. -->
   <h2>The path</h2>
   <ol class="path">
     <li>
@@ -125,7 +121,6 @@
     </li>
   </ol>
 
-  <!-- The summary table (Q23): one row per language, all from the capture at one SHA. -->
   <h2 id="summary">Three implementations, one commit</h2>
   <div class="summary-box">
     <table class="summary">
@@ -135,7 +130,6 @@
     </table>
   </div>
 
-  <!-- Coverage counts per id kind (Q10), by SourceCore.coverageCounts; the trace page counts with the same function (#262). -->
   <h2 id="coverage">Coverage</h2>
   <p>For each kind of id a scenario line carries, how many a line of a captured Ada/SPARK run exercises, out of all of them. An id that no line exercises still counts: the <a href="trace.html">trace page</a> lists each one, with the unit tests, proofs and TLA+ actions that verify it.</p>
   <ul class="coverage" id="coverageList"><li>Loading the capture.</li></ul>
@@ -181,14 +175,11 @@
 "use strict";
 const $ = (id) => document.getElementById(id);
 const el = Page.el;
-// A captured file, or null when it is missing: its stop says "Not captured yet."
 const load = (path) => Page.json(path).catch((err) => {
   console.warn("index: could not load " + path, err);
   return null;
 });
 
-// The S1 opener (Q24): plays at SPEED times real time and loops; still, on the first step
-// with the span raised, under reduced motion.
 const SPEED = 16;
 function opener(s1, summary) {
   const scene = $("opener");
@@ -242,7 +233,7 @@ function summaryTable(summary) {
     head.scope = "row";
     tr.appendChild(head);
     const cell = (label, ...children) => {
-      const td = el("td"), value = el("div");  // one value box, beside the label on a phone
+      const td = el("td"), value = el("div");
       td.dataset.label = label;
       value.append(...children);
       td.appendChild(value);
@@ -250,7 +241,6 @@ function summaryTable(summary) {
       return value;
     };
     const exit = el("span", r.exit === 0 ? "" : "bad", r.exit === 0 ? " exit 0" : " exit " + r.exit);
-    // The word scenariocheck links to the Tests stop, which says what it checks.
     const checks = el("span", "checks");
     r.checks.forEach((c, i) => {
       if (i) checks.append(", ");
@@ -278,26 +268,24 @@ function coverageList(ids) {
   const counts = ids ? SourceCore.coverageCounts(ids) : [];
   list.replaceChildren(...(counts.length ? counts.map((c) => {
     const li = el("li", "", SourceCore.coverageLine(c));
-    if (c.reason) li.append(...Page.reason(c.reason));  // why some ids have no line (site coverage gaps, Q4)
+    if (c.reason) li.append(...Page.reason(c.reason));
     return li;
   })
     : [el("li", "", "Not captured yet.")]));
 }
 
-// The evidence links, built from data attributes alone: the repository's URL is on <main>,
-// and each link names a file (data-repo) at `commit`, or a page of the repository (data-repo-page).
 function evidenceLinks(commit) {
   const repo = document.querySelector("main").dataset.repoUrl;
   for (const a of document.querySelectorAll("a[data-repo]")) a.href = repo + "/blob/" + commit + "/" + a.dataset.repo;
   for (const a of document.querySelectorAll("a[data-repo-page]")) a.href = repo + "/" + a.dataset.repoPage;
 }
 
-evidenceLinks("main");  // until the capture loads
+evidenceLinks("main");
 (async () => {
   const [summary, ids, index, model, s1] = await Promise.all(["summary", "ids", "index", "model", "s1_main"].map((n) => load("runs/" + n + ".json")));
   opener(s1, summary);
   const sha = (summary && summary.sha) || (index && index.sha);
-  if (sha) evidenceLinks(sha);  // the files as they were at the captured commit
+  if (sha) evidenceLinks(sha);
   const facts = LandingCore.headlineFacts({ summary, ids, index, model, s1 });
   for (const p of document.querySelectorAll("[data-fact]")) p.textContent = facts[p.dataset.fact];
   summaryTable(summary);

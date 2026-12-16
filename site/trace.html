@@ -42,18 +42,14 @@
   </div>
   <p class="note" id="note">The index is captured by <code>python3 site/capture.py --run</code>, which runs the one command of Ada, Java and Rust at one commit; it indexes the tags of all three languages.</p>
 </main>
-<!-- Source panel (ADR-0015): highlight.js 11.11.1, then the drawer. -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/highlight.min.js"></script>
 <script src="page.js"></script>
 <script src="source-core.js"></script>
 <script src="source.js"></script>
 <script>
   "use strict";
-  // Built from runs/ids.json (player traceability, Q3). A plain click on a location opens
-  // the captured copy (runs/src/) in the drawer; a modified click follows the permalink.
   let base = "";
   const permalink = (path, n) => base + path + "#L" + n;
-  // An id's row opens its Ada, Java and Rust locations side by side (Site for grading, Q6, Q15).
   let index = { kinds: [], ids: {} };
   const drawer = SourceDrawer.create({
     fetchText: SourceDrawer.fetcher("runs/src/"), permalink,
@@ -87,15 +83,12 @@
     th.appendChild(b);
     return th;
   }
-  // The scenario-lines cell of an id no line exercises: none, then its tests, proofs and
-  // TLA+ actions, or that it has none (site coverage gaps, Q6, Q7).
   function unexercised(id) {
     const td = cell([]), by = SourceCore.verifiedBy(index, id);
     if (!by.length) td.append(el("span", "none", ", and no unit test, proof or TLA+ model"));
     else td.append(el("span", "none", "; verified by "), ...by.flatMap(([label, list]) => [el("span", "none", label + " "), ...list.map(place)]));
     return td;
   }
-  // Coverage counts per id kind (Site for grading, Q10): a fact, not a verdict.
   function counts(list) {
     const ul = document.getElementById("counts");
     for (const c of list) {

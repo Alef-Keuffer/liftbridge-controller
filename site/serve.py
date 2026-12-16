@@ -1,14 +1,7 @@
 #!/usr/bin/env python3
-"""serve: the showcase's local live mode (ADR-0015, Showcase Q12).
+"""serve: the showcase's local live mode.
 
     python3 site/serve.py [port]
-
-Serves site/ on 127.0.0.1 only, never deployed. Its form writes the typed
-scenario to a file in a temporary folder, runs the built ada/bin/bridge_main
-through its stdin (scenario path, output path, speed 10), and plays the actual
-log in the player, as the run `live`. An ad-hoc scenario has no expected log,
-so a live run carries the safetycheck verdict only, imported unchanged.
-Only the Python standard library is used.
 """
 
 import datetime
@@ -23,16 +16,16 @@ import tempfile
 import urllib.parse
 from pathlib import Path
 
-import capture  # puts tracecheck and safetycheck on the path, both unchanged
+import capture
 
 SITE = Path(__file__).resolve().parent
 BRIDGE = capture.ROOT / 'ada' / 'bin' / 'bridge_main'
 HOST = '127.0.0.1'  # local only: the form runs a program on this machine
 PORT = 8000
-MAX_BODY = 16384  # bytes of form data, room for MAX_SCENARIO percent-encoded
+MAX_BODY = 16384
 SPEED = 10
-RUN_TIMEOUT = 300  # seconds; a 50-minute scenario at speed 10
-MAX_SCENARIO = 4096  # bytes; the longest scenario in scenarios/ is well under 1 KiB
+RUN_TIMEOUT = 300
+MAX_SCENARIO = 4096
 SCENARIO = 'live.txt'  # fixed name: nothing the form sends becomes a path
 CONTROL = re.compile(r'[\x00-\x08\x0b-\x1f\x7f]')
 

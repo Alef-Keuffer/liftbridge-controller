@@ -1,9 +1,3 @@
-// The source panel: a non-modal drawer on the right, one tab per file, that shows
-// a captured source at a cited line (ADR-0015, source panel amendment; grilling
-// record, Source panel Q2-Q4, Q6, Q7, Q9, Q13, Q15, Q22, Q23). Its pure part is
-// source-core.js; its styles are in site.css (.src-*). highlight.js is optional:
-// without it the code shows uncoloured.
-//
 //   const drawer = SourceDrawer.create(options), options holding
 //     fetchText: (path) => Promise<string>,   // the captured file, rejects when it cannot load
 //     permalink: (path, line) => url,         // the pinned GitHub permalink
@@ -18,19 +12,17 @@
 //   drawer.state()            // { tabs: [{ path, line, view }], active }, active -1 when closed
 //   drawer.persist(key, keep)   // restores the state from the hash, else localStorage[key],
 //                               // keeping the tabs keep(tab) accepts, then saves every
-//                               // change; key null: the hash only (the player, Site for grading Q13)
+//                               // change; key null: the hash only
 //   SourceDrawer.mermaid()    // mermaid, loaded once from cdnjs and set up (a Promise)
 //
 // It makes its elements with Page.el (page.js), which every page loads before it.
 //
-// Each tab has a view: code, "c", or, for Markdown, rendered, "r" (Q5); the header's
+// Each tab has a view: code, "c", or, for Markdown, rendered, "r"; the header's
 // toggle switches them. A side-by-side tab, "s", shows an id's code in Ada, Java and
-// Rust (Site for grading, Q6, Q15): one pane per language, each at its location, with
+// Rust: one pane per language, each at its location, with
 // its own scroll, band and GitHub link. SourceDrawer.views maps a view's letter to
 // { name(tab), title(tab), draw(tab, ui) }: the tab's label and tooltip in the strip, and
 // what draws its head and body (ui: { body, where, github, viewSlot, permalink, redraw }).
-// marked, and mermaid when a rendered tab holds a diagram, load from cdnjs on first use
-// (Q5, Q12, Q20).
 (function (root) {
   "use strict";
   const core = root.SourceCore;
@@ -39,8 +31,7 @@
 
   const escape = (s) => s.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
 
-  // TLA+ and mermaid have no highlight.js grammar; these small ones colour their
-  // keywords, comments, strings and numbers only (Source panel Q4).
+  // TLA+ and mermaid have no highlight.js grammar.
   function tla(hljs) {
     return {
       name: "TLA+",
@@ -80,8 +71,6 @@
     };
   }
 
-  // An expected log (TEST.md, section 3.1): comments, line labels, the "after" and
-  // "within" bounds, and the "..." gaps and "or" between alternatives (player traceability, Q10).
   function expected(hljs) {
     return {
       name: "Expected log",
@@ -101,8 +90,6 @@
     hljs.registerLanguage("expected", expected);
   }
 
-  // The file's lines as HTML, each segment coloured with its own grammar; the
-  // segments split on line ends, so the joined text keeps every line in place.
   function colour(lines, lang) {
     return core.segments(lines, lang).map((s) => {
       const text = lines.slice(s.start - 1, s.end).join("\n");
@@ -112,8 +99,6 @@
     }).join("\n");
   }
 
-  // The code view: line numbers, the coloured text, and two bands behind it, a
-  // light one on the cited line's block and a strong one on the line (Q6).
   function codeView(tab, body) {
     const lines = tab.text.split("\n");
     if (lines.length > 1 && lines[lines.length - 1] === "") lines.pop();
@@ -128,14 +113,14 @@
     code.appendChild(el("div", "src-band src-line"));
     code.appendChild(el("pre", "src-gutter", lines.map((_, i) => i + 1).join("\n")));
     const pre = el("pre", "src-text hljs");
-    pre.innerHTML = tab.html;  // escaped by escape() or highlight.js
+    pre.innerHTML = tab.html;
     code.appendChild(pre);
     body.replaceChildren(code);
     const lh = parseFloat(getComputedStyle(pre).lineHeight);
     body.scrollTop = pre.offsetTop + (line - 0.5) * lh - body.clientHeight / 2;
   }
 
-  // Libraries of the rendered view, pinned (ADR-0015, source panel amendment).
+  // ADR-0015
   const MARKED = "https://cdnjs.cloudflare.com/ajax/libs/marked/15.0.12/marked.min.js";
   const MERMAID = "https://cdnjs.cloudflare.com/ajax/libs/mermaid/11.6.0/mermaid.min.js";
 
@@ -150,8 +135,7 @@
     }));
   }
 
-  // marked with raw HTML shown as text, so repo text never runs as script (Q12), and
-  // mermaid fences left for mermaid to draw (Q20).
+  // Source panel, Q12
   let md = null;
   function markdown() {
     md = md || new root.marked.Marked({
@@ -167,12 +151,9 @@
     return md;
   }
 
-  // mermaid, loaded and set up once for the page: the drawer's diagrams and the player's
-  // controller panel (Site for grading, Q3) share it.
   let mermaidReady = null;
   function mermaid() {
     mermaidReady = mermaidReady || script(MERMAID).then(() => {
-      // The theme at first draw; a later switch of the system setting shows after a reload.
       const dark = root.matchMedia && root.matchMedia("(prefers-color-scheme: dark)").matches;
       root.mermaid.initialize({ startOnLoad: false, theme: dark ? "dark" : "neutral", securityLevel: "strict" });
       return root.mermaid;
@@ -183,8 +164,6 @@
     return mermaid().then((m) => m.run({ nodes }));
   }
 
-  // The rendered view: one element per top-level block, its source lines in
-  // data-lines="a-b"; the cited line's block gets the light band, and in a table its row the strong one.
   function renderedView(tab, body) {
     if (!root.marked) {
       const wait = el("p", "src-error", "Loading the rendered view…");
@@ -204,7 +183,7 @@
         if (!ranges[i]) return null;
         const b = el("div", "src-blk");
         b.dataset.lines = ranges[i][0] + "-" + ranges[i][1];
-        b.innerHTML = markdown().parser([t]);  // raw HTML escaped by the html renderer
+        b.innerHTML = markdown().parser([t]);
         page.appendChild(b);
         return b;
       });
@@ -233,8 +212,6 @@
     }
   }
 
-  // A file tab's head and body: its path and line, its permalink, the Rendered/Code toggle
-  // of a Markdown file, then the file in `show` (codeView or renderedView), or why not.
   function fileView(show) {
     return {
       name: (tab) => tab.path.split("/").pop(),
@@ -250,7 +227,7 @@
             const b = el("button", "src-view", label);
             b.type = "button";
             b.setAttribute("aria-pressed", String(tab.view === v));
-            b.addEventListener("click", () => { tab.view = v; ui.redraw(); });  // redraw saves the r|c field
+            b.addEventListener("click", () => { tab.view = v; ui.redraw(); });
             viewSlot.appendChild(b);
           }
         }
@@ -271,10 +248,6 @@
     };
   }
 
-  // The side-by-side view: one pane per language, each its file's code view at its line,
-  // each with its own GitHub link (so the head has none); a language that cites the id
-  // nowhere says so. site.css lays the panes in three columns when the drawer is wide
-  // enough for a readable line, else one above the other.
   const sideView = {
     name: (tab) => tab.path + " · Ada, Java, Rust",
     title: (tab) => tab.path + " in Ada, Java and Rust, side by side",
@@ -284,7 +257,7 @@
       ui.github.hidden = true;
       ui.where.textContent = tab.path + " in Ada, Java and Rust";
       const panes = el("div", "src-side");
-      const loaded = [];  // [pane, its scroll box]: drawn once the panes are laid out
+      const loaded = [];
       for (const p of tab.panes) {
         const pane = el("section", "src-pane");
         const head = el("div", "src-pane-head");
@@ -293,7 +266,7 @@
         if (!p.path) {
           scroll.appendChild(el("p", "src-error", "No " + p.name + " location cites " + tab.path + "."));
         } else {
-          if (p.label !== p.language) head.appendChild(el("span", "src-pane-kind", p.label));  // "SPARK proof", "Rust, unit-level"
+          if (p.label !== p.language) head.appendChild(el("span", "src-pane-kind", p.label));
           const a = el("a", "src-where", p.path + ":" + p.line + " ↗");
           a.href = ui.permalink(p.path, p.line);
           a.target = "_blank";
@@ -324,7 +297,7 @@
     strip.setAttribute("role", "tablist");
     const head = el("div", "src-head");
     const where = el("code", "src-where");
-    const viewSlot = el("span", "src-views");  // the view toggle goes here
+    const viewSlot = el("span", "src-views");
     const github = el("a", "src-github", "Open on GitHub ↗");
     github.target = "_blank";
     github.rel = "noopener";
@@ -358,7 +331,7 @@
       if (persistCalled) save(key, state());
       if (options.onChange) options.onChange(state());
       if (active < 0) return;
-      {  // scroll the tab strip only, never the window (Step scroll, Q9)
+      {  // Step scroll, Q9
         const r = strip.children[active].getBoundingClientRect(), b = strip.getBoundingClientRect();
         if (r.left < b.left) strip.scrollLeft += r.left - b.left;
         else if (r.right > b.right) strip.scrollLeft += r.right - b.right;
@@ -368,7 +341,6 @@
       views[tab.view].draw(tab, { body, where, github, viewSlot, permalink: options.permalink, redraw: draw });
     }
 
-    // Fetches path into `into` ({ text } or { error }), then redraws if `tab` shows.
     function fetchInto(path, into, tab) {
       options.fetchText(path).then(
         (text) => { into.text = text; },
@@ -377,7 +349,7 @@
     }
 
     function open(path, line, view) {
-      const side = view === "s";  // an id's tab never stands for a file of the same name
+      const side = view === "s";
       let i = tabs.findIndex((t) => t.path === path && Boolean(t.panes) === side);
       if (i < 0) {
         const tab = { path, line, view: core.initialView(path, view) };
@@ -400,9 +372,6 @@
       draw();
     }
 
-    // A hash with tabs wins over localStorage, so a shared link reopens its panel (Q14, Q18,
-    // Q19); one with no well-formed tab (only the player's step, say) leaves the saved tabs in force.
-    // With key null, localStorage is neither read nor written (Site for grading, Q13).
     let key = null, persistCalled = false;
     function persist(storageKey, keep) {
       key = storageKey;
@@ -413,12 +382,10 @@
         const a = kept.tabs[kept.active];
         open(a.path, a.line, a.view);
       } else {
-        save(key, state());  // clears a hash or entry that held no tab to keep
+        save(key, state());
       }
     }
 
-    // A plain click on `a` opens path at line in the drawer; a modified or middle
-    // click still follows the link's own href (the permalink).
     function link(a, path, line) {
       a.addEventListener("click", (e) => {
         if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -432,8 +399,7 @@
     return { open, close, state, persist, link, sideBySide };
   }
 
-  // localStorage can throw (blocked, private mode, quota); the drawer then works and the
-  // hash alone keeps its state.
+  // localStorage can throw (blocked, private mode, quota).
   function load(key) {
     try {
       return localStorage.getItem(key) || "";
@@ -448,8 +414,6 @@
     history.replaceState(history.state, "", text ? "#" + text : location.pathname + location.search);
   }
 
-  // The state in the hash, beside the player's step, and under key in localStorage
-  // unless key is null.
   function save(key, state) {
     const text = core.encodeState(state);
     writeHash(core.withState(location.hash.slice(1), state));

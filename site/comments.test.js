@@ -1,5 +1,4 @@
-// The mechanical cases of AGENTS.md's Comments rule (comment standard, Q6, Q10) in site/*.js.
-// Run with `node --test 'site/*.test.js'`.
+// comment standard, Q6, Q10
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert/strict");

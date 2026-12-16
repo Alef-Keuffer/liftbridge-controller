@@ -24,7 +24,6 @@
   --code-background: #f7f3eb;
 }
 
-/* Dark mode: the same tokens, for a system set to dark (player traceability, Q8). */
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
@@ -134,8 +133,6 @@ h1 {
   .entries .blurb { grid-column: 1; }
 }
 
-/* Source panel (site/source.js): a non-modal drawer on the right, one tab per file
-   (ADR-0015, source panel amendment; Source panel Q2, Q6, Q15). */
 :root { --src-width: min(46rem, 50vw); --src-lh: 18px; --src-pad: 8px; }
 
 body.src-open { padding-right: calc(var(--src-width) + 20px); }
@@ -153,7 +150,7 @@ body.src-open { padding-right: calc(var(--src-width) + 20px); }
   box-shadow: -4px 0 16px color-mix(in srgb, var(--foreground) 10%, transparent);
   z-index: 10;
   font-size: 14px;
-  container-type: inline-size;  /* the side-by-side panes' columns query its width */
+  container-type: inline-size;
 }
 
 .src-drawer[hidden] { display: none; }
@@ -222,7 +219,6 @@ body.src-open { padding-right: calc(var(--src-width) + 20px); }
 }
 .src-code pre.src-text.hljs { padding: 0 16px 0 0; background: transparent; overflow: visible; }
 
-/* Behind the text: a light band on the cited line's block, a strong one on the line (Q6). */
 .src-band { position: absolute; left: 0; right: 0; }
 .src-block {
   top: calc(var(--src-pad) + (var(--a) - 1) * var(--src-lh));
@@ -236,13 +232,6 @@ body.src-open { padding-right: calc(var(--src-width) + 20px); }
   box-shadow: inset 3px 0 0 var(--warning);
 }
 
-/* An id side by side (Site for grading, Q6, Q15): Ada, Java and Rust, each pane with its
-   own head and scroll. Three columns once the drawer is 1100px wide: a column of about
-   366px holds some 43 characters of 12px code beside its line numbers, the least that
-   reads; a narrower drawer stacks them, so a line keeps its length (three columns in
-   half a 1366px screen would cut it to 30). For a side-by-side tab the drawer widens to
-   62vw only where that reaches 1100px (a window of 1775px or more, 1920 say), so a
-   smaller screen keeps half its width for the page. */
 @media (min-width: 1775px) {
   body.src-open:has(.src-side-body) { --src-width: min(75rem, 62vw); }
 }
@@ -269,7 +258,6 @@ body.src-open { padding-right: calc(var(--src-width) + 20px); }
 .src-pane-kind { color: var(--muted-foreground); font-size: 12px; }
 .src-pane-head .src-where { text-align: right; }
 
-/* The view toggle of a Markdown tab (Q5). */
 .src-views { display: inline-flex; }
 .src-views:empty { display: none; }
 .src-view {
@@ -285,8 +273,6 @@ body.src-open { padding-right: calc(var(--src-width) + 20px); }
 .src-view[aria-pressed="true"] { background: var(--secondary); color: var(--foreground); border-color: var(--border); font-weight: 600; }
 .src-view:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
 
-/* The rendered view: Markdown as GitHub shows it, roughly; the cited line's block gets
-   the light band and, in a table, its row the strong one (Q5, Q11, Q20). */
 .src-md { padding: 8px 16px 24px; font-size: 14px; line-height: 1.5; background: var(--card); min-height: 100%; }
 .src-blk { margin: 0 -16px; padding: 1px 16px; }
 .src-blk.src-on { background: color-mix(in srgb, var(--warning) 12%, transparent); box-shadow: inset 3px 0 0 var(--warning); }
@@ -298,8 +284,7 @@ body.src-open { padding-right: calc(var(--src-width) + 20px); }
 .src-md pre.mermaid { background: transparent; text-align: center; }
 .src-md code { font-family: var(--font-mono); font-size: 12px; }
 
-/* A phone: the drawer takes the whole width. player.html repeats this 700px to keep its
-   bottom bar under the drawer: change both together. */
+/* player.html repeats this 700px to keep its bottom bar under the drawer: change both together. */
 @media (max-width: 700px) {
   :root { --src-width: 100vw; }
   body.src-open { padding-right: 20px; }

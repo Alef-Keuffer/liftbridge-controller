@@ -49,7 +49,7 @@ def cite_evidence(text, sha, date):
         try:
             found = lines_holding(read(path), cited)
         except (OSError, subprocess.CalledProcessError):
-            found = []  # no such file at that revision
+            found = []
         if len(found) != 1:
             raise SystemExit('Missing reference: %d lines of %s at %s hold "%s"' % (len(found), path, commit[:7], cited))
         number, line = found[0]
@@ -98,9 +98,7 @@ def generate(out, process):
             if source.suffix == '.html':
                 text = local_page(text, section)
             if source.name == 'source.js':
-                # The drawer loads Marked and Mermaid on demand, relative to the page.
                 text = CDN.sub(r'../vendor/\1?v=' + version, text)
-                # Plain clicks open local captures even though the href is a permalink.
                 hook = 'function link(a, path, line) {'
                 text = text.replace(hook, hook + '\n      a.classList.add("local-capture");')
             if section == 'overview' and source.name == 'index.html':
