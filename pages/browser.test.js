@@ -44,8 +44,9 @@ class Browser {
     this.next = 1;
     this.waiting = new Map();
     this.errors = [];
-    proc.once("exit", (code) => {
-      for (const { reject } of this.waiting.values()) reject(new Error("Chrome exited with " + code));
+    proc.once("exit", (code, signal) => {
+      this.exitError = new Error("Chrome exited with " + (signal || code));
+      for (const { reject } of this.waiting.values()) reject(this.exitError);
       this.waiting.clear();
     });
     let buffer = "";
@@ -78,6 +79,7 @@ class Browser {
   }
 
   send(method, params = {}, sessionId) {
+    if (this.exitError) return Promise.reject(this.exitError);
     const id = this.next++;
     return new Promise((resolve, reject) => {
       this.waiting.set(id, { resolve, reject });
@@ -197,6 +199,9 @@ async function open(browser, base, url) {
 async function shown(browser, url) {
   const page = pageOf(url);
   await browser.until(READY[page], page + " of " + url);
+  if (page === "player" && !url.includes("model=") && !url.includes("run=live")) {
+    await browser.until(`document.querySelector('#files a[href*="TEST.md"]')`, "TEST.md row of " + url);
+  }
   const step = /[#&]step=(\d+)/.exec(url);
   if (page === "player" && step) await browser.until("/^(Step )?" + step[1] + " \\//.test(" + STEPCOUNT + ")", "step " + step[1] + " of " + url);
   if (url.includes("src="))await browser.until(DRAWER, "the drawer of " + url);
