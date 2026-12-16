@@ -503,8 +503,7 @@ test("Simulation holds Step steady while the S5 log and diagram follow", { skip 
           const step = rect(get('step'));
           return { steady: start.x === step.x && start.y === step.y && step.bottom <= innerHeight &&
             row.top >= log.top && row.bottom <= log.bottom && !scrollY &&
-            rect(get('inspect')).bottom <= innerHeight &&
-            ['event','scene'].every(id => rect(get(id)).bottom <= innerHeight) &&
+            ['event', 'scene', 'inspect'].every(id => rect(get(id)).bottom <= innerHeight) &&
             (innerWidth <= 1120 || rect(get('diagram')).bottom <= innerHeight),
             matches: active.textContent.includes(get('event').textContent), diagram: get('diagram').innerText,
             indications: get('indications').textContent };
