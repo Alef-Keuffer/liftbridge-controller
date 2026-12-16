@@ -21,26 +21,12 @@ jobs:
         run: python .github/check_comments.py
       - name: Compile tracecheck (copied unchanged, so compiled but not linted)
         run: python -m py_compile tracecheck/tracecheck.py
-      - name: Checker tests
-        run: python -m unittest discover safetycheck
-      - name: scenariocheck tests
-        run: python -m unittest discover scenariocheck
-      - name: commentdiff tests
-        run: python -m unittest discover tools/commentdiff
-      - name: finishsession tests
-        run: python -m unittest discover tools/finishsession
-      - name: nextwave tests
-        run: python -m unittest discover tools/nextwave
-      - name: Showcase capture tests
-        run: python -m unittest discover site
-      - name: Pages isolation and deterministic offline build tests
+      - name: Every Python test folder, found by name (tools/tests/suites.py)
         # The container runs as another user than the checkout's owner, so git
         # refuses the repository unless it is marked safe.
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          python -m unittest discover showcase/build
-      - name: Process timeline build tests
-        run: python -m unittest discover showcase/process
+          python tools/tests/suites.py --run python
 
   source-panel:
     # The showcase's source panel logic, with Node's built-in test runner and
@@ -48,8 +34,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Source panel tests
-        run: node --test 'site/*.test.js' showcase/traceability/trace-core.test.js
+      - name: Every Node unit test, found by name (tools/tests/suites.py)
+        run: python3 tools/tests/suites.py --run node
 
   site-check:
     # The current site in the runner's own headless Chrome: recorded bookmarks, Back,
@@ -60,5 +46,5 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0  # compare the two retrospective citations with their reviewed revision
-      - name: Current site compatibility and each page's browser tests in fresh Chrome
-        run: node --test 'showcase/*/*browser.test.js'
+      - name: Current site compatibility and every browser test in fresh Chrome, found by name
+        run: python3 tools/tests/suites.py --run browser

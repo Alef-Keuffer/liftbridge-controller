@@ -25,11 +25,12 @@ run() {
     suites="$suites $name"
     (if "$@" >"$out/$name.log" 2>&1; then echo 0; else echo $?; fi >"$out/$name.status") &
 }
-for suite in safetycheck scenariocheck tools/commentdiff tools/finishsession tools/nextwave site showcase/build showcase/process; do
-    run "$(echo "$suite" | tr / -)" python3 -m unittest discover "$suite"
-done
-run node-units node --test 'site/*.test.js' showcase/traceability/trace-core.test.js
-run browser node --test 'showcase/*/*browser.test.js'
+python3 tools/tests/suites.py >"$out/suites"
+set -f
+while read -r name command; do
+    run "$name" $command
+done <"$out/suites"
+set +f
 wait
 
 failed=
