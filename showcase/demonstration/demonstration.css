@@ -1,0 +1,23 @@
+body { width: min(97%, 110rem); height: 100vh; display: grid; grid-template-rows: auto minmax(0, 1fr) auto }
+main { display: flex; flex-direction: column; min-height: 0 }
+header { position: static; padding: .4rem 0 }
+.route { flex-wrap: wrap; flex: none; gap: .4rem .6rem; padding: .4rem 0; font-size: .9rem }
+.route h1 { font-size: 1.15rem; margin-right: .4rem }
+.route button { padding: .3rem .65rem }
+#stops { display: flex; gap: .25rem }
+#stops button { min-width: 2.2rem }
+#stops [aria-current] { background: var(--ink); color: var(--paper) }
+#where { flex: 1 1 0; min-width: 8rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.body { flex: 1; display: flex; gap: 1rem; min-height: 0 }
+#stage { flex: 1 1 auto; min-width: 0; display: flex }
+#stage iframe { flex: 1; width: 100%; border: 1px solid var(--rule) }
+#notes { flex: 0 0 22rem; overflow-y: auto; font-size: .9rem; border-left: 2px solid var(--accent); padding-left: .8rem }
+#notes p { margin-bottom: .7rem }
+#message { color: var(--accent); font-weight: 600 }
+@media (max-width: 900px) {
+  body { height: auto; display: block }
+  .body { flex-direction: column; height: auto }
+  #stage iframe { height: 80vh }
+  #notes { flex-basis: auto; border-left: 0; border-top: 2px solid var(--accent); padding: .6rem 0 0 }
+}
+footer { padding: .5rem 0 }
