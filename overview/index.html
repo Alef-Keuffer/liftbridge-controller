@@ -55,7 +55,7 @@
         <p>Each implementation uses separate road, river and span controllers. Follow <code>Revoke</code> from the span controller to the road controller in all three logs.</p>
         <a href="../compare/index.html?run=s1_main">Compare S1 logs →</a></li>
       <li id="verification"><h3>Verification</h3>
-        <p><code>tracecheck</code> matches events and timing bounds against an expected log. Independently, <code>safetycheck</code> checks the entire actual log, including gaps in the expected log.</p>
+        <p><code>tracecheck</code> matches events and timing bounds against an expected log. Independently, <code>safetycheck</code> checks the entire actual log, including gaps in the expected log. TLC checks the formal model; <a href="../verification/model.html?demo=BrokenBarriers">step through the counterexample a broken barrier rule produces</a>.</p>
         <a data-capture="TEST.md" data-excerpt="Every actual log is checked whole against the safety properties">Inspect the test criteria</a></li>
       <li id="process"><h3>Process</h3>
         <p>Each student owned one implementation. In Java, reviewers spotted that a waiting car could lose its place when stopped. The team corrected the arrival order before merging.</p>

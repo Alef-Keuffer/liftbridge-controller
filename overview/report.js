@@ -24,7 +24,8 @@ function markDestination() {
   const current = overview ? location.hash || "#overview" : "";
   const page = path => path.replace(/index\.html$/, "");
   for (const link of links) {
-    const here = page(link.pathname) === page(location.pathname) && link.hash === current;
+    const here = page(link.pathname) === page(location.pathname) && link.hash === current ||
+      link.textContent === document.body.dataset.section;
     if (here) link.setAttribute("aria-current", current ? "location" : "page");
     else link.removeAttribute("aria-current");
   }

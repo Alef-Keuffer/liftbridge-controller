@@ -1,0 +1,48 @@
+header { position: static; padding: .5rem 0 }
+main { padding-bottom: 2rem }
+h1 { font-size: 1.85rem; margin: .75rem 0 .5rem }
+h2 { margin: 0 }
+h3 { margin: 0 0 .25rem; font-size: 1rem }
+code, .line, .revision, #count, #steps, #controllers dl { font-family: var(--mono) }
+.about p { max-width: 48rem }
+#stats { display: flex; flex-wrap: wrap; gap: 1.5rem; margin: 1rem 0 .5rem }
+#stats div { display: flex; flex-direction: column }
+#stats dt { color: var(--muted); font-size: .85rem }
+#stats dd { margin: 0; font-size: 1.35rem; font-variant-numeric: tabular-nums }
+.revision { color: var(--muted); font-size: .82rem; overflow-wrap: anywhere }
+.names { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1rem; margin: 1rem 0 1.5rem }
+.names ul { list-style: none; padding: 0; margin: .4rem 0 0; columns: 2 12rem }
+.names li { padding: .15rem 0; break-inside: avoid; overflow-wrap: anywhere }
+.line { color: var(--muted); font-size: .8rem }
+.trace { display: grid; grid-template-columns: 56fr 44fr; column-gap: 2rem; border-top: 2px solid; padding-top: .75rem }
+.title, #kind, #summary { grid-column: 1 / -1 }
+.title { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem }
+#kind { margin-top: .5rem; font-weight: 600; color: var(--accent) }
+#summary { margin-bottom: .5rem }
+.console, .evidence { min-width: 0 }
+svg { width: 100%; height: auto }
+#indications { min-height: 2.6em; font-weight: 550 }
+.current { display: flex; gap: .75rem; align-items: baseline; border-block: 1px solid var(--rule); padding: .4rem 0 }
+#action { overflow-wrap: anywhere }
+#changes { font: .85rem/1.45 var(--mono); margin: .4rem 0; overflow-wrap: anywhere; min-height: 2.9em }
+#verdict { font-weight: 700; border-left: 4px solid var(--rule); padding: .3rem .6rem }
+#verdict.mutant { border-color: var(--red) }
+.controls { display: flex; gap: .5rem; margin: .75rem 0 .4rem }
+.controls button { width: 5.2rem; padding-inline: .25rem }
+button:disabled { opacity: .55; cursor: default }
+#step { background: var(--accent); color: var(--paper); border-color: var(--accent) }
+#scrub { width: 100% }
+.evidence { border-top: 2px solid; padding-top: .6rem }
+#controllers { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: .75rem; margin: .5rem 0 1rem }
+#controllers dl { display: grid; grid-template-columns: auto 1fr; gap: 0 .6rem; margin: 0 0 .4rem; font-size: .78rem }
+#controllers dl.hardware { border-top: 1px dashed var(--rule); padding-top: .25rem }
+#controllers dd { margin: 0; overflow-wrap: anywhere }
+#controllers .moved { color: var(--accent); font-weight: 700 }
+#steps { max-height: 18rem; overflow: auto; border-block: 1px solid var(--rule); margin-top: .4rem }
+#steps button { display: grid; grid-template-columns: 2.2rem 1fr; width: 100%; text-align: left; border: 0; font: .86rem/1.45 var(--mono); padding: .3rem .65rem; overflow-wrap: anywhere }
+#steps button[aria-current] { box-shadow: inset 4px 0 var(--accent); font-weight: 700 }
+#steps button.mutated { color: var(--accent); border-left: 4px solid var(--red) }
+@media (max-width: 900px) {
+  .trace { display: block }
+  .controls button { flex: 1; width: auto }
+}
