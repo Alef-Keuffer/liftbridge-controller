@@ -35,7 +35,6 @@ test("a search that names no id shows none, inventing nothing", () => {
   assert.deepEqual(matching("Q1", ids), []);
 });
 
-// Verifies: P1, T5
 test("an id's evidence keeps every location, grouped by language, precise before unit-level", () => {
   const e = evidence(index, "T5");
   assert.deepEqual(e.groups.map((g) => g.language), ["SPEC.md", "TLA+", "Ada", "Java", "Rust"]);

@@ -1,7 +1,5 @@
 "use strict";
 
-// Implements: D8. Every location, line and count comes from the capture's ids.json;
-// the page lists evidence and judges nothing.
 const RUNS = "../site/runs/";
 const byId = id => document.getElementById(id);
 const el = Page.el;

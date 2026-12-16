@@ -1,4 +1,4 @@
-// The Traceability page's pure logic, over the capture's ids.json (ADR-0015, Grader experience Q17, Q45).
+// ADR-0015; Grader experience Q17, Q45.
 (function (root) {
   "use strict";
 
@@ -41,8 +41,7 @@
   const stepLabel = (name, file, n) =>
     [name.split("_")[0].toUpperCase(), SourceCore.runLabel(name, file), "line " + n].filter(Boolean).join(" ");
 
-  // One field of the hash, decoded; null when absent or malformed. The inspector's own
-  // src= and tab= stay as SourceCore encodes them, so fields are split by hand.
+  // One field of the hash, decoded; null when absent or malformed.
   function field(hash, key) {
     const found = hash.split("&").find((f) => f.startsWith(key + "="));
     if (!found) return null;

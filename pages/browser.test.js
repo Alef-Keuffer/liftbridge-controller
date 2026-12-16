@@ -899,7 +899,6 @@ const runIdsOf = (name, file) => {
   return data.runs.find((r) => r.file === file).ids;
 };
 
-// Verifies: P1, T5, T6, S5, S16, S20
 test("Traceability follows P1, T5 and T6 to their captured steps and back offline", { skip }, async t => {
   const { browser, base } = await offlineSite(t, "bridge-offline-trace-");
   await browser.send("Emulation.setDeviceMetricsOverride", { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false }, browser.session);
@@ -925,7 +924,6 @@ test("Traceability follows P1, T5 and T6 to their captured steps and back offlin
   assert.match(await browser.evalOrNull("document.querySelector('#id-T5 dd').parentElement.parentElement.textContent"), /SPARK proof/);
   assert.match(await browser.evalOrNull("document.getElementById('id-T5').textContent"), /AUnit.*JUnit.*Rust tests/s);
 
-  // Keyboard: T5's first captured line opens S5 at that event; Back returns focus to it.
   await browser.evalOrNull("document.getElementById('at-T5.0').focus(), true");
   await pressKey(browser, "Enter", 13);
   await browser.until("location.pathname.endsWith('/simulation/index.html') && document.querySelector('#play:enabled')", "S5 in Simulation");
@@ -936,19 +934,17 @@ test("Traceability follows P1, T5 and T6 to their captured steps and back offlin
   await browser.until("location.pathname.endsWith('/traceability/index.html') && document.activeElement?.id === 'at-T5.0'", "focus back on S5 line 8");
   assert.deepEqual(await browser.evalOrNull(SHOWN_IDS), ["P1", "T5", "T6"]);
 
-  // And back from the event: Simulation's id chip leads to the id's evidence, which holds that event.
   await browser.go(base + "simulation/index.html?run=s5_car_stays#step=10");
   await browser.until("document.querySelector('#play:enabled')", "S5 line 10");
   await browser.evalOrNull("document.querySelector('#ids .idchip-more').click(), true");
   await browser.evalOrNull("document.querySelector('.idpop .idpop-trace').click(), true");
-  await browser.until(TRACE_READY + " && location.hash === '#q=T6'", "T6's evidence");
+  await browser.until(TRACE_READY + " && location.hash === '#q=T6&at=T6.0' && document.activeElement?.id === 'at-T6.0'", "T6's evidence at S5 line 10");
   assert.deepEqual(await browser.evalOrNull(SHOWN_IDS), ["T6"]);
   assert.ok(await browser.evalOrNull("[...document.querySelectorAll('#id-T6 .step')].some(a => a.getAttribute('href') === '../simulation/index.html?run=s5_car_stays#step=10')"));
   assert.deepEqual(browser.errors, []);
   assert.deepEqual(browser.blocked, []);
 });
 
-// Verifies: D8
 test("Traceability lists only matched lines and keeps ids with no captured match", { skip }, async t => {
   const { browser, base } = await staticSite(t, REPO);
   await browser.go(base + "traceability/index.html");
@@ -973,7 +969,6 @@ test("Traceability lists only matched lines and keeps ids with no captured match
   assert.deepEqual(browser.errors, []);
 });
 
-// Verifies: T5
 test("Traceability opens old trace bookmarks, inspects side by side or focused, and returns by keyboard offline", { skip }, async t => {
   const { browser, base } = await offlineSite(t, "bridge-offline-trace-insp-");
   const bookmark = BOOKMARKS.bookmarks.find((b) => b.url.startsWith("trace.html"));

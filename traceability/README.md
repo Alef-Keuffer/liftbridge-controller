@@ -18,7 +18,7 @@ id (`T3` finds T30 to T35 only when no T3 exists). The search is kept in the
 address, for example [P1, T5 and T6](http://127.0.0.1:8302/traceability/index.html#q=P1%20T5%20T6).
 A captured line opens Simulation at that run and event; Back returns to the
 same line with keyboard focus. In Simulation, an id chip's ▾ menu leads back
-here with "Evidence for …".
+here with "Evidence for …", focused on the same line when it is an Ada/SPARK one.
 
 A location opens the source inspector (overview/inspector.js): side by side on
 wide screens, focused on narrow ones; Close, Escape or Back return focus.
