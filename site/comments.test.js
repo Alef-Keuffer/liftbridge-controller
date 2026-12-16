@@ -3,6 +3,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
+const os = require("node:os");
 const path = require("node:path");
 
 const MARKER = /\b(TODO|FIXME|XXX|HACK)\b/;
@@ -32,6 +33,11 @@ function offences(source) {
   return found;
 }
 
+function pageFolders(root) {
+  const tests = fs.readdirSync(root, { recursive: true }).filter((f) => f.endsWith("browser.test.js"));
+  return [...new Set(tests.map((f) => path.dirname(f).split(path.sep).join("/")))].sort();
+}
+
 test("a TODO, FIXME, XXX or HACK comment is an offence", () => {
   for (const marker of ["TODO", "FIXME", "XXX", "HACK"]) {
     assert.deepEqual(offences(`const a = 1;\n// ${marker} later\n`), [`2: // ${marker} later`]);
@@ -53,15 +59,26 @@ test("prose comments and code are not offences", () => {
   assert.deepEqual(offences('// The drawer opens a tab.\nconst s = "http://x/TODO;";\nf({});\n'), []);
 });
 
+test("a page folder at any depth is found by its browser test, and a folder with none is not", () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "pages-"));
+  try {
+    for (const file of ["a/browser.test.js", "a/b/browser.test.js", "a/b/c/x.browser.test.js", "vendor/lib.js", "a/d/d.js"]) {
+      fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
+      fs.writeFileSync(path.join(root, file), "");
+    }
+    assert.deepEqual(pageFolders(root), ["a", "a/b", "a/b/c"]);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
 const ROOT = path.join(__dirname, "..");
 const SHOWCASE = path.join(ROOT, "showcase");
-const PAGES = fs
-  .readdirSync(SHOWCASE, { withFileTypes: true })
-  .filter((entry) => entry.isDirectory() && fs.existsSync(path.join(SHOWCASE, entry.name, "browser.test.js")))
-  .map((entry) => "showcase/" + entry.name);
+const PAGES = pageFolders(SHOWCASE).map((folder) => "showcase/" + folder);
 
-test("the page folders are found by their browser.test.js", () => {
-  for (const page of ["overview", "simulation", "traceability", "compare", "verification", "specification", "process"]) {
+test("the page folders are found by a *browser.test.js file", () => {
+  for (const page of ["overview", "simulation", "traceability", "compare", "verification", "specification", "process",
+    "simulation/s3-race", "simulation/s5-wait"]) {
     assert.ok(PAGES.includes("showcase/" + page), page);
   }
 });

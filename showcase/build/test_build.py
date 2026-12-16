@@ -234,6 +234,19 @@ class Offline(unittest.TestCase):
             self.assertIn('src="../../site/fresh.js?v=' + VERSION, nested)
             self.assertIn('src="../vendor/marked.min.js', (out / 'demo/index.html').read_text(encoding='utf-8'))
 
+    def test_section_whose_report_pages_are_all_nested_is_discovered(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            pages = {'overview/index.html': '<script src="report.js"></script>',
+                     'overview/report.js': '',
+                     'nested/page/index.html': '<script src="../../overview/report.js"></script>',
+                     'deep/a/b/index.html': '<script src="../../../overview/report.js"></script>',
+                     'notes/page/index.html': '<script src="../../site/page.js"></script>'}
+            for name, text in pages.items():
+                (root / name).parent.mkdir(parents=True, exist_ok=True)
+                (root / name).write_text(text, encoding='utf-8')
+            self.assertEqual(report.sections(root), ['deep', 'nested', 'overview'])
+
     def test_nested_page_builds_run_on_their_copies_parents_first(self):
         with tempfile.TemporaryDirectory() as tmp:
             root, out, ran = Path(tmp) / 'repo', Path(tmp) / 'out', Path(tmp) / 'ran.txt'
