@@ -1,0 +1,112 @@
+:root {
+  color-scheme: light;
+  --paper: #f8f6ee;
+  --ink: #122e36;
+  --muted: #435d60;
+  --rule: #a7b6ac;
+  --accent: #a33a13;
+  --sky: #d2e8e4;
+  --red: #ff5846;
+  --green: #42f799;
+  --mono: ui-monospace, Menlo, Consolas, monospace;
+  --serif: Georgia, "Times New Roman", serif;
+  font: clamp(16px, 1.24vw, 21px)/1.5 system-ui, sans-serif;
+  background: var(--paper);
+  color: var(--ink);
+  scroll-padding-top: 6rem;
+}
+:root[data-theme=dark] {
+  color-scheme: dark;
+  --paper: #10232b;
+  --ink: #f5f3df;
+  --muted: #bbcecb;
+  --rule: #567276;
+  --accent: #ffa375;
+  --sky: #92bab9;
+}
+* { box-sizing: border-box }
+body, figure, h1, h2, h3, p, ol { margin: 0 }
+body { margin: auto; width: min(91%, 80rem) }
+a { color: inherit; text-underline-offset: .23em }
+a:hover { color: var(--accent) }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px }
+button, .actions a {
+  font: 600 .94rem system-ui, sans-serif;
+  color: inherit;
+  background: transparent;
+  border: 1px solid var(--ink);
+  padding: .62rem 1rem;
+  cursor: pointer;
+}
+button:hover, .actions a:first-child, .actions a:hover { background: var(--ink); color: var(--paper) }
+.actions a:first-child:hover { background: var(--accent); border-color: var(--accent) }
+header, nav, .actions, figcaption, .controls, #facts { display: flex; align-items: center; gap: 1rem }
+header {
+  background: var(--paper);
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: .85rem 0;
+  border-bottom: 2px solid;
+  justify-content: space-between;
+}
+header a, .actions a { text-decoration: none }
+.brand { font: bold 1.5rem var(--serif); letter-spacing: -.05em }
+.brand::before { content: "▥"; margin-right: .4rem; color: var(--accent) }
+nav { font-size: .88rem; font-weight: 550; gap: 1.35rem }
+[aria-current] { color: var(--accent); text-decoration: underline }
+.lead {
+  display: grid;
+  grid-template-columns: 41fr 55fr;
+  gap: 4%;
+  align-items: center;
+  padding: clamp(1.25rem, 5vh, 4rem) 0;
+}
+.label, figcaption, #step, code, .source, #facts div:last-child { font: .88rem/1.5 var(--mono) }
+.label { text-transform: uppercase; letter-spacing: .07em; font-weight: bold; color: var(--accent) }
+h1, h2, h3 { font-family: var(--serif); font-weight: 500; line-height: 1.04; letter-spacing: -.045em }
+h1 { font-size: clamp(2.4rem, 4.05vw, 3.8rem); margin: 1.1rem 0 }
+.intro p:not(.label) { max-width: 42ch; color: var(--muted); font-size: 1.07rem }
+.actions { margin-top: 1.5rem }
+figure { min-width: 0; border-top: 1px solid; border-bottom: 1px solid }
+figcaption, #facts { justify-content: space-between }
+figcaption { flex-wrap: wrap; gap: .25rem }
+figcaption, #event { padding: .55rem 0 }
+svg { display: block; width: 100%; background: var(--sky); color: #173847 }
+#indications { min-height: 3.4em; padding-top: .5em; font-size: .91rem }
+#event { display: block; overflow-wrap: anywhere; color: var(--accent) }
+#play { width: 5.2rem }
+input { accent-color: var(--accent); min-width: 0; flex: 1; cursor: pointer }
+#step { min-width: 7ch; text-align: right }
+@media (prefers-reduced-motion: no-preference) {
+  .moving { transition: transform .6s ease-in-out }
+}
+#facts { border-block: 1px solid; padding: 1.35rem 0; flex-wrap: wrap }
+#facts strong { font: 2.45rem var(--serif); vertical-align: middle; margin-right: .25rem }
+.report { padding: 4rem 0 }
+h2 { font-size: 2.65rem; margin: .7rem 0 2rem }
+ol { display: grid; grid-template-columns: repeat(3, 1fr); list-style: none; padding: 0; gap: 2rem }
+li { border-top: 1px solid var(--rule); padding: 1rem 0 }
+li::before { content: counter(list-item, decimal-leading-zero); font: 1rem var(--mono); color: var(--accent) }
+h3 { font-size: 1.8rem; margin-top: .5rem }
+li p { margin: .85rem 0; color: var(--muted) }
+.source { margin-top: 2rem }
+@media (max-width: 1120px) {
+  header { flex-wrap: wrap; gap: .5rem }
+  nav { order: 3; width: 100%; gap: .35rem 1rem; flex-wrap: wrap }
+  #facts { display: grid; grid-template-columns: 1fr 1fr }
+  :root { scroll-padding-top: 10rem }
+}
+@media (max-width: 950px) {
+  .lead, ol { grid-template-columns: 1fr; gap: 1.75rem }
+  .intro p:not(.label) { max-width: 62ch }
+  h1 { font-size: clamp(2rem, 7.7vw, 3.8rem) }
+  .report { padding: 2rem 0 }
+  h2 { font-size: 2rem }
+  .label { font-size: .78rem }
+  #facts { display: flex; justify-content: start; gap: .5rem 1.25rem }
+  #facts strong { font-size: 1.8rem }
+  #event { min-height: 4.2em }
+  #indications { min-height: 5em }
+}
+#speed { display: block; color: var(--muted); margin-bottom: .5rem }
