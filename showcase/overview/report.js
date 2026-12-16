@@ -1,17 +1,17 @@
 "use strict";
 
-// The report sections still live on Overview until their own pages land.
+const root = new URL("../", document.currentScript.src).href;
 const overview = document.getElementById("overview");
-const report = overview ? "" : "../overview/index.html";
+const report = overview ? "" : root + "overview/index.html";
 document.querySelector("header").innerHTML = `
   <a class="brand" href="${report}#overview">Lift bridge</a>
   <nav aria-label="Report">
     <a href="${report}#overview">Overview</a>
-    <a href="../specification/index.html">Specification</a>
-    <a href="../simulation/index.html">Simulation</a>
-    <a href="${report}#verification">Verification</a>
-    <a href="../process/index.html">Process</a>
-    <a href="${report}#demonstration">Demonstration</a>
+    <a href="${root}specification/index.html">Specification</a>
+    <a href="${root}simulation/index.html">Simulation</a>
+    <a href="${root}verification/">Verification</a>
+    <a href="${root}process/">Process</a>
+    <a href="${root}demonstration/">Demonstration</a>
   </nav>
   <select id="theme" aria-label="Theme">
     <option value="system">System theme</option>
@@ -35,14 +35,14 @@ window.addEventListener("hashchange", markDestination);
 
 document.querySelector("footer").innerHTML = `
   <nav aria-label="Tools">
-    <a href="../site/player.html">Player</a>
-    <a href="../compare/index.html">Compare logs</a>
-    <a href="../traceability/index.html">Traceability</a>
-    <a href="../site/model.html">Model checking</a>
+    <a href="${root}site/player.html">Player</a>
+    <a href="${root}compare/index.html">Compare logs</a>
+    <a href="${root}traceability/">Traceability</a>
+    <a href="${root}verification/model.html">Model checking</a>
   </nav>
   <nav aria-label="Captured documents">
-    <a href="../site/runs/src/SPEC.md">SPEC.md</a>
-    <a href="../site/runs/src/TEST.md">TEST.md</a>
+    <a href="${root}site/runs/src/SPEC.md">SPEC.md</a>
+    <a href="${root}site/runs/src/TEST.md">TEST.md</a>
   </nav>
   <a href="https://alef-keuffer.github.io/liftbridge-controller/classic/">Classic version</a>`;
 

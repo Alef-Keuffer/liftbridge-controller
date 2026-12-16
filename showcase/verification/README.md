@@ -21,3 +21,6 @@ inspector; Close, Escape or Back returns to the same step.
 
 Run `node --test --test-name-pattern="Model checking" showcase/verification/browser.test.js`
 for the browser check, which uses the offline build.
+
+The Verification landing page, `index.html`, is a stub until #307
+explains what each verification method establishes there.
