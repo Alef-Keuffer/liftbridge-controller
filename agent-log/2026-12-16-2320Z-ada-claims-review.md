@@ -1,0 +1,8 @@
+# Independent review of the Ada/SPARK Process claims
+
+- **Who:** Alef Keuffer, test driver
+- **Tools:** T3 Code (Claude Code, Opus 5.5); `implement`, `code-review` and `pr` (user skills in `~/.claude/skills`)
+- **Goal:** #314, Showcase 24/34: a cited review of the Ada/SPARK claims in `showcase/process/reviews/ada.md`
+- **Context given:** issue #314, `AGENTS.md`, `showcase/process/reviews/README.md`, the grader experience record (Q29, Q37–Q43), the three Process claims files, and the sources the claims cite: agent-log entries, `AGENT_LOG.md`, `RETROSPECTIVE.md`, ADR-0007 (also as first recorded, `da37ab0`), ADR-0014, and GitHub's issues, pull requests, commits and base branches
+- **Prompt (summary):** `/implement #314 as test driver, then /pr`
+- **Outcome:** accepted. The session ran fresh, for this scope only, and did not see the other three reviews. It reviewed the 11 claims of the Ada/SPARK lane and the two safety-checker timing-helper claims: 8 supported, 5 partly supported, none contradicted or unverifiable. The partly supported ones: ADR-0007 asked GNATprove for the decision functions only on 2026-12-02 (`people/alef-ada-ownership`); design sessions naming two roles and an unlogged orchestrator beside the account of separate agent roles (`people/alef-confirms-ada-agent-roles`); the order of the asserts and the question (`people/alef-proof-asserts-question`); the stack runs from #149, not #152 (`people/alef-ada-stack`); the cache saved on failure is not the resolution of the near-the-limit proof (`corrections/gnatprove-near-the-limit`). Resolutions are left to #318. Nothing was copied from the airlock.
