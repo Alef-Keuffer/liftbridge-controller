@@ -525,13 +525,23 @@ test("Simulation pauses for source inspection on a narrow screen with reduced mo
   await key("Enter", 13);
   const event = "document.querySelector('#event').textContent";
   assert.equal(await browser.evalOrNull(event), "In(Road, BarriersDown)");
-  await browser.evalOrNull("document.querySelector('#play').click(); document.querySelector('#inspect')?.focus()");
+  await browser.evalOrNull("document.querySelector('#inspect').focus()");
   assert.equal(await browser.evalOrNull("document.activeElement.id"), "inspect");
+  const playing = browser.evalOrNull(`new Promise(resolve => {
+    const deadline = setTimeout(() => resolve(null), ${WAIT_MS});
+    document.getElementById('inspect').addEventListener('keydown', () => {
+      const play = document.getElementById('play');
+      play.click();
+      resolve(play.textContent);
+      clearTimeout(deadline);
+    }, { once: true });
+  })`);
   await key("Enter", 13);
+  assert.equal(await playing, "Pause");
   await browser.until("document.querySelector('.src-drawer:not([hidden]) .src-text')", "source inspector open");
   assert.equal(await browser.evalOrNull("document.querySelector('#play').textContent"), "Play");
   assert.equal(await browser.evalOrNull("document.getAnimations().length"), 0);
-  assert.match(await browser.evalOrNull("document.querySelector('.src-where').textContent"), /^scenarios\/s5_car_stays\.expected\.txt:(17|18)$/);
+  assert.equal(await browser.evalOrNull("document.querySelector('.src-where').textContent"), "scenarios/s5_car_stays.expected.txt:17");
   assert.ok(await browser.evalOrNull("document.querySelector('.src-drawer .src-text').textContent.includes(" + event + ")"));
   assert.ok(await browser.evalOrNull("(() => { const r = document.querySelector('.src-drawer').getBoundingClientRect(); return r.left === 0 && r.width === innerWidth && r.height === innerHeight; })()"), "focused small-screen view");
   assert.ok(await browser.evalOrNull("document.documentElement.scrollWidth <= innerWidth"));
@@ -561,14 +571,18 @@ test("Simulation pauses for source inspection on a narrow screen with reduced mo
 });
 
 async function playUntil(browser, selector, text, action) {
-  const result = await browser.evalOrNull(`new Promise(resolve => {
+  const result = await browser.evalOrNull(`new Promise((resolve, reject) => {
     const target = document.querySelector('${selector}');
     const play = document.getElementById('play');
     const observer = new MutationObserver(() => {
       if (!target.textContent.includes(${JSON.stringify(text)})) return;
       observer.disconnect();
       clearTimeout(deadline);
-      resolve(${action});
+      try {
+        resolve(${action});
+      } catch (error) {
+        reject(error);
+      }
     });
     const deadline = setTimeout(() => {
       observer.disconnect();
