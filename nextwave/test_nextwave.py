@@ -51,6 +51,8 @@ def run(*argv, issues=ISSUES, prs=PRS, pr_files=None, main_changes=()):
     def git(*args):
         if args[0] == "fetch":
             return ""
+        if args[:2] == ("diff", "--name-only") and args[2] != SHA:
+            raise nextwave.ToolError("git diff failed: bad revision")
         if args == ("diff", "--name-only", SHA, "origin/main"):
             return "".join(f + "\n" for f in main_changes)
         raise AssertionError("unexpected git call: {}".format(args))
@@ -269,3 +271,14 @@ class Staleness(unittest.TestCase):
     def test_no_prediction_is_stale(self):
         _, out, _ = run(issues=copy_issues())
         self.assertIn(TITLE_370 + " (stale: no prediction)", out.splitlines())
+
+    def test_stale_when_git_does_not_know_the_sha(self):
+        issues = predicted(370, "`nextwave/`", sha="fedcba9")
+        _, out, _ = run(issues=issues)
+        self.assertIn(TITLE_370 + " (stale since fedcba9)", out.splitlines())
+
+    def test_the_last_prediction_counts(self):
+        issues = predicted(370, "`rust/`", sha="fedcba9")
+        issue(370, issues)["body"] += "\nPredicted by /plan-waves at {} on 2026-12-16\nWrites: `nextwave/`\n".format(SHA)
+        _, out, _ = run(issues=issues, main_changes=["rust/src/main.rs"])
+        self.assertIn(TITLE_370, out.splitlines())

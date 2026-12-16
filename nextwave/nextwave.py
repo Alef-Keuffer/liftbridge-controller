@@ -16,17 +16,15 @@ A selection is issue numbers, comma lists and ranges, mixed (`301-303,308`);
 text. With no selection every ready ticket is listed. A selected ticket that is
 not ready is reported with its reason; a blocked one still goes in a later wave.
 
-A ticket's predicted writes are its `Writes:` line (README.md). A wave 1
-ticket whose writes overlap the files an open PR changed is held, not listed as
-ready. A listed ticket is marked stale when it has no prediction, a predicted
-file changed on origin/main since the prediction's SHA, or a blocker closed on
-or after its date. `agent-log/` never counts.
+A wave 1 ticket whose predicted writes overlap an open PR is held, and a ready
+ticket whose prediction is stale is marked so; README.md has the rules and the
+`Writes:` format.
 
 Wave 1 is the ready tickets; wave N+1 is the tickets blocked only by earlier
 waves. Only wave 1 can be launched, so only its tickets get a prompt. A ticket
 blocked by one outside the plan is in no wave.
 
-Exit 0: listed. Exit 2: bad arguments, or gh failed.
+Exit 0: listed. Exit 2: bad arguments, or gh or git failed.
 """
 
 import argparse
@@ -96,7 +94,7 @@ def changed_since(sha):
 
 
 def fetch():
-    """The open issues, the open PRs, and the files each open PR changed."""
+    """The open issues, the open PRs, and the files each open PR changed; fetches origin/main."""
     issues = gh(
         "api", "graphql", "--paginate",
         "-F", "owner={owner}", "-F", "name={repo}",
@@ -112,12 +110,13 @@ def fetch():
 
 
 def prediction(body):
-    """(sha, date, writes) from a ticket body's `Writes:` line, or None."""
-    match = PREDICTION.search(body)
-    if not match:
+    """(sha, date, writes) from a ticket body's last `Writes:` line, or None."""
+    found = PREDICTION.findall(body)
+    if not found:
         return None
-    writes = [p.strip().strip("`") for p in match.group(3).split(",")]
-    return match.group(1), match.group(2), [p for p in writes if p]
+    sha, date, line = found[-1]
+    writes = [p.strip().strip("`") for p in line.split(",")]
+    return sha, date, [p for p in writes if p]
 
 
 def written(path, writes):
@@ -125,7 +124,7 @@ def written(path, writes):
     return any(path.startswith(p) if p.endswith("/") else fnmatch.fnmatchcase(path, p) for p in writes)
 
 
-def counted(files):
+def without_agent_log(files):
     return sorted(f for f in files if not f.startswith(IGNORED))
 
 
@@ -134,24 +133,25 @@ def conflict(issue, pr_files):
     predicted = prediction(issue["body"] or "")
     if predicted is None:
         return None
+    _, _, writes = predicted
     for pr in sorted(pr_files):
-        overlap = [f for f in counted(pr_files[pr]) if written(f, predicted[2])]
+        overlap = [f for f in without_agent_log(pr_files[pr]) if written(f, writes)]
         if overlap:
             return "would conflict with PR #{} on {}".format(pr, overlap[0])
     return None
 
 
-def staleness(issue, changed):
+def staleness(issue):
     """The listing's stale mark for a ticket, or None when its prediction is fresh."""
     predicted = prediction(issue["body"] or "")
     if predicted is None:
         return "stale: no prediction"
     sha, date, writes = predicted
-    files = changed(sha)
+    files = changed_since(sha)
     blocker_closed = any(
         b["state"] == "CLOSED" and (b.get("closedAt") or "")[:10] >= date for b in issue["blockedBy"]["nodes"]
     )
-    if files is None or blocker_closed or any(written(f, writes) for f in counted(files)):
+    if files is None or blocker_closed or any(written(f, writes) for f in without_agent_log(files)):
         return "stale since " + sha
     return None
 
@@ -222,7 +222,7 @@ def waves(candidates):
         left = [n for n in left if n not in placed]
 
 
-def report(issues, prs, pr_files, changed, selected, label, title, template, skill):
+def report(issues, prs, pr_files, selected, label, title, template, skill):
     closing = {ref["number"]: pr["number"] for pr in prs for ref in pr["closingIssuesReferences"]}
     by_number = {issue["number"]: issue for issue in issues}
     lines, skipped = [], []
@@ -249,14 +249,14 @@ def report(issues, prs, pr_files, changed, selected, label, title, template, ski
 
     plan, unplaced = waves(candidates)
     wave_one = plan[0] if plan else []
-    held = [(n, conflict(candidates[n], pr_files)) for n in wave_one]
-    first = [n for n, reason in held if reason is None]
-    held = [(n, reason) for n, reason in held if reason]
+    conflicts = [(n, conflict(candidates[n], pr_files)) for n in wave_one]
+    first = [n for n, reason in conflicts if reason is None]
+    held = [(n, reason) for n, reason in conflicts if reason]
 
     lines.append("Ready:")
     for number in first:
         issue = candidates[number]
-        mark = staleness(issue, changed)
+        mark = staleness(issue)
         lines.append("#{} {}".format(number, issue["title"]) + (" ({})".format(mark) if mark else ""))
         prompt = template.format(n=number, role=role(issue), skill=skill, title=issue["title"])
         lines.append("  prompt: " + prompt)
@@ -311,7 +311,7 @@ def main(argv=None):
         print("nextwave: {}".format(error), file=sys.stderr)
         return 2
     lines, warnings = report(
-        issues, prs, pr_files, changed_since, selected, args.label, args.title, args.template, SKILL_PREFIX[args.provider]
+        issues, prs, pr_files, selected, args.label, args.title, args.template, SKILL_PREFIX[args.provider]
     )
     print("\n".join(lines))
     for warning in warnings:
