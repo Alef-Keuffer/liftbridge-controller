@@ -61,4 +61,4 @@ jobs:
         with:
           fetch-depth: 0  # compare the two retrospective citations with their reviewed revision
       - name: Current site compatibility and each page's browser tests in fresh Chrome
-        run: node --test 'showcase/*/browser.test.js'
+        run: node --test 'showcase/*/*browser.test.js'
