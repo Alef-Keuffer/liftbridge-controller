@@ -50,19 +50,19 @@
         <a href="../simulation/">Replay S5 →</a></li>
       <li id="specification"><h3>Specification</h3>
         <p>P1 requires a red road light, a barrier confirmed down and a clear span before the span can rise. A command to lower the barrier alone is insufficient.</p>
-        <a data-capture="SPEC.md" data-passage="| P1 | safety |">Read property P1</a></li>
+        <a data-capture="SPEC.md" data-excerpt="| P1 | safety |">Read property P1</a></li>
       <li><h3>Implementation</h3>
         <p>Each implementation uses separate road, river and span controllers. Follow <code>Revoke</code> from the span controller to the road controller in all three logs.</p>
         <a href="../site/compare.html?run=s1_main">Compare S1 logs →</a></li>
       <li id="verification"><h3>Verification</h3>
         <p><code>tracecheck</code> matches events and timing bounds against an expected log. Independently, <code>safetycheck</code> checks the entire actual log, including gaps in the expected log.</p>
-        <a data-capture="TEST.md" data-passage="Every actual log is checked whole against the safety properties">Inspect the test criteria</a></li>
+        <a data-capture="TEST.md" data-excerpt="Every actual log is checked whole against the safety properties">Inspect the test criteria</a></li>
       <li id="process"><h3>Process</h3>
         <p>Each student owned one implementation. In Java, reviewers spotted that a waiting car could lose its place when stopped. The team corrected the arrival order before merging.</p>
-        <a data-process="RETROSPECTIVE.md" data-passage="waiting-car arrival order">Read the review findings</a></li>
+        <a data-process="RETROSPECTIVE.md" data-excerpt="waiting-car arrival order">Read the review findings</a></li>
       <li><h3>Lessons</h3>
         <p>Running the scenarios one at a time took about eight minutes per suite. Ada and Rust doubled the test speed and ran four runs in parallel to shorten the feedback loop.</p>
-        <a data-process="RETROSPECTIVE.md" data-passage="which took about 8 minutes per suite">Read the retrospective</a></li>
+        <a data-process="RETROSPECTIVE.md" data-excerpt="which took about 8 minutes per suite">Read the retrospective</a></li>
     </ol>
     <p class="source" data-revision="f0df2e7b74ff65101dde701c1064a1b792080685">Process evidence <a data-process="RETROSPECTIVE.md">2026-12-16 / f0df2e7</a></p>
   </section>

@@ -758,7 +758,7 @@ test("offline report renders captured Ada, SPEC diagrams and S1 without external
   assert.match(await browser.eval("getComputedStyle(document.querySelector('#revision'), '::after').content"), /internet/i);
   await browser.until("document.fonts.ready.then(() => [...document.fonts].some(f => f.status === 'loaded'))");
   assert.deepEqual(browser.errors, []);
-  // Verifies: D10. Grader experience Q45: open each claim's passage here; GitHub needs the network.
+  // Grader experience Q45: open each claim's excerpt here; GitHub needs the network.
   await browser.eval("document.querySelector('nav a[href$=\"#process\"]').click(), true");
   await browser.until("location.hash === '#process'", "Process destination");
   const evidence = "[...document.querySelectorAll('details.evidence')].find(d => /arrival order/.test(d.textContent))";

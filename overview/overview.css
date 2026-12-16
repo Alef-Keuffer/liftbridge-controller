@@ -53,7 +53,7 @@ li p { margin: .85rem 0; color: var(--muted) }
   .actions { margin-top: 1rem }
 }
 
-/* Evidence beside a claim (pages/offline.py): the passage at its own revision. */
+/* Evidence beside a claim (pages/offline.py): the excerpt at its own revision. */
 .evidence summary { cursor: pointer; color: var(--accent); font-weight: 650 }
 .evidence summary small { display: block; margin-left: 1.1em; font: .8rem/1.5 var(--mono); color: var(--muted) }
 .evidence blockquote {

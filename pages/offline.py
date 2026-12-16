@@ -13,7 +13,7 @@ from build import REPO, stamp
 
 VENDOR = Path(__file__).resolve().parent / 'vendor'
 CDN = re.compile(r'https://cdnjs.cloudflare.com/ajax/libs/[\w./-]+/([\w.-]+)')
-CITED = re.compile(r'<a data-(capture|process)="([^"]+)" data-passage="([^"]+)">([^<]+)</a>')
+CITED = re.compile(r'<a data-(capture|process)="([^"]+)" data-excerpt="([^"]+)">([^<]+)</a>')
 GITHUB = 'https://github.com/Alef-Keuffer/liftbridge-controller'
 
 
@@ -27,15 +27,15 @@ def shown(commit, path):
     return subprocess.check_output(['git', 'show', commit + ':' + path], cwd=REPO, encoding='utf-8')
 
 
-def passage(document, cited):
+def lines_holding(document, cited):
     """[(number, line)] of each line of document that holds cited."""
     return [(n, line) for n, line in enumerate(document.splitlines(), 1) if cited in line]
 
 
-def process_evidence(text, sha, date):
-    """ADR-0016. Replace each cited link with its passage, pinned to its own revision:
+def cite_evidence(text, sha, date):
+    """ADR-0016. Replace each cited link with its excerpt, pinned to its own revision:
     execution evidence to the capture, process evidence to the reviewed main revision sha.
-    A passage missing at its revision stops the build; one that changed since the revision
+    An excerpt missing at its revision stops the build; one that changed since the revision
     Overview was reviewed at is named for review."""
     reviewed = re.search(r'data-revision="([a-f0-9]+)"', text).group(1)
     capture = json.loads((REPO / 'site/runs/summary.json').read_text(encoding='utf-8'))
@@ -46,11 +46,14 @@ def process_evidence(text, sha, date):
     def cite(match):
         kind, path, cited, claim = match.group(1), match.group(2), html.unescape(match.group(3)), match.group(4)
         label, commit, day, read = sources[kind]
-        found = passage(read(path), cited)
+        try:
+            found = lines_holding(read(path), cited)
+        except (OSError, subprocess.CalledProcessError):
+            found = []  # no such file at that revision
         if len(found) != 1:
             raise SystemExit('Missing reference: %d lines of %s at %s hold "%s"' % (len(found), path, commit[:7], cited))
         number, line = found[0]
-        if kind == 'process' and [quote for _, quote in passage(shown(reviewed, path), cited)] != [line]:
+        if kind == 'process' and [quote for _, quote in lines_holding(shown(reviewed, path), cited)] != [line]:
             print('Review "%s": %s:%d at %s differs from %s' % (cited, path, number, commit[:7], reviewed[:7]),
                   file=sys.stderr)
         return ('<details class="evidence">'
@@ -62,6 +65,8 @@ def process_evidence(text, sha, date):
             GITHUB, commit, path, number, number)
 
     text = CITED.sub(cite, text)
+    if 'data-excerpt=' in text:
+        raise SystemExit('Cited link not in the form <a data-capture|data-process="..." data-excerpt="...">')
     text = text.replace(reviewed, sha)
     return re.sub(r'(?<=data-process="RETROSPECTIVE.md">)[^<]+', date + ' / ' + sha[:7], text)
 
@@ -99,7 +104,7 @@ def generate(out, process):
                 hook = 'function link(a, path, line) {'
                 text = text.replace(hook, hook + '\n      a.classList.add("local-capture");')
             if section == 'overview' and source.name == 'index.html':
-                text = process_evidence(text, sha, date)
+                text = cite_evidence(text, sha, date)
             (folder / source.name).write_text(text, encoding='utf-8')
         stamp(folder, version)
     shutil.copytree(REPO / 'site/runs', out / 'site/runs')

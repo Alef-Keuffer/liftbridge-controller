@@ -17,6 +17,7 @@ import urllib.request
 from pathlib import Path
 
 import build
+import offline as report
 
 BASELINE = '557a95fd29340d97494022704c0d8649a7b2194c'  # grader experience, Q15
 VERSION = 'abc123def456'
@@ -154,8 +155,8 @@ def get(url):
 
 
 REVIEWED = 'f0df2e7b74ff65101dde701c1064a1b792080685'  # the process revision Overview cites
-EARLIER = '96f683b7d41b40b9dd5be14ef4a53befe93cb620'  # its arrival-order passage reads differently, two lines up
-UNWRITTEN = '92351a5e5ab9b338c33e64cb2dc7c4e1d11decff'  # before the arrival-order passage was written
+EARLIER = '96f683b7d41b40b9dd5be14ef4a53befe93cb620'  # its arrival-order excerpt reads differently, two lines up
+UNWRITTEN = '92351a5e5ab9b338c33e64cb2dc7c4e1d11decff'  # before the arrival-order excerpt was written
 CAPTURE = '66a6c80c9ef1fcd2043d3103434eb1a8ab281a86'  # site/runs/summary.json
 EVIDENCE = re.compile(r'<details class="evidence">.*?</details>', re.S)
 
@@ -166,8 +167,8 @@ def offline(out, process):
 
 
 class Offline(unittest.TestCase):
-    # Verifies: D10. Grader experience Q13, Q45: each claim beside its passage, at its own revision.
-    def test_each_claim_cites_its_passage_at_its_own_revision(self):
+    # Grader experience Q13, Q45: each claim beside its excerpt, at its own revision.
+    def test_each_claim_cites_its_excerpt_at_its_own_revision(self):
         with tempfile.TemporaryDirectory() as tmp:
             self.assertEqual(offline(tmp, REVIEWED).returncode, 0)
             page = (Path(tmp) / 'overview/index.html').read_text(encoding='utf-8')
@@ -204,6 +205,11 @@ class Offline(unittest.TestCase):
         arrival = next(b for b in pages[1] if 'arrival order' in b)
         self.assertIn('blob/%s/RETROSPECTIVE.md?plain=1#L39"' % EARLIER, arrival)
         self.assertIn('Process 2026-12-10 / 96f683b', arrival)
+
+    def test_missing_cited_file_stops_the_build(self):
+        page = ('<p data-revision="%s"></p><a data-capture="NOTES.md" data-excerpt="P1">P1</a>' % REVIEWED)
+        with self.assertRaisesRegex(SystemExit, 'Missing reference: 0 lines of NOTES.md at 66a6c80'):
+            report.cite_evidence(page, REVIEWED, '2026-12-16')
 
     def test_missing_reference_stops_the_build(self):
         with tempfile.TemporaryDirectory() as tmp:
