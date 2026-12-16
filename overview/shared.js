@@ -105,19 +105,3 @@ function draw(state, animate) {
   }
   byId("indications").textContent = indications.join(" · ");
 }
-
-const theme = byId("theme");
-function setTheme(value) {
-  document.documentElement.dataset.theme = value;
-  theme.textContent = value === "dark" ? "Light mode" : "Dark mode";
-}
-const system = matchMedia("(prefers-color-scheme: dark)");
-const preferred = () => system.matches ? "dark" : "light";
-setTheme(localStorage.getItem("overview-theme") || preferred());
-system.onchange = () => {
-  if (!localStorage.getItem("overview-theme")) setTheme(preferred());
-};
-theme.onclick = () => {
-  setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
-  localStorage.setItem("overview-theme", document.documentElement.dataset.theme);
-};
