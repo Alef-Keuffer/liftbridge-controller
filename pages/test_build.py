@@ -186,7 +186,7 @@ class Offline(unittest.TestCase):
             self.assertIn('RETROSPECTIVE.md:39', result.stderr)
             self.assertIn('waiting-car arrival order', result.stderr)
             before, after = files(reviewed), files(earlier)
-            changed = [name for name in before if before[name] != after[name]]
+            changed = sorted(name for name in before if before[name] != after[name])
             self.assertEqual(changed, ['overview/index.html', 'process/index.html'])
             pages = [EVIDENCE.findall(d.decode('utf-8')) for d in (before[changed[0]], after[changed[0]])]
         captured = [[b for b in blocks if 'Capture ' in b] for blocks in pages]
