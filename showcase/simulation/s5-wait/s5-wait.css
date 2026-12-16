@@ -1,0 +1,28 @@
+body { width: min(94%, 85rem) }
+h1 { font-size: 1.85rem }
+.pick select { margin-left: .4rem }
+.stage { display: grid; grid-template-columns: 56fr 44fr; gap: 2rem; align-items: start }
+.console, .reading { min-width: 0 }
+#indications { min-height: 2.6em; font-weight: 550 }
+.current { display: flex; align-items: center; gap: .75rem; border-block: 1px solid var(--rule); padding: .4rem 0 }
+#event { color: inherit; font-size: 1rem; font-weight: bold }
+.controls, .tools { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: .6rem 0 }
+#step { background: var(--accent); color: var(--paper); border-color: var(--accent) }
+button:disabled { opacity: .55; cursor: default }
+#count { margin-left: auto; font: .85rem var(--mono); color: var(--muted) }
+#full { margin-left: auto }
+#note { font-size: 1.05rem; min-height: 4.5em }
+#p1 { list-style: none; padding: 0; font: .9rem/1.6 var(--mono) }
+#p1 .fails { color: var(--accent); font-weight: bold }
+#expected { font: .85rem/1.5 var(--mono); overflow-wrap: anywhere }
+.scroll { overflow-x: auto }
+#languages { border-collapse: collapse; width: 100%; font-size: .9rem }
+#languages th, #languages td { text-align: left; vertical-align: top; padding: .4rem .6rem; border-top: 1px solid var(--rule) }
+#languages td a { display: block; margin-bottom: .25rem }
+.verdict + .verdict { margin-top: .25rem }
+main > section + section { margin-top: 2rem }
+.verdict { font: .78rem var(--mono); padding: .15rem .45rem; border: 1px solid; display: block; width: fit-content }
+.verdict.fail { color: var(--accent); font-weight: bold }
+@media (max-width: 900px) {
+  .stage { display: block }
+}
