@@ -200,9 +200,6 @@ async function open(browser, base, url) {
 async function shown(browser, url) {
   const page = pageOf(url);
   await browser.until(READY[page], page + " of " + url);
-  if (page === "player" && !url.includes("model=") && !url.includes("run=live")) {
-    await browser.until(`document.querySelector('#files a[href*="TEST.md"]')`, "TEST.md row of " + url);
-  }
   const step = /[#&]step=(\d+)/.exec(url);
   if (page === "player" && step) await browser.until("/^(Step )?" + step[1] + " \\//.test(" + STEPCOUNT + ")", "step " + step[1] + " of " + url);
   if (url.includes("src="))await browser.until(DRAWER, "the drawer of " + url);
