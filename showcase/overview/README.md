@@ -18,7 +18,7 @@ Run `node --test --test-name-pattern=Overview showcase/overview/browser.test.js`
 local browser checks.
 
 Assessment maps each criterion and deliverable of the brief to its page and
-evidence, without grades or weights (Q4), and links to [About this site](../about/).
+evidence, without grades or weights (grader experience, Q4), and links to [About this site](../about/).
 
 For a self-contained presentation and its Chrome check, see [Review the report offline](../build/README.md).
 In that build, follow Replay S1, then open the

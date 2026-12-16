@@ -72,7 +72,7 @@ function choose(implementations, runs) {
     byId("replay").href = "../site/" + SourceCore.playerHref("s1_main", null, null, implementations[chosen].name);
     replay(runs[chosen].runs[0].lines);
   }
-  select(0);
+  select(implementations.findIndex(({ name }) => name === "ada"));
 }
 
 let timer;

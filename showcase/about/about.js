@@ -2,8 +2,11 @@
 
 const repo = "https://github.com/Alef-Keuffer/liftbridge-controller";
 
+// ADR-0016.
+const revision = document.querySelector("[data-revision]").dataset.revision;
+document.getElementById("process").href = repo + "/commit/" + revision;
 for (const link of document.querySelectorAll("a[data-process]")) {
-  link.href = repo + "/blob/main/" + link.dataset.process;
+  link.href = repo + "/blob/" + revision + "/" + link.dataset.process;
 }
 
 async function load() {

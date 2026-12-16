@@ -170,6 +170,12 @@ test("About this site explains the evidence and cites the capture's revision and
   assert.match(await browser.evalOrNull("document.querySelector('#capture').href"), new RegExp("/commit/" + summary.sha + "$"));
   assert.deepEqual(await browser.evalOrNull("Array.from(document.querySelectorAll('#commands code'), c => c.textContent)"),
     summary.implementations.map(({ name, command }) => "cd " + name + " && " + command.text));
+  const revision = await browser.evalOrNull("document.querySelector('[data-revision]').dataset.revision");
+  const date = execFileSync("git", ["show", "-s", "--format=%cs", revision], { cwd: REPO, encoding: "utf8" }).trim();
+  assert.equal(await browser.evalOrNull("document.querySelector('#process').textContent"), date + " / " + revision.slice(0, 7));
+  for (const href of await browser.evalOrNull("Array.from(document.querySelectorAll('a[data-process]'), a => a.href)")) {
+    assert.ok(href.includes("/blob/" + revision + "/"), href);
+  }
   assert.deepEqual(browser.errors, []);
 });
 
