@@ -1,0 +1,5 @@
+.table { overflow-x: auto; max-width: 30rem }
+#metrics table { border-collapse: collapse; width: 100% }
+#metrics th, #metrics td { text-align: left; padding: .25rem .6rem; border-bottom: 1px solid var(--rule) }
+#metrics td + td, #metrics th + th { text-align: right; font-variant-numeric: tabular-nums }
+#changed li { margin: .3rem 0 }
