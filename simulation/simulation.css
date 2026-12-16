@@ -56,14 +56,21 @@ button:disabled { opacity: .55; cursor: default }
 .tools { display: flex; justify-content: space-between; align-items: center; gap: .5rem }
 #speed { margin: 0 }
 #inspect { flex-shrink: 0 }
-dialog { width: min(45vw, 48rem); margin-right: 2vw; background: var(--paper); color: var(--ink); border: 2px solid; padding: 1.25rem }
-dialog::backdrop { background: #10232b55 }
-dialog form { float: right; margin: 0 0 .75rem .75rem }
-#file { clear: right; margin-top: .5rem; color: var(--muted); overflow-wrap: anywhere }
-pre, #transitions { font: .9rem/1.6 var(--mono); white-space: pre-line; overflow-wrap: anywhere }
-mark { background: var(--ink); color: var(--paper); font-weight: bold }
-@media (max-width: 1120px) {
-  dialog { width: 94vw; margin: auto }
+@media (min-width: 1121px) and (max-width: 1680px) {
+  body.src-open main { display: block; height: auto; padding-bottom: 1rem }
+  body.src-open .console { display: flex }
+  body.src-open .evidence { margin-top: 1rem }
+  body.src-open #scene { flex: none }
+  body.src-open svg { height: auto }
+  body.src-open #log { height: 17rem }
+}
+@media (min-width: 1121px) and (max-width: 2200px) {
+  body.src-open:has(.src-side-body) main { display: block; height: auto; padding-bottom: 1rem }
+  body.src-open:has(.src-side-body) .console { display: flex }
+  body.src-open:has(.src-side-body) .evidence { margin-top: 1rem }
+  body.src-open:has(.src-side-body) #scene { flex: none }
+  body.src-open:has(.src-side-body) svg { height: auto }
+  body.src-open:has(.src-side-body) #log { height: 17rem }
 }
 #log button:is([aria-current], :hover):focus-visible { outline-color: currentColor }
 

@@ -563,15 +563,21 @@ test("Simulation pauses for source inspection on a narrow screen with reduced mo
   await browser.eval("document.querySelector('#play').click(); document.querySelector('#inspect')?.focus()");
   assert.equal(await browser.eval("document.activeElement.id"), "inspect");
   await key("Enter", 13);
+  await browser.until("document.querySelector('.src-drawer:not([hidden]) .src-text')", "source inspector open");
   assert.equal(await browser.eval("document.querySelector('#play').textContent"), "Play");
   assert.equal(await browser.eval("document.getAnimations().length"), 0);
-  assert.ok(await browser.eval("document.querySelector('dialog[open] mark').textContent.includes(" + event + ")"));
+  assert.match(await browser.eval("document.querySelector('.src-where').textContent"), /^scenarios\/s5_car_stays\.expected\.txt:(17|18)$/);
+  assert.ok(await browser.eval("document.querySelector('.src-drawer .src-text').textContent.includes(" + event + ")"));
+  assert.ok(await browser.eval("(() => { const r = document.querySelector('.src-drawer').getBoundingClientRect(); return r.left === 0 && r.width === innerWidth && r.height === innerHeight; })()"), "focused small-screen view");
   assert.ok(await browser.eval("document.documentElement.scrollWidth <= innerWidth"));
   const inspected = await browser.eval(event);
   await key("Escape", 27);
-  await browser.until("!document.querySelector('dialog[open]')", "return to replay");
+  await browser.until("document.querySelector('.src-drawer')?.hidden === true", "return to replay");
   assert.equal(await browser.eval("document.activeElement.id"), "inspect");
   assert.equal(await browser.eval(event), inspected);
+  await new Promise((r) => setTimeout(r, 400));
+  assert.equal(await browser.eval("document.getElementById('play').textContent"), "Play", "deliberate resume");
+  assert.equal(await browser.eval(event), inspected, "step stays paused after closing");
   await browser.eval("document.querySelector('#log button:nth-child(8)').click()");
   for (const [width, height] of [[360,740], [740,360]]) {
     await browser.send("Emulation.setDeviceMetricsOverride",
@@ -726,7 +732,7 @@ test("Simulation keeps bookmarked choices as the reader picks, steps, seeks and 
   await browser.go(base + "simulation/index.html?run=s5_car_stays#step=8");
   await ready("S5 at BarriersDown");
   assert.equal(await get("document.getElementById('event').textContent"), "In(Road, BarriersDown)");
-  assert.equal(await get("document.getElementById('ids').textContent"), "T5");
+  assert.deepEqual(await get("[...document.querySelectorAll('#ids .idchip-link')].map(a => a.textContent)"), ["T5"]);
   assert.match(await get("document.getElementById('expected').textContent"), /expected line 17/);
   assert.match(await get("document.getElementById('diagram').textContent"), /timer 5000 ms: 892 ms left/);
   await key("ArrowRight", 39);
@@ -751,6 +757,128 @@ test("Simulation names a run that was not captured", { skip }, async t => {
   await browser.until("/No run named/.test(document.getElementById('event').textContent)", "no live run");
   assert.equal(await browser.eval("document.getElementById('play').disabled"), true);
   assert.deepEqual(browser.errors, []);
+});
+
+// Verifies: S3, S5, T5, T19, D8. Grader experience Q17, Q23, Q45, Q47a, Q50.
+// Deep links, tabs, switching Markdown/diagrams/code, side-by-side vs narrow view,
+// revision & permalink, pause, deliberate resume and Browser Back, all offline.
+test("Simulation inspects Markdown, diagrams and code on S3 Ada run 8 and S5 offline", { skip }, async t => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "bridge-offline-insp-"));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  execFileSync("python3", [path.join(__dirname, "offline.py"), root]);
+  const { browser, base } = await staticSite(t, root);
+  browser.allowedOrigin = new URL(base).origin;
+  browser.blocked = [];
+  await browser.send("Fetch.enable", {}, browser.session);
+  const key = async (k, windowsVirtualKeyCode) => {
+    for (const type of ["keyDown", "keyUp"]) {
+      await browser.send("Input.dispatchKeyEvent", { type, key: k, windowsVirtualKeyCode }, browser.session);
+    }
+  };
+  const ready = (what) => browser.until("document.querySelector('#play:enabled')", what);
+
+  // 1. S3 Ada run 8 deep link at desktop width (side-by-side): two tabs, second active.
+  await browser.send("Emulation.setDeviceMetricsOverride",
+    { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false }, browser.session);
+  await browser.go(base + "simulation/index.html?run=s3_give_up_race&log=run8#step=20&src=SPEC.md:400:r;ada/src/system/river_controller.adb:68:c&tab=1");
+  await ready("S3 Ada run 8 deep link");
+  await browser.until("document.querySelector('.src-drawer:not([hidden]) .src-text .hljs-keyword')", "highlighted Ada code");
+  assert.equal(await browser.eval("document.getElementById('scenarioPick').value"), "s3_give_up_race");
+  assert.equal(await browser.eval("document.getElementById('implPick').value"), "ada");
+  assert.equal(await browser.eval("document.getElementById('runPick').selectedOptions[0].textContent"), "run8");
+  assert.equal(await browser.eval("document.getElementById('count').textContent"), "20 / 35");
+  assert.equal(await browser.eval("document.getElementById('event').textContent"), "In(River, ChannelOccupied)");
+  assert.equal(await browser.eval("document.getElementById('play').textContent"), "Play");
+  assert.equal(await browser.eval("document.querySelector('.src-where').textContent"), "ada/src/system/river_controller.adb:68");
+  assert.equal(await browser.eval("document.querySelector('.src-rev').textContent"), "Capture 2026-12-11 · 66a6c80");
+  assert.match(await browser.eval("document.querySelector('.src-github').href"),
+    /\/blob\/66a6c80c9ef1fcd2043d3103434eb1a8ab281a86\/ada\/src\/system\/river_controller\.adb#L68$/);
+  assert.match(await browser.eval("getComputedStyle(document.querySelector('.src-github'), '::after').content"), /internet/i);
+  assert.doesNotMatch(await browser.eval("getComputedStyle(document.querySelector('#expected a'), '::after').content"), /internet/i);
+  // Side-by-side: current line stays readable beside the drawer, with no horizontal overflow.
+  assert.ok(await browser.eval(`(() => {
+    const ev = document.getElementById('event').getBoundingClientRect();
+    const dr = document.querySelector('.src-drawer').getBoundingClientRect();
+    const line = document.querySelector('.src-line').getBoundingClientRect();
+    const body = document.querySelector('.src-body').getBoundingClientRect();
+    return dr.left > 0 && ev.right <= dr.left && ev.width > 150 &&
+      line.top >= body.top && line.bottom <= body.bottom &&
+      document.documentElement.scrollWidth <= innerWidth;
+  })()`), "side-by-side layout and readable current line");
+  // Switch to SPEC.md tab (rendered Markdown + Mermaid diagram) and toggle Code/Rendered.
+  await browser.eval("document.querySelectorAll('.src-pick')[0].click(), true");
+  await browser.until("document.querySelector('.src-md .src-on') && document.querySelector('.src-md pre.mermaid svg')?.getBoundingClientRect().width > 0",
+    "SPEC.md rendered with Mermaid diagram");
+  assert.equal(await browser.eval("document.querySelector('.src-where').textContent"), "SPEC.md:400");
+  await browser.eval("[...document.querySelectorAll('.src-view')].find(b => b.textContent === 'Code').click(), true");
+  await browser.until("document.querySelector('.src-code .src-line')", "SPEC.md code view");
+  // Open a third source (the matched expected log line), then close the inspector via Close button.
+  await browser.eval("document.querySelector('#expected a').click(), true");
+  await browser.until("document.querySelector('.src-where').textContent === 'scenarios/s3_give_up_race.expected.txt:107'", "expected log tab");
+  assert.equal(await browser.eval("document.querySelectorAll('.src-tab').length"), 3);
+  await browser.eval("document.querySelector('.src-close').click(), true");
+  await browser.until("document.querySelector('.src-drawer').hidden === true", "closed via Close button");
+  assert.equal(await browser.eval("location.hash"), "#step=20");
+  assert.equal(await browser.eval("document.getElementById('runPick').selectedOptions[0].textContent"), "run8");
+  assert.equal(await browser.eval("document.getElementById('count').textContent"), "20 / 35");
+
+  // 2. S5: start playback, inspect via id chip & popover, switch sources, return via Browser Back.
+  await browser.go(base + "simulation/index.html?run=s5_car_stays#step=8");
+  await ready("S5 at step 8");
+  assert.equal(await browser.eval(`(() => {
+    document.getElementById('play').click();
+    const playing = document.getElementById('play').textContent;
+    const chip = document.querySelector('#ids .idchip-link');
+    chip.focus();
+    chip.click();
+    return playing;
+  })()`), "Pause");
+  await browser.until("document.querySelector('.src-drawer:not([hidden]) .src-md .src-on')", "T5 in SPEC.md");
+  assert.equal(await browser.eval("document.getElementById('play').textContent"), "Play", "opening source pauses playback");
+  assert.equal(await browser.eval("document.querySelector('.src-where').textContent"), "SPEC.md:350");
+  // Switch to Ada code via the T5 popover.
+  await browser.eval("document.querySelector('#ids .idchip-more').click(), true");
+  await browser.eval("[...document.querySelectorAll('.idpop a')].find(a => a.textContent === 'ada/src/system/road_controller.adb:92').click(), true");
+  await browser.until("document.querySelector('.src-where').textContent === 'ada/src/system/road_controller.adb:92'", "Ada T5 tab");
+  assert.equal(await browser.eval("document.querySelectorAll('.src-tab').length"), 2);
+  // Also open Ada/Java/Rust side-by-side tab from the popover.
+  await browser.eval("document.querySelector('#ids .idchip-more').click(), true");
+  await browser.eval("document.querySelector('.idpop .idpop-side').click(), true");
+  await browser.until("document.querySelectorAll('.src-pane').length === 3", "3-language side-by-side tab");
+  // Navigate Back: closes inspector, preserves S5 step 8, restores focus to T5 chip link, stays paused.
+  await browser.eval("history.back(), true");
+  await browser.until("document.querySelector('.src-drawer').hidden === true", "closed by Browser Back");
+  assert.equal(await browser.eval("location.hash"), "#step=8");
+  assert.equal(await browser.eval("document.getElementById('scenarioPick').value"), "s5_car_stays");
+  assert.equal(await browser.eval("document.getElementById('count').textContent"), "8 / 37");
+  assert.equal(await browser.eval("document.activeElement.classList.contains('idchip-link') && document.activeElement.textContent"), "T5");
+  await new Promise((r) => setTimeout(r, 400));
+  assert.equal(await browser.eval("document.getElementById('play').textContent"), "Play", "stays paused after Back");
+  assert.equal(await browser.eval("document.getElementById('count').textContent"), "8 / 37");
+
+  // 3. Narrow screen (360×740): focused small-screen view, Escape exit, and closing the last tab ×.
+  await browser.send("Emulation.setDeviceMetricsOverride",
+    { width: 360, height: 740, deviceScaleFactor: 1, mobile: false }, browser.session);
+  await browser.eval("document.getElementById('inspect').focus(); document.getElementById('inspect').click(), true");
+  await browser.until("document.querySelector('.src-drawer:not([hidden]) .src-text')", "narrow inspect open");
+  assert.ok(await browser.eval(`(() => {
+    const dr = document.querySelector('.src-drawer').getBoundingClientRect();
+    return dr.left === 0 && dr.width === innerWidth && dr.height === innerHeight &&
+      document.documentElement.scrollWidth <= innerWidth;
+  })()`), "focused view on narrow screen");
+  await key("Escape", 27);
+  await browser.until("document.querySelector('.src-drawer').hidden === true", "closed by Escape");
+  assert.equal(await browser.eval("document.activeElement.id"), "inspect");
+  assert.equal(await browser.eval("document.getElementById('count').textContent"), "8 / 37");
+  // Reopen and close via the tab's × button.
+  await browser.eval("document.getElementById('inspect').click(), true");
+  await browser.until("document.querySelector('.src-drawer:not([hidden]) .src-x')", "reopen to close via tab ×");
+  await browser.eval("document.querySelector('.src-x').click(), true");
+  await browser.until("document.querySelector('.src-drawer').hidden === true", "closed via tab ×");
+  assert.equal(await browser.eval("document.activeElement.id"), "inspect");
+
+  assert.deepEqual(browser.errors, []);
+  assert.deepEqual(browser.blocked, []);
 });
 
 const REPORT_SECTIONS = ["Overview", "Specification", "Simulation", "Verification", "Process", "Demonstration"];
