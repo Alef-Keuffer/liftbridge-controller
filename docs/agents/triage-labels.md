@@ -16,7 +16,7 @@ Edit the "Label in our tracker" column to match whatever vocabulary you actually
 
 ## Follow-up ticket bar
 
-Until 2026-12-18, the bar covers only follow-ups that would change `SPEC.md`, `TEST.md`, `scenarios/`, `model/` or `safetycheck/`. Open or accept one of those only when it fixes:
+The bar covers only follow-ups that would change `SPEC.md`, `TEST.md`, `scenarios/`, `model/` or `safetycheck/`. Open or accept one of those only when it fixes:
 - a broken safety or liveness property,
 - a failing test, or
 - an ambiguity that actually blocks an implementation.
