@@ -3,9 +3,10 @@
     python3 tools/nextwave/nextwave.py [SELECTION ...] [--label TEXT] [--title TEXT]
                                  [--provider claude|codex] [--template TEXT]
     python3 tools/nextwave/nextwave.py --apply CHILD:BLOCKER ...
+    python3 tools/nextwave/nextwave.py --lint
 
-Decisions in docs/grilling/2026-12-16-wave-launcher.md (Q1, Q2, Q3b, Q4, Q5,
-Q5b, Q6, Q9, Q10, Q11, Q16, Q18). It reads GitHub through `gh`, fetches
+Decisions in docs/grilling/2026-12-16-wave-launcher.md (Q1, Q2, Q3b, Q3c, Q4,
+Q5, Q5b, Q6, Q9, Q10, Q11, Q12, Q14, Q16, Q18). It reads GitHub through `gh`, fetches
 origin/main, and launches nothing.
 
 A ticket is ready when it is open, labelled `ready-for-agent`, has no open
@@ -29,7 +30,12 @@ blocked by one outside the plan is in no wave.
 blocker link (#365 blocked by #364) through GitHub's `blocked_by` dependencies
 API, and leaves a link that is already there alone (wave launcher, Q12).
 
-Exit 0: listed, or links applied. Exit 2: bad arguments, or gh or git failed.
+`--lint` lists and launches nothing: it reports every pair of open
+`ready-for-agent` tickets whose `Writes:` overlap with no blocker link between
+them (Q3c), and, for each merged PR, the files it changed outside its tickets'
+`Writes:` (Q14). `agent-log/` counts in neither. It changes nothing.
+
+Exit 0: listed, linted, or links applied. Exit 2: bad arguments, or gh or git failed.
 """
 
 import argparse
@@ -69,6 +75,20 @@ query($owner: String!, $name: String!, $endCursor: String) {
   }
 }
 """
+MERGED_QUERY = """
+query($owner: String!, $name: String!, $endCursor: String) {
+  repository(owner: $owner, name: $name) {
+    pullRequests(states: MERGED, first: 50, after: $endCursor) {
+      pageInfo { hasNextPage endCursor }
+      nodes {
+        number
+        files(first: 100) { nodes { path } }
+        closingIssuesReferences(first: 10) { nodes { number body } }
+      }
+    }
+  }
+}
+"""
 
 
 class ToolError(Exception):
@@ -100,18 +120,23 @@ def changed_since(sha):
 
 def fetch():
     """The open issues, the open PRs, and the files each open PR changed; fetches origin/main."""
-    issues = gh(
-        "api", "graphql", "--paginate",
-        "-F", "owner={owner}", "-F", "name={repo}",
-        "-f", "query=" + ISSUES_QUERY,
-        "--jq", ".data.repository.issues.nodes[]",
-    )
+    issues = graphql_nodes(ISSUES_QUERY, "issues")
     prs = json.loads(
         gh("pr", "list", "--state", "open", "--limit", "1000", "--json", "number,closingIssuesReferences")
     )
     pr_files = {pr["number"]: gh("pr", "diff", str(pr["number"]), "--name-only").split() for pr in prs}
     git("fetch", "--quiet", "origin", "main")
-    return [json.loads(line) for line in issues.splitlines() if line.strip()], prs, pr_files
+    return issues, prs, pr_files
+
+
+def graphql_nodes(query, connection):
+    out = gh(
+        "api", "graphql", "--paginate",
+        "-F", "owner={owner}", "-F", "name={repo}",
+        "-f", "query=" + query,
+        "--jq", ".data.repository.{}.nodes[]".format(connection),
+    )
+    return [json.loads(line) for line in out.splitlines() if line.strip()]
 
 
 def prediction(body):
@@ -159,6 +184,46 @@ def staleness(issue):
     if files is None or blocker_closed or any(written(f, writes) for f in without_agent_log(files)):
         return "stale since " + sha
     return None
+
+
+def writes_of(issue):
+    """A ticket's predicted writes without `agent-log/`, or None when it has no prediction."""
+    predicted = prediction(issue["body"] or "")
+    return None if predicted is None else [w for w in predicted[2] if not w.startswith(IGNORED)]
+
+
+def shared_write(a, b):
+    """An entry of one writes list that the other covers, or None. Two globs that share a file
+    only through wildcards on both sides (`a/*.py` and `a/x*`, or `tools/` and `*.py`) are not seen as overlapping."""
+    return next((w for w in a if written(w, b)), None) or next((w for w in b if written(w, a)), None)
+
+
+def missing_links(issues):
+    """Lines for every pair of ready tickets whose writes overlap with no blocker link between them (Q3c)."""
+    writes = {i["number"]: writes_of(i) for i in issues if READY_LABEL in labels(i)}
+    writes = {n: w for n, w in writes.items() if w}
+    blockers = {i["number"]: {b["number"] for b in i["blockedBy"]["nodes"]} for i in issues}
+    lines = []
+    for a in sorted(writes):
+        for b in sorted(n for n in writes if n > a):
+            linked = a in blockers[b] or b in blockers[a]
+            shared = shared_write(writes[a], writes[b])
+            if shared and not linked:
+                lines.append("#{} and #{} both write {}".format(a, b, shared))
+    return lines
+
+
+def prediction_misses(merged):
+    """Lines for each merged PR with the files it changed outside its tickets' writes (Q14)."""
+    lines = []
+    for pr in sorted(merged, key=lambda p: p["number"]):
+        tickets = [t for t in pr["closingIssuesReferences"]["nodes"] if writes_of(t) is not None]
+        writes = [w for t in tickets for w in writes_of(t)]
+        outside = [f for f in without_agent_log(p["path"] for p in pr["files"]["nodes"]) if not written(f, writes)]
+        if tickets and outside:
+            refs = ", ".join("#{}".format(t["number"]) for t in tickets)
+            lines.append("PR #{} ({}): {}".format(pr["number"], refs, ", ".join(outside)))
+    return lines
 
 
 def parse_selection(items):
@@ -328,6 +393,7 @@ def parser():
     p.add_argument("--title", help="keep tickets whose title contains this text")
     p.add_argument("--provider", choices=sorted(SKILL_PREFIX), default="claude")
     p.add_argument("--template", default=DEFAULT_TEMPLATE, help="prompt with {n}, {role}, {skill} and {title}")
+    p.add_argument("--lint", action="store_true", help="report missing blocker links and prediction misses")
     p.add_argument("--apply", nargs="+", metavar="CHILD:BLOCKER", help="add these accepted blocker links, as in 365:364")
     return p
 
@@ -336,6 +402,8 @@ def main(argv=None):
     args = parser().parse_args(argv)
     if args.apply is not None:
         return main_apply(args)
+    if args.lint:
+        return main_lint(args)
     try:
         selected = parse_selection(args.selection) if args.selection else None
         check_template(args.template)
@@ -349,6 +417,22 @@ def main(argv=None):
     print("\n".join(lines))
     for warning in warnings:
         print(warning, file=sys.stderr)
+    return 0
+
+
+def main_lint(args):
+    try:
+        if args.selection or args.label or args.title:
+            raise ValueError("--lint takes no selection, --label or --title")
+        sections = [
+            ("Missing links:", missing_links(graphql_nodes(ISSUES_QUERY, "issues"))),
+            ("Prediction misses:", prediction_misses(graphql_nodes(MERGED_QUERY, "pullRequests"))),
+        ]
+    except (ValueError, ToolError) as error:
+        print("nextwave: {}".format(error), file=sys.stderr)
+        return 2
+    for heading, lines in sections:
+        print("\n".join([heading] + (lines or ["(none)"])))
     return 0
 
 
