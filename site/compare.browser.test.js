@@ -24,11 +24,14 @@ for (const name of ["phone", "tall"]) {
   });
 }
 
-test("compare.html keeps the table's header sticky on a laptop", { skip }, async (t) => {
-  const browser = await comparePage(t, sizes.laptop);
-  const top = await browser.evalOrNull(`(() => {
-    scrollTo(0, document.getElementById('table').offsetTop + 400);
-    return document.querySelector('#head th').getBoundingClientRect().top;
-  })()`);
-  assert.ok(Math.abs(top) < 2, "the header row is at " + top);
-});
+// #503
+for (const name of Object.keys(sizes)) {
+  test("compare.html keeps the table's header sticky on a " + name + " viewport", { skip }, async (t) => {
+    const browser = await comparePage(t, sizes[name]);
+    const top = await browser.evalOrNull(`(() => {
+      scrollTo(0, document.getElementById('table').offsetTop + 400);
+      return document.querySelector('#head th').getBoundingClientRect().top;
+    })()`);
+    assert.ok(Math.abs(top) < 2, "the header row is at " + top);
+  });
+}
