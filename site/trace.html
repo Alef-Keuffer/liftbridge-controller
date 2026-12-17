@@ -10,12 +10,11 @@
 <script src="fresh.js"></script>
 <style>
   .trace-wrap { max-width: 90rem; margin: 0 auto; }
-  .trace-box { overflow-x: auto; margin: 1.75rem 0 0; }
-  .trace { border-collapse: collapse; font-size: 0.85rem; min-width: 60rem; }
+  .trace { border-collapse: collapse; font-size: 0.85rem; margin: 1.75rem 0 0; }
   .trace th, .trace td { border-top: 1px solid var(--border); padding: 0.4rem 0.6rem 0.4rem 0; text-align: left; vertical-align: top; }
   .trace thead th { position: sticky; top: 0; background: var(--background); font-weight: 600; }
   .trace tbody th { font-family: var(--font-mono); white-space: nowrap; }
-  .trace a { display: inline-block; margin: 0 0.5rem 0.1rem 0; font-family: var(--font-mono); white-space: nowrap; }
+  .trace a { display: inline-block; margin: 0 0.5rem 0.1rem 0; font-family: var(--font-mono); overflow-wrap: anywhere; }
   .trace a.unit { color: var(--muted-foreground); }
   .trace .none { color: var(--muted-foreground); }
   .trace button.side {
@@ -26,6 +25,13 @@
   .counts { display: flex; flex-wrap: wrap; gap: 0.35rem 1.5rem; margin: 1.25rem 0 0; padding: 0; list-style: none; font-size: 0.9rem; }
   .counts b { font-variant-numeric: tabular-nums; }
   .counts li { flex: 1 1 100%; }
+  @media (max-width: 700px) {
+    .trace thead { display: none; }
+    .trace, .trace tbody, .trace tr, .trace th, .trace td { display: block; }
+    .trace tr { border-top: 1px solid var(--border); padding: 0.4rem 0; }
+    .trace th, .trace td { border-top: 0; padding: 0.15rem 0; }
+    .trace td[data-label]::before { content: attr(data-label) ": "; font-weight: 600; }
+  }
 </style>
 </head>
 <body>
@@ -34,12 +40,10 @@
   <h1>Trace</h1>
   <p class="lede">Every id of SPEC.md and TEST.md, where it lives, and every line of a captured run that exercises it. A location opens its source; a greyed one is unit-level, a tag on a whole package or subprogram. A scenario line opens the player at that run and step. An empty cell says none: this page lists, it does not judge. An id opens its Ada, Java and Rust code side by side.</p>
   <ul class="counts" id="counts" aria-label="Coverage counts per id kind"></ul>
-  <div class="trace-box">
-    <table class="trace">
-      <thead><tr id="head"></tr></thead>
-      <tbody id="rows"></tbody>
-    </table>
-  </div>
+  <table class="trace">
+    <thead><tr id="head"></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
   <p class="note" id="note">The index is captured by <code>python3 site/capture.py --run</code>, which runs the one command of Ada, Java and Rust at one commit; it indexes the tags of all three languages.</p>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/highlight.min.js"></script>
@@ -111,8 +115,8 @@
       for (const r of rows) {
         const tr = el("tr");
         tr.appendChild(idCell(r.id));
-        for (const [, list] of r.cells) tr.appendChild(cell(list.map(place)));
-        tr.appendChild(r.lines.length ? cell(r.lines.map(scenarioLine)) : unexercised(r.id));
+        for (const [label, list] of r.cells) tr.appendChild(cell(list.map(place))).dataset.label = label;
+        tr.appendChild(r.lines.length ? cell(r.lines.map(scenarioLine)) : unexercised(r.id)).dataset.label = "Scenario lines";
         body.appendChild(tr);
       }
     } catch (err) {

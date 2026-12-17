@@ -154,33 +154,31 @@
     <p class="label">04</p>
     <h2 id="forced-title">What no scenario forces</h2>
     <p class="note">The fake river hardware confirms <code>SignalRed</code> at once, so no real-thread scenario can force T19 or T35. S3 takes T19 only in rare orders. Criterion 1 therefore requires the same five deterministic tests in every language. Each one opens at the captured revision.</p>
-    <div class="scroll" tabindex="0" role="region" aria-label="Required tests, scrollable">
-      <table>
-        <thead><tr><th scope="col">Required check</th><th scope="col">Ada/SPARK</th><th scope="col">Java</th><th scope="col">Rust</th></tr></thead>
-        <tbody>
-          <tr data-check="channel"><th scope="row">River hardware, channel count: <code>ChannelOccupied</code> on the first <code>Pass</code>, <code>ChannelClear</code> only on the second <code>Leave</code></th>
-            <td data-src="ada/tests/src/hardware_tests.adb" data-find="procedure Test_River_Channel_Count"></td>
-            <td data-src="java/src/test/java/liftbridge/HardwareTest.java" data-find="void riverHardwareChannelCountReportsOccupiedOnceAndClearOnlyOnLastLeave"></td>
-            <td data-src="rust/src/river_hardware.rs" data-find="fn the_channel_sensor_counts_boats"></td></tr>
-          <tr data-check="light"><th scope="row">Road hardware, road-light check: <code>Enter</code> after <code>Light(Red)</code> is <code>Stopped</code></th>
-            <td data-src="ada/tests/src/hardware_tests.adb" data-find="procedure Test_Road_Light_Check"></td>
-            <td data-src="java/src/test/java/liftbridge/HardwareTest.java" data-find="void roadHardwareChecksRoadLightOnEnter"></td>
-            <td data-src="rust/src/road_hardware.rs" data-find="fn enter_is_checked_against_the_road_light"></td></tr>
-          <tr data-check="signal"><th scope="row">River hardware, boat-signal check: <code>Pass</code> after <code>Signal(Red)</code> is <code>Stopped</code></th>
-            <td data-src="ada/tests/src/hardware_tests.adb" data-find="procedure Test_River_Boat_Signal_Check"></td>
-            <td data-src="java/src/test/java/liftbridge/HardwareTest.java" data-find="void riverHardwareChecksBoatSignalOnPass"></td>
-            <td data-src="rust/src/river_hardware.rs" data-find="fn pass_is_checked_against_the_boat_signal"></td></tr>
-          <tr data-check="T19"><th scope="row">T19: <code>Confirming -&gt; Passing</code> on <code>ChannelOccupied</code></th>
-            <td data-src="ada/tests/src/controller_tests.adb" data-find="procedure Test_River_T19_Channel_Occupied_Confirming"></td>
-            <td data-src="java/src/test/java/liftbridge/RiverControllerTest.java" data-find="void t19ChannelOccupiedInConfirmingEntersPassingWithNoOutputs"></td>
-            <td data-src="rust/src/river_controller.rs" data-find="fn a_boat_seen_in_the_channel_after_a_give_up_keeps_the_span"></td></tr>
-          <tr data-check="T35"><th scope="row">T35: <code>Passing -&gt; Confirming</code> on <code>ChannelClear</code> before <code>SignalRed</code></th>
-            <td data-src="ada/tests/src/controller_tests.adb" data-find="procedure Test_River_T35_Unconfirmed_Channel_Clear"></td>
-            <td data-src="java/src/test/java/liftbridge/RiverControllerTest.java" data-find="void t35ChannelClearBeforeSignalRedEntersConfirmingWithoutReleasing"></td>
-            <td data-src="rust/src/river_controller.rs" data-find="fn a_clear_channel_before_the_red_is_confirmed_waits_for_it"></td></tr>
-        </tbody>
-      </table>
-    </div>
+    <table>
+      <thead><tr><th scope="col">Required check</th><th scope="col">Ada/SPARK</th><th scope="col">Java</th><th scope="col">Rust</th></tr></thead>
+      <tbody>
+        <tr data-check="channel"><th scope="row">River hardware, channel count: <code>ChannelOccupied</code> on the first <code>Pass</code>, <code>ChannelClear</code> only on the second <code>Leave</code></th>
+          <td data-src="ada/tests/src/hardware_tests.adb" data-find="procedure Test_River_Channel_Count"></td>
+          <td data-src="java/src/test/java/liftbridge/HardwareTest.java" data-find="void riverHardwareChannelCountReportsOccupiedOnceAndClearOnlyOnLastLeave"></td>
+          <td data-src="rust/src/river_hardware.rs" data-find="fn the_channel_sensor_counts_boats"></td></tr>
+        <tr data-check="light"><th scope="row">Road hardware, road-light check: <code>Enter</code> after <code>Light(Red)</code> is <code>Stopped</code></th>
+          <td data-src="ada/tests/src/hardware_tests.adb" data-find="procedure Test_Road_Light_Check"></td>
+          <td data-src="java/src/test/java/liftbridge/HardwareTest.java" data-find="void roadHardwareChecksRoadLightOnEnter"></td>
+          <td data-src="rust/src/road_hardware.rs" data-find="fn enter_is_checked_against_the_road_light"></td></tr>
+        <tr data-check="signal"><th scope="row">River hardware, boat-signal check: <code>Pass</code> after <code>Signal(Red)</code> is <code>Stopped</code></th>
+          <td data-src="ada/tests/src/hardware_tests.adb" data-find="procedure Test_River_Boat_Signal_Check"></td>
+          <td data-src="java/src/test/java/liftbridge/HardwareTest.java" data-find="void riverHardwareChecksBoatSignalOnPass"></td>
+          <td data-src="rust/src/river_hardware.rs" data-find="fn pass_is_checked_against_the_boat_signal"></td></tr>
+        <tr data-check="T19"><th scope="row">T19: <code>Confirming -&gt; Passing</code> on <code>ChannelOccupied</code></th>
+          <td data-src="ada/tests/src/controller_tests.adb" data-find="procedure Test_River_T19_Channel_Occupied_Confirming"></td>
+          <td data-src="java/src/test/java/liftbridge/RiverControllerTest.java" data-find="void t19ChannelOccupiedInConfirmingEntersPassingWithNoOutputs"></td>
+          <td data-src="rust/src/river_controller.rs" data-find="fn a_boat_seen_in_the_channel_after_a_give_up_keeps_the_span"></td></tr>
+        <tr data-check="T35"><th scope="row">T35: <code>Passing -&gt; Confirming</code> on <code>ChannelClear</code> before <code>SignalRed</code></th>
+          <td data-src="ada/tests/src/controller_tests.adb" data-find="procedure Test_River_T35_Unconfirmed_Channel_Clear"></td>
+          <td data-src="java/src/test/java/liftbridge/RiverControllerTest.java" data-find="void t35ChannelClearBeforeSignalRedEntersConfirmingWithoutReleasing"></td>
+          <td data-src="rust/src/river_controller.rs" data-find="fn a_clear_channel_before_the_red_is_confirmed_waits_for_it"></td></tr>
+      </tbody>
+    </table>
     <p class="note">TLC also takes both transitions in every interleaving of the model. That covers the protocol, and these tests cover each implementation's code.</p>
   </section>
 
