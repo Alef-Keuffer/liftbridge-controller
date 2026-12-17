@@ -188,7 +188,7 @@ class Offline(unittest.TestCase):
                       % CAPTURE, p1)
         self.assertIn('Capture 2026-12-11 / 66a6c80', p1)
         self.assertIn('SPEC.md:61', p1)
-        self.assertIn('<mark>| P1 | safety |</mark> ALWAYS when the span&#x27;s position', p1)
+        self.assertIn('<mark>P1 · safety</mark> · ALWAYS when the span\'s position', p1)
         arrival = next(b for b in blocks if 'arrival order' in b)
         self.assertIn('blob/%s/RETROSPECTIVE.md?plain=1#L41"' % REVIEWED, arrival)
         self.assertIn('Process 2026-12-16 / f0df2e7', arrival)

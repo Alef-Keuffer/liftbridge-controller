@@ -158,7 +158,7 @@ def render(data, sha, date):
         '<section id="quoted" aria-labelledby="quoted-title"><h2 id="quoted-title">Numbers in the students’ words</h2>',
         '<p>These numbers are quoted as their authors wrote them and are not recomputed, so they may differ from the '
         'counts above.</p>%s</section>' % quoted,
-        '<p class="source"><a href="metrics.json">These metrics as data (metrics.json)</a></p>',
+        '<p class="source"><a href="metrics.json" download>These metrics as data (metrics.json)</a></p>',
     ])
 
 

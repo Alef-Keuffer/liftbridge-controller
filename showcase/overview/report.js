@@ -46,8 +46,8 @@ document.querySelector("footer").innerHTML = `
     <a href="${root}verification/model.html">Model checking</a>
   </nav>
   <nav aria-label="Captured documents">
-    <a href="${root}site/runs/src/SPEC.md">SPEC.md</a>
-    <a href="${root}site/runs/src/TEST.md">TEST.md</a>
+    <a href="${root}specification/index.html#src=SPEC.md:1:r">SPEC.md</a>
+    <a href="${root}specification/index.html#src=TEST.md:1:r">TEST.md</a>
   </nav>
   <a href="https://alef-keuffer.github.io/liftbridge-controller/classic/">Classic version</a>`;
 
