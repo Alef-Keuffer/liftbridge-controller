@@ -22,7 +22,9 @@ buttons, Previous and Next, PageUp and PageDown (a presentation clicker)
 jump to or skip any stop; the address keeps it as `#stop=<id>`. Each stop
 keeps its frame, so returning to it, Back from Open page ↗ and reload resume
 at the scenario, implementation, run and step it was left at. Inspection
-happens inside the stop's page, which returns to the same step. Presenter
+happens inside the stop's page, which returns to the same step. A stop's page
+shows without its own site header and footer, and opens with the whole
+bridge in view. Presenter
 notes, hidden by default, give the point to communicate, the ids, the
 evidence to inspect and a likely question. The theme picker also sets each
 frame's theme.
@@ -30,4 +32,6 @@ frame's theme.
 Run `node --test showcase/demonstration/browser.test.js` for the rehearsal:
 it opens every stop at 1366×768 in both themes from the offline build with
 external requests blocked, checks each start, the notes and the layout, and
-resumes S14, S5 after inspection and S3 after a run pick and a reload.
+resumes S14, S5 after inspection and S3 after a run pick and a reload. It
+also opens every stop at 1366×768 and 390×844 in both themes and checks
+that one site header shows and the whole bridge is in view.

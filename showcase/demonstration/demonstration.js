@@ -113,12 +113,34 @@ function matchTheme(frame) {
   select.dispatchEvent(new Event("change"));
 }
 
+function hideSiteChrome(frame) {
+  const page = frame.contentDocument;
+  if (!page || !page.head) return;
+  const style = page.createElement("style");
+  style.textContent = "body > header, body > footer { display: none }";
+  page.head.append(style);
+}
+
+function showBridge(frame) {
+  const page = frame.contentDocument;
+  const scene = page && page.getElementById("scene");
+  const count = page && page.getElementById("count");
+  if (!scene || !count) return;
+  const fit = () => {
+    const { top, bottom } = scene.getBoundingClientRect();
+    if (top < 0 || bottom > frame.contentWindow.innerHeight) scene.scrollIntoView({ block: "start" });
+  };
+  if (count.textContent) return fit();
+  const watch = new frame.contentWindow.MutationObserver(() => { watch.disconnect(); fit(); });
+  watch.observe(count, { childList: true, characterData: true, subtree: true });
+}
+
 async function frameOf(stop) {
   if (frames.has(stop.id)) return frames.get(stop.id);
   const frame = document.createElement("iframe");
   frame.title = stop.title;
   frame.dataset.stop = stop.id;
-  frame.onload = () => matchTheme(frame);
+  frame.onload = () => { hideSiteChrome(frame); matchTheme(frame); showBridge(frame); };
   frames.set(stop.id, frame);
   byId("stage").append(frame);
   frame.src = saved[stop.id] || await startOf(stop);
@@ -148,7 +170,7 @@ async function show(id) {
   if (location.hash !== "#stop=" + stop.id) history.replaceState(history.state, "", "#stop=" + stop.id);
   for (const [stopId, frame] of frames) frame.hidden = stopId !== stop.id;
   try {
-    await frameOf(stop);
+    showBridge(await frameOf(stop));
     byId("message").hidden = true;
   } catch (error) {
     byId("message").textContent = error.message;
