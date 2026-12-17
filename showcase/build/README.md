@@ -19,8 +19,11 @@ with an HTTP server. Live execution still uses the separate site/serve.py.
 The generator reads the working tree, stamps local assets with HEAD and
 labels process links with the selected commit and its date (default HEAD).
 Each Overview claim with a `data-excerpt` becomes an evidence control: the
-one line that holds the excerpt, its line permalink on GitHub, and the date
-and commit of its source. Execution excerpts come from the capture in
+one line that holds the excerpt, rendered, then a "Read in context" link and
+its line permalink on GitHub, and the date and commit of its source. Read in
+context opens the passage on this site: RETROSPECTIVE.md on Retrospectives at
+the heading above the line, a captured file in the inspector's rendered view
+of Specification at the line (site polish, Q2a). Execution excerpts come from the capture in
 site/runs, process excerpts from the selected commit. A excerpt missing at
 its revision, or found on more than one line, stops the build. A process
 excerpt whose line differs from the revision pinned in Overview is named

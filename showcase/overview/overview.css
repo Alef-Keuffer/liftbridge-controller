@@ -62,3 +62,4 @@ li p { margin: .85rem 0; color: var(--muted) }
 #assessment thead th { font: .78rem var(--mono); text-transform: uppercase; color: var(--muted) }
 #assessment td:nth-child(2) { color: var(--muted) }
 #assessment > p { margin-top: 1.5rem }
+#assessment { padding-top: 0 }

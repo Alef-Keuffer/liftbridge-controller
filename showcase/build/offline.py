@@ -15,6 +15,9 @@ from pathlib import Path
 from build import REPO, stamp
 from excerpt import excerpt_html, lines_holding
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'process/retrospectives'))
+from render import HEADING, slug  # noqa: E402
+
 SHOWCASE = Path(__file__).resolve().parent.parent
 VENDOR = Path(__file__).resolve().parent / 'vendor'
 CDN = re.compile(r'https://cdnjs.cloudflare.com/ajax/libs/[\w./-]+/([\w.-]+)')
@@ -32,7 +35,16 @@ def shown(commit, path):
     return subprocess.check_output(['git', 'show', commit + ':' + path], cwd=REPO, encoding='utf-8')
 
 
-def cite_evidence(text, sha, date):
+def in_context(up, kind, path, document, number):
+    """The site page that renders line number of document (site polish, Q2a): the Retrospectives page
+    at the heading above it for RETROSPECTIVE.md, the inspector's rendered view at it for a captured file."""
+    if kind == 'process' and path == 'RETROSPECTIVE.md':
+        headings = (HEADING.fullmatch(line) for line in reversed(document.splitlines()[:number]))
+        return '%sprocess/retrospectives/#%s' % (up, slug(next(h.group(2) for h in headings if h)))
+    return '%sspecification/#src=%s:%d:r&tab=0' % (up, path, number) if kind == 'capture' else None
+
+
+def cite_evidence(text, sha, date, up):
     """ADR-0016. Replace each cited link with its excerpt, pinned to its own revision:
     execution evidence to the capture, process evidence to the reviewed main revision sha.
     An excerpt missing at its revision stops the build; one that changed since the revision
@@ -47,16 +59,18 @@ def cite_evidence(text, sha, date):
         kind, path, cited, claim = match.group(1), match.group(2), html.unescape(match.group(3)), match.group(4)
         label, commit, day, read = sources[kind]
         try:
-            found = lines_holding(read(path), cited)
+            document = read(path)
         except (OSError, subprocess.CalledProcessError):
-            found = []
+            document = ''
+        found = lines_holding(document, cited)
         if len(found) != 1:
             raise SystemExit('Missing reference: %d lines of %s at %s hold "%s"' % (len(found), path, commit[:7], cited))
         number, line = found[0]
         if kind == 'process' and [quote for _, quote in lines_holding(shown(reviewed, path), cited)] != [line]:
             print('Review "%s": %s:%d at %s differs from %s' % (cited, path, number, commit[:7], reviewed[:7]),
                   file=sys.stderr)
-        return excerpt_html(claim, label, day, commit, path, number, line, cited)
+        return excerpt_html(claim, label, day, commit, path, number, line, cited,
+                            in_context(up, kind, path, document, number))
 
     text = CITED.sub(cite, text)
     if 'data-excerpt=' in text:
@@ -96,9 +110,10 @@ def copy_pages(source, folder, version, sha, date, fresh=True, recursive=True):
         target.parent.mkdir(parents=True, exist_ok=True)
         text = path.read_text(encoding='utf-8')
         if path.suffix == '.html':
-            text = local_page(text, '../' * len(target.relative_to(folder.parent).parts[:-1]), fresh)
+            up = '../' * len(target.relative_to(folder.parent).parts[:-1])
+            text = local_page(text, up, fresh)
             if 'data-excerpt=' in text:
-                text = cite_evidence(text, sha, date)
+                text = cite_evidence(text, sha, date, up)
         if path.name == 'source.js':
             text = localize_source_js(text, version)
         target.write_text(text, encoding='utf-8')
