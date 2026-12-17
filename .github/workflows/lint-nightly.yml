@@ -1,0 +1,53 @@
+name: Nightly page lint
+
+# Site polish, Q12; grader experience, Q47b
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+  issues: write
+
+jobs:
+  lint:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TITLE: Nightly page lint fails on main
+    steps:
+      - name: Skip when main has not changed since the last nightly run
+        id: changed
+        run: |
+          last=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow lint-nightly.yml --branch main \
+            --status completed --limit 20 --json databaseId,headSha,conclusion \
+            --jq "[.[] | select(.databaseId != $GITHUB_RUN_ID and (.conclusion == \"success\" or .conclusion == \"failure\"))][0].headSha // \"\"")
+          if [ "$GITHUB_EVENT_NAME" = schedule ] && [ "$last" = "$GITHUB_SHA" ]; then
+            echo "main is still at $GITHUB_SHA, linted by the last run"
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.changed.outputs.run == 'true'
+        with:
+          fetch-depth: 0  # the offline build reads the process evidence at its commit
+      - name: Lint every page of the offline build at the full viewport set, in both themes
+        if: steps.changed.outputs.run == 'true'
+        env:
+          LINT_VIEWPORTS: full
+        run: node --test showcase/build/lint/browser.test.js
+      - name: Open or update the one needs-triage issue
+        if: failure() && steps.changed.outputs.run == 'true'
+        run: |
+          body="The nightly page lint failed on $GITHUB_SHA: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          issue=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open \
+            --search "\"$TITLE\" in:title" --json number,title --jq ".[] | select(.title == \"$TITLE\") | .number" | head -n 1)
+          if [ -n "$issue" ]; then
+            gh issue comment "$issue" --repo "$GITHUB_REPOSITORY" --body "$body"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" --label needs-triage --body "$body"
+          fi

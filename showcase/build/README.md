@@ -62,6 +62,34 @@ the local server origin and fails on attempted external requests. Set
 CHROME to the executable if needed. The separate live check needs BRIDGE
 or ada/bin/bridge_main.
 
+## Page lint
+
+`lint/` checks every page of the offline build, the artifact Pages deploys,
+served on a local port in headless Chrome (site polish, Q4, Q8). Each page
+is loaded at each viewport in light and dark, and every rule checks it. In
+the browser suite the viewports are 390×844, 1366×768 and 1920×1080; with
+`LINT_VIEWPORTS=full` they are the eight sizes of grader experience Q47b:
+
+```sh
+node --test showcase/build/lint/browser.test.js
+LINT_VIEWPORTS=full node --test showcase/build/lint/browser.test.js
+```
+
+The nightly workflow `lint-nightly.yml` runs the full set on `main`, or
+when started by hand. A scheduled run is skipped when `main` has not
+changed since the last one. A failure opens one `needs-triage` issue,
+or comments on the one already open (site polish, Q12).
+
+A rule is one file of `lint/rules/`, found by the lint without a list to
+edit. It exports `check({ browser, page, events })`, which returns one
+string per problem. `events` holds every Chrome DevTools Protocol event
+since the page's navigation. A rule's test lints a fixture page of
+`lint/fixtures/` that has the defect and expects the rule to fail on it.
+
+| Rule | Fails on |
+| --- | --- |
+| `console` | an uncaught exception, a `console.error`, an error log entry, an HTTP error or a failed request |
+
 ## Local dependencies
 
 The generator copies vendor/ unchanged. The JS and CSS files come from

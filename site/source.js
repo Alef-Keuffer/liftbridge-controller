@@ -54,7 +54,7 @@
     };
   }
 
-  function mermaid(hljs) {
+  function mermaidGrammar(hljs) {
     return {
       name: "Mermaid",
       keywords: {
@@ -87,7 +87,7 @@
   const hljs = root.hljs;
   if (hljs) {
     hljs.registerLanguage("tla", tla);
-    hljs.registerLanguage("mermaid", mermaid);
+    hljs.registerLanguage("mermaid", mermaidGrammar);
     hljs.registerLanguage("expected", expected);
   }
 
