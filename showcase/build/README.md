@@ -83,12 +83,10 @@ or comments on the one already open (site polish, Q12).
 A rule is one file of `lint/rules/`, found by the lint without a list to
 edit. It exports `check({ browser, page, events })`, which returns one
 string per problem. `events` holds every Chrome DevTools Protocol event
-since the page's navigation. A rule's test lints a fixture page of
-`lint/fixtures/` that has the defect and expects the rule to fail on it.
-
-| Rule | Fails on |
-| --- | --- |
-| `console` | an uncaught exception, a `console.error`, an error log entry, an HTTP error or a failed request |
+since the page's navigation. Each rule file's first comment says what it
+fails on. Its test is `lint/<rule>.browser.test.js`, which lints a fixture
+page under `lint/fixtures/<rule>/` that has the defect and expects the rule
+to fail on it.
 
 ## Local dependencies
 
