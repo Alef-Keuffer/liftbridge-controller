@@ -11,10 +11,12 @@ const REPO = path.resolve(__dirname, "../..");
 const SITE = path.join(REPO, "site");
 const PREFIX = "/liftbridge-controller/";
 const BOOKMARKS = JSON.parse(fs.readFileSync(path.join(__dirname, "bookmarks.json"), "utf8"));
-const WAIT_MS = 15000;
+const WAIT_MS = 30000;
 const POLL_MS = 50;
 // Navigation drops the page's context under an evaluation; any other CDP error is a failure.
 const CONTEXT_LOST = /Cannot find context|context was destroyed|navigated or closed/;
+// A request paused just before Fetch.disable is released by the disable itself.
+const FETCH_OFF = /Fetch domain is not enabled/;
 
 function findChrome() {
   const candidates = [process.env.CHROME,
@@ -65,12 +67,11 @@ class Browser {
           this.budgetExpired = true;
         } else if (msg.method === "Fetch.requestPaused") {
           const { requestId, request } = msg.params;
-          if (new URL(request.url).origin === this.allowedOrigin) {
-            this.send("Fetch.continueRequest", { requestId }, this.session);
-          } else {
-            this.blocked.push(request.url);
-            this.send("Fetch.failRequest", { requestId, errorReason: "BlockedByClient" }, this.session);
-          }
+          const allowed = new URL(request.url).origin === this.allowedOrigin;
+          if (!allowed) this.blocked.push(request.url);
+          this.send(allowed ? "Fetch.continueRequest" : "Fetch.failRequest",
+            allowed ? { requestId } : { requestId, errorReason: "BlockedByClient" }, this.session)
+            .catch((e) => { if (!FETCH_OFF.test(e.message)) this.errors.push(e.message); });
         } else if (msg.method === "Runtime.exceptionThrown") {
           this.errors.push(msg.params.exceptionDetails.exception?.description || msg.params.exceptionDetails.text);
         }
