@@ -321,7 +321,7 @@ test("offline report renders captured Ada, SPEC diagrams and S1 without external
   await browser.send("Fetch.enable", {}, browser.session);
   await browser.go(base + "overview/index.html");
   await browser.until("document.querySelector('#revision')?.href");
-  assert.match(await browser.evalOrNull("getComputedStyle(document.querySelector('#revision'), '::after').content"), /internet/i);
+  assert.match(await browser.evalOrNull("getComputedStyle(document.querySelector('#revision'), '::after').content"), /↗/);
   await browser.until("document.fonts.ready.then(() => [...document.fonts].some(f => f.status === 'loaded'))");
   assert.deepEqual(browser.errors, []);
   await browser.evalOrNull("document.querySelector('.actions a[href=\"#process\"]').click(), true");
@@ -334,7 +334,7 @@ test("offline report renders captured Ada, SPEC diagrams and S1 without external
   assert.equal(await browser.evalOrNull(evidence + ".querySelector('blockquote').checkVisibility()"), true);
   const head = execFileSync("git", ["rev-parse", "HEAD"], { cwd: REPO, encoding: "utf8" }).trim();
   assert.match(await browser.evalOrNull(evidence + ".querySelector('a').href"), new RegExp("/blob/" + head + "/RETROSPECTIVE\\.md\\?plain=1#L41$"));
-  assert.match(await browser.evalOrNull("getComputedStyle(" + evidence + ".querySelector('a'), '::after').content"), /internet/i);
+  assert.match(await browser.evalOrNull("getComputedStyle(" + evidence + ".querySelector('a'), '::after').content"), /↗/);
   assert.match(await browser.evalOrNull(evidence + ".querySelector('small').innerText"), new RegExp("^Process \\d{4}-\\d\\d-\\d\\d / " + head.slice(0, 7) + "$"));
   const p1 = "[...document.querySelectorAll('details.evidence')].find(d => /P1/.test(d.textContent))";
   assert.equal(await browser.evalOrNull(p1 + ".querySelector('small').innerText"), "Capture 2026-12-11 / 66a6c80");
@@ -343,8 +343,8 @@ test("offline report renders captured Ada, SPEC diagrams and S1 without external
   await open(browser, player, "player.html?run=s1_main#step=5&src=SPEC.md:61:r;ada/src/system/road_controller.adb:92:c&tab=1");
   assert.deepEqual(browser.blocked, []);
   await browser.until("document.querySelector('.src-text .hljs-keyword')?.innerText", "highlighted Ada");
-  assert.doesNotMatch(await browser.evalOrNull("getComputedStyle(document.querySelector('#files a'), '::after').content"), /internet/i);
-  assert.match(await browser.evalOrNull("getComputedStyle(document.querySelector('.src-github'), '::after').content"), /internet/i);
+  assert.doesNotMatch(await browser.evalOrNull("getComputedStyle(document.querySelector('#files a'), '::after').content"), /↗/);
+  assert.match(await browser.evalOrNull("getComputedStyle(document.querySelector('.src-github'), '::after').content"), /↗/);
   await browser.evalOrNull("document.querySelector('.src-pick').click()");
   await browser.until("document.querySelector('.src-md pre.mermaid svg')?.getBoundingClientRect().width > 0", "SPEC diagram");
   await replaysToEnd(browser, "s1_main.actual.txt");

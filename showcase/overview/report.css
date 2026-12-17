@@ -13,7 +13,7 @@
   font: clamp(16px, 1.24vw, 21px)/1.5 system-ui, sans-serif;
   background: var(--paper);
   color: var(--ink);
-  scroll-padding-top: 6rem;
+  scroll-padding-top: calc(var(--header-height, 5rem) + 1rem);
 }
 :root[data-theme=dark] {
   color-scheme: dark;
@@ -75,6 +75,10 @@ footer {
   font-size: .85rem;
 }
 footer nav { flex-wrap: wrap; gap: .5rem 1rem }
+main thead th { position: sticky; top: var(--header-height, 0px); z-index: 1; background: var(--paper) }
+main tbody tr { scroll-margin-top: 3.5rem }
+/* A scroll container also holds its table's sticky header: wrap only a table wider than the viewport. */
+.table-scroll { overflow-x: auto; max-width: 100% }
 footer > a { margin-left: auto }
 @media (prefers-reduced-motion: no-preference) {
   .moving { transition: transform .6s ease-in-out }
@@ -82,12 +86,12 @@ footer > a { margin-left: auto }
 @media (max-width: 1120px) {
   header { flex-wrap: wrap; gap: .5rem }
   header nav { flex: 1 1 23rem; flex-wrap: wrap; gap: .35rem 1rem }
-  :root { scroll-padding-top: 10rem }
 }
 @media (max-width: 700px) {
   header { position: static }
   header nav { flex-basis: 100% }
   :root { scroll-padding-top: 1rem }
+  main thead th { top: 0 }
 }
 
 .evidence summary { cursor: pointer; color: var(--accent); font-weight: 650 }

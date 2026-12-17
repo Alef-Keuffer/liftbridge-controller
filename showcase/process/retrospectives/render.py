@@ -108,7 +108,7 @@ def cite(lines, number, quote, claim, team, revision):
     marked = html.escape(lines[number - 1].strip()).replace(html.escape(quote), '<mark>%s</mark>' % html.escape(quote), 1)
     return ('<dd><details class="evidence"><summary>%s <small>RETROSPECTIVE.md:%d</small></summary>'
             '<blockquote><code>RETROSPECTIVE.md:%d</code> %s</blockquote>'
-            '<a href="%s%s/RETROSPECTIVE.md?plain=1#L%d">Line %d on GitHub ↗</a> · %s</details></dd>') % (
+            '<a href="%s%s/RETROSPECTIVE.md?plain=1#L%d">Line %d on GitHub</a> · %s</details></dd>') % (
         claim, number, number, marked, GITHUB, revision, number, number, account)
 
 
