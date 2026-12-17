@@ -382,7 +382,7 @@ test("offline Overview evidence reads in context: SPEC.md and TEST.md in the ins
     await browser.until(drawer + "?.startsWith('" + name + ":" + line + "')", name + " in the inspector");
   }
   await browser.go(base + "overview/index.html");
-  assert.equal(await browser.evalOrNull("[...document.querySelectorAll('#assessment a')].find(a => a.innerText === 'Capture summary').getAttribute('href')"), "#facts");
+  await browser.until("[...document.querySelectorAll('#assessment a')].find(a => a.innerText === 'Capture summary')?.getAttribute('href') === '#facts'", "the capture summary linking to #facts");
 });
 
 // Site polish, defect 19
