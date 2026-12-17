@@ -26,8 +26,9 @@ its revision, or found on more than one line, stops the build. A process
 excerpt whose line differs from the revision pinned in Overview is named
 for review on stderr. A documentation-only rebuild changes only the process
 evidence in overview/index.html. Use a new empty directory
-for each build. Pages continues to build only committed site/ and the
-classic-baseline tag in a separate directory.
+for each build. Pages builds committed site/ at the root and the
+classic-baseline tag at classic/ until the release switches its default
+to this report ([Switch the default site](../deployment/README.md)).
 
 ## Sections
 
