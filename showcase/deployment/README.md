@@ -4,18 +4,19 @@ GitHub Pages serves one of two sites at `/liftbridge-controller/`, and
 Classic, the site at the `classic-baseline` tag, at
 `/liftbridge-controller/classic/` in both cases (grader experience, Q15, Q16,
 Q54). `showcase/build/build.py OUT VERSION --default classic|redesign`
-builds either artifact:
+builds either artifact. Pages deploys `redesign` by default since the
+release; the footer of every redesigned page links to Classic.
 
-- `classic`: the committed `site/` at the root, as before the release.
 - `redesign`: the redesigned report (`showcase/build/offline.py`) at the
   root, which opens Overview. Each top-level page of the current site, such
   as `player.html`, moves to its copy under `site/` with the same query and
   fragment, so every bookmark keeps working (Q50).
+- `classic`: the committed `site/` at the root, as before the release.
 
 ## Switch without a revert
 
 1. Open Actions, choose **Pages**, then **Run workflow** on `main`.
-2. Choose `classic` or `redesign` and run it. Its deploy replaces the site
+2. Choose `classic` to roll back, or `redesign`, and run it. Its deploy replaces the site
    until the next push to `main` touching `site/`, `showcase/` or the
    workflow.
 3. To keep that choice on later pushes, change the fallback of `DEFAULT` in
