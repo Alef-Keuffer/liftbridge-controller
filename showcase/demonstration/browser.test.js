@@ -29,17 +29,24 @@ const STOPS = [
 const at = (id) => `document.querySelector('#stops [data-stop=${id}]').click(), true`;
 const frameAddress = FRAME + ".contentWindow.location.pathname + " + FRAME + ".contentWindow.location.search + " + FRAME + ".contentWindow.location.hash";
 
-// Verifies: D8
-test("Demonstration rehearses every stop offline at 1366×768 and resumes where it left", { skip, timeout: 180000 }, async t => {
+async function offlineDemonstration(t) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "bridge-offline-demo-"));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   execFileSync("python3", [path.join(REPO, "showcase", "build", "offline.py"), root]);
   const { browser, base } = await staticSite(t, root);
-  const get = (expr) => browser.evalOrNull(expr);
   browser.allowedOrigin = new URL(base).origin;
   browser.blocked = [];
   await browser.send("Fetch.enable", {}, browser.session);
-  await browser.send("Emulation.setDeviceMetricsOverride", { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false }, browser.session);
+  return { browser, base, get: (expr) => browser.evalOrNull(expr) };
+}
+
+const viewport = (browser, width, height) =>
+  browser.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false }, browser.session);
+
+// Verifies: D8
+test("Demonstration rehearses every stop offline at 1366×768 and resumes where it left", { skip, timeout: 180000 }, async t => {
+  const { browser, base, get } = await offlineDemonstration(t);
+  await viewport(browser, 1366, 768);
 
   await browser.go(base + "demonstration/");
   await browser.until(READY.simulation, "the first stop");
@@ -99,6 +106,41 @@ test("Demonstration rehearses every stop offline at 1366×768 and resumes where 
   await get(at("s3"));
   await browser.until(`(${READY.simulation}) && ${frameAddress} === ${JSON.stringify(s3)}`, "S3 run 1 after reload");
 
+  assert.deepEqual(browser.errors, []);
+  assert.deepEqual(browser.blocked, []);
+});
+
+const HEADERS_SHOWN = `[document, ${INSIDE}].flatMap(d => [...d.querySelectorAll('header')]).filter(h => h.checkVisibility()).length`;
+const BRIDGE_IN_VIEW = `(() => {
+  const frame = ${FRAME}, scene = frame.contentDocument.querySelector('#scene svg');
+  if (!scene) return 'no bridge';
+  const box = frame.getBoundingClientRect(), r = scene.getBoundingClientRect();
+  const top = box.top + frame.clientTop + r.top, bottom = box.top + frame.clientTop + r.bottom;
+  return r.top >= -1 && r.bottom <= frame.contentWindow.innerHeight + 1 && r.height > 100
+    && top >= -1 && bottom <= innerHeight + 1 && box.left + r.left >= 0 && box.left + r.right <= innerWidth;
+})()`;
+
+// Verifies: D8
+test("Demonstration shows one site header and the whole bridge at 1366×768 and 390×844", { skip, timeout: 240000 }, async t => {
+  const { browser, base, get } = await offlineDemonstration(t);
+  for (const [width, height] of [[1366, 768], [390, 844]]) {
+    await viewport(browser, width, height);
+    await browser.go(base + "demonstration/");
+    await browser.until(READY.simulation, "the first stop at " + width);
+    for (const theme of ["light", "dark"]) {
+      await chooseTheme(browser, theme);
+      for (const [id, ready] of STOPS) {
+        await get(at(id));
+        const where = id + " " + theme + " " + width + "×" + height;
+        await browser.until(`location.hash === '#stop=${id}' && (${ready})`, where);
+        await browser.until(`${HEADERS_SHOWN} === 1`, where + ": one site header");
+        assert.equal(await get("document.querySelector('header').checkVisibility()"), true, where + ": the outer header");
+        if (await get("!!" + INSIDE + ".querySelector('#scene svg')")) {
+          await browser.until(BRIDGE_IN_VIEW + " === true", where + ": the whole bridge in view");
+        }
+      }
+    }
+  }
   assert.deepEqual(browser.errors, []);
   assert.deepEqual(browser.blocked, []);
 });
