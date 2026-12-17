@@ -77,7 +77,7 @@ footer {
 footer nav { flex-wrap: wrap; gap: .5rem 1rem }
 main thead th { position: sticky; top: var(--header-height, 0px); z-index: 1; background: var(--paper) }
 main tbody tr { scroll-margin-top: 3.5rem }
-/* A scroll container also holds its table's sticky header: wrap only a table wider than the viewport. */
+/* A scroll container also holds its table's sticky header, which then cannot stick to the page (#507): wrap only a table wider than the viewport. */
 .table-scroll { overflow-x: auto; max-width: 100% }
 main :is(.scroll, .table-scroll) thead th { top: 0 }
 footer > a { margin-left: auto }

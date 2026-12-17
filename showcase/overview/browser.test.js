@@ -250,7 +250,7 @@ test("Overview and Simulation follow the system and share a keyboard-accessible 
 
 // Verifies: S1, S5, T5
 test("Overview and Simulation keep text and diagram cues distinct in both themes", { skip }, async t => {
-  const { browser, base } = await staticSite(t, offlineBuild());
+  const { browser, base } = await staticSite(t, REPO);
   for (const page of ["overview", "simulation"]) {
     await browser.go(base + page + "/index.html");
     await browser.until("!!document.querySelector('#play:enabled')", page);
