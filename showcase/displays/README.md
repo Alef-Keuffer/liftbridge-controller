@@ -15,7 +15,8 @@ when no Chrome is found.
   (`#scene`), the event (`#event`) and the controls (`#play`) fit in one
   screen height wherever the page has them.
 - **High density**: 1728×1117 at 1× and at 2× gives the same viewport and
-  page size; only `devicePixelRatio` changes. Density is tested apart from
+  page width, and a page height within 1 pixel (text rounds to device
+  pixels); only `devicePixelRatio` changes. Density is tested apart from
   the layout space.
 - **Keyboard**: at 390×844 and 1366×768, 25 presses of Tab reach at least one
   control on each page, and every control reached has an outline or a box
