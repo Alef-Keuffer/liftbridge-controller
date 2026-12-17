@@ -37,13 +37,14 @@ def cells(row, blob, here=''):
 
 def line_html(line, cited, blob, here=''):
     """line's HTML as inline renders it, without its quote, heading or list marker, a table row as
-    its cells, and the first cited text outside a tag in <mark>; unmarked when the rendered cited
+    its cells, and the first cited text outside a tag or entity in <mark>; unmarked when the rendered cited
     text is not in it whole (site polish, Q2a)."""
     text, cited = (MARKER.fullmatch(part.strip()).group(1) for part in (line, cited))
     shown = cells if ROW.fullmatch(text) else inline
     rendered, needle = shown(text, blob, here), shown(cited, blob, here)
     at = rendered.find(needle)
-    while needle and at >= 0 and rendered.rfind('<', 0, at) > rendered.rfind('>', 0, at):
+    while needle and at >= 0 and (rendered.rfind('<', 0, at) > rendered.rfind('>', 0, at)
+                                  or rendered.rfind('&', 0, at) > rendered.rfind(';', 0, at)):
         at = rendered.find(needle, at + 1)
     if not needle or at < 0:
         return rendered

@@ -35,6 +35,9 @@ class LineHtml(unittest.TestCase):
         self.assertEqual(line_html('[adr](adr/1.md) adr', 'adr', BLOB),
                          '<a href="https://github.com/o/r/blob/abc/docs/adr/1.md"><mark>adr</mark></a> adr')
 
+    def test_mark_never_splits_an_entity(self):
+        self.assertEqual(line_html('a < b lt', 'lt', BLOB), 'a &lt; b <mark>lt</mark>')
+
     def test_cited_text_that_straddles_syntax_is_left_unmarked(self):
         self.assertEqual(line_html('a **b c** d', 'c** d', BLOB), 'a <strong>b c</strong> d')
 
