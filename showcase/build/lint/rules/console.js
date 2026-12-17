@@ -1,5 +1,6 @@
 "use strict";
 
+// Fails on an uncaught exception, a `console.error`, an error log entry, an HTTP error or a failed request.
 // Site polish, Q4
 function check({ events }) {
   const urls = new Map();
