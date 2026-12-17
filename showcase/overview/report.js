@@ -1,6 +1,6 @@
 "use strict";
 
-const script = document.currentScript.getAttribute("src");
+const script = document.currentScript.getAttribute("src").split("?")[0];
 const root = script === "report.js" ? "../" : script.replace(/overview\/report\.js$/, "");
 const overview = document.getElementById("overview");
 const report = overview ? "" : root + "overview/index.html";

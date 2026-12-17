@@ -77,6 +77,10 @@ test("External links carry ↗ instead of text, and the navigation is relative a
     }
     const nav = await browser.evalOrNull("[...document.querySelectorAll('header nav a, header .brand')].map(a => a.getAttribute('href'))");
     for (const href of nav || []) assert.doesNotMatch(href, /^[a-z]+:/, page + " navigation " + href);
+    if (nav?.length) {
+      assert.equal(await browser.evalOrNull("new URL(document.querySelector('header .brand').href).pathname"),
+        new URL(base).pathname + "overview/index.html", page + " logo");
+    }
   }
   await browser.go(base + "specification/index.html");
   await loaded(browser);
