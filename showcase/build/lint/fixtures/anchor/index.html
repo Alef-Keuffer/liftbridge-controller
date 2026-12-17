@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anchor fixture</title>
+<link rel="icon" href="data:,">
+<style>
+  header { position: sticky; top: 0; height: 80px; background: #eee }
+  .bar { position: sticky; top: 0; height: 40px; background: #ccc }
+  .gap { height: 1500px }
+</style>
+<header>A sticky header</header>
+<main>
+  <div class="bar">A sticky bar that overlaps the header once stuck</div>
+  <p><a href="#covered">covered</a> <a href="#fine">fine</a> <a href="#late">late</a> <a href="#step=3">a state field</a></p>
+  <div class="gap"></div>
+  <section id="covered" class="covered">Lands under the header and the bar.</section>
+  <div class="gap"></div>
+  <section id="fine" class="fine" style="scroll-margin-top: 100px">Lands clear of both.</section>
+  <div class="gap"></div>
+  <div id="later"></div>
+  <div class="gap"></div>
+</main>
+<script>
+  setTimeout(() => { document.getElementById("later").innerHTML = '<section id="late" class="late">Rendered after the jump.</section>'; }, 300);
+</script>
+</html>
