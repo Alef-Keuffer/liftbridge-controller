@@ -372,7 +372,7 @@ test("offline Overview evidence reads in context: SPEC.md and TEST.md in the ins
   const drawer = "(() => { const d = document.querySelector('.src-drawer'); return d && !d.hidden && d.querySelector('.src-where').textContent + ' ' + d.querySelector('[aria-pressed=true], .on')?.textContent; })()";
   await follow(control("Read property P1") + ".querySelector(':scope > a:last-child')");
   await browser.until(drawer + "?.startsWith('SPEC.md:61')", "SPEC.md:61 in the inspector");
-  assert.equal(await browser.evalOrNull("!!document.querySelector('.src-md')?.checkVisibility()"), true);
+  await browser.until("!!document.querySelector('.src-md')?.checkVisibility()", "SPEC.md rendered");
   await follow(control("Read the review findings") + ".querySelector(':scope > a:last-child')");
   await browser.until("document.readyState === 'complete' && location.pathname.endsWith('/process/retrospectives/')", "Retrospectives");
   assert.equal(await browser.evalOrNull("location.hash"), "#agents-mistakes-and-how-they-were-caught");
