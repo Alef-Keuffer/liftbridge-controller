@@ -117,9 +117,9 @@ def build_section(source, folder, version, sha, date):
     stamp(folder, version)
 
 
-def generate(out, process):
+def generate(out, process, version=None):
     sha, date = revision(process)
-    version = revision('HEAD')[0][:12]
+    version = version or revision('HEAD')[0][:12]
     out.mkdir(parents=True, exist_ok=True)
     if any(out.iterdir()):
         raise SystemExit('Choose an empty output directory.')

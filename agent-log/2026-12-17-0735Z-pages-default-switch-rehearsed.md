@@ -1,0 +1,11 @@
+# Pages default switch rehearsed between Classic and the redesign
+
+- **Who:** Alef Keuffer, test driver (Ada/SPARK owner; showcase under ADR-0015)
+- **Tools:** T3 Code with Claude Code (Claude Opus 5.5); skills `implement` (user skill), `mattpocock-skills:code-review`, `mattpocock-skills:pr`
+- **Goal:** #323, rehearse deployment, offline use and Classic recovery before the release (#324)
+- **Context given:** issue #323, `.claude/skills/run-waves/ticket-thread.md`, grader experience Q15, Q16, Q50, Q52a, Q54
+- **Prompt (summary):** implement #323 as test driver, then open the PR; skip the final `./check` and run only targeted tests.
+- **Outcome:** accepted for review. `showcase/build/build.py` takes `--default classic|redesign`. With `redesign`, the root is the report from `offline.py`, and each top-level page of the current site (`player.html`, `compare.html`, `trace.html`, `model.html`) moves to its copy under `site/` with the same query and fragment, so the bookmarks keep working. Classic stays at `classic/`, unchanged in both states. `pages.yml` gains a `workflow_dispatch` choice, `classic` by default, so a push still deploys Classic until #324 and the default can switch back without a revert. `offline.generate` takes an optional `version`, so both halves carry the Pages version; `offline.py` was outside the predicted write set. New `showcase/deployment/browser.test.js` builds both artifacts, checks every recorded bookmark at the root in both states and at `classic/`, and visits every demonstration stop with external requests blocked in a fresh Chrome profile. `showcase/deployment/README.md` gives the switch procedure.
+- **Verification:** `python3 -m unittest test_build` (20 tests) and `node --test showcase/deployment/browser.test.js` passed locally; removing the fragment from the moved pages made the browser test fail. As asked, the final `./check` and the implementation commands were not run before `finishsession.py`; CI runs them. No real Pages deploy was run: the switch was rehearsed on local builds only.
+- **Where it was wrong:** the first Classic check compared addresses exactly; Classic reorders the fragment's parameters, so it now compares them as the shared harness does.
+- **Caught by:** the first run of the new browser test.
