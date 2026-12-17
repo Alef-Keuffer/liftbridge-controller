@@ -145,6 +145,8 @@ async function load() {
 
   results(summary, model);
   s3Counts(s3);
+  // The browser jumps to the fragment before the capture fills the page above it.
+  if (location.hash) byId(location.hash.slice(1))?.scrollIntoView();
 
   const follow = event => {
     const holder = event.target.closest(".method, [data-method]");
