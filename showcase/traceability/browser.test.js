@@ -7,6 +7,7 @@ const os = require("node:os");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
 const { REPO, SITE, BOOKMARKS, shown, staticSite, skip } = require("../build/harness.js");
+const { PULL_REQUEST } = require("../build/lint/lint.js");
 
 async function offlineSite(t, prefix) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
@@ -113,7 +114,7 @@ test("Traceability opens old trace bookmarks, inspects side by side or focused, 
     require("../../site/source-core.js").sideBySide(TRACE_IDS.ids.T5, TRACE_IDS.kinds).map((p) => p.path + ":" + p.line));
   assert.ok(await browser.evalOrNull(`(() => {
     const dr = document.querySelector('.src-drawer').getBoundingClientRect();
-    const card = document.querySelector('.trace-id').getBoundingClientRect();
+    const card = document.getElementById('id-T5').getBoundingClientRect();
     return dr.left > 0 && card.right <= dr.left && card.width > 300 && document.documentElement.scrollWidth <= innerWidth;
   })()`), "the ids stay readable beside the inspector");
   await browser.evalOrNull("document.querySelector('.src-close').click(), true");
@@ -138,4 +139,47 @@ test("Traceability opens old trace bookmarks, inspects side by side or focused, 
   assert.equal(await browser.evalOrNull("location.hash"), "#q=T5");
   assert.deepEqual(browser.errors, []);
   assert.deepEqual(browser.blocked, []);
+});
+
+// Site polish, Q10; defects 5, 6, 7 and 8
+const LANDED = (id) => `(() => {
+  const target = document.getElementById(${JSON.stringify(id)}).getBoundingClientRect();
+  const heading = document.getElementById(${JSON.stringify(id)}).closest('.trace-id').querySelector('.trace-head').getBoundingClientRect();
+  const search = document.querySelector('.search').getBoundingClientRect();
+  const header = document.querySelector('header');
+  const stuck = getComputedStyle(header).position === 'sticky';
+  return { scrollY, searchClearOfHeader: !stuck || search.top >= header.getBoundingClientRect().bottom - 1,
+    headingBelowSearch: heading.top >= search.bottom - 1, targetInView: target.top >= (${JSON.stringify(id)}.startsWith('id-') ? search.bottom : heading.bottom) - 1
+      && (target.bottom <= innerHeight + 1 || target.height > innerHeight) };
+})()`;
+
+test("Traceability deep links land with their heading below the sticky boxes, at each lint viewport", { skip }, async t => {
+  const { browser, base } = await offlineSite(t, "bridge-offline-trace-land-");
+  for (const viewport of PULL_REQUEST) {
+    await browser.send("Emulation.setDeviceMetricsOverride", viewport, browser.session);
+    for (const id of ["id-P4", "at-P4.3"]) {
+      await browser.go(base + "traceability/index.html#" + id);
+      await browser.until(TRACE_READY + " && document.getElementById('id-P4').closest('details').open && scrollY > 0", id + " landed");
+      const at = viewport.width + "×" + viewport.height + " #" + id;
+      assert.deepEqual(await browser.evalOrNull(LANDED(id)), { scrollY: await browser.evalOrNull("scrollY"),
+        searchClearOfHeader: true, headingBelowSearch: true, targetInView: true }, at);
+    }
+  }
+  assert.deepEqual(browser.errors, []);
+});
+
+test("Traceability collapses each kind to a summary row with its counts, a few screens tall, and expands it on click", { skip }, async t => {
+  const { browser, base } = await offlineSite(t, "bridge-offline-trace-groups-");
+  await browser.send("Emulation.setDeviceMetricsOverride", { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false }, browser.session);
+  await browser.go(base + "traceability/index.html");
+  await browser.until(TRACE_READY, "the trace page");
+  const lines = (kind) => Object.entries(TRACE_IDS.lines).filter(([id]) => id.replace(/\d+$/, "") === kind).flatMap(([, l]) => l).length;
+  const summaries = await browser.evalOrNull("[...document.querySelectorAll('.trace-group:not([open]) summary')].map(s => s.textContent)");
+  assert.equal(summaries[0], "Journeys2 ids · " + lines("J") + " captured lines");
+  assert.ok(summaries.includes("Properties12 ids · " + lines("P") + " captured lines"), summaries.join(" | "));
+  assert.ok(await browser.evalOrNull("document.documentElement.scrollHeight <= 3 * innerHeight"), "the collapsed page fits in three screens");
+  assert.equal(await browser.evalOrNull("document.getElementById('id-P4').checkVisibility()"), false);
+  await browser.evalOrNull("[...document.querySelectorAll('.trace-group summary')].find(s => s.textContent.startsWith('Properties')).click(), true");
+  assert.ok(await browser.evalOrNull("document.getElementById('id-P4').getBoundingClientRect().height > 0"), "P4 is shown");
+  assert.deepEqual(browser.errors, []);
 });
