@@ -54,6 +54,7 @@ test("Simulation holds Step steady while the S5 log and diagram follow", { skip 
   assert.deepEqual(browser.errors, []);
 });
 
+// Verifies: S5
 test("Simulation says why Inspect source is disabled at the start and what enables it", { skip }, async t => {
   const { browser, base } = await staticSite(t, REPO);
   await browser.go(base + "simulation/index.html");
@@ -62,14 +63,25 @@ test("Simulation says why Inspect source is disabled at the start and what enabl
     const inspect = document.getElementById('inspect');
     const ids = (inspect.getAttribute('aria-describedby') || '').split(' ').filter(Boolean);
     const shown = ids.map(id => document.getElementById(id)).filter(el => el && el.checkVisibility());
-    return { disabled: inspect.disabled, text: shown.map(el => el.textContent).join(' ') };
+    inspect.focus();
+    return { disabled: inspect.ariaDisabled, focused: document.activeElement === inspect,
+      text: shown.map(el => el.textContent).join(' ') };
   })()`;
+  for (const [width, height] of [[360,740], [1440,900]]) {
+    await browser.send("Emulation.setDeviceMetricsOverride",
+      { width, height, deviceScaleFactor: 1, mobile: false }, browser.session);
+    assert.ok(await browser.evalOrNull("(m => m.scrollHeight <= m.clientHeight)(document.getElementById('match'))"),
+      "explanation fits unclipped at " + width);
+  }
   const start = await browser.evalOrNull(why);
-  assert.equal(start.disabled, true);
+  assert.equal(start.disabled, "true");
+  assert.equal(start.focused, true, "keyboard reaches the disabled control and its description");
   assert.match(start.text, /no expected line/);
   assert.match(start.text, /Step/);
+  await browser.evalOrNull("document.getElementById('inspect').click(), true");
+  assert.equal(await browser.evalOrNull("document.querySelector('.src-drawer:not([hidden])')"), null, "nothing to inspect at the start");
   await browser.evalOrNull("document.getElementById('step').click(), true");
-  assert.deepEqual(await browser.evalOrNull(why), { disabled: false, text: "" });
+  assert.deepEqual(await browser.evalOrNull(why), { disabled: "false", focused: true, text: "" });
   assert.equal(await browser.evalOrNull("document.getElementById('inspect-why').checkVisibility()"), false);
   assert.deepEqual(browser.errors, []);
 });

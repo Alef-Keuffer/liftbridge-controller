@@ -23,9 +23,9 @@ Under the diagram are the line's ids and the expected line it matched,
 with any bounds. The verdicts are the capture's own.
 
 Inspect source pauses playback and opens the matched expected line in the
-source inspector (overview/inspector.js). On a step with no matched expected line,
-step 0 included, it is disabled and the text under the diagram, which it
-names as its description, says why and that Step enables it. Click an id chip or its ▾ menu to
+source inspector (overview/inspector.js). At step 0, which matches no expected line,
+it is disabled but keeps keyboard focus, and the text under the diagram,
+read as its description, says why and that Step enables it. Click an id chip or its ▾ menu to
 open linked Markdown, Mermaid diagrams, TLA+ or implementation code at the
 cited range, with the capture revision and GitHub permalink; tabs and deep
 links (`#step=…&src=…&tab=…`) follow the player's format. Wide screens inspect
