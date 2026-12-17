@@ -156,7 +156,11 @@
   function mermaid() {
     mermaidReady = mermaidReady || script(MERMAID).then(() => {
       const dark = root.matchMedia && root.matchMedia("(prefers-color-scheme: dark)").matches;
-      root.mermaid.initialize({ startOnLoad: false, theme: dark ? "dark" : "neutral", securityLevel: "strict" });
+      root.mermaid.initialize({
+        startOnLoad: false, theme: dark ? "dark" : "neutral", securityLevel: "strict",
+        // Mermaid's dark edge labels fail WCAG AA contrast without it (#486).
+        themeVariables: dark ? { edgeLabelBackground: "#333" } : {},
+      });
       return root.mermaid;
     });
     return mermaidReady;
