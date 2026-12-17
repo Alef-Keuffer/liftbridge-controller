@@ -13,7 +13,7 @@ on:
         description: Site at the root; Classic stays at classic/ either way
         type: choice
         options: [classic, redesign]
-        default: classic
+        default: redesign
 
 permissions:
   contents: read
@@ -41,7 +41,7 @@ jobs:
       # Switching the default: grader experience Q54, showcase/deployment/README.md.
       - name: Build the artifact
         env:
-          DEFAULT: ${{ inputs.default || 'classic' }}
+          DEFAULT: ${{ inputs.default || 'redesign' }}
         run: python3 showcase/build/build.py _site "${GITHUB_SHA::12}" --default "$DEFAULT"
       - uses: actions/upload-pages-artifact@v3
         with:
