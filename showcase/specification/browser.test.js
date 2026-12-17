@@ -122,7 +122,7 @@ test("Specification quotes its diagrams and requirements from the captured SPEC.
         return .2126 * linear(r) + .7152 * linear(g) + .0722 * linear(b);
       }
       const contrast = (a, b) => { const x = luminance(a), y = luminance(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
-      return [...document.querySelectorAll('figure svg :is(g.node, g.edgePaths) :is(rect, path, circle, polygon)')]
+      return [...document.querySelectorAll('figure svg :is(g.node, g.cluster, g.edgePaths) :is(rect, path, circle, polygon)')]
         .map(e => getComputedStyle(e)).filter(c => c.stroke !== 'none' && parseFloat(c.strokeWidth) > 0)
         .map(c => [c.stroke, contrast(c.stroke, paper)]).filter(([, ratio]) => ratio < 3);
     })()`);
