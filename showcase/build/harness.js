@@ -43,6 +43,7 @@ class Browser {
     this.next = 1;
     this.waiting = new Map();
     this.errors = [];
+    this.listeners = [];
     proc.once("exit", (code, signal) => {
       this.exitError = new Error("Chrome exited with " + (signal || code));
       for (const { reject } of this.waiting.values()) reject(this.exitError);
@@ -73,6 +74,7 @@ class Browser {
         } else if (msg.method === "Runtime.exceptionThrown") {
           this.errors.push(msg.params.exceptionDetails.exception?.description || msg.params.exceptionDetails.text);
         }
+        if (msg.method) for (const listen of this.listeners) listen(msg.method, msg.params);
       }
     });
   }
@@ -84,6 +86,12 @@ class Browser {
       this.waiting.set(id, { resolve, reject });
       this.proc.stdio[3].write(JSON.stringify({ id, method, params, sessionId }) + "\0");
     });
+  }
+
+  // listen(method, params) receives every CDP event of the browser; the returned function stops it.
+  on(listen) {
+    this.listeners.push(listen);
+    return () => { this.listeners = this.listeners.filter((l) => l !== listen); };
   }
 
   async evalOrNull(expr) {
