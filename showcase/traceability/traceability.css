@@ -14,6 +14,7 @@ h1 { font-size: 2.2rem }
 .search label { font-weight: 600 }
 #filter { flex: 1 1 16rem; max-width: 26rem; font: .95rem var(--mono); color: inherit; background: var(--paper); border: 1px solid var(--ink); padding: .45rem .6rem }
 .trace-group { border-bottom: 1px solid var(--rule) }
+.trace-group:not([open]) > .trace-id { display: none }
 .trace-group summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem 1rem; padding: .7rem 0; cursor: pointer }
 .group-name { font: 500 1.4rem var(--serif); letter-spacing: -.03em }
 .trace-group[open] summary { border-bottom: 2px solid }
