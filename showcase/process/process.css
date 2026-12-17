@@ -15,3 +15,7 @@ main section > p { max-width: 46rem; color: var(--muted) }
 .lane time { font: .8rem var(--mono); color: var(--muted) }
 .claim { margin: .15rem 0 }
 .who { font-size: .85rem; color: var(--muted); margin: 0 0 .3rem }
+#team table { border-collapse: collapse; margin: .8rem 0; max-width: 46rem; width: 100% }
+#team table th, #team table td { text-align: left; padding: .4rem .8rem .4rem 0; border-bottom: 1px solid var(--rule); vertical-align: top }
+#team ul, #practices ul { max-width: 46rem; padding-left: 1.2rem }
+#team li, #practices li { margin: .45rem 0 }
