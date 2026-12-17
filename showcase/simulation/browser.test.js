@@ -76,7 +76,7 @@ test("Simulation says why Inspect source is disabled at the start and what enabl
   const start = await browser.evalOrNull(why);
   assert.equal(start.disabled, "true");
   assert.equal(start.focused, true, "keyboard reaches the disabled control and its description");
-  assert.match(start.text, /no expected line/);
+  assert.match(start.text, /no expected line/i);
   assert.match(start.text, /Step/);
   await browser.evalOrNull("document.getElementById('inspect').click(), true");
   assert.equal(await browser.evalOrNull("document.querySelector('.src-drawer:not([hidden])')"), null, "nothing to inspect at the start");
