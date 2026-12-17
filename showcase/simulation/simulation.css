@@ -22,7 +22,7 @@ svg { height: 100% }
 #event { color: inherit; font-size: 1rem; font-weight: bold; min-height: 0 }
 .controls { margin: .85rem 0 .45rem; gap: .5rem }
 .controls button { width: 5.2rem; padding-inline: .25rem }
-button:disabled { opacity: .55; cursor: default }
+button:is(:disabled, [aria-disabled="true"]) { opacity: .55; cursor: default }
 #step { background: var(--accent); color: var(--paper); border-color: var(--accent); text-align: center }
 #count { margin-left: auto }
 .evidence { border-top: 2px solid; padding-top: .6rem }
