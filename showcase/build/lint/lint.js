@@ -11,8 +11,7 @@ const RULES = path.join(__dirname, "rules");
 const THEMES = ["light", "dark"];
 const QUIET_MS = 500;
 const POLL_MS = 50;
-// Pages loaded at once by the whole-site lint, each in a browser of its own.
-const TABS = 4;
+const BROWSERS = 4;
 
 const size = (width, height, deviceScaleFactor = 1) => ({ width, height, deviceScaleFactor, mobile: width < 600 });
 const PULL_REQUEST = [size(390, 844), size(1366, 768), size(1920, 1080)];
@@ -77,15 +76,15 @@ async function load(browser, url) {
   return events;
 }
 
-// Serves root, loads every page under it at each viewport in both themes, in up to tabs browsers at
+// Serves root, loads every page under it at each viewport in both themes, in up to count browsers at
 // once, and once the page has settled awaits onView({ browser, page, url, viewport, theme, events }),
 // events being every CDP event since the page's navigation. Returns the results of onView in the
 // order of page, viewport and theme. t.after receives the cleanup of the server and the browsers.
-async function eachView(t, root, sizes, onView, tabs = 1) {
+async function eachView(t, root, sizes, onView, count = 1) {
   const views = pagesOf(root).flatMap((page) => sizes.flatMap((viewport) => THEMES.map((theme) => ({ page, viewport, theme }))));
   const first = await staticSite(t, root);
   const browsers = [first.browser];
-  for (let i = 1; i < Math.min(tabs, views.length); i++) {
+  for (let i = 1; i < Math.min(count, views.length); i++) {
     const browser = await Browser.launch(CHROME);
     t.after(() => browser.close());
     browsers.push(browser);
@@ -121,7 +120,7 @@ async function lintSite(t, root, sizes = viewports(), only = null) {
       for (const problem of await rule.check({ browser, page: url, events })) found.push({ key: page + " " + rule.name + ": " + problem, at });
     }
     return found;
-  }, TABS);
+  }, BROWSERS);
   const grouped = new Map();
   for (const { key, at } of views.flat()) grouped.set(key, [...(grouped.get(key) || []), at]);
   return [...grouped].map(([key, at]) => key + " (at " + at.join(", ") + ")");
