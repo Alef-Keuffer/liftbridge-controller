@@ -5,16 +5,33 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Lift bridge controller · Guided demonstration</title>
   <link rel="stylesheet" href="../overview/report.css">
+  <link rel="stylesheet" href="demonstration.css">
   <script defer src="../overview/report.js"></script>
+  <script defer src="demonstration.js"></script>
 </head>
 <body data-section="Demonstration">
 <header></header>
 <main id="demonstration">
-  <section class="lead">
-    <p class="label">Demonstration / Guided demonstration</p>
+  <nav class="route" aria-label="Demonstration stops">
     <h1>Guided demonstration</h1>
-    <p>Planned in #320.</p>
-  </section>
+    <button id="previous">← Previous</button>
+    <div id="stops"></div>
+    <button id="next">Next →</button>
+    <strong id="where" aria-live="polite"></strong>
+    <button id="toggleNotes" aria-expanded="false" aria-controls="notes">Presenter notes</button>
+    <button id="open">Open page ↗</button>
+  </nav>
+  <div class="body">
+    <div id="stage">
+      <p id="message" role="alert" hidden></p>
+    </div>
+    <aside id="notes" aria-label="Presenter notes" hidden>
+      <h2 class="label">Point</h2><p id="point"></p>
+      <h2 class="label">Ids</h2><p id="noteIds"></p>
+      <h2 class="label">Evidence to inspect</h2><p id="evidence"></p>
+      <h2 class="label">Likely question</h2><p id="question"></p>
+    </aside>
+  </div>
 </main>
 <footer></footer>
 </body>
