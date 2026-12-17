@@ -7,23 +7,14 @@ h1 { font-size: 2.2rem }
 #counts li + li { margin-top: .3rem }
 #counts b { font-variant-numeric: tabular-nums }
 .search {
-  position: sticky; top: var(--header-height, 0px); z-index: 1; background: var(--paper);
+  position: sticky; top: 4.2rem; z-index: 1; background: var(--paper);
   display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem;
   margin-top: 1.25rem; padding: .6rem 0; border-block: 1px solid var(--rule);
 }
 .search label { font-weight: 600 }
 #filter { flex: 1 1 16rem; max-width: 26rem; font: .95rem var(--mono); color: inherit; background: var(--paper); border: 1px solid var(--ink); padding: .45rem .6rem }
-.trace-group { border-bottom: 1px solid var(--rule) }
-.trace-group summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem 1rem; padding: .7rem 0; cursor: pointer }
-.group-name { font: 500 1.4rem var(--serif); letter-spacing: -.03em }
-.trace-group[open] summary { border-bottom: 2px solid }
-.trace-id { padding: .9rem 0 1rem; border-bottom: 1px solid var(--rule) }
-.trace-id:last-child { border-bottom: 0 }
-.trace-id, .step { scroll-margin-top: calc(var(--search-height, 4rem) + .5rem) }
-.trace-head {
-  position: sticky; top: calc(var(--header-height, 0px) + var(--search-height, 4rem)); background: var(--paper);
-  display: flex; flex-wrap: wrap; align-items: baseline; gap: .4rem 1rem; padding-block: .3rem;
-}
+.trace-id { padding: .9rem 0 1rem; border-bottom: 1px solid var(--rule); scroll-margin-top: 9rem }
+.trace-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: .4rem 1rem }
 .trace-head h2 { font: bold 1.3rem var(--mono); letter-spacing: 0; color: var(--accent) }
 .trace-head .side { padding: .25rem .6rem; font-size: .82rem }
 .tally { margin-left: auto }
@@ -39,9 +30,10 @@ h1 { font-size: 2.2rem }
 .steps h3 { flex-basis: 100%; margin-bottom: .15rem; font-size: .78rem }
 .steps .step { font-weight: bold }
 .steps .step:focus { background: color-mix(in srgb, var(--accent) 14%, var(--paper)) }
-@media (max-width: 700px) {
+@media (max-width: 1120px) {
   .search { top: 0 }
-  .trace-head { top: var(--search-height, 4rem) }
+}
+@media (max-width: 700px) {
   .trace-id dl { grid-template-columns: 1fr; }
   .trace-id dt { margin-top: .3rem }
   .tally { margin-left: 0; flex-basis: 100% }
