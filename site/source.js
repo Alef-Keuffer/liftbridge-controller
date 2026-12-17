@@ -54,7 +54,7 @@
     };
   }
 
-  function mermaid(hljs) {
+  function mermaidGrammar(hljs) {
     return {
       name: "Mermaid",
       keywords: {
@@ -87,7 +87,7 @@
   const hljs = root.hljs;
   if (hljs) {
     hljs.registerLanguage("tla", tla);
-    hljs.registerLanguage("mermaid", mermaid);
+    hljs.registerLanguage("mermaid", mermaidGrammar);
     hljs.registerLanguage("expected", expected);
   }
 
@@ -156,7 +156,11 @@
   function mermaid() {
     mermaidReady = mermaidReady || script(MERMAID).then(() => {
       const dark = root.matchMedia && root.matchMedia("(prefers-color-scheme: dark)").matches;
-      root.mermaid.initialize({ startOnLoad: false, theme: dark ? "dark" : "neutral", securityLevel: "strict" });
+      root.mermaid.initialize({
+        startOnLoad: false, theme: dark ? "dark" : "neutral", securityLevel: "strict",
+        // Mermaid's dark edge labels fail WCAG AA contrast without it (#486).
+        themeVariables: dark ? { edgeLabelBackground: "#333" } : {},
+      });
       return root.mermaid;
     });
     return mermaidReady;
@@ -234,7 +238,7 @@
         }
         if (tab.error) {
           const p = el("p", "src-error", core.missingText(tab.path, tab.error, location.protocol) + " ");
-          const a = el("a", "", "Open it on GitHub ↗");
+          const a = el("a", "", "Open it on GitHub");
           a.href = github.href;
           a.target = "_blank";
           a.rel = "noopener";
@@ -268,7 +272,7 @@
           scroll.appendChild(el("p", "src-error", "No " + p.name + " location cites " + tab.path + "."));
         } else {
           if (p.label !== p.language) head.appendChild(el("span", "src-pane-kind", p.label));
-          const a = el("a", "src-where", p.path + ":" + p.line + " ↗");
+          const a = el("a", "src-where", p.path + ":" + p.line);
           a.href = ui.permalink(p.path, p.line);
           a.target = "_blank";
           a.rel = "noopener";
@@ -308,7 +312,7 @@
     const head = el("div", "src-head");
     const where = el("code", "src-where");
     const viewSlot = el("span", "src-views");
-    const github = el("a", "src-github", "Open on GitHub ↗");
+    const github = el("a", "src-github", "Open on GitHub");
     github.target = "_blank";
     github.rel = "noopener";
     head.append(where, viewSlot, github);

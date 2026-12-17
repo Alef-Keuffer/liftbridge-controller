@@ -167,7 +167,7 @@ class Fill(unittest.TestCase):
         self.assertEqual((data['revision'], data['date']), (sha, '2026-12-16'))
         page = built['index.html'].decode('utf-8')
         self.assertIn('Process evidence 2026-12-16 / %s' % sha[:7], page)
-        self.assertIn('<a href="metrics.json">', page)
+        self.assertIn('<a href="metrics.json" download>', page)
 
     def test_a_clean_rebuild_of_the_same_revision_is_identical(self):
         sha = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=REPO, text=True).strip()

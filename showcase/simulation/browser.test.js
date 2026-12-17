@@ -54,6 +54,38 @@ test("Simulation holds Step steady while the S5 log and diagram follow", { skip 
   assert.deepEqual(browser.errors, []);
 });
 
+// Verifies: S5
+test("Simulation says why Inspect source is disabled at the start and what enables it", { skip }, async t => {
+  const { browser, base } = await staticSite(t, REPO);
+  await browser.go(base + "simulation/index.html");
+  await browser.until("document.querySelector('#step')?.disabled === false", "S5 ready");
+  const why = `(() => {
+    const inspect = document.getElementById('inspect');
+    const ids = (inspect.getAttribute('aria-describedby') || '').split(' ').filter(Boolean);
+    const shown = ids.map(id => document.getElementById(id)).filter(el => el && el.checkVisibility());
+    inspect.focus();
+    return { disabled: inspect.ariaDisabled, focused: document.activeElement === inspect,
+      text: shown.map(el => el.textContent).join(' ') };
+  })()`;
+  for (const [width, height] of [[360,740], [1440,900]]) {
+    await browser.send("Emulation.setDeviceMetricsOverride",
+      { width, height, deviceScaleFactor: 1, mobile: false }, browser.session);
+    assert.ok(await browser.evalOrNull("(m => m.scrollHeight <= m.clientHeight)(document.getElementById('match'))"),
+      "explanation fits unclipped at " + width);
+  }
+  const start = await browser.evalOrNull(why);
+  assert.equal(start.disabled, "true");
+  assert.equal(start.focused, true, "keyboard reaches the disabled control and its description");
+  assert.match(start.text, /no expected line/i);
+  assert.match(start.text, /Step/);
+  await browser.evalOrNull("document.getElementById('inspect').click(), true");
+  assert.equal(await browser.evalOrNull("document.querySelector('.src-drawer:not([hidden])')"), null, "nothing to inspect at the start");
+  await browser.evalOrNull("document.getElementById('step').click(), true");
+  assert.deepEqual(await browser.evalOrNull(why), { disabled: "false", focused: true, text: "" });
+  assert.equal(await browser.evalOrNull("document.getElementById('inspect-why').checkVisibility()"), false);
+  assert.deepEqual(browser.errors, []);
+});
+
 // Verifies: S5, D8, T5
 test("Simulation pauses for source inspection on a narrow screen with reduced motion", { skip }, async t => {
   const { browser, base } = await staticSite(t, REPO);
@@ -261,8 +293,8 @@ test("Simulation inspects Markdown, diagrams and code on S3 Ada run 8 and S5 off
   assert.equal(await browser.evalOrNull("document.querySelector('.src-rev').textContent"), "Capture 2026-12-11 · 66a6c80");
   assert.match(await browser.evalOrNull("document.querySelector('.src-github').href"),
     /\/blob\/66a6c80c9ef1fcd2043d3103434eb1a8ab281a86\/ada\/src\/system\/river_controller\.adb#L68$/);
-  assert.match(await browser.evalOrNull("getComputedStyle(document.querySelector('.src-github'), '::after').content"), /internet/i);
-  assert.doesNotMatch(await browser.evalOrNull("getComputedStyle(document.querySelector('#expected a'), '::after').content"), /internet/i);
+  assert.match(await browser.evalOrNull("getComputedStyle(document.querySelector('.src-github'), '::after').content"), /↗/);
+  assert.doesNotMatch(await browser.evalOrNull("getComputedStyle(document.querySelector('#expected a'), '::after').content"), /↗/);
   assert.ok(await browser.evalOrNull(`(() => {
     const ev = document.getElementById('event').getBoundingClientRect();
     const dr = document.querySelector('.src-drawer').getBoundingClientRect();

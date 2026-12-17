@@ -177,7 +177,7 @@
     }
 
     // Plain click opens in the inspector; modified or middle click follows the permalink.
-    // local-capture tells offline.css not to append "(requires internet)" to in-app links.
+    // local-capture tells offline.css not to mark in-app links with ↗.
     function link(a, path, line, view) {
       if (!a.getAttribute("href")) a.href = options.permalink(path, line);
       a.classList.add("local-capture");

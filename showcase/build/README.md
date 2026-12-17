@@ -19,8 +19,11 @@ with an HTTP server. Live execution still uses the separate site/serve.py.
 The generator reads the working tree, stamps local assets with HEAD and
 labels process links with the selected commit and its date (default HEAD).
 Each Overview claim with a `data-excerpt` becomes an evidence control: the
-one line that holds the excerpt, its line permalink on GitHub, and the date
-and commit of its source. Execution excerpts come from the capture in
+one line that holds the excerpt, rendered, its line permalink on GitHub, then
+a "Read in context" link, and the date and commit of its source. Read in
+context opens the passage on this site: RETROSPECTIVE.md on Retrospectives at
+the heading above the line, a captured file in the inspector's rendered view
+of Specification at the line (site polish, Q2a). Execution excerpts come from the capture in
 site/runs, process excerpts from the selected commit. A excerpt missing at
 its revision, or found on more than one line, stops the build. A process
 excerpt whose line differs from the revision pinned in Overview is named
@@ -61,6 +64,41 @@ Pages artifact against both Git trees. The offline Chrome test allows only
 the local server origin and fails on attempted external requests. Set
 CHROME to the executable if needed. The separate live check needs BRIDGE
 or ada/bin/bridge_main.
+
+## Page lint
+
+`lint/` checks every page of the offline build, the artifact Pages deploys,
+served on a local port in headless Chrome (site polish, Q4, Q8). Each page
+is loaded at each viewport in light and dark, four loads at once, each in a
+Chrome of its own, and every rule checks it. In
+the browser suite the viewports are 390×844, 1366×768 and 1920×1080; with
+`LINT_VIEWPORTS=full` they are the eight sizes of grader experience Q47b:
+
+```sh
+node --test showcase/build/lint/browser.test.js
+LINT_VIEWPORTS=full node --test showcase/build/lint/browser.test.js
+```
+
+`LINT_RULES` limits the lint to the rules it names, comma-separated, as
+the rule files are named; an unknown name fails the run:
+
+```sh
+LINT_RULES=contrast node --test showcase/build/lint/browser.test.js
+LINT_RULES=overflow,placeholder node --test showcase/build/lint/browser.test.js
+```
+
+The nightly workflow `lint-nightly.yml` runs the full set on `main`, or
+when started by hand. A scheduled run is skipped when `main` has not
+changed since the last one. A failure opens one `needs-triage` issue,
+or comments on the one already open (site polish, Q12).
+
+A rule is one file of `lint/rules/`, found by the lint without a list to
+edit. It exports `check({ browser, page, events })`, which returns one
+string per problem. `events` holds every Chrome DevTools Protocol event
+since the page's navigation. Each rule file's first comment says what it
+fails on. Its test is `lint/<rule>.browser.test.js`, which lints a fixture
+page under `lint/fixtures/<rule>/` that has the defect and expects the rule
+to fail on it.
 
 ## Local dependencies
 

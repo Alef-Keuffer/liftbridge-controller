@@ -106,7 +106,7 @@ function replay(impl, data, run, spec, idIndex, start) {
       const target = Math.min(SourceCore.stepOf(location.hash.slice(1)) || 0, last);
       if (target !== index) show(target);
     },
-    fallbackFocus: () => (byId("inspect").disabled ? byId("step") : byId("inspect")),
+    fallbackFocus: () => (byId("inspect").ariaDisabled === "true" ? byId("step") : byId("inspect")),
   });
 
   const checks = SourceCore.runVerdict(run, data.alternatives).checks;
@@ -160,7 +160,10 @@ function replay(impl, data, run, spec, idIndex, start) {
     }
     byId("revision").href = "../site/" + SourceCore.playerHref(data.name, run.file, index || null, impl.name);
     scrub.value = String(index);
-    byId("inspect").disabled = !exp;
+    byId("inspect").ariaDisabled = String(!exp);
+    byId("inspect-why").hidden = Boolean(exp);
+    if (exp) byId("inspect").removeAttribute("aria-describedby");
+    else byId("inspect").setAttribute("aria-describedby", "inspect-why");
     byId("back").disabled = index === 0;
     byId("step").disabled = index === last;
     SourceDrawer.writeHash(SourceCore.withStep(location.hash.slice(1), index));
@@ -175,9 +178,10 @@ function replay(impl, data, run, spec, idIndex, start) {
   }
 
   byId("inspect").onclick = () => {
-    show(index);
     const exp = run.expected[index - 1];
-    if (exp) inspector.open("scenarios/" + data.name + ".expected.txt", exp.line, "c", byId("inspect"));
+    if (!exp) return;
+    show(index);
+    inspector.open("scenarios/" + data.name + ".expected.txt", exp.line, "c", byId("inspect"));
   };
   byId("step").onclick = () => show(index + 1);
   byId("back").onclick = () => show(index - 1);

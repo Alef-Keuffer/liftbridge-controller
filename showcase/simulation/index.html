@@ -49,7 +49,7 @@
       <div class="tools">
         <label><span>Speed</span> <select id="speed"><option value="1">1×</option><option value="4" selected>4×</option><option value="16">16×</option></select></label>
         <small id="skip">Long waits shortened</small>
-        <button id="inspect" disabled>Inspect source</button>
+        <button id="inspect" aria-disabled="true" aria-describedby="inspect-why">Inspect source</button>
       </div>
     </div>
   </section>
@@ -57,7 +57,7 @@
     <div class="provenance"><span id="verdicts"></span><a id="revision" href="../site/player.html">Full player ↗</a></div>
     <h2 class="label">Controller transitions</h2>
     <div id="diagram"></div>
-    <p id="match"><span id="ids"></span> <span id="expected"></span></p>
+    <p id="match"><span id="ids"></span> <span id="expected"></span><span id="inspect-why">No expected line at the start: press Step to inspect source.</span></p>
     <div class="logTitle"><h2 class="label">Actual log</h2><span>Time in seconds</span></div>
     <div id="log" tabindex="0" role="region" aria-label="Actual log"></div>
   </section>

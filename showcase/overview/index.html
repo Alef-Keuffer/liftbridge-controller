@@ -20,7 +20,7 @@
       <p class="label">Concurrent systems / Project report</p>
       <h1>One specification.<br>Three languages.</h1>
       <p>Cars need the span down. Boats need it raised. In each language, three controllers coordinate by message. We checked their timing and safety against one specification.</p>
-      <table>
+      <table id="passed">
         <caption><a href="#verification">Scenarios passed per check ↓</a></caption>
         <thead><tr><th>Language</th><th>tracecheck</th><th>safetycheck</th></tr></thead>
         <tbody id="results"></tbody>
@@ -77,16 +77,16 @@
       <tbody>
         <tr><th scope="row">Requirements specification quality</th><td>SPEC.md: context, journeys, flows, properties, constraints</td>
           <td><a href="../specification/">Specification</a></td>
-          <td><a href="../site/runs/src/SPEC.md">Captured SPEC.md</a></td></tr>
+          <td><a href="../specification/#src=SPEC.md:1:r&amp;tab=0">Captured SPEC.md</a></td></tr>
         <tr><th scope="row">Design specification quality</th><td>SPEC.md: structure, state machines, messages, decisions</td>
           <td><a href="../specification/">Specification</a>, <a href="../traceability/">Traceability</a></td>
-          <td><a href="../site/runs/src/SPEC.md">Captured SPEC.md</a>, <a href="../verification/model.html">Model checking</a></td></tr>
+          <td><a href="../specification/#src=SPEC.md:1:r&amp;tab=0">Captured SPEC.md</a>, <a href="../verification/model.html">Model checking</a></td></tr>
         <tr><th scope="row">Test specification quality</th><td>TEST.md, scenarios and expected logs</td>
           <td><a href="../verification/">Verification</a></td>
-          <td><a href="../site/runs/src/TEST.md">Captured TEST.md</a>, <a data-capture="scenarios">scenarios/</a></td></tr>
+          <td><a href="../specification/#src=TEST.md:1:r&amp;tab=0">Captured TEST.md</a>, <a data-capture="scenarios">scenarios/</a></td></tr>
         <tr><th scope="row">Working solution, consistent with specs, passing the tests</th><td>Code and tests: three controllers, their test drivers and one command each</td>
           <td><a href="../simulation/">Simulation</a>, <a href="../compare/index.html?run=s1_main">Compare logs</a></td>
-          <td><a href="#results">Scenarios passed per check</a>, <a href="../site/runs/summary.json">Capture summary</a>, <a data-process="README.md">README.md</a></td></tr>
+          <td><a href="#passed">Scenarios passed per check</a>, <a href="#facts">Capture summary</a>, <a data-process="README.md">README.md</a></td></tr>
         <tr><th scope="row">Agent context files and logs</th><td>Agent files: AGENTS.md and the agent log</td>
           <td><a href="../process/">Process</a>, <a href="../process/corrections/">Corrections</a></td>
           <td><a data-process="AGENTS.md">AGENTS.md</a>, <a data-process="agent-log">agent-log/</a></td></tr>

@@ -7,6 +7,9 @@ const os = require("node:os");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
 const { REPO, PREFIX, open, pick, replaysToEnd, staticSite, skip, chooseTheme } = require("../build/harness.js");
+const { FULL, PULL_REQUEST, offlineBuild } = require("../build/lint/lint.js");
+
+const MAX_BAND_REM = 7;
 
 async function openOverview(browser, base) {
   await browser.go(base + "overview/index.html");
@@ -196,7 +199,7 @@ test("Overview, Simulation, Compare, Specification and Process share report dest
     await browser.go(base + page + "/index.html");
     await browser.until("!!document.querySelector('header nav')", "report navigation");
     const footer = await browser.evalOrNull("Array.from(document.querySelectorAll('footer a'), a => a.href)");
-    for (const file of ["site/player.html", "compare/index.html", "traceability/", "verification/model.html", "site/runs/src/SPEC.md", "site/runs/src/TEST.md"]) {
+    for (const file of ["site/player.html", "compare/index.html", "traceability/", "verification/model.html", "specification/index.html#src=SPEC.md:1:r", "specification/index.html#src=TEST.md:1:r"]) {
       assert.ok(footer.includes(base + file), file);
       assert.equal((await fetch(base + file)).status, 200);
     }
@@ -321,7 +324,7 @@ test("offline report renders captured Ada, SPEC diagrams and S1 without external
   await browser.send("Fetch.enable", {}, browser.session);
   await browser.go(base + "overview/index.html");
   await browser.until("document.querySelector('#revision')?.href");
-  assert.match(await browser.evalOrNull("getComputedStyle(document.querySelector('#revision'), '::after').content"), /internet/i);
+  assert.match(await browser.evalOrNull("getComputedStyle(document.querySelector('#revision'), '::after').content"), /↗/);
   await browser.until("document.fonts.ready.then(() => [...document.fonts].some(f => f.status === 'loaded'))");
   assert.deepEqual(browser.errors, []);
   await browser.evalOrNull("document.querySelector('.actions a[href=\"#process\"]').click(), true");
@@ -333,8 +336,10 @@ test("offline report renders captured Ada, SPEC diagrams and S1 without external
   assert.match(await browser.evalOrNull(evidence + ".querySelector('blockquote').innerText"), /^RETROSPECTIVE\.md:41\n.*waiting-car arrival order/);
   assert.equal(await browser.evalOrNull(evidence + ".querySelector('blockquote').checkVisibility()"), true);
   const head = execFileSync("git", ["rev-parse", "HEAD"], { cwd: REPO, encoding: "utf8" }).trim();
-  assert.match(await browser.evalOrNull(evidence + ".querySelector('a').href"), new RegExp("/blob/" + head + "/RETROSPECTIVE\\.md\\?plain=1#L41$"));
-  assert.match(await browser.evalOrNull("getComputedStyle(" + evidence + ".querySelector('a'), '::after').content"), /internet/i);
+  assert.deepEqual(await browser.evalOrNull("[..." + evidence + ".querySelectorAll(':scope > a')].map(a => a.innerText)"),
+    ["Line 41 on GitHub", "Read in context"]);
+  assert.match(await browser.evalOrNull(evidence + ".querySelector(':scope > a').href"), new RegExp("/blob/" + head + "/RETROSPECTIVE\\.md\\?plain=1#L41$"));
+  assert.match(await browser.evalOrNull("getComputedStyle(" + evidence + ".querySelector(':scope > a'), '::after').content"), /↗/);
   assert.match(await browser.evalOrNull(evidence + ".querySelector('small').innerText"), new RegExp("^Process \\d{4}-\\d\\d-\\d\\d / " + head.slice(0, 7) + "$"));
   const p1 = "[...document.querySelectorAll('details.evidence')].find(d => /P1/.test(d.textContent))";
   assert.equal(await browser.evalOrNull(p1 + ".querySelector('small').innerText"), "Capture 2026-12-11 / 66a6c80");
@@ -343,8 +348,8 @@ test("offline report renders captured Ada, SPEC diagrams and S1 without external
   await open(browser, player, "player.html?run=s1_main#step=5&src=SPEC.md:61:r;ada/src/system/road_controller.adb:92:c&tab=1");
   assert.deepEqual(browser.blocked, []);
   await browser.until("document.querySelector('.src-text .hljs-keyword')?.innerText", "highlighted Ada");
-  assert.doesNotMatch(await browser.evalOrNull("getComputedStyle(document.querySelector('#files a'), '::after').content"), /internet/i);
-  assert.match(await browser.evalOrNull("getComputedStyle(document.querySelector('.src-github'), '::after').content"), /internet/i);
+  assert.doesNotMatch(await browser.evalOrNull("getComputedStyle(document.querySelector('#files a'), '::after').content"), /↗/);
+  assert.match(await browser.evalOrNull("getComputedStyle(document.querySelector('.src-github'), '::after').content"), /↗/);
   await browser.evalOrNull("document.querySelector('.src-pick').click()");
   await browser.until("document.querySelector('.src-md pre.mermaid svg')?.getBoundingClientRect().width > 0", "SPEC diagram");
   await replaysToEnd(browser, "s1_main.actual.txt");
@@ -352,6 +357,44 @@ test("offline report renders captured Ada, SPEC diagrams and S1 without external
   assert.deepEqual(browser.blocked, []);
   for (const section of ["overview", "site"]) {
     assert.ok(server.requests.includes("GET " + PREFIX + section + "/version.json"));
+  }
+});
+
+// Site polish, Q2a, defect 2
+test("offline Overview evidence reads in context: SPEC.md and TEST.md in the inspector's rendered view, RETROSPECTIVE.md on Retrospectives", { skip }, async t => {
+  const { browser, base } = await staticSite(t, offlineBuild());
+  const follow = async (selector) => {
+    await browser.go(base + "overview/index.html");
+    await browser.until("!!document.querySelector('#revision')", "Overview capture");
+    await browser.evalOrNull("location.href = " + selector + ".href, true");
+  };
+  const control = (text) => "[...document.querySelectorAll('details.evidence')].find(d => d.textContent.includes(" + JSON.stringify(text) + "))";
+  const drawer = "(() => { const d = document.querySelector('.src-drawer'); return d && !d.hidden && d.querySelector('.src-where').textContent + ' ' + d.querySelector('[aria-pressed=true], .on')?.textContent; })()";
+  await follow(control("Read property P1") + ".querySelector(':scope > a:last-child')");
+  await browser.until(drawer + "?.startsWith('SPEC.md:61')", "SPEC.md:61 in the inspector");
+  await browser.until("!!document.querySelector('.src-md')?.checkVisibility()", "SPEC.md rendered");
+  await follow(control("Read the review findings") + ".querySelector(':scope > a:last-child')");
+  await browser.until("document.readyState === 'complete' && location.pathname.endsWith('/process/retrospectives/')", "Retrospectives");
+  assert.equal(await browser.evalOrNull("location.hash"), "#agents-mistakes-and-how-they-were-caught");
+  assert.equal(await browser.evalOrNull("!!document.getElementById('agents-mistakes-and-how-they-were-caught')"), true);
+  for (const [name, line] of [["SPEC.md", 1], ["TEST.md", 1]]) {
+    await follow("[...document.querySelectorAll('#assessment a')].find(a => a.innerText === 'Captured " + name + "')");
+    await browser.until(drawer + "?.startsWith('" + name + ":" + line + "')", name + " in the inspector");
+  }
+  await browser.go(base + "overview/index.html");
+  await browser.until("[...document.querySelectorAll('#assessment a')].find(a => a.innerText === 'Capture summary')?.getAttribute('href') === '#facts'", "the capture summary linking to #facts");
+});
+
+// Site polish, defect 19
+test("Overview leaves no large empty band before Assessment, at every lint viewport", { skip }, async t => {
+  const { browser, base } = await staticSite(t, REPO);
+  for (const viewport of FULL) {
+    await browser.send("Emulation.setDeviceMetricsOverride", viewport, browser.session);
+    await openOverview(browser, base);
+    const band = await browser.evalOrNull("(document.querySelector('#assessment .label').getBoundingClientRect().top" +
+      " - document.querySelector('#assessment').previousElementSibling.lastElementChild.getBoundingClientRect().bottom)" +
+      " / parseFloat(getComputedStyle(document.documentElement).fontSize)");
+    assert.ok(band <= MAX_BAND_REM, viewport.width + "×" + viewport.height + ": " + band + " rem");
   }
 });
 
@@ -374,4 +417,38 @@ test("offline report serves every planned page and resolves every report link", 
     }
   }
   assert.deepEqual(browser.errors, []);
+});
+
+const TABLES = [["overview/index.html", "#assessment"], ["verification/", "#criteria-title ~ .scroll"]];
+
+// #507
+test("A sticky table header sits directly under the site header, and no table header covers a row, at the PR viewports in both themes", { skip }, async t => {
+  const { browser, base } = await staticSite(t, offlineBuild());
+  for (const viewport of PULL_REQUEST) {
+    await browser.send("Emulation.setDeviceMetricsOverride", viewport, browser.session);
+    for (const theme of ["light", "dark"]) {
+      const at = viewport.width + "×" + viewport.height + " " + theme;
+      await browser.go(base + "process/metrics/");
+      await browser.until("document.querySelectorAll('#agent-log tbody tr').length > 10", "the Metrics tables");
+      await chooseTheme(browser, theme);
+      const [th, header] = await browser.evalOrNull("document.querySelector('#agent-log tbody tr:nth-child(10)').scrollIntoView();" +
+        " [document.querySelector('#agent-log thead th').getBoundingClientRect().top," +
+        " Math.max(0, document.querySelector('header').getBoundingClientRect().bottom)]");
+      assert.ok(Math.abs(th - header) < 2, at + ": the header row at " + th + ", the site header ending at " + header);
+
+      for (const [page, table] of TABLES) {
+        await browser.go(base + page);
+        await browser.until("document.querySelector('" + table + " tbody tr')?.offsetHeight > 0 && document.querySelector('#theme')", page);
+        await chooseTheme(browser, theme);
+        const covered = await browser.evalOrNull(`(() => {
+          const table = document.querySelector('${table} table');
+          scrollTo(0, scrollY + table.getBoundingClientRect().top + table.offsetHeight / 3);
+          const head = table.querySelector('thead th').getBoundingClientRect();
+          return [...table.querySelectorAll('tbody tr')].map(r => r.getBoundingClientRect())
+            .filter(r => head.bottom > r.top + 1 && head.top < r.bottom - 1).length;
+        })()`);
+        assert.equal(covered, 0, at + ": " + page + " rows under the table header");
+      }
+    }
+  }
 });

@@ -1,6 +1,7 @@
 "use strict";
 
-const root = new URL("../", document.currentScript.src).href;
+const script = document.currentScript.getAttribute("src").split("?")[0];
+const root = script === "report.js" ? "../" : script.replace(/overview\/report\.js$/, "");
 const overview = document.getElementById("overview");
 const report = overview ? "" : root + "overview/index.html";
 document.querySelector("header").innerHTML = `
@@ -33,6 +34,10 @@ function markDestination() {
 markDestination();
 window.addEventListener("hashchange", markDestination);
 
+const header = document.querySelector("header");
+new ResizeObserver(() => document.documentElement.style.setProperty("--header-height", header.offsetHeight + "px"))
+  .observe(header);
+
 document.querySelector("footer").innerHTML = `
   <nav aria-label="Tools">
     <a href="${root}site/player.html">Player</a>
@@ -41,8 +46,8 @@ document.querySelector("footer").innerHTML = `
     <a href="${root}verification/model.html">Model checking</a>
   </nav>
   <nav aria-label="Captured documents">
-    <a href="${root}site/runs/src/SPEC.md">SPEC.md</a>
-    <a href="${root}site/runs/src/TEST.md">TEST.md</a>
+    <a href="${root}specification/index.html#src=SPEC.md:1:r">SPEC.md</a>
+    <a href="${root}specification/index.html#src=TEST.md:1:r">TEST.md</a>
   </nav>
   <a href="https://alef-keuffer.github.io/liftbridge-controller/classic/">Classic version</a>`;
 

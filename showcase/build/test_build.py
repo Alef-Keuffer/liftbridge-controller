@@ -188,11 +188,30 @@ class Offline(unittest.TestCase):
                       % CAPTURE, p1)
         self.assertIn('Capture 2026-12-11 / 66a6c80', p1)
         self.assertIn('SPEC.md:61', p1)
-        self.assertIn('<mark>| P1 | safety |</mark> ALWAYS when the span&#x27;s position', p1)
+        self.assertIn('<mark>P1 · safety</mark> · ALWAYS when the span\'s position', p1)
         arrival = next(b for b in blocks if 'arrival order' in b)
         self.assertIn('blob/%s/RETROSPECTIVE.md?plain=1#L41"' % REVIEWED, arrival)
         self.assertIn('Process 2026-12-16 / f0df2e7', arrival)
         self.assertIn('RETROSPECTIVE.md:41', arrival)
+
+    # Site polish, Q2a
+    def test_each_excerpt_links_to_github_then_to_its_passage_in_context(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertEqual(offline(tmp, REVIEWED).returncode, 0)
+            page = (Path(tmp) / 'overview/index.html').read_text(encoding='utf-8')
+        links = {b.split('</summary>')[0]: re.findall(r'</blockquote>(.*)</details>', b, re.S)[0]
+                 for b in EVIDENCE.findall(page)}
+        github = 'https://github.com/Alef-Keuffer/liftbridge-controller/blob/'
+        self.assertEqual(sorted(links.values()), sorted([
+            '<a href="%s%s/SPEC.md?plain=1#L61">Line 61 on GitHub</a> · '
+            '<a href="../specification/#src=SPEC.md:61:r&amp;tab=0">Read in context</a>' % (github, CAPTURE),
+            '<a href="%s%s/TEST.md?plain=1#L90">Line 90 on GitHub</a> · '
+            '<a href="../specification/#src=TEST.md:90:r&amp;tab=0">Read in context</a>' % (github, CAPTURE),
+            '<a href="%s%s/RETROSPECTIVE.md?plain=1#L41">Line 41 on GitHub</a> · '
+            '<a href="../process/retrospectives/#agents-mistakes-and-how-they-were-caught">Read in context</a>' % (github, REVIEWED),
+            '<a href="%s%s/RETROSPECTIVE.md?plain=1#L15">Line 15 on GitHub</a> · '
+            '<a href="../process/retrospectives/#what-didnt-work-well">Read in context</a>' % (github, REVIEWED),
+        ]))
 
     # Verifies: D8, D10
     def test_documentation_only_rebuild_changes_process_evidence_only(self):
@@ -299,7 +318,7 @@ class Offline(unittest.TestCase):
     def test_missing_cited_file_stops_the_build(self):
         page = ('<p data-revision="%s"></p><a data-capture="NOTES.md" data-excerpt="P1">P1</a>' % REVIEWED)
         with self.assertRaisesRegex(SystemExit, 'Missing reference: 0 lines of NOTES.md at 66a6c80'):
-            report.cite_evidence(page, REVIEWED, '2026-12-16')
+            report.cite_evidence(page, REVIEWED, '2026-12-16', '../')
 
     def test_missing_reference_stops_the_build(self):
         with tempfile.TemporaryDirectory() as tmp:

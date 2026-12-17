@@ -18,6 +18,11 @@ AGENT_LOG.md, or a date inside the excerpt. A number in a claim needs a
 Write claims without other numbers or dates. A revision without
 showcase/process/claims.json shows no timeline.
 
+The Team and Practices sections are static text in index.html, drafted
+from the repository's evidence: every paragraph, list item and table row
+links to a file in the repository, and test_sections.py checks that each
+link exists.
+
 ## Claim ids
 
 Every Process claim has an `id` of the form `<section>/<slug>`, as

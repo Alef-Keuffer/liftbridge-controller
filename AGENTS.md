@@ -31,6 +31,7 @@ The teachers' worked example is at `reference/airlock` (a submodule pinned at `5
 - `scenarios/`: scenario files and expected logs (`*.expected.txt`), read by every implementation. One test runs every file there.
 - The expected logs come from oracle sessions, approved in review by a member other than their author. Other sessions propose changes, but do not edit them unless asked.
 - A Showcase ticket writes only its own page folder and its agent-log entry. The shared modules (`site/source-core.js`, `showcase/overview/shared.js`, `showcase/overview/inspector.js`, `showcase/overview/report.js`, `showcase/overview/report.css`) change only in preparation tickets; a ticket that cannot avoid a shared change says so and stops (parallel tickets, Q10, Q19).
+- Before a pull request that changes `showcase/` or `site/` merges, and before a release, run `/site-review` (`.claude/skills/site-review/`): fresh reviewers check screenshots of every page, and each confirmed finding becomes a `needs-triage` issue. It stays out of CI (site polish, Q5, Q6).
 
 ## Conventions
 

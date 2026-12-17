@@ -13,7 +13,7 @@
   font: clamp(16px, 1.24vw, 21px)/1.5 system-ui, sans-serif;
   background: var(--paper);
   color: var(--ink);
-  scroll-padding-top: 6rem;
+  scroll-padding-top: calc(var(--header-height, 5rem) + 1rem);
 }
 :root[data-theme=dark] {
   color-scheme: dark;
@@ -75,6 +75,11 @@ footer {
   font-size: .85rem;
 }
 footer nav { flex-wrap: wrap; gap: .5rem 1rem }
+main thead th { position: sticky; top: var(--header-height, 0px); z-index: 1; background: var(--paper) }
+main tbody tr { scroll-margin-top: 3.5rem }
+/* A scroll container also holds its table's sticky header, which then cannot stick to the page (#507): wrap only a table wider than the viewport. */
+.table-scroll { overflow-x: auto; max-width: 100% }
+main :is(.scroll, .table-scroll) thead th { top: 0 }
 footer > a { margin-left: auto }
 @media (prefers-reduced-motion: no-preference) {
   .moving { transition: transform .6s ease-in-out }
@@ -82,12 +87,12 @@ footer > a { margin-left: auto }
 @media (max-width: 1120px) {
   header { flex-wrap: wrap; gap: .5rem }
   header nav { flex: 1 1 23rem; flex-wrap: wrap; gap: .35rem 1rem }
-  :root { scroll-padding-top: 10rem }
 }
 @media (max-width: 700px) {
   header { position: static }
   header nav { flex-basis: 100% }
   :root { scroll-padding-top: 1rem }
+  main thead th { top: 0 }
 }
 
 .evidence summary { cursor: pointer; color: var(--accent); font-weight: 650 }
@@ -96,6 +101,6 @@ footer > a { margin-left: auto }
   margin: .6rem 0; padding: .1rem 0 .1rem .8rem; border-left: 3px solid var(--accent);
   font-size: .86rem; color: var(--muted); overflow-wrap: anywhere;
 }
-.evidence blockquote code { display: block; color: var(--ink) }
+.evidence blockquote > code:first-child { display: block; color: var(--ink) }
 .evidence mark { background: none; color: var(--ink); font-weight: 650 }
-.evidence a { font-size: .86rem }
+.evidence > a { font-size: .86rem }

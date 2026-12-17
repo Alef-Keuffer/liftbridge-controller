@@ -4,6 +4,7 @@
 .bridge-scene .bank { fill: color-mix(in srgb, var(--muted) 70%, var(--card)); }
 .bridge-scene .road { fill: color-mix(in srgb, var(--foreground) 16%, var(--card)); }
 .bridge-scene .canal { fill: color-mix(in srgb, var(--info) 32%, var(--card)); }
+.bridge-scene svg.bridge .label:is([x="320"], [x="378"]) { fill: var(--foreground); }
 .bridge-scene .tower { fill: color-mix(in srgb, var(--foreground) 55%, var(--card)); }
 .bridge-scene .span-body { fill: color-mix(in srgb, var(--foreground) 72%, var(--card)); }
 .bridge-scene .cable { stroke: color-mix(in srgb, var(--foreground) 45%, var(--card)); stroke-width: 1.5; }

@@ -4,15 +4,18 @@ Python's standard library only, as the CI container has no node: the Markdown th
 uses (ATX headings, one-line paragraphs and list items, **bold**, `code` and [links](url)).
 """
 
-import html
 import re
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent / 'build'))
+from excerpt import inline, line_html  # noqa: E402
 
 GITHUB = 'https://github.com/Alef-Keuffer/liftbridge-controller/blob/'
 SECTION = re.compile(r'<section id="accounts">.*?</section>', re.S)
 QUOTED = re.compile(r'<dd><a data-quote="([^"]+)">([^<]+)</a></dd>')
 HEADING = re.compile(r'(#{1,6}) (.*)')
 ITEM = re.compile(r'(?:(-)|\d+\.) (.*)')
-INLINE = re.compile(r'`([^`]+)`|\[((?:`[^`]*`|[^\]])*)\]\(([^)\s]+)\)|\*\*(.+?)\*\*')
 PERSONAL = 'Personal reflections'
 TEAM = 'the team'
 
@@ -25,22 +28,6 @@ def team_of(agent_log):
 def slug(text):
     """GitHub's heading anchor, which the retrospective's own links use."""
     return re.sub(r'[^\w\- ]', '', text.lower()).replace(' ', '-')
-
-
-def inline(text, blob):
-    out, pos = [], 0
-    for match in INLINE.finditer(text):
-        out.append(html.escape(text[pos:match.start()], quote=False))
-        pos = match.end()
-        code, label, href, strong = match.groups()
-        if code is not None:
-            out.append('<code>%s</code>' % html.escape(code, quote=False))
-        elif label is not None:
-            target = href if re.match(r'https?:|#', href) else blob + href
-            out.append('<a href="%s">%s</a>' % (html.escape(target), inline(label, blob)))
-        else:
-            out.append('<strong>%s</strong>' % inline(strong, blob))
-    return ''.join(out) + html.escape(text[pos:], quote=False)
 
 
 def blocks(markdown):
@@ -105,10 +92,10 @@ def cite(lines, number, quote, claim, team, revision):
     author = next((h.group(2) for h in headings if h and h.group(2) in team), None)
     account = ('<a href="#%s">In %s’s account</a>' % (slug(author), author) if author
                else '<a href="#retrospective">In the shared retrospective</a>')
-    marked = html.escape(lines[number - 1].strip()).replace(html.escape(quote), '<mark>%s</mark>' % html.escape(quote), 1)
+    marked = line_html(lines[number - 1], quote, GITHUB + revision + '/')
     return ('<dd><details class="evidence"><summary>%s <small>RETROSPECTIVE.md:%d</small></summary>'
             '<blockquote><code>RETROSPECTIVE.md:%d</code> %s</blockquote>'
-            '<a href="%s%s/RETROSPECTIVE.md?plain=1#L%d">Line %d on GitHub ↗</a> · %s</details></dd>') % (
+            '<a href="%s%s/RETROSPECTIVE.md?plain=1#L%d">Line %d on GitHub</a> · %s</details></dd>') % (
         claim, number, number, marked, GITHUB, revision, number, number, account)
 
 
