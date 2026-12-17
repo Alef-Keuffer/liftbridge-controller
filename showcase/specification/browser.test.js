@@ -109,6 +109,24 @@ test("Specification quotes its diagrams and requirements from the captured SPEC.
       }).flat();
     })()`);
     for (const ratio of ratios) assert.ok(ratio >= 4.5, theme + " " + width + " " + ratios);
+    const strokes = await browser.evalOrNull(`(() => {
+      const ctx = document.createElement('canvas').getContext('2d');
+      const paper = getComputedStyle(document.documentElement).backgroundColor;
+      function luminance(color) {
+        ctx.fillStyle = paper;
+        ctx.fillRect(0, 0, 1, 1);
+        ctx.fillStyle = color;
+        ctx.fillRect(0, 0, 1, 1);
+        const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data.slice(0, 3);
+        const linear = v => v <= 10 ? v / 3294.6 : ((v / 255 + .055) / 1.055) ** 2.4;
+        return .2126 * linear(r) + .7152 * linear(g) + .0722 * linear(b);
+      }
+      const contrast = (a, b) => { const x = luminance(a), y = luminance(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+      return [...document.querySelectorAll('figure svg :is(g.node, g.cluster, g.edgePaths) :is(rect, path, circle, polygon)')]
+        .map(e => getComputedStyle(e)).filter(c => c.stroke !== 'none' && parseFloat(c.strokeWidth) > 0)
+        .map(c => [c.stroke, contrast(c.stroke, paper)]).filter(([, ratio]) => ratio < 3);
+    })()`);
+    assert.deepEqual(strokes, [], theme + " " + width + " figure boundaries reach 3:1");
     assert.ok(await browser.evalOrNull("document.documentElement.scrollWidth <= innerWidth"), "no page scroll at " + width);
   }
   assert.deepEqual(browser.errors, []);

@@ -25,10 +25,10 @@
         <thead><tr><th>Language</th><th>tracecheck</th><th>safetycheck</th></tr></thead>
         <tbody id="results"></tbody>
       </table>
-      <div class="actions"><a href="../site/player.html?run=s1_main">Replay S1 →</a><a href="#process">Process ↓</a></div>
+      <div class="actions"><a id="replay" href="../site/player.html?run=s1_main">Replay S1 →</a><a href="#process">Process ↓</a></div>
     </div>
     <figure id="demonstration">
-      <figcaption><b>S1 &nbsp; / &nbsp; A car, then a boat</b><span>Ada/SPARK</span></figcaption>
+      <figcaption><b>S1 &nbsp; / &nbsp; A car, then a boat</b><span id="implementations" role="group" aria-label="Implementation"></span></figcaption>
       <div id="scene"></div>
       <div id="indications"></div>
       <div class="controls">
@@ -50,21 +50,55 @@
         <a href="../simulation/">Replay S5 →</a></li>
       <li id="specification"><h3>Specification</h3>
         <p>P1 requires a red road light, a barrier confirmed down and a clear span before the span can rise. A command to lower the barrier alone is insufficient.</p>
-        <a data-capture="SPEC.md" data-excerpt="| P1 | safety |">Read property P1</a></li>
+        <a data-capture="SPEC.md" data-excerpt="| P1 | safety |">Read property P1</a>
+        <a href="../specification/">Specification →</a></li>
       <li><h3>Implementation</h3>
         <p>Each implementation uses separate road, river and span controllers. Follow <code>Revoke</code> from the span controller to the road controller in all three logs.</p>
         <a href="../compare/index.html?run=s1_main">Compare S1 logs →</a></li>
       <li id="verification"><h3>Verification</h3>
         <p><code>tracecheck</code> matches events and timing bounds against an expected log. Independently, <code>safetycheck</code> checks the entire actual log, including gaps in the expected log. TLC checks the formal model; <a href="../verification/model.html?demo=BrokenBarriers">step through the counterexample a broken barrier rule produces</a>.</p>
-        <a data-capture="TEST.md" data-excerpt="Every actual log is checked whole against the safety properties">Inspect the test criteria</a></li>
+        <a data-capture="TEST.md" data-excerpt="Every actual log is checked whole against the safety properties">Inspect the test criteria</a>
+        <a href="../verification/">Verification →</a></li>
       <li id="process"><h3>Process</h3>
         <p>Each student owned one implementation. In Java, reviewers spotted that a waiting car could lose its place when stopped. The team corrected the arrival order before merging.</p>
-        <a data-process="RETROSPECTIVE.md" data-excerpt="waiting-car arrival order">Read the review findings</a></li>
+        <a data-process="RETROSPECTIVE.md" data-excerpt="waiting-car arrival order">Read the review findings</a>
+        <a href="../process/">Process →</a></li>
       <li><h3>Lessons</h3>
         <p>Running the scenarios one at a time took about eight minutes per suite. Ada and Rust doubled the test speed and ran four runs in parallel to shorten the feedback loop.</p>
         <a data-process="RETROSPECTIVE.md" data-excerpt="which took about 8 minutes per suite">Read the retrospective</a></li>
     </ol>
     <p class="source" data-revision="f0df2e7b74ff65101dde701c1064a1b792080685">Process evidence <a data-process="RETROSPECTIVE.md">2026-12-16 / f0df2e7</a></p>
+  </section>
+  <section id="assessment" class="report">
+    <p class="label">Assessment / where to look</p>
+    <h2>Each criterion, its page and its evidence</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>Assessment criterion</th><th>Deliverable</th><th>Page</th><th>Evidence</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Requirements specification quality</th><td>SPEC.md: context, journeys, flows, properties, constraints</td>
+          <td><a href="../specification/">Specification</a></td>
+          <td><a href="../site/runs/src/SPEC.md">Captured SPEC.md</a></td></tr>
+        <tr><th scope="row">Design specification quality</th><td>SPEC.md: structure, state machines, messages, decisions</td>
+          <td><a href="../specification/">Specification</a>, <a href="../traceability/">Traceability</a></td>
+          <td><a href="../site/runs/src/SPEC.md">Captured SPEC.md</a>, <a href="../verification/model.html">Model checking</a></td></tr>
+        <tr><th scope="row">Test specification quality</th><td>TEST.md, scenarios and expected logs</td>
+          <td><a href="../verification/">Verification</a></td>
+          <td><a href="../site/runs/src/TEST.md">Captured TEST.md</a>, <a data-capture="scenarios">scenarios/</a></td></tr>
+        <tr><th scope="row">Working solution, consistent with specs, passing the tests</th><td>Code and tests: three controllers, their test drivers and one command each</td>
+          <td><a href="../simulation/">Simulation</a>, <a href="../compare/index.html?run=s1_main">Compare logs</a></td>
+          <td><a href="#results">Scenarios passed per check</a>, <a href="../site/runs/summary.json">Capture summary</a>, <a data-process="README.md">README.md</a></td></tr>
+        <tr><th scope="row">Agent context files and logs</th><td>Agent files: AGENTS.md and the agent log</td>
+          <td><a href="../process/">Process</a>, <a href="../process/corrections/">Corrections</a></td>
+          <td><a data-process="AGENTS.md">AGENTS.md</a>, <a data-process="agent-log">agent-log/</a></td></tr>
+        <tr><th scope="row">Retrospective</th><td>Retrospective: shared and personal reflections</td>
+          <td><a href="../process/retrospectives/">Retrospectives</a></td>
+          <td><a href="../process/verified/">How we verified this account</a></td></tr>
+        <tr><th scope="row">Oral discussion and weekly progress</th><td>Demonstration and the weekly agent log</td>
+          <td><a href="../demonstration/">Demonstration</a>, <a href="../process/">Process timeline</a></td>
+          <td><a data-process="AGENT_LOG.md">AGENT_LOG.md</a></td></tr>
+      </tbody>
+    </table></div>
+    <p><a href="../about/">About this site →</a> How the evidence is captured, computed, reviewed and reproduced.</p>
   </section>
 </main>
 <footer></footer>
