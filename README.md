@@ -20,7 +20,7 @@ From the capture of 2026-12-11 at commit [`66a6c80`](https://github.com/Alef-Keu
 | Java | 19/19, 19/19 | 28 | JUnit 5, compiler warnings as errors, SpotBugs |
 | Rust | 19/19, 19/19 | 28 | every test, Clippy with warnings as errors |
 
-The TLA+ model ([`model/`](model/)) passed TLC on 2026-12-10, with 14 invariants and 4 properties over 3442 distinct states. The scenario S3 runs 10 times, since its outcome depends on the threads' schedule.
+The TLA+ model ([`model/`](model/)) passed TLC on 2026-12-10 at commit [`7f9ac7f`](https://github.com/Alef-Keuffer/liftbridge-controller/commit/7f9ac7fba8045cb3cf02417a1dc7c85ddd926f7e) ([`site/runs/model.json`](site/runs/model.json)), with 14 invariants and 4 properties over 3442 distinct states. The scenario S3 runs 10 times, since its outcome depends on the threads' schedule.
 
 ## Team
 
@@ -28,7 +28,7 @@ The three of us wrote the shared specification, test plan, glossary, scenarios a
 
 | Student | Implementation |
 | :- | :- |
-| Alef Keuffer | Ada/SPARK ([`ada/`](ada/)), the TLA+ model and the website |
+| Alef Keuffer | Ada/SPARK ([`ada/`](ada/)) |
 | Diogo Ferreira | Java 21 ([`java/`](java/)) |
 | Luís Arruda | Rust ([`rust/`](rust/)) |
 
@@ -48,7 +48,7 @@ The three implementations are presented equally. If assessment requires one impl
 
 ## Run the checks
 
-Run every command from the repository root. Each implementation's one command builds it, runs its unit tests and every scenario, and checks each actual log with [`scenariocheck/`](scenariocheck/) ([`TEST.md`](TEST.md), section 3.2). Every one needs Python 3.8 or later as `python3` (or set `PYTHON`).
+Run every command from the repository root. Each implementation's one command builds it, runs its unit tests and every scenario, and checks each actual log with [`scenariocheck/`](scenariocheck/) ([`TEST.md`](TEST.md), section 3.2). Every one needs Python 3.8 or later as `python3`; Java and Rust also accept it from `PYTHON`.
 
 ### Ada/SPARK (`ada/`)
 
