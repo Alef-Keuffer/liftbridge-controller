@@ -183,3 +183,17 @@ test("Traceability collapses each kind to a summary row with its counts, a few s
   assert.ok(await browser.evalOrNull("document.getElementById('id-P4').getBoundingClientRect().height > 0"), "P4 is shown");
   assert.deepEqual(browser.errors, []);
 });
+
+test("Traceability keeps a deep-linked group open on the way back from Simulation", { skip }, async t => {
+  const { browser, base } = await offlineSite(t, "bridge-offline-trace-return-");
+  await browser.send("Emulation.setDeviceMetricsOverride", { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false }, browser.session);
+  await browser.go(base + "traceability/index.html#id-T5");
+  await browser.until(TRACE_READY + " && document.getElementById('id-T5').closest('details').open", "T5's group open");
+  await browser.evalOrNull("document.getElementById('at-T5.0').focus(), true");
+  await pressKey(browser, "Enter", 13);
+  await browser.until("location.pathname.endsWith('/simulation/index.html') && document.querySelector('#play:enabled')", "S5 in Simulation");
+  await browser.evalOrNull("history.back(), true");
+  await browser.until("location.pathname.endsWith('/traceability/index.html') && document.activeElement?.id === 'at-T5.0'", "focus back on S5 line 8");
+  assert.equal(await browser.evalOrNull("document.getElementById('id-T5').closest('details').open"), true);
+  assert.deepEqual(browser.errors, []);
+});

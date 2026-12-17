@@ -73,7 +73,7 @@ function article(inspector, index, id) {
   return card;
 }
 
-// Site polish, Q10
+// Site polish, Q10; defect 8
 function group(index, label, list) {
   const details = el("details", "trace-group");
   const lines = list.reduce((n, card) => n + (index.lines[card.id.slice("id-".length)] || []).length, 0);
@@ -129,26 +129,27 @@ async function main() {
   byId("ids").replaceChildren(...groups);
 
   function show() {
-    const query = filter.value.trim();
-    const shown = new Set(TraceCore.matching(query, ids));
+    const shown = new Set(TraceCore.matching(filter.value.trim(), ids));
     for (const [id, card] of cards) card.hidden = !shown.has(id);
-    for (const g of groups) {
-      g.hidden = ![...g.querySelectorAll(".trace-id")].some(card => !card.hidden);
-      g.open = Boolean(query) && !g.hidden;
-    }
+    for (const g of groups) g.hidden = ![...g.querySelectorAll(".trace-id")].some(card => !card.hidden);
     byId("shown").textContent = shown.size === ids.length ? ids.length + " ids"
       : shown.size ? shown.size + " of " + ids.length + " ids" : "No id matches “" + filter.value.trim() + "”";
+  }
+  function fold() {
+    for (const g of groups) g.open = Boolean(filter.value.trim()) && !g.hidden;
   }
   filter.value = TraceCore.field(hash(), "q") || "";
   filter.addEventListener("input", () => {
     setHash(TraceCore.withField(TraceCore.withField(hash(), "at", ""), "q", filter.value.trim()));
     show();
+    fold();
   });
   window.addEventListener("pageshow", event => {
     if (event.persisted) show();
   });
   filter.disabled = false;
   show();
+  fold();
   inspector.persist(null, SourceCore.traceKeep(index));
   const measure = () => document.documentElement.style.setProperty("--search-height", filter.parentElement.getBoundingClientRect().height + "px");
   measure();
