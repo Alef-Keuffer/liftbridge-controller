@@ -125,13 +125,13 @@ class Built(unittest.TestCase):
             self.assertTrue((self.redesign / 'site' / name).is_file(), name)
 
     def test_s1_deep_link_replays_from_classic_alone(self):
-        for state in (self.out, self.redesign):
-            with self.subTest(default=state.name):
-                self.serve_classic_alone(state)
+        for artifact in (self.out, self.redesign):
+            with self.subTest(default=artifact.name):
+                self.serve_classic_alone(artifact)
 
-    def serve_classic_alone(self, state):
+    def serve_classic_alone(self, artifact):
         with tempfile.TemporaryDirectory() as tmp:
-            shutil.copytree(str(state / 'classic'), str(Path(tmp) / 'liftbridge-controller' / 'classic'))
+            shutil.copytree(str(artifact / 'classic'), str(Path(tmp) / 'liftbridge-controller' / 'classic'))
             handler = functools.partial(Quiet, directory=tmp)
             with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server:
                 threading.Thread(target=server.serve_forever, daemon=True).start()

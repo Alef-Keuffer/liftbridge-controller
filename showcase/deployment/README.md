@@ -30,7 +30,9 @@ builds either artifact:
 `/liftbridge-controller/` in a fresh Chrome profile, and checks that:
 
 - every bookmark in `showcase/build/bookmarks.json` shows what it recorded at
-  the root, in both states, and keeps its address at `classic/`;
+  the root, in both states, and loads at `classic/` without errors, keeping
+  its address (Classic predates some recorded views, so what it shows is not
+  compared);
 - the redesigned root opens Overview, and every stop of the guided
   demonstration loads with external requests blocked.
 

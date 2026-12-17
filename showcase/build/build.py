@@ -64,7 +64,7 @@ def stamp(folder, version):
     stamp_assets(pages, version)
 
 
-MOVED = ('<!doctype html><meta charset="utf-8"><title>%(name)s</title>\n'
+MOVED_PAGE = ('<!doctype html><meta charset="utf-8"><title>%(name)s</title>\n'
          '<script>location.replace("site/%(name)s" + location.search + location.hash)</script>\n'
          '<a href="site/%(name)s">%(name)s</a>\n')
 
@@ -75,7 +75,7 @@ def keep_site_addresses(out):
     for name in names.split():
         page = Path(name).name
         if page.endswith('.html') and page != 'index.html':
-            (out / page).write_text(MOVED % {'name': page}, encoding='utf-8')
+            (out / page).write_text(MOVED_PAGE % {'name': page}, encoding='utf-8')
 
 
 def build(out, version, default='classic'):
@@ -94,7 +94,7 @@ def build(out, version, default='classic'):
 
 
 if __name__ == '__main__':
-    parser = argparse.ArgumentParser(usage=__doc__.splitlines()[-1].split(': ', 1)[1])
+    parser = argparse.ArgumentParser(usage='python3 showcase/build/build.py OUT VERSION [--default classic|redesign]')
     parser.add_argument('out')
     parser.add_argument('version')
     parser.add_argument('--default', choices=('classic', 'redesign'), default='classic')
