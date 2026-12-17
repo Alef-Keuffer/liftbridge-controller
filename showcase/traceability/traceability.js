@@ -73,6 +73,26 @@ function article(inspector, index, id) {
   return card;
 }
 
+// Site polish, Q10; defect 8
+function group(index, label, list) {
+  const details = el("details", "trace-group");
+  const lines = list.reduce((n, card) => n + (index.lines[card.id.slice("id-".length)] || []).length, 0);
+  const summary = el("summary");
+  summary.append(el("span", "group-name", label), el("span", "tally",
+    (list.length === 1 ? "1 id" : list.length + " ids") + " · " + (lines === 1 ? "1 captured line" : lines + " captured lines")));
+  details.append(summary, ...list);
+  return details;
+}
+
+// Site polish, Q10; defects 6 and 7
+function land(target) {
+  if (!target) return;
+  target.closest("details").open = true;
+  const card = target.closest(".trace-id");
+  card.scrollIntoView({ block: "start" });
+  if (target !== card && target.getBoundingClientRect().bottom > innerHeight) target.scrollIntoView({ block: "end" });
+}
+
 function counts(index) {
   byId("counts").replaceChildren(...SourceCore.coverageCounts(index).map(c => {
     const [label, count, rest] = SourceCore.coverageParts(c);
@@ -84,6 +104,7 @@ function counts(index) {
 }
 
 async function main() {
+  const target = /^((?:id|at)-[^=&]+)=?$/.exec(hash());
   const [index, summary] = await Promise.all([
     Page.json(RUNS + "ids.json", "The captured index was not found."),
     Page.json(RUNS + "summary.json").catch(error => {
@@ -104,30 +125,44 @@ async function main() {
   counts(index);
   const ids = SourceCore.traceIds(index);
   const cards = new Map(ids.map(id => [id, article(inspector, index, id)]));
-  byId("ids").replaceChildren(...cards.values());
+  const groups = SourceCore.verifiesGroups("", ids).map(([label, list]) => group(index, label, list.map(({ id }) => cards.get(id))));
+  byId("ids").replaceChildren(...groups);
 
   function show() {
-    const shown = new Set(TraceCore.matching(filter.value, ids));
+    const shown = new Set(TraceCore.matching(filter.value.trim(), ids));
     for (const [id, card] of cards) card.hidden = !shown.has(id);
+    for (const g of groups) g.hidden = ![...g.querySelectorAll(".trace-id")].some(card => !card.hidden);
     byId("shown").textContent = shown.size === ids.length ? ids.length + " ids"
       : shown.size ? shown.size + " of " + ids.length + " ids" : "No id matches “" + filter.value.trim() + "”";
+  }
+  function fold() {
+    for (const g of groups) g.open = Boolean(filter.value.trim()) && !g.hidden;
   }
   filter.value = TraceCore.field(hash(), "q") || "";
   filter.addEventListener("input", () => {
     setHash(TraceCore.withField(TraceCore.withField(hash(), "at", ""), "q", filter.value.trim()));
     show();
+    fold();
   });
   window.addEventListener("pageshow", event => {
     if (event.persisted) show();
   });
   filter.disabled = false;
   show();
+  fold();
   inspector.persist(null, SourceCore.traceKeep(index));
+  const measure = () => document.documentElement.style.setProperty("--search-height", filter.parentElement.getBoundingClientRect().height + "px");
+  measure();
+  new ResizeObserver(measure).observe(filter.parentElement);
   const at = TraceCore.field(hash(), "at");
   const back = at && document.getElementById("at-" + at);
+  const opened = document.getElementById("id-" + (TraceCore.field(hash(), "src") || "").split(":")[0]);
+  if (opened) opened.closest("details").open = true;
   if (back && !back.closest("[hidden]") && !inspector.isOpen()) {
     back.focus({ preventScroll: true });
-    back.scrollIntoView({ block: "center" });
+    land(back);
+  } else if (target) {
+    land(document.getElementById(decodeURIComponent(target[1])));
   }
 }
 

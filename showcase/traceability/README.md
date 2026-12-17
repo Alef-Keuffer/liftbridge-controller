@@ -12,6 +12,9 @@ Ada/SPARK log lines that exercise it. A line inside an expected log's `…`
 gap matched no expected line, so it carries no id and is listed under none.
 An id no captured line exercises says so and names what cites it instead.
 The counts are evidence, not verdicts; each run's verdicts stay in Simulation.
+Each kind of id (Journeys, Properties, …) collapses to a summary row with its
+counts and expands on click; a search, or a deep link such as `#id-P4` or
+`#at-P4.3`, expands the groups it shows and lands below the sticky search bar.
 
 Find ids takes whole ids (`P1 T5 T6`), a kind (`T`, `AS`) or the start of an
 id (`T3` finds T30 to T35 only when no T3 exists). The search is kept in the
