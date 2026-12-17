@@ -4,11 +4,6 @@ The offline report ([Review the report offline](../build/README.md)) runs
 build.py on its copy of this folder to fill the timeline. Run
 `python3 -m unittest discover showcase/process` for its tests.
 
-The Team and Practices sections are static text in index.html, drafted
-from the repository's evidence: every paragraph, list item and table row
-links to a file in the repository, and test_sections.py checks that each
-link exists.
-
 Process (showcase/process/index.html) shows the weekly timeline that
 build.py renders from showcase/process/claims.json at the selected
 process revision. Each record gives an id, a date, a claim, the students who did
@@ -22,6 +17,11 @@ AGENT_LOG.md, or a date inside the excerpt. A number in a claim needs a
 `count` of agent-log entries on one day, which must match the revision.
 Write claims without other numbers or dates. A revision without
 showcase/process/claims.json shows no timeline.
+
+The Team and Practices sections are static text in index.html, drafted
+from the repository's evidence: every paragraph, list item and table row
+links to a file in the repository, and test_sections.py checks that each
+link exists.
 
 ## Claim ids
 
