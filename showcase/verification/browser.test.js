@@ -250,3 +250,29 @@ test("Verification methods connect TEST criteria 1-4 to captured results and kee
   assert.deepEqual(browser.errors, []);
   assert.deepEqual(browser.blocked, []);
 });
+
+// Site polish, defect 13
+test("The model page loads its run and catalog before its load event, once each", { skip }, async t => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "bridge-offline-"));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  execFileSync("python3", [path.join(REPO, "showcase", "build", "offline.py"), root]);
+  const { browser, base } = await staticSite(t, root);
+  await browser.send("Network.enable", {}, browser.session);
+  await browser.send("Page.enable", {}, browser.session);
+  await browser.go("about:blank");
+  const seen = [];
+  const urls = new Map();
+  let page = "";
+  browser.on((method, params) => {
+    if (method === "Network.requestWillBeSent") urls.set(params.requestId, params.request.url);
+    if (method === "Network.loadingFinished" && /\/runs\/model(\/index)?\.json$/.test(urls.get(params.requestId))) {
+      seen.push(urls.get(params.requestId).replace(/^.*\/runs\//, ""));
+    }
+    if (method === "Page.frameNavigated" && !params.frame.parentId) page = params.frame.url;
+    if (method === "Page.loadEventFired" && page.endsWith("/model.html")) seen.push("load");
+  });
+  await browser.send("Page.navigate", { url: base + "verification/model.html" }, browser.session);
+  await browser.until("document.querySelector('#step')?.disabled === false", "the first demo");
+  assert.deepEqual(seen.slice(0, 2).sort(), ["model.json", "model/index.json"]);
+  assert.deepEqual(seen.slice(2), ["load"]);
+});

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Contrast fixture</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { color-scheme: light dark; }
+  body { background: #fff; color: #222; }
+  .faint { color: #999; }
+  .large { color: #949494; font-size: 24px; }
+  .hidden { display: none; color: #eee; }
+  @media (prefers-color-scheme: dark) {
+    body { background: #111; color: #ddd; }
+    .dim { color: #444; }
+  }
+</style>
+<p>Body text passes in both themes.</p>
+<p class="faint">Faint text</p>
+<p class="large">Large text passes at 3:1</p>
+<p class="dim">Dim in dark</p>
+<p class="hidden">Hidden text</p>
+<a href="#" style="color: #f8f6ee; background: #10232b">Light on its own dark background</a>
+<button aria-disabled="true" style="color: #ccc; background: #fff">Inactive control</button>
+<svg width="200" height="60" role="img" aria-label="labels">
+  <g><rect width="100" height="30" fill="#585858"></rect><text x="10" y="20" fill="#ccc">On a box</text></g>
+  <g style="display: none"><text x="10" y="50" fill="#fff">Under a hidden group</text></g>
+</svg>
+</html>

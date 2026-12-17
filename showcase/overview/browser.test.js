@@ -7,6 +7,9 @@ const os = require("node:os");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
 const { REPO, PREFIX, open, pick, replaysToEnd, staticSite, skip, chooseTheme } = require("../build/harness.js");
+const { FULL, offlineBuild } = require("../build/lint/lint.js");
+
+const MAX_BAND_REM = 7;
 
 async function openOverview(browser, base) {
   await browser.go(base + "overview/index.html");
@@ -196,7 +199,7 @@ test("Overview, Simulation, Compare, Specification and Process share report dest
     await browser.go(base + page + "/index.html");
     await browser.until("!!document.querySelector('header nav')", "report navigation");
     const footer = await browser.evalOrNull("Array.from(document.querySelectorAll('footer a'), a => a.href)");
-    for (const file of ["site/player.html", "compare/index.html", "traceability/", "verification/model.html", "site/runs/src/SPEC.md", "site/runs/src/TEST.md"]) {
+    for (const file of ["site/player.html", "compare/index.html", "traceability/", "verification/model.html", "specification/index.html#src=SPEC.md:1:r", "specification/index.html#src=TEST.md:1:r"]) {
       assert.ok(footer.includes(base + file), file);
       assert.equal((await fetch(base + file)).status, 200);
     }
@@ -333,8 +336,10 @@ test("offline report renders captured Ada, SPEC diagrams and S1 without external
   assert.match(await browser.evalOrNull(evidence + ".querySelector('blockquote').innerText"), /^RETROSPECTIVE\.md:41\n.*waiting-car arrival order/);
   assert.equal(await browser.evalOrNull(evidence + ".querySelector('blockquote').checkVisibility()"), true);
   const head = execFileSync("git", ["rev-parse", "HEAD"], { cwd: REPO, encoding: "utf8" }).trim();
-  assert.match(await browser.evalOrNull(evidence + ".querySelector('a').href"), new RegExp("/blob/" + head + "/RETROSPECTIVE\\.md\\?plain=1#L41$"));
-  assert.match(await browser.evalOrNull("getComputedStyle(" + evidence + ".querySelector('a'), '::after').content"), /↗/);
+  assert.deepEqual(await browser.evalOrNull("[..." + evidence + ".querySelectorAll(':scope > a')].map(a => a.innerText)"),
+    ["Line 41 on GitHub", "Read in context"]);
+  assert.match(await browser.evalOrNull(evidence + ".querySelector(':scope > a').href"), new RegExp("/blob/" + head + "/RETROSPECTIVE\\.md\\?plain=1#L41$"));
+  assert.match(await browser.evalOrNull("getComputedStyle(" + evidence + ".querySelector(':scope > a'), '::after').content"), /↗/);
   assert.match(await browser.evalOrNull(evidence + ".querySelector('small').innerText"), new RegExp("^Process \\d{4}-\\d\\d-\\d\\d / " + head.slice(0, 7) + "$"));
   const p1 = "[...document.querySelectorAll('details.evidence')].find(d => /P1/.test(d.textContent))";
   assert.equal(await browser.evalOrNull(p1 + ".querySelector('small').innerText"), "Capture 2026-12-11 / 66a6c80");
@@ -352,6 +357,44 @@ test("offline report renders captured Ada, SPEC diagrams and S1 without external
   assert.deepEqual(browser.blocked, []);
   for (const section of ["overview", "site"]) {
     assert.ok(server.requests.includes("GET " + PREFIX + section + "/version.json"));
+  }
+});
+
+// Site polish, Q2a, defect 2
+test("offline Overview evidence reads in context: SPEC.md and TEST.md in the inspector's rendered view, RETROSPECTIVE.md on Retrospectives", { skip }, async t => {
+  const { browser, base } = await staticSite(t, offlineBuild());
+  const follow = async (selector) => {
+    await browser.go(base + "overview/index.html");
+    await browser.until("!!document.querySelector('#revision')", "Overview capture");
+    await browser.evalOrNull("location.href = " + selector + ".href, true");
+  };
+  const control = (text) => "[...document.querySelectorAll('details.evidence')].find(d => d.textContent.includes(" + JSON.stringify(text) + "))";
+  const drawer = "(() => { const d = document.querySelector('.src-drawer'); return d && !d.hidden && d.querySelector('.src-where').textContent + ' ' + d.querySelector('[aria-pressed=true], .on')?.textContent; })()";
+  await follow(control("Read property P1") + ".querySelector(':scope > a:last-child')");
+  await browser.until(drawer + "?.startsWith('SPEC.md:61')", "SPEC.md:61 in the inspector");
+  await browser.until("!!document.querySelector('.src-md')?.checkVisibility()", "SPEC.md rendered");
+  await follow(control("Read the review findings") + ".querySelector(':scope > a:last-child')");
+  await browser.until("document.readyState === 'complete' && location.pathname.endsWith('/process/retrospectives/')", "Retrospectives");
+  assert.equal(await browser.evalOrNull("location.hash"), "#agents-mistakes-and-how-they-were-caught");
+  assert.equal(await browser.evalOrNull("!!document.getElementById('agents-mistakes-and-how-they-were-caught')"), true);
+  for (const [name, line] of [["SPEC.md", 1], ["TEST.md", 1]]) {
+    await follow("[...document.querySelectorAll('#assessment a')].find(a => a.innerText === 'Captured " + name + "')");
+    await browser.until(drawer + "?.startsWith('" + name + ":" + line + "')", name + " in the inspector");
+  }
+  await browser.go(base + "overview/index.html");
+  await browser.until("[...document.querySelectorAll('#assessment a')].find(a => a.innerText === 'Capture summary')?.getAttribute('href') === '#facts'", "the capture summary linking to #facts");
+});
+
+// Site polish, defect 19
+test("Overview leaves no large empty band before Assessment, at every lint viewport", { skip }, async t => {
+  const { browser, base } = await staticSite(t, REPO);
+  for (const viewport of FULL) {
+    await browser.send("Emulation.setDeviceMetricsOverride", viewport, browser.session);
+    await openOverview(browser, base);
+    const band = await browser.evalOrNull("(document.querySelector('#assessment .label').getBoundingClientRect().top" +
+      " - document.querySelector('#assessment').previousElementSibling.lastElementChild.getBoundingClientRect().bottom)" +
+      " / parseFloat(getComputedStyle(document.documentElement).fontSize)");
+    assert.ok(band <= MAX_BAND_REM, viewport.width + "×" + viewport.height + ": " + band + " rem");
   }
 });
 
