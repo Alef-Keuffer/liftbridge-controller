@@ -113,7 +113,7 @@ function matchTheme(frame) {
   select.dispatchEvent(new Event("change"));
 }
 
-function embed(frame) {
+function hideSiteChrome(frame) {
   const page = frame.contentDocument;
   if (!page || !page.head) return;
   const style = page.createElement("style");
@@ -140,7 +140,7 @@ async function frameOf(stop) {
   const frame = document.createElement("iframe");
   frame.title = stop.title;
   frame.dataset.stop = stop.id;
-  frame.onload = () => { embed(frame); matchTheme(frame); showBridge(frame); };
+  frame.onload = () => { hideSiteChrome(frame); matchTheme(frame); showBridge(frame); };
   frames.set(stop.id, frame);
   byId("stage").append(frame);
   frame.src = saved[stop.id] || await startOf(stop);
