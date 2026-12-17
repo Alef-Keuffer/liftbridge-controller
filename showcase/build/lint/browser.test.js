@@ -9,7 +9,8 @@ const SITE_TIMEOUT_MS = 30 * 60 * 1000;
 
 // Site polish, Q4, Q8, Q12
 test("Every page of the offline build passes every lint rule, at each viewport in both themes", { skip, timeout: SITE_TIMEOUT_MS }, async (t) => {
-  assert.deepEqual(await lintSite(t, offlineBuild(), viewports()), []);
+  const only = process.env.LINT_RULES ? process.env.LINT_RULES.split(",") : null;
+  assert.deepEqual(await lintSite(t, offlineBuild(), viewports(), only), []);
 });
 
 // Site polish, Q11a

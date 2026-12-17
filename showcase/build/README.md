@@ -69,13 +69,22 @@ or ada/bin/bridge_main.
 
 `lint/` checks every page of the offline build, the artifact Pages deploys,
 served on a local port in headless Chrome (site polish, Q4, Q8). Each page
-is loaded at each viewport in light and dark, and every rule checks it. In
+is loaded at each viewport in light and dark, four loads at once, each in a
+Chrome of its own, and every rule checks it. In
 the browser suite the viewports are 390×844, 1366×768 and 1920×1080; with
 `LINT_VIEWPORTS=full` they are the eight sizes of grader experience Q47b:
 
 ```sh
 node --test showcase/build/lint/browser.test.js
 LINT_VIEWPORTS=full node --test showcase/build/lint/browser.test.js
+```
+
+`LINT_RULES` limits the lint to the rules it names, comma-separated, as
+the rule files are named; an unknown name fails the run:
+
+```sh
+LINT_RULES=contrast node --test showcase/build/lint/browser.test.js
+LINT_RULES=overflow,placeholder node --test showcase/build/lint/browser.test.js
 ```
 
 The nightly workflow `lint-nightly.yml` runs the full set on `main`, or

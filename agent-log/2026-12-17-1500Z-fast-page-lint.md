@@ -1,0 +1,8 @@
+# Whole-site page lint loads four pages at once
+
+- **Who:** Alef Keuffer, shared tooling (no bridge role)
+- **Tools:** Claude Code (Claude Opus 5.5) launched by `/run-waves`; skills `implement` (user skill), `mattpocock-skills:code-review`, `mattpocock-skills:pr`
+- **Goal:** #506, make the whole-site page lint fast
+- **Context given:** issue #506; `.claude/skills/run-waves/ticket-thread.md`; `showcase/build/lint/`, `showcase/build/harness.js`, `showcase/build/README.md`
+- **Prompt (summary):** implement #506 as shared tooling, then open the pull request.
+- **Outcome:** `eachView` in `showcase/build/lint/lint.js` takes a number of browsers and hands the views (page × viewport × theme) to them in turn, returning `onView`'s results in view order; `lintSite` uses four, each a Chrome of its own (one tab per browser, since `Browser.on` hears every session), and groups the problems after all views finish, so the report keeps its order. The site-review screenshots keep one browser and their order. Each load now goes through `about:blank` once, not twice. `LINT_RULES=<rule>[,<rule>]` limits `browser.test.js` to those rules; an unknown name fails. Measured on the offline build at the pull-request viewports, lint alone, the two versions run alternately on this machine under a load average of 135: before 95.8 s and 107.6 s, after 32.9 s and 26.4 s. With planted defects on five pages (contrast, overflow, placeholder, Markdown, a 404 and a theme-dependent `console.error`), both versions reported the same 40 problems, byte for byte. No rule or rule test changed. Nothing was copied from the airlock.
