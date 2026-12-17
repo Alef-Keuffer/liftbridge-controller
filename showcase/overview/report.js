@@ -1,6 +1,7 @@
 "use strict";
 
-const root = new URL("../", document.currentScript.src).href;
+const script = document.currentScript.getAttribute("src").split("?")[0];
+const root = script === "report.js" ? "../" : script.replace(/overview\/report\.js$/, "");
 const overview = document.getElementById("overview");
 const report = overview ? "" : root + "overview/index.html";
 document.querySelector("header").innerHTML = `
@@ -32,6 +33,10 @@ function markDestination() {
 }
 markDestination();
 window.addEventListener("hashchange", markDestination);
+
+const header = document.querySelector("header");
+new ResizeObserver(() => document.documentElement.style.setProperty("--header-height", header.offsetHeight + "px"))
+  .observe(header);
 
 document.querySelector("footer").innerHTML = `
   <nav aria-label="Tools">

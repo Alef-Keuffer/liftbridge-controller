@@ -84,7 +84,7 @@ async function load() {
     for (const id of box.dataset.ids.split(" ")) {
       const req = requirement(lines, id);
       const card = Page.el("article", "card");
-      card.dataset.id = id;
+      card.id = card.dataset.id = id;
       const head = Page.el("p", "card-head");
       head.append(Page.el("strong", "", id), cite(req.line));
       const list = Page.el("dl");
@@ -137,8 +137,10 @@ async function load() {
     }
   }
 
+  if (SourceCore.decodeState(location.hash.slice(1))) inspector.persist(null);
   let redraw = draw(drawings);
   await redraw;
+  document.getElementById(location.hash.slice(1))?.scrollIntoView();
   new MutationObserver(() => { redraw = redraw.then(() => draw(drawings)).catch(failed); })
     .observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
 }
@@ -156,7 +158,7 @@ async function draw(drawings) {
   const theme = document.documentElement.dataset.theme === "dark" ? "dark" : "neutral";
   for (const d of drawings) {
     // Mermaid 11 prints a quoted label's \n as written; SPEC.md means a line break.
-    const source = d.fig.source.replace(/\\n/g, "<br>");
+    const source = titled(d.fig.source.replace(/\\n/g, "<br>"));
     const { svg } = await mermaid.render("spec-figure-" + ++renders, '%%{init: ' + JSON.stringify(INIT[theme]) + '}%%\n' + source);
     d.scroll.innerHTML = svg;  // mermaid's own output, securityLevel strict
     const s = d.scroll.querySelector("svg");
@@ -172,6 +174,13 @@ async function draw(drawings) {
     mark(d);
   }
   document.body.dataset.drawn = theme;
+}
+
+// Mermaid shows a state's first description in place of its name.
+function titled(source) {
+  const named = new Set();
+  return source.replace(/^(\s*)(\w+) : /gm, (line, indent, state) =>
+    named.has(state) ? line : (named.add(state), indent + state + " : " + state + "\n" + line));
 }
 
 function failed(error) {

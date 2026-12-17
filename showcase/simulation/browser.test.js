@@ -261,8 +261,8 @@ test("Simulation inspects Markdown, diagrams and code on S3 Ada run 8 and S5 off
   assert.equal(await browser.evalOrNull("document.querySelector('.src-rev').textContent"), "Capture 2026-12-11 · 66a6c80");
   assert.match(await browser.evalOrNull("document.querySelector('.src-github').href"),
     /\/blob\/66a6c80c9ef1fcd2043d3103434eb1a8ab281a86\/ada\/src\/system\/river_controller\.adb#L68$/);
-  assert.match(await browser.evalOrNull("getComputedStyle(document.querySelector('.src-github'), '::after').content"), /internet/i);
-  assert.doesNotMatch(await browser.evalOrNull("getComputedStyle(document.querySelector('#expected a'), '::after').content"), /internet/i);
+  assert.match(await browser.evalOrNull("getComputedStyle(document.querySelector('.src-github'), '::after').content"), /↗/);
+  assert.doesNotMatch(await browser.evalOrNull("getComputedStyle(document.querySelector('#expected a'), '::after').content"), /↗/);
   assert.ok(await browser.evalOrNull(`(() => {
     const ev = document.getElementById('event').getBoundingClientRect();
     const dr = document.querySelector('.src-drawer').getBoundingClientRect();
