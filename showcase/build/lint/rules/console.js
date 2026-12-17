@@ -1,6 +1,6 @@
 "use strict";
 
-// Site polish, Q4: no console error and no failed request on any page.
+// Site polish, Q4
 function check({ events }) {
   const urls = new Map();
   const problems = [];

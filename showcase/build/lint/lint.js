@@ -63,7 +63,7 @@ async function visit(browser, url, chosen) {
     events.push({ method, params });
     if (method === "Network.requestWillBeSent") inflight.add(params.requestId);
     if (method === "Network.loadingFinished" || method === "Network.loadingFailed") inflight.delete(params.requestId);
-    if (method.startsWith("Network.")) last = Date.now();
+    last = Date.now();
   });
   try {
     await browser.send("Page.navigate", { url }, browser.session);
@@ -102,4 +102,4 @@ async function lintSite(t, root, sizes = viewports(), only = null) {
   return [...grouped].map(([key, at]) => key + " (at " + at.join(", ") + ")");
 }
 
-module.exports = { PULL_REQUEST, FULL, viewports, rules, pagesOf, offlineBuild, lintSite };
+module.exports = { PULL_REQUEST, viewports, rules, offlineBuild, lintSite };

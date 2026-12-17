@@ -1,7 +1,6 @@
 name: Nightly page lint
 
-# The page lint at the full viewport set of grader experience Q47b, on main
-# (site polish, Q12). Pull requests run it at three viewports in the browser suite.
+# Site polish, Q12; grader experience, Q47b
 on:
   schedule:
     - cron: '17 3 * * *'
@@ -14,6 +13,7 @@ permissions:
 
 jobs:
   lint:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
@@ -23,8 +23,8 @@ jobs:
         id: changed
         run: |
           last=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow lint-nightly.yml --branch main \
-            --status completed --limit 20 --json databaseId,headSha \
-            --jq "[.[] | select(.databaseId != $GITHUB_RUN_ID)][0].headSha // \"\"")
+            --status completed --limit 20 --json databaseId,headSha,conclusion \
+            --jq "[.[] | select(.databaseId != $GITHUB_RUN_ID and (.conclusion == \"success\" or .conclusion == \"failure\"))][0].headSha // \"\"")
           if [ "$GITHUB_EVENT_NAME" = schedule ] && [ "$last" = "$GITHUB_SHA" ]; then
             echo "main is still at $GITHUB_SHA, linted by the last run"
             echo "run=false" >> "$GITHUB_OUTPUT"
@@ -44,7 +44,7 @@ jobs:
         if: failure() && steps.changed.outputs.run == 'true'
         run: |
           body="The nightly page lint failed on $GITHUB_SHA: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
-          issue=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --label needs-triage \
+          issue=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open \
             --search "\"$TITLE\" in:title" --json number,title --jq ".[] | select(.title == \"$TITLE\") | .number" | head -n 1)
           if [ -n "$issue" ]; then
             gh issue comment "$issue" --repo "$GITHUB_REPOSITORY" --body "$body"
