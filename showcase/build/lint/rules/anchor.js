@@ -52,7 +52,6 @@ const landing = (id) => `(() => {
     if (apart(a, b) && meets(a.getBoundingClientRect(), b.getBoundingClientRect())) overlaps.push(name(b) + " overlaps " + name(a));
   }));
   return {
-
     // The top lands in the upper half, or the whole target shows where the page cannot scroll further.
     inView: at.top >= -1 && (at.top < innerHeight / 2 || at.bottom <= innerHeight + 1),
     under: boxes.filter((b) => apart(b, target) && meets(b.getBoundingClientRect(), at)).map(name),
