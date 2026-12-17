@@ -110,7 +110,7 @@ test("Traceability opens old trace bookmarks, inspects side by side or focused, 
   await browser.go(base + "traceability/index.html#" + bookmark.url.split("#")[1]);
   await browser.until(TRACE_READY + " && document.querySelectorAll('.src-pane').length === 3", "T5 side by side from the classic bookmark");
   assert.deepEqual(await browser.evalOrNull("[...document.querySelectorAll('.src-pane-head a.src-where')].map(w => w.textContent)"),
-    require("../../site/source-core.js").sideBySide(TRACE_IDS.ids.T5, TRACE_IDS.kinds).map((p) => p.path + ":" + p.line + " ↗"));
+    require("../../site/source-core.js").sideBySide(TRACE_IDS.ids.T5, TRACE_IDS.kinds).map((p) => p.path + ":" + p.line));
   assert.ok(await browser.evalOrNull(`(() => {
     const dr = document.querySelector('.src-drawer').getBoundingClientRect();
     const card = document.querySelector('.trace-id').getBoundingClientRect();

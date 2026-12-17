@@ -52,7 +52,7 @@ def article(record):
     cited = ''.join('<li><a data-process="%s" data-excerpt="%s">%s</a></li>' % (
         html.escape(e['path']), html.escape(e['excerpt']), html.escape(e['path'].rsplit('/', 1)[-1]))
         for e in record['evidence'])
-    links = ' · '.join('<a href="%s">%s ↗</a>' % (html.escape(link['url']), html.escape(link['label']))
+    links = ' · '.join('<a href="%s">%s</a>' % (html.escape(link['url']), html.escape(link['label']))
                        for link in record['links'])
     ids = ''.join(' · <code>%s</code>' % html.escape(spec_id) for spec_id in record.get('ids', []))
     return ('<article id="%s"><h3>%s</h3><p class="who"><time datetime="%s">%s</time> · %s%s</p>'

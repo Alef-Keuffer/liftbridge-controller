@@ -234,7 +234,7 @@
         }
         if (tab.error) {
           const p = el("p", "src-error", core.missingText(tab.path, tab.error, location.protocol) + " ");
-          const a = el("a", "", "Open it on GitHub ↗");
+          const a = el("a", "", "Open it on GitHub");
           a.href = github.href;
           a.target = "_blank";
           a.rel = "noopener";
@@ -268,7 +268,7 @@
           scroll.appendChild(el("p", "src-error", "No " + p.name + " location cites " + tab.path + "."));
         } else {
           if (p.label !== p.language) head.appendChild(el("span", "src-pane-kind", p.label));
-          const a = el("a", "src-where", p.path + ":" + p.line + " ↗");
+          const a = el("a", "src-where", p.path + ":" + p.line);
           a.href = ui.permalink(p.path, p.line);
           a.target = "_blank";
           a.rel = "noopener";
@@ -308,7 +308,7 @@
     const head = el("div", "src-head");
     const where = el("code", "src-where");
     const viewSlot = el("span", "src-views");
-    const github = el("a", "src-github", "Open on GitHub ↗");
+    const github = el("a", "src-github", "Open on GitHub");
     github.target = "_blank";
     github.rel = "noopener";
     head.append(where, viewSlot, github);

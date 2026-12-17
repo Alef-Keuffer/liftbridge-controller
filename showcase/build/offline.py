@@ -75,7 +75,7 @@ def sections(root=SHOWCASE):
 
 def local_page(text, up, fresh):
     text = CDN.sub(up + r'vendor/\1', text)
-    assets = '<link rel="stylesheet" href="%soffline.css">\n' % up
+    assets = '<link rel="stylesheet" href="%soffline.css">\n<link rel="icon" href="%sfavicon.svg">\n' % (up, up)
     if fresh:
         assets += '<script src="%ssite/fresh.js"></script>\n' % up
     return text.replace('</head>', assets + '</head>')
@@ -126,12 +126,13 @@ def generate(out, process, version=None):
     shutil.copytree(VENDOR, out / 'vendor')
     css = (SHOWCASE / 'build/offline.css').read_text(encoding='utf-8')
     (out / 'offline.css').write_text(css.replace('.woff2"', '.woff2?v=%s"' % version), encoding='utf-8')
+    shutil.copy(SHOWCASE / 'build/favicon.svg', out / 'favicon.svg')
     for section in sections():
         build_section(SHOWCASE / section, out / section, version, sha, date)
     copy_pages(REPO / 'site', out / 'site', version, sha, date, fresh=False, recursive=False)
     stamp(out / 'site', version)
     shutil.copytree(REPO / 'site/runs', out / 'site/runs')
-    (out / 'index.html').write_text('<meta http-equiv="refresh" content="0;url=overview/">\n', encoding='utf-8')
+    (out / 'index.html').write_text('<link rel="icon" href="favicon.svg">\n<meta http-equiv="refresh" content="0;url=overview/">\n', encoding='utf-8')
 
 
 if __name__ == '__main__':
