@@ -170,7 +170,7 @@ async function show(id) {
   if (location.hash !== "#stop=" + stop.id) history.replaceState(history.state, "", "#stop=" + stop.id);
   for (const [stopId, frame] of frames) frame.hidden = stopId !== stop.id;
   try {
-    await frameOf(stop);
+    showBridge(await frameOf(stop));
     byId("message").hidden = true;
   } catch (error) {
     byId("message").textContent = error.message;
