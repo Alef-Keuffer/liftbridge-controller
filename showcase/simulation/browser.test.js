@@ -54,6 +54,26 @@ test("Simulation holds Step steady while the S5 log and diagram follow", { skip 
   assert.deepEqual(browser.errors, []);
 });
 
+test("Simulation says why Inspect source is disabled at the start and what enables it", { skip }, async t => {
+  const { browser, base } = await staticSite(t, REPO);
+  await browser.go(base + "simulation/index.html");
+  await browser.until("document.querySelector('#step')?.disabled === false", "S5 ready");
+  const why = `(() => {
+    const inspect = document.getElementById('inspect');
+    const ids = (inspect.getAttribute('aria-describedby') || '').split(' ').filter(Boolean);
+    const shown = ids.map(id => document.getElementById(id)).filter(el => el && el.checkVisibility());
+    return { disabled: inspect.disabled, text: shown.map(el => el.textContent).join(' ') };
+  })()`;
+  const start = await browser.evalOrNull(why);
+  assert.equal(start.disabled, true);
+  assert.match(start.text, /no expected line/);
+  assert.match(start.text, /Step/);
+  await browser.evalOrNull("document.getElementById('step').click(), true");
+  assert.deepEqual(await browser.evalOrNull(why), { disabled: false, text: "" });
+  assert.equal(await browser.evalOrNull("document.getElementById('inspect-why').checkVisibility()"), false);
+  assert.deepEqual(browser.errors, []);
+});
+
 // Verifies: S5, D8, T5
 test("Simulation pauses for source inspection on a narrow screen with reduced motion", { skip }, async t => {
   const { browser, base } = await staticSite(t, REPO);

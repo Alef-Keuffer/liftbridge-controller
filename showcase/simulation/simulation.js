@@ -161,6 +161,9 @@ function replay(impl, data, run, spec, idIndex, start) {
     byId("revision").href = "../site/" + SourceCore.playerHref(data.name, run.file, index || null, impl.name);
     scrub.value = String(index);
     byId("inspect").disabled = !exp;
+    byId("inspect-why").hidden = Boolean(exp);
+    if (exp) byId("inspect").removeAttribute("aria-describedby");
+    else byId("inspect").setAttribute("aria-describedby", "inspect-why");
     byId("back").disabled = index === 0;
     byId("step").disabled = index === last;
     SourceDrawer.writeHash(SourceCore.withStep(location.hash.slice(1), index));
