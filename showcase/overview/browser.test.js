@@ -7,7 +7,7 @@ const os = require("node:os");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
 const { REPO, PREFIX, open, pick, replaysToEnd, staticSite, skip, chooseTheme } = require("../build/harness.js");
-const { FULL, offlineBuild } = require("../build/lint/lint.js");
+const { FULL, PULL_REQUEST, offlineBuild } = require("../build/lint/lint.js");
 
 const MAX_BAND_REM = 7;
 
@@ -250,7 +250,7 @@ test("Overview and Simulation follow the system and share a keyboard-accessible 
 
 // Verifies: S1, S5, T5
 test("Overview and Simulation keep text and diagram cues distinct in both themes", { skip }, async t => {
-  const { browser, base } = await staticSite(t, REPO);
+  const { browser, base } = await staticSite(t, offlineBuild());
   for (const page of ["overview", "simulation"]) {
     await browser.go(base + page + "/index.html");
     await browser.until("!!document.querySelector('#play:enabled')", page);
@@ -417,4 +417,38 @@ test("offline report serves every planned page and resolves every report link", 
     }
   }
   assert.deepEqual(browser.errors, []);
+});
+
+const TABLES = [["overview/index.html", "#assessment"], ["verification/", "#criteria-title ~ .scroll"]];
+
+// #507
+test("A sticky table header sits directly under the site header, and no table header covers a row, at the PR viewports in both themes", { skip }, async t => {
+  const { browser, base } = await staticSite(t, offlineBuild());
+  for (const viewport of PULL_REQUEST) {
+    await browser.send("Emulation.setDeviceMetricsOverride", viewport, browser.session);
+    for (const theme of ["light", "dark"]) {
+      const at = viewport.width + "×" + viewport.height + " " + theme;
+      await browser.go(base + "process/metrics/");
+      await browser.until("document.querySelectorAll('#agent-log tbody tr').length > 10", "the Metrics tables");
+      await chooseTheme(browser, theme);
+      const [th, header] = await browser.evalOrNull("document.querySelector('#agent-log tbody tr:nth-child(10)').scrollIntoView();" +
+        " [document.querySelector('#agent-log thead th').getBoundingClientRect().top," +
+        " Math.max(0, document.querySelector('header').getBoundingClientRect().bottom)]");
+      assert.ok(Math.abs(th - header) < 2, at + ": the header row at " + th + ", the site header ending at " + header);
+
+      for (const [page, table] of TABLES) {
+        await browser.go(base + page);
+        await browser.until("document.querySelector('" + table + " tbody tr')?.offsetHeight > 0 && document.querySelector('#theme')", page);
+        await chooseTheme(browser, theme);
+        const covered = await browser.evalOrNull(`(() => {
+          const table = document.querySelector('${table} table');
+          scrollTo(0, scrollY + table.getBoundingClientRect().top + table.offsetHeight / 3);
+          const head = table.querySelector('thead th').getBoundingClientRect();
+          return [...table.querySelectorAll('tbody tr')].map(r => r.getBoundingClientRect())
+            .filter(r => head.bottom > r.top + 1 && head.top < r.bottom - 1).length;
+        })()`);
+        assert.equal(covered, 0, at + ": " + page + " rows under the table header");
+      }
+    }
+  }
 });
