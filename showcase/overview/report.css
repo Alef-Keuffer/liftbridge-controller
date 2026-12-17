@@ -100,6 +100,6 @@ footer > a { margin-left: auto }
   margin: .6rem 0; padding: .1rem 0 .1rem .8rem; border-left: 3px solid var(--accent);
   font-size: .86rem; color: var(--muted); overflow-wrap: anywhere;
 }
-.evidence blockquote code { display: block; color: var(--ink) }
+.evidence blockquote > code:first-child { display: block; color: var(--ink) }
 .evidence mark { background: none; color: var(--ink); font-weight: 650 }
-.evidence a { font-size: .86rem }
+.evidence > a { font-size: .86rem }

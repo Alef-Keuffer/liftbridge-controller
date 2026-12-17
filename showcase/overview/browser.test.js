@@ -196,7 +196,7 @@ test("Overview, Simulation, Compare, Specification and Process share report dest
     await browser.go(base + page + "/index.html");
     await browser.until("!!document.querySelector('header nav')", "report navigation");
     const footer = await browser.evalOrNull("Array.from(document.querySelectorAll('footer a'), a => a.href)");
-    for (const file of ["site/player.html", "compare/index.html", "traceability/", "verification/model.html", "site/runs/src/SPEC.md", "site/runs/src/TEST.md"]) {
+    for (const file of ["site/player.html", "compare/index.html", "traceability/", "verification/model.html", "specification/index.html#src=SPEC.md:1:r", "specification/index.html#src=TEST.md:1:r"]) {
       assert.ok(footer.includes(base + file), file);
       assert.equal((await fetch(base + file)).status, 200);
     }
@@ -333,8 +333,8 @@ test("offline report renders captured Ada, SPEC diagrams and S1 without external
   assert.match(await browser.evalOrNull(evidence + ".querySelector('blockquote').innerText"), /^RETROSPECTIVE\.md:41\n.*waiting-car arrival order/);
   assert.equal(await browser.evalOrNull(evidence + ".querySelector('blockquote').checkVisibility()"), true);
   const head = execFileSync("git", ["rev-parse", "HEAD"], { cwd: REPO, encoding: "utf8" }).trim();
-  assert.match(await browser.evalOrNull(evidence + ".querySelector('a').href"), new RegExp("/blob/" + head + "/RETROSPECTIVE\\.md\\?plain=1#L41$"));
-  assert.match(await browser.evalOrNull("getComputedStyle(" + evidence + ".querySelector('a'), '::after').content"), /↗/);
+  assert.match(await browser.evalOrNull(evidence + ".querySelector(':scope > a').href"), new RegExp("/blob/" + head + "/RETROSPECTIVE\\.md\\?plain=1#L41$"));
+  assert.match(await browser.evalOrNull("getComputedStyle(" + evidence + ".querySelector(':scope > a'), '::after').content"), /↗/);
   assert.match(await browser.evalOrNull(evidence + ".querySelector('small').innerText"), new RegExp("^Process \\d{4}-\\d\\d-\\d\\d / " + head.slice(0, 7) + "$"));
   const p1 = "[...document.querySelectorAll('details.evidence')].find(d => /P1/.test(d.textContent))";
   assert.equal(await browser.evalOrNull(p1 + ".querySelector('small').innerText"), "Capture 2026-12-11 / 66a6c80");
