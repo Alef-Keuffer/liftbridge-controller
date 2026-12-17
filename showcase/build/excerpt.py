@@ -56,14 +56,16 @@ def lines_holding(document, cited):
     return [(n, line) for n, line in enumerate(document.splitlines(), 1) if cited in line]
 
 
-def excerpt_html(summary, label, day, commit, path, number, line, cited):
-    """The evidence control beside a claim: the line holding cited, at commit, with its permalink."""
+def excerpt_html(summary, label, day, commit, path, number, line, cited, context=None):
+    """The evidence control beside a claim: the line holding cited, at commit, with its permalink,
+    then a "Read in context" link to context, the site page rendering it, when given (site polish, Q2a)."""
     folder = posixpath.dirname(path)
     blob = '%s/blob/%s/%s' % (GITHUB, commit, folder + '/' if folder else '')
     here = '%s/blob/%s/%s' % (GITHUB, commit, path)
+    context_link = ' · <a href="%s">Read in context</a>' % html.escape(context) if context else ''
     return ('<details class="evidence">'
             '<summary>%s <small>%s %s / %s</small></summary>'
             '<blockquote><code>%s:%d</code> %s</blockquote>'
-            '<a href="%s/blob/%s/%s?plain=1#L%d">Line %d on GitHub</a></details>') % (
+            '<a href="%s/blob/%s/%s?plain=1#L%d">Line %d on GitHub</a>%s</details>') % (
         summary, label, day, commit[:7], path, number, line_html(line, cited, blob, here),
-        GITHUB, commit, path, number, number)
+        GITHUB, commit, path, number, number, context_link)
