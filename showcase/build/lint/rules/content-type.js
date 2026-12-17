@@ -11,15 +11,14 @@ const SCAN = `(async () => {
   }
   const found = [];
   for (const url of urls) {
-    const response = await fetch(url, { method: "HEAD" });
-    const type = (response.headers.get("content-type") || "none").split(";")[0];
+    const type = await fetch(url, { method: "HEAD" }).then((r) => (r.headers.get("content-type") || "none").split(";")[0], () => "a failed request");
     if (type !== "text/html" && !type.startsWith("image/")) found.push(url + " opens as " + type + ", not a page");
   }
   return found;
 })()`;
 
 async function check({ browser }) {
-  return (await browser.evalOrNull(SCAN)) || [];
+  return (await browser.evalOrNull(SCAN)) || ["could not scan the page"];
 }
 
 module.exports = { check };

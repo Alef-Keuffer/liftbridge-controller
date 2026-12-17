@@ -195,7 +195,7 @@ class Offline(unittest.TestCase):
         self.assertIn('RETROSPECTIVE.md:41', arrival)
 
     # Site polish, Q2a
-    def test_each_excerpt_links_to_its_passage_in_context_then_to_github(self):
+    def test_each_excerpt_links_to_github_then_to_its_passage_in_context(self):
         with tempfile.TemporaryDirectory() as tmp:
             self.assertEqual(offline(tmp, REVIEWED).returncode, 0)
             page = (Path(tmp) / 'overview/index.html').read_text(encoding='utf-8')
@@ -203,14 +203,14 @@ class Offline(unittest.TestCase):
                  for b in EVIDENCE.findall(page)}
         github = 'https://github.com/Alef-Keuffer/liftbridge-controller/blob/'
         self.assertEqual(sorted(links.values()), sorted([
-            '<a href="../specification/#src=SPEC.md:61:r&amp;tab=0">Read in context</a> · '
-            '<a href="%s%s/SPEC.md?plain=1#L61">Line 61 on GitHub</a>' % (github, CAPTURE),
-            '<a href="../specification/#src=TEST.md:90:r&amp;tab=0">Read in context</a> · '
-            '<a href="%s%s/TEST.md?plain=1#L90">Line 90 on GitHub</a>' % (github, CAPTURE),
-            '<a href="../process/retrospectives/#agents-mistakes-and-how-they-were-caught">Read in context</a> · '
-            '<a href="%s%s/RETROSPECTIVE.md?plain=1#L41">Line 41 on GitHub</a>' % (github, REVIEWED),
-            '<a href="../process/retrospectives/#what-didnt-work-well">Read in context</a> · '
-            '<a href="%s%s/RETROSPECTIVE.md?plain=1#L15">Line 15 on GitHub</a>' % (github, REVIEWED),
+            '<a href="%s%s/SPEC.md?plain=1#L61">Line 61 on GitHub</a> · '
+            '<a href="../specification/#src=SPEC.md:61:r&amp;tab=0">Read in context</a>' % (github, CAPTURE),
+            '<a href="%s%s/TEST.md?plain=1#L90">Line 90 on GitHub</a> · '
+            '<a href="../specification/#src=TEST.md:90:r&amp;tab=0">Read in context</a>' % (github, CAPTURE),
+            '<a href="%s%s/RETROSPECTIVE.md?plain=1#L41">Line 41 on GitHub</a> · '
+            '<a href="../process/retrospectives/#agents-mistakes-and-how-they-were-caught">Read in context</a>' % (github, REVIEWED),
+            '<a href="%s%s/RETROSPECTIVE.md?plain=1#L15">Line 15 on GitHub</a> · '
+            '<a href="../process/retrospectives/#what-didnt-work-well">Read in context</a>' % (github, REVIEWED),
         ]))
 
     # Verifies: D8, D10

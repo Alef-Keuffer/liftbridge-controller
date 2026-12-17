@@ -16,7 +16,7 @@ const SCAN = `(() => {
 })()`;
 
 async function check({ browser }) {
-  return (await browser.evalOrNull(SCAN)) || [];
+  return (await browser.evalOrNull(SCAN)) || ["could not scan the page"];
 }
 
 module.exports = { check };

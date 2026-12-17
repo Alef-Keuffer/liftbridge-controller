@@ -337,9 +337,9 @@ test("offline report renders captured Ada, SPEC diagrams and S1 without external
   assert.equal(await browser.evalOrNull(evidence + ".querySelector('blockquote').checkVisibility()"), true);
   const head = execFileSync("git", ["rev-parse", "HEAD"], { cwd: REPO, encoding: "utf8" }).trim();
   assert.deepEqual(await browser.evalOrNull("[..." + evidence + ".querySelectorAll(':scope > a')].map(a => a.innerText)"),
-    ["Read in context", "Line 41 on GitHub"]);
-  assert.match(await browser.evalOrNull(evidence + ".querySelector(':scope > a:last-child').href"), new RegExp("/blob/" + head + "/RETROSPECTIVE\\.md\\?plain=1#L41$"));
-  assert.match(await browser.evalOrNull("getComputedStyle(" + evidence + ".querySelector(':scope > a:last-child'), '::after').content"), /↗/);
+    ["Line 41 on GitHub", "Read in context"]);
+  assert.match(await browser.evalOrNull(evidence + ".querySelector(':scope > a').href"), new RegExp("/blob/" + head + "/RETROSPECTIVE\\.md\\?plain=1#L41$"));
+  assert.match(await browser.evalOrNull("getComputedStyle(" + evidence + ".querySelector(':scope > a'), '::after').content"), /↗/);
   assert.match(await browser.evalOrNull(evidence + ".querySelector('small').innerText"), new RegExp("^Process \\d{4}-\\d\\d-\\d\\d / " + head.slice(0, 7) + "$"));
   const p1 = "[...document.querySelectorAll('details.evidence')].find(d => /P1/.test(d.textContent))";
   assert.equal(await browser.evalOrNull(p1 + ".querySelector('small').innerText"), "Capture 2026-12-11 / 66a6c80");
@@ -370,10 +370,10 @@ test("offline Overview evidence reads in context: SPEC.md and TEST.md in the ins
   };
   const control = (text) => "[...document.querySelectorAll('details.evidence')].find(d => d.textContent.includes(" + JSON.stringify(text) + "))";
   const drawer = "(() => { const d = document.querySelector('.src-drawer'); return d && !d.hidden && d.querySelector('.src-where').textContent + ' ' + d.querySelector('[aria-pressed=true], .on')?.textContent; })()";
-  await follow(control("Read property P1") + ".querySelector(':scope > a')");
+  await follow(control("Read property P1") + ".querySelector(':scope > a:last-child')");
   await browser.until(drawer + "?.startsWith('SPEC.md:61')", "SPEC.md:61 in the inspector");
   assert.equal(await browser.evalOrNull("!!document.querySelector('.src-md')?.checkVisibility()"), true);
-  await follow(control("Read the review findings") + ".querySelector(':scope > a')");
+  await follow(control("Read the review findings") + ".querySelector(':scope > a:last-child')");
   await browser.until("document.readyState === 'complete' && location.pathname.endsWith('/process/retrospectives/')", "Retrospectives");
   assert.equal(await browser.evalOrNull("location.hash"), "#agents-mistakes-and-how-they-were-caught");
   assert.equal(await browser.evalOrNull("!!document.getElementById('agents-mistakes-and-how-they-were-caught')"), true);
