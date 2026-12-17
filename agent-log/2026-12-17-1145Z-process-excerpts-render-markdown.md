@@ -1,0 +1,10 @@
+# Evidence excerpts render their Markdown, and captured files link to rendered pages
+
+- **Who:** Alef Keuffer; shared tooling, no bridge role
+- **Tools:** Claude Code (Opus 5.5), launched by `/run-waves`; `implement` (user skill), `mattpocock-skills:code-review`, `mattpocock-skills:pr`
+- **Goal:** #484, the preparation that #470 is blocked by
+- **Context given:** issue #484 and #470, `.claude/skills/run-waves/ticket-thread.md`, AGENTS.md
+- **Prompt (summary):** Implement #484 as shared tooling, then open its pull request.
+- **Outcome:** Every evidence control now goes through one line renderer in `showcase/build/excerpt.py`: `inline` moved there from `showcase/process/retrospectives/render.py` (which now imports it), and `line_html` drops a quote, heading or list marker, shows a table row as its cells, and marks the cited text as it is rendered, never inside a tag. An in-page link in a cited line goes to the document on GitHub, except on the Retrospectives page, where the anchor is on the page. The footer's SPEC.md and TEST.md and S3's expected log open in the Specification page's inspector; `metrics.json` is a `download` link. The shared `report.css` styles only the path label as a block, not every `code` in a quote. Every Process page and the Overview have no Markdown syntax outside `code` in their evidence controls, and every cited text is marked. New `showcase/build/test_excerpt.py`.
+- **Where it was wrong:** The ticket named the Process renderers (corrections.py, give-up.js and others) as the fix sites; they only emit `data-excerpt` links, and `showcase/build/offline.py` renders them with `excerpt_html`, so the fix is in `showcase/build/excerpt.py`, which #470's Writes line claims. #470 is blocked by this ticket, so nothing writes it in parallel. Changing `excerpt_html` also renders the Overview's four evidence controls, so `showcase/build/test_build.py` and `showcase/overview/browser.test.js` (also #470's) were updated to the rendered text.
+- **Caught by:** reading `offline.py`; an audit of the built pages' blockquotes; the Overview browser test
