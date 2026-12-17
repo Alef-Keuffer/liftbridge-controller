@@ -149,13 +149,15 @@ function mark({ scroll, lit }) {
 
 // Grader experience, Q48
 let renders = 0;
+// WCAG 1.4.11: neutral's #999 boundaries reach only 2.63:1 on the light paper (#452).
+const INIT = { dark: { theme: "dark" }, neutral: { theme: "neutral", themeVariables: { nodeBorder: "#767676", clusterBorder: "#767676" } } };
 async function draw(drawings) {
   const mermaid = await SourceDrawer.mermaid();
   const theme = document.documentElement.dataset.theme === "dark" ? "dark" : "neutral";
   for (const d of drawings) {
     // Mermaid 11 prints a quoted label's \n as written; SPEC.md means a line break.
     const source = d.fig.source.replace(/\\n/g, "<br>");
-    const { svg } = await mermaid.render("spec-figure-" + ++renders, '%%{init: {"theme": "' + theme + '"}}%%\n' + source);
+    const { svg } = await mermaid.render("spec-figure-" + ++renders, '%%{init: ' + JSON.stringify(INIT[theme]) + '}%%\n' + source);
     d.scroll.innerHTML = svg;  // mermaid's own output, securityLevel strict
     const s = d.scroll.querySelector("svg");
     s.setAttribute("role", "img");
