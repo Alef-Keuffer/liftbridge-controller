@@ -52,3 +52,13 @@ li p { margin: .85rem 0; color: var(--muted) }
   .intro h1 { margin: .55rem 0; font-size: 3rem }
   .actions { margin-top: 1rem }
 }
+
+#implementations { display: flex; gap: .35rem }
+#implementations button { padding: .15rem .55rem; font-size: .82rem }
+#implementations [aria-pressed=true] { background: var(--ink); color: var(--paper) }
+#assessment .scroll { overflow-x: auto }
+#assessment table { width: 100%; min-width: 40rem; border-collapse: collapse; font-size: .95rem }
+#assessment :is(th, td) { padding: .6rem .75rem .6rem 0; border-bottom: 1px solid var(--rule); text-align: left; vertical-align: top }
+#assessment thead th { font: .78rem var(--mono); text-transform: uppercase; color: var(--muted) }
+#assessment td:nth-child(2) { color: var(--muted) }
+#assessment > p { margin-top: 1.5rem }
