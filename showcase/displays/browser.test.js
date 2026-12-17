@@ -11,7 +11,7 @@ const DISPLAYS = [[360, 740], [390, 844], [1366, 650], [1366, 768], [1440, 900],
 const DESKTOP_WIDTH = 1366;
 const SETTLE_MS = 400;
 const STILL_SAMPLES = 4;
-const ROUNDING_PX = 1;
+const ROUNDING_SHARE = 0.002;
 const TABS = 25;
 const TEXT_CONTRAST = 4.5;
 const LARGE_TEXT_CONTRAST = 3;
@@ -198,7 +198,7 @@ test("High density renders the 1728×1117 layout unchanged at twice the pixels",
     }
     assert.deepEqual(seen.map(([ratio]) => ratio), [1, 2], page);
     assert.deepEqual(seen[1].slice(1, 4), seen[0].slice(1, 4), page);
-    assert.ok(Math.abs(seen[1][4] - seen[0][4]) <= ROUNDING_PX, page + " page height " + seen[0][4] + " then " + seen[1][4]);
+    assert.ok(Math.abs(seen[1][4] - seen[0][4]) <= seen[0][4] * ROUNDING_SHARE, page + " page height " + seen[0][4] + " then " + seen[1][4]);
   }
 });
 

@@ -15,8 +15,9 @@ when no Chrome is found.
   (`#scene`), the event (`#event`) and the controls (`#play`) fit in one
   screen height wherever the page has them.
 - **High density**: 1728×1117 at 1× and at 2× gives the same viewport and
-  page width, and a page height within 1 pixel (text rounds to device
-  pixels); only `devicePixelRatio` changes. Each page is measured once its
+  page width, and a page height within 0.2% (text, and the figures sized
+  from it, round to device pixels, so a long page drifts more); only
+  `devicePixelRatio` changes. Each page is measured once its
   fonts have loaded and its size has held still for four samples 400 ms
   apart, so figures drawn after load (the Specification's Mermaid figures)
   are in place. Density is tested apart from the layout space.
