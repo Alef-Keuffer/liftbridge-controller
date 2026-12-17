@@ -9,7 +9,7 @@ const PLACEHOLDERS = `[...document.body.querySelectorAll("*")].flatMap((e) => {
 })`;
 
 async function check({ browser }) {
-  return browser.evalOrNull(PLACEHOLDERS);
+  return (await browser.evalOrNull(PLACEHOLDERS)) ?? ["the page could not be read"];
 }
 
 module.exports = { check };

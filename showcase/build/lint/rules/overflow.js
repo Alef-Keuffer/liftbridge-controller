@@ -5,7 +5,9 @@
 const WIDTHS = "({ page: document.documentElement.scrollWidth, viewport: document.documentElement.clientWidth })";
 
 async function check({ browser }) {
-  const { page, viewport } = await browser.evalOrNull(WIDTHS);
+  const widths = await browser.evalOrNull(WIDTHS);
+  if (!widths) return ["the page could not be read"];
+  const { page, viewport } = widths;
   return page > viewport ? ["the page is " + page + " px wide in a " + viewport + " px viewport"] : [];
 }
 
