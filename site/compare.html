@@ -45,6 +45,7 @@
   @media (max-width: 700px) {
     .compare { font-size: 12px; }
     .compare td.log .t { display: block; min-width: 0; text-align: left; }
+    .table-scroll { overflow-x: auto; max-width: 100%; }
   }
 </style>
 </head>
@@ -59,10 +60,12 @@
   </div>
   <p class="alternatives" id="alternatives" role="status" hidden></p>
   <p class="message" id="message" role="status" hidden></p>
-  <table class="compare" id="table" hidden>
-    <thead><tr id="head"></tr></thead>
-    <tbody id="rows"></tbody>
-  </table>
+  <div class="table-scroll">
+    <table class="compare" id="table" hidden>
+      <thead><tr id="head"></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
   <p class="note" id="note">The runs are captured by <code>site/capture.py</code> at one commit for all three languages. The times are each run's own, from its start.</p>
 </main>
 <script src="page.js"></script>

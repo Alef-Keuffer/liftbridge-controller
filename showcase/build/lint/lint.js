@@ -54,7 +54,7 @@ async function settle(browser, inflight, last) {
   }
 }
 
-async function visit(browser, url, chosen) {
+async function load(browser, url) {
   await browser.go("about:blank");
   const events = [];
   const inflight = new Set();
@@ -71,35 +71,43 @@ async function visit(browser, url, chosen) {
   } finally {
     stop();
   }
-  const found = [];
-  for (const rule of chosen) {
-    for (const problem of await rule.check({ browser, page: url, events })) found.push(rule.name + ": " + problem);
-  }
-  return found;
+  return events;
 }
 
-// The problems of every page under root, at each viewport in both themes, grouped by page and
-// problem: ["page rule: problem (at 390×844 dark, …)"]. only limits the rules to those names.
-async function lintSite(t, root, sizes = viewports(), only = null) {
-  const chosen = rules(only);
+// Serves root, loads every page under it at each viewport in both themes, and once the page has
+// settled awaits onView({ browser, page, url, viewport, theme, events }), events being every CDP
+// event since the page's navigation. t.after receives the cleanup of the server and the browser.
+async function eachView(t, root, sizes, onView) {
   const { browser, base } = await staticSite(t, root);
   await browser.send("Network.enable", {}, browser.session);
   await browser.send("Log.enable", {}, browser.session);
-  const grouped = new Map();
   for (const page of pagesOf(root)) {
     for (const viewport of sizes) {
       await browser.send("Emulation.setDeviceMetricsOverride", viewport, browser.session);
       for (const theme of THEMES) {
         await browser.send("Emulation.setEmulatedMedia",
           { features: [{ name: "prefers-color-scheme", value: theme }] }, browser.session);
-        for (const problem of await visit(browser, base + page, chosen)) {
-          const key = page + " " + problem;
-          grouped.set(key, [...(grouped.get(key) || []), viewport.width + "×" + viewport.height + " " + theme]);
-        }
+        const url = base + page;
+        await onView({ browser, page, url, viewport, theme, events: await load(browser, url) });
       }
     }
   }
+}
+
+// The problems of every page under root, at each viewport in both themes, grouped by page and
+// problem: ["page rule: problem (at 390×844 dark, …)"]. only limits the rules to those names.
+async function lintSite(t, root, sizes = viewports(), only = null) {
+  const chosen = rules(only);
+  const grouped = new Map();
+  await eachView(t, root, sizes, async ({ browser, page, url, viewport, theme, events }) => {
+    for (const rule of chosen) {
+      for (const problem of await rule.check({ browser, page: url, events })) {
+        const key = page + " " + rule.name + ": " + problem;
+        grouped.set(key, [...(grouped.get(key) || []), viewport.width + "×" + viewport.height + " " + theme]);
+      }
+    }
+  });
   return [...grouped].map(([key, at]) => key + " (at " + at.join(", ") + ")");
 }
 
-module.exports = { PULL_REQUEST, viewports, rules, offlineBuild, lintSite };
+module.exports = { PULL_REQUEST, FULL, viewports, rules, offlineBuild, eachView, lintSite };
