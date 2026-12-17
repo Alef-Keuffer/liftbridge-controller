@@ -18,29 +18,45 @@ when no Chrome is found.
   page size; only `devicePixelRatio` changes. Density is tested apart from
   the layout space.
 - **Keyboard**: at 390×844 and 1366×768, 25 presses of Tab reach at least one
-  control on each page, and every control reached shows an outline or a box
-  shadow.
+  control on each page, and every control reached has an outline or a box
+  shadow while focused. It does not compare against the control's unfocused
+  style.
 - **Themes**: in system light, system dark, manual dark over a light system
   and manual light over a dark system, at 1366×768, the page takes the theme,
-  text reaches 4.5:1 (3:1 when large), diagram labels reach 4.5:1 against
-  their boxes, and diagram lines reach 3:1 against the page.
-- **Reduced motion**: with `prefers-reduced-motion: reduce`, no animation runs
-  and no replay slider moves by itself.
+  text reaches 4.5:1 (3:1 when large), each diagram label reaches 4.5:1
+  against the box under its centre (or the page when none is), and in a
+  diagram with no background of its own, lines reach 3:1 against the page.
+- **Reduced motion**: Overview's replay first moves by itself with motion
+  allowed, which shows the check can fail; then, with
+  `prefers-reduced-motion: reduce`, no animation runs and no replay slider
+  moves by itself on any page. The other checks also run with motion
+  reduced, so each page is measured standing still.
+
+Visual regressions are checked through layout, clipping, overlap and
+contrast, not by comparing screenshots with a stored baseline: a pixel
+baseline would need a library or stored images per configuration, and would
+fail on every intended change.
 
 ## Results
 
-Run on 2026-12-17 at `de559a1`, in Chrome through `showcase/build/harness.js`.
+Run on 2026-12-17 on the commit that adds this folder (on top of `de559a1`),
+in Chrome through `showcase/build/harness.js`. Layout is checked in every
+configuration; the other checks run in the configurations named in the
+second table.
 
-| Configuration | Layout | Bridge, event and controls together | Result |
-| --- | --- | --- | --- |
-| 360×740 | pass | not checked (phone) | pass |
-| 390×844 | pass | not checked (phone) | pass |
-| 1366×650 | pass | pass | pass |
-| 1366×768 | pass | pass | pass |
-| 1440×900 | pass | pass | pass |
-| 1920×1080 | pass | pass | pass |
-| 2560×1600 | pass | pass | pass |
-| 1728×1117 at 2× | pass | pass | pass |
+Bridge, event and controls are together on Overview and Simulation, the two
+pages that show all three.
+
+| Configuration | Layout | Bridge, event and controls together |
+| --- | --- | --- |
+| 360×740 | pass | not checked (phone) |
+| 390×844 | pass | not checked (phone) |
+| 1366×650 | pass | pass |
+| 1366×768 | pass | pass |
+| 1440×900 | pass | pass |
+| 1920×1080 | pass | pass |
+| 2560×1600 | pass | pass |
+| 1728×1117 at 2× | pass | pass |
 
 | Check | Configurations | Result |
 | --- | --- | --- |

@@ -101,16 +101,21 @@ const DIAGRAMS = `(() => {
     if (!visible(svg)) return;
     const own = rgba(getComputedStyle(svg).backgroundColor);
     const ground = own[3] ? over(own, page) : page;
-    const fills = [...svg.querySelectorAll('rect, polygon')].filter(visible).map(e => getComputedStyle(e).fill)
-      .filter(f => f.startsWith('rgb')).map(f => over(rgba(f), ground));
+    const boxes = [...svg.querySelectorAll('rect, polygon')].filter(visible)
+      .filter(e => getComputedStyle(e).fill.startsWith('rgb'));
     for (const e of svg.querySelectorAll('*')) {
       if (!visible(e) || ![...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) continue;
       const s = getComputedStyle(e);
       if (e.tagName === 'style') continue;
       const ink = rgba(e instanceof SVGElement ? s.fill : s.color);
-      const worst = Math.min(...[ground, ...fills].map(b => ratio(over(ink, b), b)));
-      if (!fills.length && worst < ${TEXT_CONTRAST} || fills.length && Math.max(...fills.map(b => ratio(over(ink, b), b))) < ${TEXT_CONTRAST})
-        out.push('diagram ' + (svg.id || i) + ' label "' + e.textContent.trim().slice(0, 20) + '" ' + worst.toFixed(2));
+      const at = e.getBoundingClientRect(), x = at.left + at.width / 2, y = at.top + at.height / 2;
+      const under = boxes.filter(b => {
+        const r = b.getBoundingClientRect();
+        return r.left <= x && x <= r.right && r.top <= y && y <= r.bottom;
+      }).pop();
+      const back = under ? over(rgba(getComputedStyle(under).fill), ground) : ground;
+      const got = ratio(over(ink, back), back);
+      if (got < ${TEXT_CONTRAST}) out.push('diagram ' + (svg.id || i) + ' label "' + e.textContent.trim().slice(0, 20) + '" ' + got.toFixed(2));
     }
     if (!own[3]) for (const e of svg.querySelectorAll('path, line, rect, polygon, circle')) {
       const stroke = getComputedStyle(e).stroke;
@@ -234,17 +239,23 @@ test("Every report page keeps text and diagrams readable in light, dark and manu
   assert.deepEqual(failures, []);
 });
 
+const MOTION = `[document.getAnimations().filter(a => a.playState === 'running').length,
+  Array.from(document.querySelectorAll('input[type=range]'), r => r.value).join()]`;
+
 test("Every report page holds still under reduced motion", { skip }, async t => {
   const { browser, base } = await staticSite(t, REPO);
   await display(browser, 1366, 768);
+  await media(browser, "light", "no-preference");
+  await show(browser, base, PAGES[0]);
+  const moving = await browser.evalOrNull(MOTION);
+  await new Promise(resolve => setTimeout(resolve, 2 * SETTLE_MS));
+  assert.notDeepEqual(await browser.evalOrNull(MOTION), moving, PAGES[0] + " replays when motion is allowed");
   await media(browser, "light", "reduce");
-  const motion = `[document.getAnimations().filter(a => a.playState === 'running').length,
-    Array.from(document.querySelectorAll('input[type=range]'), r => r.value).join()]`;
   for (const page of PAGES) {
     await show(browser, base, page);
-    const before = await browser.evalOrNull(motion);
+    const before = await browser.evalOrNull(MOTION);
     await new Promise(resolve => setTimeout(resolve, 2 * SETTLE_MS));
-    const after = await browser.evalOrNull(motion);
+    const after = await browser.evalOrNull(MOTION);
     assert.equal(after[0], 0, page + " runs an animation");
     assert.equal(after[1], before[1], page + " moved its replay");
   }
